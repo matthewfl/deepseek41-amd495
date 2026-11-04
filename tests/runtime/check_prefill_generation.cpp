@@ -30,5 +30,18 @@ int main() {
     auto serial=bank->try_begin_stager();assert(serial);
     assert(bank->snapshot().stager_generation!=generation);
     serial.reset();assert(bank->snapshot().stager_generation==0);
-    puts("PASS one shared generation / four children / async cancellation / serial exclusion");
+    AdaptivePrefillCohortAdmission weights;
+    weights.admitted_prefill_cohort_members=4;
+    weights.admitted_prefill_cohort_history=131072;
+    weights.admitted_prefill_cohort_member_rows=512;
+    int32_t token=0;std::array<AdaptivePrefillCohortRequest,4> requests;
+    for(size_t i=0;i<4;++i)requests[i]={i+1,i+1,int(i),131071,0,&token};
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),3));
+    assert(adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    requests[3].prefix=65535;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    requests[3].prefix=131071;weights.admitted_prefill_cohort_members=0;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    puts("PASS one shared generation / four children / async cancellation / serial exclusion; 1/3-member and unequal/unadmitted fallback predicates");
 }

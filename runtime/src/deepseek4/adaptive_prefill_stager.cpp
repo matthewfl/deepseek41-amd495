@@ -3,6 +3,9 @@
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
 #include "adaptive_prefill_layout.h"
+#include "adaptive_prefill_boundary_layout.h"
+#include "sequence_quality_ggml_allocation.h"
+#include <optional>
 #include "deepseek4_prefill_plan.h"
 #include "common/pinned_ggml_context.h"
 #include "ggml-cuda.h"
@@ -154,9 +157,11 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         if (!hash || !tokens || prefix < 6 || prefix > max_context_ || w_.n_layer < 1 ||
             w_.n_layer > 128 || w_.n_embd != 5120 || w_.n_hc != 4 || w_.n_expert_used != 6)
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
+        maximum_chunk_rows_ = generation ? std::min<int>(512,w_.admitted_prefill_cohort_member_rows)
+                                         : w_.admitted_prefill_max_rows;
         // Validate the admitted ceiling before acquiring physical ownership.
         (void)ds41_stager_chunk_rows(0, prefix, checkpoint, decoders,
-                                     w_.admitted_prefill_max_rows);
+                                     maximum_chunk_rows_);
         if (generation) {
             if (generation->bank != bank_ || !generation->permit)
                 throw std::invalid_argument("prefill member generation belongs to another bank");
@@ -178,7 +183,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(), size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
         cache_live_ = true;
-        if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, w_.admitted_prefill_max_rows))
+        if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, maximum_chunk_rows_))
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
         request_hash_ = hash;
@@ -222,7 +227,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
 bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
         rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, decoders,
-                                      w_.admitted_prefill_max_rows);
+                                      maximum_chunk_rows_);
         const auto layout = adaptive_prefill_chunk_layout(w_, rows_);
         stride_ = layout.journal_stride_words;
         const size_t embedding_bytes = layout.embedding_bytes;
@@ -269,7 +274,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         ggml_backend_synchronize(backend_);
         band_ = {};
         band_.device_initial_hc_valid = true;
-        if (rows_ > w_.admitted_prefill_max_rows)
+        if (rows_ > maximum_chunk_rows_)
             throw std::runtime_error("stager selection exceeds admitted band ceiling");
         band_.selection_columns = rows_;
         band_.device_residual = residual_;
@@ -340,7 +345,7 @@ DeepSeek4PagedTargetFeatureWindow AdaptivePrefillStager::take_completed_feature_
     feature_owner_.reset();
     return result;
 }
-void AdaptivePrefillStager::capture_layer_features(int layer, int first, int count, bool kv_only, std::string &error) {
+void AdaptivePrefillStager::capture_layer_features(int layer, int first, int count, bool kv_only) {
     if (!feature_owner_)
         return;
     const auto found =
@@ -537,7 +542,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         if (slice.count) {
             band_.device_output_written = &layer_written_;
             if (!ds41_stager_selection_slice_valid(band_.selection_columns,
-                    w_.admitted_prefill_max_rows, offset, slice.count))
+                    maximum_chunk_rows_, offset, slice.count))
                 throw std::runtime_error("stager selection slice exceeds admitted band");
             band_.selection_first = offset;
             band_.pinned_staggered_pre = hc_pre_ + size_t(offset)*4;
@@ -670,4 +675,192 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::advance_finished_layer(
         return advance_layer(decoders, prepared_first_, prepared_rows_, prepared_kv_only_, error);
     } catch (const std::exception &e) { error=e.what(); return Progress::Failed; }
 }
+
+struct AdaptivePrefillCohortCoordinator::Impl {
+    std::shared_ptr<PinnedOwnerPool> metadata;
+    std::shared_ptr<MandatoryWorkspaceBank> bank;
+    ggml_backend_t backend;
+    int device;
+    const DeepSeek4Weights &weights;
+    std::function<void()> retire_peers;
+    std::shared_ptr<AdaptivePrefillGeneration> generation;
+    std::array<std::shared_ptr<AdaptivePrefillStager>,4> members;
+    std::array<AdaptivePrefillCohortRequest,4> requests{};
+    std::array<bool,4> cancelled{};
+    struct BoundaryOwner {
+        std::shared_ptr<AdaptivePrefillGeneration> generation;
+        ggml_backend_t backend = nullptr;
+        ggml_context *ctx = nullptr;
+        ggml_backend_buffer_t buffer = nullptr;
+        AdaptivePrefillCohortBoundaryTensors tensors;
+        std::array<std::shared_ptr<AdaptivePrefillStager>,4> members;
+        ~BoundaryOwner() {
+            if (backend) ggml_backend_synchronize(backend);
+            if (buffer) ggml_backend_buffer_free(buffer);
+            if (ctx) quality_ggml_free(ctx);
+        }
+    };
+    std::shared_ptr<BoundaryOwner> boundary;
+    Impl(std::shared_ptr<PinnedOwnerPool> m, std::shared_ptr<MandatoryWorkspaceBank> b,
+         ggml_backend_t h,int d,const DeepSeek4Weights &w,std::function<void()> retire)
+        : metadata(std::move(m)),bank(std::move(b)),backend(h),device(d),weights(w),retire_peers(std::move(retire)) {}
+};
+AdaptivePrefillCohortCoordinator::AdaptivePrefillCohortCoordinator(
+        std::shared_ptr<PinnedOwnerPool> metadata, std::shared_ptr<MandatoryWorkspaceBank> bank,
+        ggml_backend_t backend,int device,const DeepSeek4Weights &w,std::function<void()> retire) {
+    impl_=pinned_shared_owner<Impl>(metadata,metadata,std::move(bank),backend,device,w,std::move(retire));
+}
+AdaptivePrefillCohortCoordinator::~AdaptivePrefillCohortCoordinator(){reset();}
+bool AdaptivePrefillCohortCoordinator::eligible(const std::array<AdaptivePrefillCohortRequest,4> &r) const {
+    return impl_->weights.adaptive_runtime && adaptive_prefill_cohort_eligible(impl_->weights,r.data(),r.size());
+}
+bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCohortRequest,4> &requests,
+        std::string &error,const DeepSeek4PagedTargetCapturePlan *capture) {
+    if(active() || !eligible(requests)){error="prefill cohort is not admitted or has unsupported members";return false;}
+    auto &p=*impl_;
+    // This must precede ANY cohort cache/payload allocation. The same bank's
+    // generation guard excludes ordinary full-capacity staging and stale IO.
+    if(!p.bank->ready_for_staging() || p.bank->snapshot().stager_generation){error=p.bank->staging_block_reason();return false;}
+    try {
+        auto permit=p.bank->try_begin_stager();
+        if(!permit)throw std::runtime_error("another prefill generation owns physical payloads");
+        p.generation=pinned_shared_owner<AdaptivePrefillGeneration>(p.metadata,p.bank,std::move(permit));
+        if(p.retire_peers)p.retire_peers();
+        p.requests=requests;p.cancelled.fill(false);
+        for(size_t i=0;i<4;++i) {
+            p.members[i]=AdaptivePrefillStager::create(p.metadata,p.bank,p.backend,p.device,p.weights,131072);
+            if(!p.members[i]->begin_in_generation(requests[i].request_hash,requests[i].tokens,
+                    requests[i].prefix,false,error,0,capture,p.generation))
+                throw std::runtime_error(error);
+            p.requests[i].tokens=nullptr;
+        }
+        ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
+        p.boundary=pinned_shared_owner<Impl::BoundaryOwner>(p.metadata);
+        p.boundary->generation=p.generation;p.boundary->backend=p.backend;
+        p.boundary->members=p.members;
+        p.boundary->ctx=quality_ggml_init({10*ggml_tensor_overhead()+4096,nullptr,true});
+        if(!p.boundary->ctx)throw std::bad_alloc();
+        const int rows[4]={512,512,512,512};
+        p.boundary->tensors=define_adaptive_prefill_cohort_boundary(p.boundary->ctx,p.weights,rows,4);
+        p.boundary->buffer=ggml_backend_alloc_ctx_tensors(p.boundary->ctx,p.backend);
+        if(!p.boundary->buffer)throw std::bad_alloc();
+        return true;
+    } catch(const std::exception &e){error=e.what();reset();return false;}
+}
+AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::string &error) {
+#if !defined(LUCE_BACKEND_HIP)
+    error="prefill cohort requires HIP";return AdaptivePrefillStager::Progress::Failed;
+#else
+    using Progress=AdaptivePrefillStager::Progress;
+    auto &p=*impl_;
+    try {
+        if(!p.generation)throw std::logic_error("prefill cohort has no generation");
+        int layer=-1;
+        bool unfinished=false;
+        for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
+            auto &m=*p.members[i];unfinished=true;
+            if(layer<0)layer=m.layer_;
+            if(m.layer_!=layer)throw std::logic_error("prefill cohort members lost layer synchronization");
+            if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
+        }
+        if(!unfinished)return Progress::Complete;
+        // All asynchronous inputs are ready before the common layer snapshot;
+        // no owner yield or ready-version publication occurs inside this phase.
+        ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
+        auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(p.backend));
+        p.weights.adaptive_runtime->prepare_model_admission(stream);
+        auto snapshot=p.weights.adaptive_runtime->prefill_layer_snapshot(layer,stream);
+        struct Graph {
+            ggml_backend_t backend=nullptr;
+            ggml_context *ctx=nullptr;
+            ggml_gallocr_t alloc=nullptr;
+            void retire() {
+                if(ctx && backend)ggml_backend_cuda_graph_invalidate_range(backend,
+                    ggml_get_mem_buffer(ctx),ggml_get_mem_size(ctx));
+                if(alloc)ggml_gallocr_free(alloc);
+                alloc=nullptr;
+                if(ctx)quality_ggml_free(ctx);
+                ctx=nullptr;
+            }
+            ~Graph(){retire();}
+        } graph;
+        graph.backend=p.backend;
+        // Shared with the actual packed producer's metadata receipt.
+        graph.ctx=quality_ggml_init({32u*1024*1024,nullptr,true});if(!graph.ctx)throw std::bad_alloc();
+        auto *gf=ggml_new_graph_custom(graph.ctx,65536,false);
+        std::array<std::optional<AdaptivePrefillLayerBoundary>,4> boundaries;
+        std::array<PackedPrefillFfnSegment,4> segments;
+        std::array<size_t,4> packed_members{};size_t count=0;
+        bool all_done=true;
+        for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
+            auto &m=*p.members[i];
+            const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
+            const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
+            const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
+            auto &b=boundaries[i].emplace();
+            if(slice.count) {
+                b.collapsed=ggml_view_2d(graph.ctx,p.boundary->tensors.member_collapsed[i],5120,slice.count,
+                    p.boundary->tensors.collapsed->nb[1],0);
+                b.split=ggml_view_2d(graph.ctx,p.boundary->tensors.member_split[i],24,slice.count,
+                    p.boundary->tensors.split->nb[1],0);
+                b.residual_hc=ggml_view_2d(graph.ctx,m.residual_,20480,slice.count,m.residual_->nb[1],
+                    size_t(slice.first-m.position_)*m.residual_->nb[1]);
+                for(auto *view:{b.collapsed,b.split,b.residual_hc})
+                    if(ggml_backend_view_init(view)!=GGML_STATUS_SUCCESS)
+                        throw std::runtime_error("cohort boundary view initialization failed");
+                b.owner=p.boundary;
+            }
+            const auto progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch);
+            if(progress==Progress::Failed)throw std::runtime_error(error);
+            if(b.state==AdaptivePrefillLayerBoundary::State::Prepared) {
+                packed_members[count]=i;segments[count++]=b.segment();
+            }
+            all_done &= m.complete_;
+        }
+        if(count) {
+            auto packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
+                segments.data(),count,snapshot.lease);
+            graph.alloc=ggml_gallocr_new(ggml_backend_get_default_buffer_type(p.backend));
+            if(!graph.alloc || !ggml_gallocr_alloc_graph(graph.alloc,gf))throw std::bad_alloc();
+            if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
+                throw std::runtime_error("packed prefill FFN compute failed");
+            ggml_backend_synchronize(p.backend);
+            // Every member join completes before ANY member can retire band
+            // owners or start the next chunk and reuse its canonical residual.
+            for(size_t k=0;k<count;++k) {
+                const size_t i=packed_members[k];
+                if(!p.members[i]->finish_cohort_layer(*boundaries[i],packed.outputs[k],packed.completions[k],error))
+                    throw std::runtime_error(error);
+            }
+            // No graph borrower survives a member's release/start_chunk.
+            graph.retire();
+            for(size_t k=0;k<count;++k) {
+                const auto result=p.members[packed_members[k]]->advance_finished_layer(false,error);
+                if(result==Progress::Failed)throw std::runtime_error(error);
+            }
+        }
+        all_done=true;for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i])all_done &= p.members[i]->complete_;
+        return all_done?Progress::Complete:Progress::Yielded;
+    } catch(const std::exception &e){error=e.what();reset();return Progress::Failed;}
+#endif
+}
+void AdaptivePrefillCohortCoordinator::cancel(size_t i) {
+    if(i>=4)throw std::out_of_range("prefill cohort member");
+    auto &p=*impl_;if(p.members[i])p.members[i]->reset();p.cancelled[i]=true;
+    if(std::all_of(p.cancelled.begin(),p.cancelled.end(),[](bool value){return value;}))reset();
+}
+void AdaptivePrefillCohortCoordinator::reset() {
+    if(!impl_)return;
+    auto &p=*impl_;
+    if(p.backend)ggml_backend_synchronize(p.backend);
+    // Retire member graphs borrowing native boundaries BEFORE their owner;
+    // BoundaryOwner also retains these member payloads for typed view lifetime.
+    for(auto &member:p.members)if(member)member->reset();
+    p.boundary.reset();for(auto &member:p.members)member.reset();
+    p.generation.reset(); // async child tickets still block the next mode
+}
+bool AdaptivePrefillCohortCoordinator::active()const{return bool(impl_->generation);}
+AdaptivePrefillStager *AdaptivePrefillCohortCoordinator::member(size_t i)const{return i<4?impl_->members[i].get():nullptr;}
+const AdaptivePrefillCohortRequest &AdaptivePrefillCohortCoordinator::request(size_t i)const{return impl_->requests.at(i);}
+size_t AdaptivePrefillCohortCoordinator::control_payload_bytes(){return sizeof(AdaptivePrefillCohortCoordinator)+sizeof(Impl)+sizeof(Impl::BoundaryOwner)+sizeof(AdaptivePrefillGeneration);}
 } // namespace luce::common

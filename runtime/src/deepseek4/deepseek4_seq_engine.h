@@ -21,6 +21,7 @@ namespace ds41_fixture { struct PagedEngineFixtureAccess; }
 
 namespace luce::common {
 class AdaptivePrefillStager;
+class AdaptivePrefillCohortCoordinator;
 class PinnedGraphMetadata;
 class DSparkTargetSession;
 class DeepSeek4PagedDSparkTarget;
@@ -156,8 +157,11 @@ public:
     PendingImage * pending_image(int slot);
     void advance_pending_images(bool decoding, bool idle);
     void advance_adaptive_bulk(bool decoding);
+    bool advance_adaptive_cohort();
+    bool publish_adaptive_prefix(PendingImage &, AdaptivePrefillStager &, bool, std::string &);
     bool adaptive_bulk_prefill_ = false;
     std::shared_ptr<AdaptivePrefillStager> adaptive_stager_;
+    std::shared_ptr<AdaptivePrefillCohortCoordinator> adaptive_prefill_cohort_;
     int adaptive_stager_slot_ = -1;
     bool phase_prefill_active_ = false;
     uint64_t phase_prefill_entries_ = 0, phase_decode_entries_ = 0, phase_deferred_rows_ = 0;

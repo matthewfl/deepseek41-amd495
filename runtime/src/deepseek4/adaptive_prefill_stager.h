@@ -97,6 +97,7 @@ class AdaptivePrefillStager {
     float *hc_pre_ = nullptr, *hc_split_ = nullptr;
     uint64_t request_hash_ = 0;
     int prefix_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
+    int maximum_chunk_rows_ = 0;
     std::shared_ptr<AdaptivePrefillPinnedStorage> tokens_, cpu_, tensor_meta_;
     ggml_context *ctx_ = nullptr;
     ggml_backend_buffer_t buffer_ = nullptr;
@@ -108,5 +109,57 @@ class AdaptivePrefillStager {
     size_t stride_ = 0;
     DeepSeek4LayerMajorBand band_;
     DeepSeek4EngramTokens engram_before_;
+};
+
+struct AdaptivePrefillCohortRequest {
+    uint64_t request_hash = 0, slot_generation = 0;
+    int slot = -1, prefix = 0, checkpoint = 0;
+    const int32_t *tokens = nullptr; // copied by begin; never borrowed afterward
+};
+struct AdaptivePrefillCohortAdmission {
+    uint32_t admitted_prefill_cohort_members=0, admitted_prefill_cohort_history=0,
+             admitted_prefill_cohort_member_rows=0;
+    int n_hash_layer=0;
+};
+inline bool adaptive_prefill_cohort_eligible(const AdaptivePrefillCohortAdmission &w,
+        const AdaptivePrefillCohortRequest *r,size_t count) {
+    if(!r || count!=4 || w.admitted_prefill_cohort_members<4 ||
+       w.admitted_prefill_cohort_history<131072 || w.admitted_prefill_cohort_member_rows<512 || w.n_hash_layer)
+        return false;
+    for(size_t i=0;i<count;++i) {
+        if(!r[i].request_hash || !r[i].slot_generation || r[i].slot<0 || !r[i].tokens ||
+           r[i].prefix<6 || r[i].prefix>131072 || r[i].prefix!=r[0].prefix ||
+           (r[i].checkpoint>0 && r[i].checkpoint<r[i].prefix))return false;
+        for(size_t j=0;j<i;++j)if(r[i].slot==r[j].slot || r[i].request_hash==r[j].request_hash)return false;
+    }
+    return true;
+}
+inline bool adaptive_prefill_cohort_eligible(const DeepSeek4Weights &w,
+        const AdaptivePrefillCohortRequest *r,size_t count) {
+    return adaptive_prefill_cohort_eligible(AdaptivePrefillCohortAdmission{
+        w.admitted_prefill_cohort_members,w.admitted_prefill_cohort_history,
+        w.admitted_prefill_cohort_member_rows,w.n_hash_layer},r,count);
+}
+// One owner-thread cohort, one bank generation, four subordinate payloads.
+// Admission defaults to zero in Weights; this has no environment override.
+class AdaptivePrefillCohortCoordinator {
+public:
+    struct Impl;
+    AdaptivePrefillCohortCoordinator(std::shared_ptr<PinnedOwnerPool>,
+        std::shared_ptr<MandatoryWorkspaceBank>, ggml_backend_t, int,
+        const DeepSeek4Weights &, std::function<void()> = {});
+    ~AdaptivePrefillCohortCoordinator();
+    bool eligible(const std::array<AdaptivePrefillCohortRequest,4> &) const;
+    bool begin(const std::array<AdaptivePrefillCohortRequest,4> &, std::string &,
+        const DeepSeek4PagedTargetCapturePlan * = nullptr);
+    AdaptivePrefillStager::Progress step(std::string &);
+    void cancel(size_t member);
+    void reset();
+    bool active() const;
+    AdaptivePrefillStager *member(size_t) const;
+    const AdaptivePrefillCohortRequest &request(size_t) const;
+    static size_t control_payload_bytes();
+private:
+    std::shared_ptr<Impl> impl_;
 };
 } // namespace luce::common

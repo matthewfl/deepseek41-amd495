@@ -385,9 +385,17 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
                 b_.w_.admitted_prefill_max_rows = std::min(
                     b_.w_.admitted_prefill_max_rows, b_.cfg_.chunk);
             adaptive_stager_ = AdaptivePrefillStager::create(
-                b_.w_.adaptive_runtime->owner_metadata_pool(), std::move(bank), b_.backend_,
+                b_.w_.adaptive_runtime->owner_metadata_pool(), bank, b_.backend_,
                 b_.cfg_.device.gpu, b_.w_, max_ctx,
                 [this] { deepseek4_evict_paged_gathered_graphs(b_.paged_cache_); });
+            if (b_.w_.admitted_prefill_cohort_members >= 4 &&
+                b_.w_.admitted_prefill_cohort_history >= 131072 &&
+                b_.w_.admitted_prefill_cohort_member_rows >= 512 && max_ctx == 401408) {
+                auto metadata=b_.w_.adaptive_runtime->owner_metadata_pool();
+                adaptive_prefill_cohort_=pinned_shared_owner<AdaptivePrefillCohortCoordinator>(
+                    metadata,metadata,bank,b_.backend_,b_.cfg_.device.gpu,b_.w_,
+                    [this]{deepseek4_evict_paged_gathered_graphs(b_.paged_cache_);});
+            }
         }
 
 #else
@@ -780,6 +788,7 @@ DeepSeek4PagedTargetCapturePlan DeepSeek4SeqEngine::paged_target_capture_plan() 
 }
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
+    if(advance_adaptive_cohort())return;
     PendingImage*pending=nullptr;
     if(adaptive_stager_slot_>=0)pending=pending_image(adaptive_stager_slot_);
     if(!pending){
@@ -812,28 +821,89 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     const auto progress=adaptive_stager_->step(decoding,error);
     if(progress==AdaptivePrefillStager::Progress::Yielded)return;
     if(progress==AdaptivePrefillStager::Progress::Checkpoint||progress==AdaptivePrefillStager::Progress::Complete){
-        const int completed=adaptive_stager_->completed_tokens();
-        auto*source=progress==AdaptivePrefillStager::Progress::Checkpoint
-            ?adaptive_stager_->checkpoint_cache():adaptive_stager_->completed_cache();
-        if(!source||!import_deepseek4_paged_slot_range(*source,pending->imported_tokens,completed,b_.paged_cache_,
-                uint32_t(pending->slot),host_tables_.data()+size_t(pending->slot)*stride_,stride_,error,true)){
-            pending->staged.error=error.empty()?"adaptive staged prefix import failed":error;
-        }else {
-            pending->imported_tokens=completed;pending->staged.done=completed;
-            const auto features = adaptive_stager_->target_features();
-            if (progress == AdaptivePrefillStager::Progress::Complete) {
-                store_target_feature_tail(pending->slot, features);
-                target_windows_.at(size_t(pending->slot)) =
-                    adaptive_stager_->take_completed_feature_window();
-            }
-            auto &event=prefix_events_.at(size_t(pending->slot));
-            if (!event.attempted())
-                event = capture_prefix(pending->slot, completed, &features);
-            if(progress==AdaptivePrefillStager::Progress::Checkpoint)return;
-        }
+        const bool checkpoint=progress==AdaptivePrefillStager::Progress::Checkpoint;
+        if(!publish_adaptive_prefix(*pending,*adaptive_stager_,checkpoint,error))
+            pending->staged.error=error;
+        else if(checkpoint)return;
     }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
     // Fence/import/captured-graph retirement precede payload/ticket release.
     adaptive_stager_->reset();adaptive_stager_slot_=-1;
+}
+
+bool DeepSeek4SeqEngine::publish_adaptive_prefix(PendingImage &pending,
+        AdaptivePrefillStager &stager,bool checkpoint,std::string &error) {
+    const int completed=stager.completed_tokens();
+    auto *source=checkpoint?stager.checkpoint_cache():stager.completed_cache();
+    if(!source || !import_deepseek4_paged_slot_range(*source,pending.imported_tokens,completed,
+            b_.paged_cache_,uint32_t(pending.slot),host_tables_.data()+size_t(pending.slot)*stride_,
+            stride_,error,true)) {
+        if(error.empty())error="adaptive staged prefix import failed";
+        return false;
+    }
+    pending.imported_tokens=completed;pending.staged.done=completed;
+    const auto features=stager.target_features();
+    if(!checkpoint) {
+        store_target_feature_tail(pending.slot,features);
+        target_windows_.at(size_t(pending.slot))=stager.take_completed_feature_window();
+    }
+    auto &event=prefix_events_.at(size_t(pending.slot));
+    if(!event.attempted())event=capture_prefix(pending.slot,completed,&features);
+    return true;
+}
+bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
+    if(!adaptive_prefill_cohort_ || adaptive_stager_slot_>=0)return false;
+    auto &cohort=*adaptive_prefill_cohort_;
+    std::string error;
+    if(!cohort.active()) {
+        // Existing scheduler drains admission (bounded20ms idle coalescing)
+        // before step. One-to-three requests start serially immediately.
+        if(adaptive_stager_->waiting_for_retired_payloads())return true;
+        std::array<AdaptivePrefillCohortRequest,4> requests{};size_t count=0;
+        for(auto &pending:pending_images_)if(pending.adaptive_bulk && pending.staged.error.empty() &&
+                pending.staged.done<pending.staged.prefix) {
+            if(count==4)break;
+            const size_t slot=size_t(pending.slot);
+            const auto capture=slots_.slot(pending.slot).pending_capture;
+            requests[count++]={adaptive_request_hash_.at(slot),adaptive_slot_generation_.at(slot),
+                pending.slot,pending.staged.prefix,capture.valid()?capture.checkpoint.tokens:0,
+                pending.staged.prompt.data()};
+        }
+        if(count!=4 || !cohort.eligible(requests)) {
+            if(count)std::fprintf(stderr,"[ds41-prefill-cohort] formed=0 members=%zu fallback=serial_no_wait\n",count);
+            return false;
+        }
+        const auto capture=paged_target_capture_plan();
+        if(!capture.layer_ids.empty())for(const auto &r:requests) {
+            store_target_feature_tail(r.slot,{});target_windows_.at(size_t(r.slot))={};
+        }
+        if(!cohort.begin(requests,error,capture.layer_ids.empty()?nullptr:&capture)) {
+            for(const auto &r:requests)if(auto *pending=pending_image(r.slot))pending->staged.error=error;
+            return true;
+        }
+        std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=4 prefixes=%d,%d,%d,%d member_rows=512 history=131072\n",
+            requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix);
+    }
+    // Cancellation and slot reuse never bind old payloads to a new request.
+    for(size_t i=0;i<4 && cohort.active();++i) {
+        const auto &r=cohort.request(i);auto *pending=pending_image(r.slot);
+        if(!pending || adaptive_request_hash_.at(size_t(r.slot))!=r.request_hash ||
+                adaptive_slot_generation_.at(size_t(r.slot))!=r.slot_generation)
+            cohort.cancel(i);
+    }
+    if(!cohort.active())return true;
+    const auto progress=cohort.step(error);
+    if(progress==AdaptivePrefillStager::Progress::Yielded)return true;
+    for(size_t i=0;i<4;++i) {
+        const auto &r=cohort.request(i);auto *pending=pending_image(r.slot);
+        if(!pending || adaptive_request_hash_.at(size_t(r.slot))!=r.request_hash ||
+                adaptive_slot_generation_.at(size_t(r.slot))!=r.slot_generation)continue;
+        if(progress==AdaptivePrefillStager::Progress::Failed)pending->staged.error=error;
+        else if(auto *member=cohort.member(i);member && member->completed_cache()) {
+            if(!publish_adaptive_prefix(*pending,*member,false,error))pending->staged.error=error;
+        }
+    }
+    cohort.reset(); // mode switch waits for all remaining async child tickets
+    return true;
 }
 
 bool DeepSeek4SeqEngine::set_block(int slot, int logical, int32_t physical) {
@@ -1358,6 +1428,10 @@ void DeepSeek4SeqEngine::retire(int slot) {
         // An unreported capture must not leave an unreachable resident lease.
         if(prefix_events_[size_t(slot)].status==PrefixStoreEvent::Status::saved)discard_prefix_store(ticket.checkpoint);
         prefix_events_[size_t(slot)]={};
+    }
+    if(adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active()) {
+        for(size_t i=0;i<4;++i)if(adaptive_prefill_cohort_->request(i).slot==slot)
+            adaptive_prefill_cohort_->cancel(i);
     }
     if(slot==adaptive_stager_slot_){
         adaptive_stager_->reset();adaptive_stager_slot_=-1;
