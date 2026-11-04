@@ -374,3 +374,49 @@ This is a follow-up candidate only if the completed run's target-versus-total
 round timing identifies worthwhile draft overhead. It is not implemented or
 part of V6. The fixed-three-column FFN prototype is likewise private and only
 compiled, awaiting the exclusive GPU window; no speedup is claimed.
+
+
+## V6: real speculative result and failed cached replay
+
+All four real 131,072-token prompts completed prefill and generated their full
+64-token cold output budgets. Shared-clock aggregate decode measured
+**14.8001 tokens/s**, below the valid 23.034 AR baseline and 40 TPS target.
+The subsequent 256-token cached replay failed all four requests with
+`engine_step_failed: std::bad_alloc`; it is not a throughput result. Capacity
+remained 401,408 and slots four. No missing expert groups, demand-load waits or
+process swap were recorded. The native server is retained temporarily for
+inspection; no completion notification has been sent.
+
+| Four-active native rounds (29 samples) | Measured mean |
+|---|---:|
+| Emitted tokens per round | 8.207 |
+| Whole cohort round | 554.06 ms |
+| Target graph dispatch and completion | 429.70 ms |
+| Target graph preparation | 18.69 ms |
+| Target input/Engram setup | 40.24 ms |
+| Engram wait, included in setup | 36.60 ms |
+| Target readback | 0.19 ms |
+| Whole round minus target-step telemetry | 65.23 ms |
+| Round budget at 40 TPS, same emission rate | 205.17 ms |
+
+The dispatch/completion interval includes eager host submission and is not a
+sum of independently measured GPU kernel durations. Residual time includes
+drafting and transaction/acceptance work; it is not solely draft time.
+Telemetry is paired to the immediately following four-stream round, excluding
+draining rounds. Proposed draft acceptance was 122/181. Acceptance alone cannot
+bridge the 2.70x whole-round gap.
+
+Compiled replay was not functioning: the sampled backend counters report one
+capture, zero replays, 24 fallbacks and `signature_admission`. The pinned
+16 MiB metadata pool denied contiguous signature allocations despite remaining
+aggregate space. Optional derived graph retention also consumed mandatory bank
+slack: the replay denied a planned 7,864,320-byte writable feature window at
+12,645,031,936 used against 12,647,223,296 capacity. Audits found no stale
+permanent session/window leak. Derived graph reclaim must precede future
+mandatory allocations, and replay signatures need explicitly bounded,
+provider-accounted contiguous storage. Increasing clocks or reducing context,
+slots or expert residency is not the fix.
+
+Artifacts: `cohort-target-v6/cold/summary.json`,
+`cold-native-round-analysis.json`, `replayed/summary.json` and
+`after-replay-failure-metrics.json` under the benchmark directory.
