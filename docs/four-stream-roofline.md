@@ -314,7 +314,9 @@ positions would require 348 rows, **17.17% more target rows**, before allowing
 for changed acceptance and round count. The potential benefit is fewer verifier
 shape families competing for the bounded signature/executable cache; the cost
 is verifying a second candidate when the confidence controller would omit it.
-Slot mappings and context buckets can still produce multiple graph families.
+Slot mappings, context buckets and each stream's compressed-emission parity
+can still produce multiple graph families. Even fixed q3 can have 16 parity
+combinations across four streams; it does not guarantee a single replay graph.
 The same B2 transformer is used, but candidate selection and later round seeds
 can differ. Accepted tokens still require target verification. Actual replay
 hits, complete-round latency and committed output yield decide whether it wins.
