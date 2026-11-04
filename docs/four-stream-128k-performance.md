@@ -254,3 +254,23 @@ reuse: 6.196 ms against 4.244 ms. See the
 [FFN rejection](evidence/triple-expert-mmq16-2026-11-04/README.md).
 The optional HILO projection implementation is off pending its allocation and
 model-quality gates. No new end-to-end throughput is established by these tests.
+
+
+### Corrected cohort replay and current full-server measurement
+
+Source `0848f61` fixes a remaining legacy five-row eligibility ceiling in the
+resident graph replay scope. Only validated, admitted typed cohort graphs may
+use eight or twelve rows; ordinary untyped graphs retain the legacy limit.
+Actual owned adaptive-FFN fixtures capture once and replay four times at both
+row counts, with no fallback and exact output/journal agreement. Separate
+integrated numerical and replay tests pass in 1.87 seconds. These tests do not
+prove whole-model replay residency or serving throughput.
+
+`cohort-target-v3` was deliberately stopped before long prefill when this
+eligibility defect was identified. `cohort-target-v4` uses source `9884627`,
+a verified executable plus four project-library snapshots, and deferred GDB
+shared symbols. It is configured for 401,408 tokens and four slots. Its driver
+requires full expert-baseline readiness and physical full-baseline admission
+before four diverse 131,072-token prompts, followed by a synchronized
+256-output-token replay measurement. The run is in progress; the latest valid
+full-serving result remains 23.034 aggregate TPS, not the 40 TPS target.
