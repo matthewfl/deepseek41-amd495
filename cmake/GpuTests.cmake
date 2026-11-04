@@ -73,6 +73,11 @@ add_test(NAME ds41-gpu-cohort-resident-replay COMMAND ${Python3_EXECUTABLE}
 set_tests_properties(ds41-gpu-cohort-resident-replay PROPERTIES LABELS gpu TIMEOUT 120
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_COHORT_GRAPH_TEST=1;DS41_COHORT_REPLAY_TEST=1")
 
+add_test(NAME ds41-gpu-cohort-wide-topology-replay COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
+set_tests_properties(ds41-gpu-cohort-wide-topology-replay PROPERTIES LABELS gpu TIMEOUT 120
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_COHORT_GRAPH_TEST=1;DS41_COHORT_REPLAY_TEST=1;DS41_COHORT_REPLAY_TOPOLOGY_TEST=1")
+
 add_test(NAME ds41-gpu-paged-mtp-cohort-graph COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
 set_tests_properties(ds41-gpu-paged-mtp-cohort-graph PROPERTIES LABELS gpu TIMEOUT 60
