@@ -35,15 +35,17 @@ static __device__ __forceinline__ void ds41_capture_sample(
 // request, rather than global counter%cadence (which starves 3 of 4 streams).
 // This launch is ordered after the batched FFN. Journal transaction rollback
 // restores all tentative counts and records on unsuccessful gathered steps.
-static __device__ __forceinline__ void ds41_capture_rows(
+template<int MaxRows>
+static __device__ __forceinline__ void ds41_capture_rows_bounded(
     unsigned long long *counts,ds41_sample_tail *samples,
     const ds41_sample_row *rows,const float *input,const int32_t *ids,
     const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens,
     uint64_t *prefix_images=nullptr,int prefixes=0,int first_row=0) {
+    if(tokens<1 || tokens>MaxRows)return;
     __shared__ unsigned long long sequence;
     __shared__ int destination;
     __shared__ unsigned selected;
-    if(threadIdx.x==0)selected=samples&&samples->magic==DS41_SAMPLE_MAGIC&&samples->enabled?
+    if(threadIdx.x==0)selected=!prefix_images && samples&&samples->magic==DS41_SAMPLE_MAGIC&&samples->enabled?
         ds41_sample_paged_mask(rows,tokens,samples->counter,samples->cadence):0;
     __syncthreads();
     for(int t=0;t<tokens;++t) {
@@ -100,7 +102,7 @@ static __global__ void ds41_capture_paged_rows(
     const ds41_sample_row *rows,const float *input,const int32_t *ids,
     const float *weights,const uint8_t *formats,int dim,int used,int experts,int tokens,
     uint64_t *prefix_images=nullptr,int prefixes=0,int first_row=0) {
-    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens,prefix_images,prefixes,first_row);
+    ds41_capture_rows_bounded<DS41_SAMPLE_MAX_ROWS>(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens,prefix_images,prefixes,first_row);
 }
 static __global__ void ds41_capture_contiguous_rows(
     unsigned long long *counts,ds41_sample_tail *samples,const float *input,
@@ -115,5 +117,18 @@ static __global__ void ds41_capture_contiguous_rows(
         rows[threadIdx.x]={request?request:1,position+threadIdx.x,1,1};
     }
     __syncthreads();
-    ds41_capture_rows(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens);
+    ds41_capture_rows_bounded<DS41_SAMPLE_MAX_ROWS>(counts,samples,rows,input,ids,weights,formats,dim,used,experts,tokens);
+}
+
+// Called only after the tagged operator validates its authenticated image span.
+// Every valid row snapshots the FULL journal, including the final row.
+template<int MaxRows>
+static __global__ void ds41_capture_cohort_rows(
+    unsigned long long*counts,ds41_sample_tail*samples,const ds41_sample_row*rows,
+    const float*input,const int32_t*ids,const float*weights,const uint8_t*formats,
+    int dim,int used,int experts,int tokens,uint64_t*images,int image_rows,int first_row) {
+    if(!counts||!samples||!rows||!images||tokens<1||tokens>MaxRows||
+       image_rows<1||image_rows>MaxRows||first_row<0||first_row+tokens>image_rows)return;
+    ds41_capture_rows_bounded<MaxRows>(counts,samples,rows,input,ids,weights,
+        formats,dim,used,experts,tokens,images,image_rows,first_row);
 }
