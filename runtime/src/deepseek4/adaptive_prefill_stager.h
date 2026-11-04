@@ -4,6 +4,7 @@
 #include "adaptive_prefill_storage.h"
 #include "adaptive_prefill_layer_boundary.h"
 #include "deepseek4_paged_target_features.h"
+namespace ds41_fixture { struct PrefillCohortFixtureAccess; }
 namespace luce::common {
 class PinnedGraphMetadata;
 class AdaptivePrefillCohortCoordinator;
@@ -49,6 +50,7 @@ class AdaptivePrefillStager {
 
   private:
     friend class AdaptivePrefillCohortCoordinator;
+    friend struct ::ds41_fixture::PrefillCohortFixtureAccess;
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>);
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,

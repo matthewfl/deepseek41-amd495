@@ -14,12 +14,13 @@ static void need(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 #include "stager_cone_fixture.h"
 #include "mtp_handoff_fixture.h"
 #include "random_target_fixture.h"
+#include "cohort_stager_fixture.h"
 static void check(int ratio,int hot){
  AdaptivePrefillProfile profile{true,true,ds4_env_flag("LUCE_DS41_MONOLITHIC_LAYER_MAJOR"),ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC"),ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL")};
  if(const char*error=ds41_stager_profile_error(profile))throw std::runtime_error(error);
  printf("PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio%d hot%d\n",ratio,hot);
  auto backend=ggml_backend_cuda_init(0);need(backend,"backend");
- auto test_metadata=PinnedOwnerPool::create();auto test_bank=MandatoryWorkspaceBank::create_pinned(test_metadata,4ull<<30);
+ auto test_metadata=PinnedOwnerPool::create();auto test_bank=MandatoryWorkspaceBank::create_pinned(test_metadata,(std::getenv("DS41_COHORT_FIXTURE")?16ull:4ull)<<30);
  auto test_provider=std::make_shared<MandatoryWorkspaceCudaProvider>(test_bank,256u<<20);
  need(ggml_backend_cuda_set_workspace_provider(backend,test_provider),"componentphysicalproviderattach");
  test_bank->set_coverage(MandatoryWorkspaceBank::Required); // Isolated test domain, never production attestation.
@@ -35,6 +36,13 @@ static void check(int ratio,int hot){
   ggml_backend_free(backend);test_provider->context_destroyed();need(test_bank->snapshot().used==0,"coneticketsrefunded");return;
  }
  w.layers[1]=w.layers[0]; // bounded two-layer fixture; immutable weight sharing is explicit
+ if(std::getenv("DS41_COHORT_FIXTURE")) {
+  need(hot==0,"cohortcompactauthorityfixture");
+  check_prefill_coordinator(w,backend,test_bank,ptr);
+  deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
+  ggml_backend_cuda_trim_pool(backend);need(ggml_backend_cuda_clear_workspace_provider(0,test_provider),"cohortproviderclear");
+  ggml_backend_free(backend);test_provider->context_destroyed();need(test_bank->snapshot().used==0,"cohortticketsrefunded");return;
+ }
  DeepSeek4Cache a,b,c;need(create_deepseek4_cache(backend,w,128,a),"a");need(create_deepseek4_cache(backend,w,128,b),"b");need(create_deepseek4_cache(backend,w,128,c),"c");
  a.prefill_mode=b.prefill_mode=c.prefill_mode=PrefillAttentionMode::Dense;
  constexpr int N=64;std::vector<float>embed(N*5120);std::vector<int32_t>tokens(N);
