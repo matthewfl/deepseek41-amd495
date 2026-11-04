@@ -58,6 +58,32 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
     return std::static_pointer_cast<void>(state);
 }
 
+std::shared_ptr<void> AdaptiveMixedRegistry::begin_paged_cohort(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, std::shared_ptr<void> backup_owner,
+        void *backup, size_t backup_bytes) {
+    owner(stream);
+    require_execution_ready();
+    if (!paged_journal_ || !paged_journal_mode_ || owner_freeze_ || !backup_owner || !backup ||
+        !journal_ || journal_count_ > SIZE_MAX / sizeof(uint64_t) ||
+        backup_bytes < journal_count_ * sizeof(uint64_t) ||
+        !cohort.slots || cohort.slots > common::PagedMtpCohortRows::max_slots)
+        throw std::invalid_argument("invalid admitted paged cohort transaction");
+    const auto canonical = common::PagedMtpCohortRows::make(
+        cohort.sequences.data(), cohort.slots, UINT64_MAX);
+    if (canonical.rows != cohort.rows)
+        throw std::invalid_argument("invalid paged cohort row count");
+    for (size_t row = 0; row < cohort.rows; ++row)
+        if (cohort.row_slots[row] != canonical.row_slots[row] ||
+            cohort.local_rows[row] != canonical.local_rows[row] ||
+            std::memcmp(&cohort.identities[row], &canonical.identities[row], sizeof(ds41_sample_row)))
+            throw std::invalid_argument("invalid paged cohort row identity");
+    for (size_t slot = 0; slot < cohort.slots; ++slot)
+        if (cohort.offsets[slot] != canonical.offsets[slot])
+            throw std::invalid_argument("invalid paged cohort row offset");
+    prepare_paged_journal_transaction(stream);
+    return begin_speculation_transaction(stream, std::move(backup_owner), backup, backup_bytes);
+}
+
 bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
         const common::PagedMtpCohortRows &cohort, const uint32_t *retained_prefixes,
         size_t prefix_count, const uint64_t *images, size_t image_bytes,

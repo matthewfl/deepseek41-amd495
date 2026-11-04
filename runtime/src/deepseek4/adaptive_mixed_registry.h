@@ -887,19 +887,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     const ds41_sample_row *paged_rows() const noexcept {
         return paged_journal_ ? paged_journal_->rows.data() : nullptr;
     }
-    std::shared_ptr<void> begin_paged_batch(hipStream_t stream, const ds41_sample_row *rows,
-                                            size_t count) {
-        owner(stream);
-        require_execution_ready();
-        if (!paged_journal_ || !rows || count < 1 || count > DS41_SAMPLE_MAX_ROWS)
-            throw std::invalid_argument("unconfigured adaptive paged journal");
-        for (size_t i = 0; i < count; ++i) {
-            if (rows[i].valid > 1 ||
-                (rows[i].valid && (!rows[i].request_hash || !rows[i].slot_generation)))
-                throw std::invalid_argument("invalid adaptive paged row identity");
-        }
+    void prepare_paged_journal_transaction(hipStream_t stream) {
         before_graph(stream, false, -1);
-        std::copy_n(rows, count, paged_journal_->rows.begin());
         capture_generation_ = maintenance_state_->generation.load();
         // Preserve counters across requests/slot switches. Input controls supply
         // each row's independent identity and absolute position.
@@ -913,10 +902,29 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 check(hipMemcpyAsync(tail + 5, control.data() + 5, 16, hipMemcpyHostToDevice,
                                      stream));
             }
+    }
+    std::shared_ptr<void> begin_paged_batch(hipStream_t stream, const ds41_sample_row *rows,
+                                            size_t count) {
+        owner(stream);
+        require_execution_ready();
+        if (!paged_journal_ || !rows || count < 1 || count > DS41_SAMPLE_MAX_ROWS)
+            throw std::invalid_argument("unconfigured adaptive paged journal");
+        for (size_t i = 0; i < count; ++i) {
+            if (rows[i].valid > 1 ||
+                (rows[i].valid && (!rows[i].request_hash || !rows[i].slot_generation)))
+                throw std::invalid_argument("invalid adaptive paged row identity");
+        }
+        prepare_paged_journal_transaction(stream);
+        std::copy_n(rows, count, paged_journal_->rows.begin());
         return begin_speculation_transaction(stream, std::static_pointer_cast<void>(paged_journal_),
                                     paged_journal_->backup.data(),
                                     paged_journal_->backup.size() * 8);
     }
+    // Wider cohorts supply their own admitted rollback image and row tensor.
+    // This entrypoint never copies into the legacy five-row upload array.
+    std::shared_ptr<void> begin_paged_cohort(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, std::shared_ptr<void> backup_owner,
+        void *backup, size_t backup_bytes);
     // A gathered graph is one execution containing N retained target forwards;
     // never label it N q1 launches. Counts commit only after all readbacks pass.
     void restore_paged_journal_prefix(hipStream_t stream,const unsigned char *images,

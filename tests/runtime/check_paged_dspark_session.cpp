@@ -3,6 +3,7 @@
 #include "deepseek4/deepseek4_dspark_session.h"
 #include "deepseek4/deepseek4_paged_dspark_target.h"
 #include "deepseek4/deepseek4_paged_target.h"
+#include "deepseek4/paged_mtp_cohort_journal.h"
 #include "deepseek4/deepseek4_paged_prefix.h"
 #include "deepseek4/paged_target_feature_storage.h"
 #include "common/concurrency/seq_slot_manager.h"
@@ -353,7 +354,76 @@ void check(ggml_backend_t backend, DeepSeek4Weights & weights, DSparkDrafter & d
 } // namespace
 // Same immutable drafter identity across A/B/A cache shapes. Explicit output
 // lengths prove the effective graph executed, rather than checking a flag only.
-static void check_prepared_pair(ggml_backend_t backend, DeepSeek4Weights &weights,
+static void check_cohort_registry(ggml_backend_t backend, ds41_fixture::AdaptiveFixture &adaptive) {
+    const std::array<PagedMtpCohortSlot,4> slots{{
+        {0,1,301,64,3}, {1,2,302,65,3}, {2,3,303,66,3}, {3,4,304,67,3}}};
+    const auto rows = PagedMtpCohortRows::make(slots.data(), slots.size(), 401408);
+    const size_t bytes = adaptive.registry->owner_freeze_journal_bytes();
+    auto arena = allocate_paged_feature_owner(backend, adaptive.registry->owner_metadata_pool(), bytes * 13);
+    auto *images = static_cast<uint64_t *>(arena->data());
+    auto *merged = images + bytes / 8 * 12;
+    const auto stream = reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+    std::array<ds41_sample_row,DS41_SAMPLE_MAX_ROWS> legacy;
+    std::copy_n(adaptive.registry->paged_rows(),legacy.size(),legacy.begin());
+    auto begin = [&](const auto &manifest) {
+        return adaptive.registry->begin_paged_cohort(stream, manifest, adaptive.journal_backup,
+            adaptive.journal_backup->data(), adaptive.journal_backup->size());
+    };
+    auto malformed = rows; malformed.identities[11].position++;
+    bool refused = false;
+    try { begin(malformed); } catch (const std::invalid_argument &) { refused = true; }
+    assert(refused);
+    auto lease = begin(rows);
+    assert(!std::memcmp(legacy.data(),adaptive.registry->paged_rows(),sizeof(legacy)));
+    refused = false;
+    try { begin(rows); } catch (const std::invalid_argument &) { refused = true; }
+    assert(refused);
+    ggml_backend_synchronize(backend);
+    const auto *base = static_cast<const uint64_t *>(adaptive.journal_backup->data());
+    std::vector<uint64_t> expected(bytes / 8);
+    for (size_t layer = 0; layer < 2; ++layer) {
+        std::vector<uint64_t> current(base + layer * adaptive.stride, base + (layer + 1) * adaptive.stride);
+        for (size_t row = 0; row < rows.rows; ++row) {
+            auto &tail = *reinterpret_cast<ds41_sample_tail *>(current.data() + 12);
+            for (size_t expert = 0; expert < 6; ++expert) ++current[expert];
+            ++tail.counter;
+            if (ds41_sample_row_due(rows.identities[row],tail.cadence)) {
+                auto &record = tail.records[tail.records[0].sequence <= tail.records[1].sequence ? 0 : 1];
+                record = {};
+                record.sequence = tail.counter;
+                record.request_hash = rows.identities[row].request_hash;
+                record.position = rows.identities[row].position;
+                record.precision_epoch = tail.epoch;
+                for (int expert = 0; expert < 6; ++expert) record.ids[expert] = expert;
+            }
+            std::copy(current.begin(),current.end(),images + (layer * rows.rows + row) * adaptive.stride);
+        }
+        // Represent completed device capture without running an inference graph.
+        ggml_backend_tensor_set(adaptive.journal,current.data(),layer * adaptive.stride * 8,adaptive.stride * 8);
+    }
+    const uint32_t prefixes[]{1,2,3,0};
+    merge_paged_mtp_cohort_journal(rows,rows.retained_mask(prefixes,4),base,bytes,
+        images,bytes * 12,2,6,expected.data(),bytes);
+    assert(adaptive.registry->commit_paged_cohort_journal(stream,rows,prefixes,4,
+        images,bytes * 12,merged,bytes,arena));
+    lease.reset();
+    std::vector<uint64_t> actual(bytes / 8);
+    ggml_backend_tensor_get(adaptive.journal,actual.data(),0,bytes);
+    assert(actual == expected);
+    assert(!std::memcmp(legacy.data(),adaptive.registry->paged_rows(),sizeof(legacy)));
+    // An uncommitted cohort restores the exact transaction backup on release.
+    lease = begin(rows);
+    ggml_backend_synchronize(backend);
+    expected.assign(base,base + bytes / 8);
+    uint64_t mutation = expected[0] + 99;
+    ggml_backend_tensor_set(adaptive.journal,&mutation,0,8);
+    lease.reset();
+    ggml_backend_tensor_get(adaptive.journal,actual.data(),0,bytes);
+    assert(actual == expected);
+    std::puts("PASS actual registry twelve-row begin/merge/commit/cancel; legacy five-row staging unchanged");
+}
+
+void check_prepared_pair(ggml_backend_t backend, DeepSeek4Weights &weights,
                          DSparkDrafter &draft, ds41_fixture::AdaptiveFixture &adaptive) {
     const auto ar = isolated(backend, weights, draft, adaptive, 501, 0, false, false);
     const auto br = isolated(backend, weights, draft, adaptive, 502, 8, false, false);
@@ -450,6 +520,7 @@ int main() {
     ggml_backend_tensor_set(weights.output, zero.data(), 0, zero.size());
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers);
+        check_cohort_registry(backend,adaptive);
         for (bool reject : {false, true}) {
             DSparkDrafter draft;
             ds41_fixture::initialize_random_drafter(draft, weights, backend, reject);
