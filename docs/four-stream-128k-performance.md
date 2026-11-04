@@ -340,3 +340,13 @@ compares serial output/cache/features. The next full-server run retains
 401,408-token capacity, four slots and the same explicit experimental HILO
 policy. Its executable and four libraries are frozen and live-loader verified.
 It is starting; no new valid TPS result is claimed.
+
+
+V6 has now passed materialized readmission and started the four real 131,072-
+token requests. Live metrics verify four active prefills, all 7,680 compact
+expert groups present, zero demand-load waits and zero process swap. The
+512-row layer-major graph and scratch allocations passed the point that failed
+in V5. This validates the corrected stager owner in the real model; it does
+not yet establish completed contexts, captured decode replay, TPS or quality.
+Evidence is saved under `cohort-target-v6/prefill-live-metrics.json` in the
+benchmark artifact directory. The long prefill remains in progress.
