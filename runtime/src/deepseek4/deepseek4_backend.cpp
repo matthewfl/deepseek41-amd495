@@ -1453,7 +1453,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
             if(!draft) {
                 const auto buft = ggml_backend_get_default_buffer_type(backend_);
                 const auto execution = w_.admitted_prefill_cohort_members
-                    ? size_startup_prefill_cohort_working_set(*target, buft).execution
+                    ? size_startup_prefill_cohort_working_set(*target, buft, w_.admitted_prefill_cohort_member_rows).execution
                     : size_startup_ar_execution_working_set(*target, buft, cfg_.chunk);
                 if(!execution.complete||w_.admitted_cohort_rows||
                     execution.maximum_prefill_rows!=previous_rows ||

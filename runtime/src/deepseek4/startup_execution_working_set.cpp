@@ -215,14 +215,14 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
     return result;
 }
 StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
-        PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft) {
+        PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft, int member_rows) {
     StartupPrefillCohortWorkingSet proof;
     auto &out=proof.execution;
     try {
         using luce::deepseek4::workspace_add;
         const auto page=[](uint64_t n){return luce::deepseek4::workspace_align(n,4096);};
         const auto &w=target.weights();const auto &facts=target.verification_inputs();
-        if(!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
+        if((member_rows!=512 && member_rows!=1024 && member_rows!=2048)||!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
             target.cache().plan.slots!=4||target.cache().plan.max_ctx!=401408||
             w.n_layer!=40||w.n_embd!=5120||w.n_hc!=4||w.head_dim!=512||w.n_expert!=384||
             w.n_vocab!=129280||!w.shared_index_topk||!w.engram.present()||!facts.capture_layers.empty())
@@ -236,6 +236,7 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
             if(!v||std::strcmp(v,"1"))throw std::invalid_argument(std::string("cohort policy requires ")+key+"=1");
         }
         DeepSeek4PrefillCohortOwnerRequest request;
+        request.member_rows=member_rows;
         request.backend_capabilities=facts.backend_capabilities;
         const auto cohort=deepseek4_size_prefill_cohort_owners(w,buft,request);
         if(!cohort.complete)throw std::runtime_error(cohort.reason);
@@ -285,9 +286,9 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
         proof.histories_and_selections=cohort.histories_and_selections;
         proof.retained_boundary=cohort.retained_collapsed_and_split;
         proof.packed_graph_nodes=cohort.packed_ffn_nodes;
-        proof.members=4;proof.history_ceiling=131072;proof.member_rows=512;
+        proof.members=4;proof.history_ceiling=131072;proof.member_rows=member_rows;
         out.maximum_prefill_rows=512;
-        out.prefill_cohort_members=4;out.prefill_cohort_history=131072;out.prefill_cohort_member_rows=512;
+        out.prefill_cohort_members=4;out.prefill_cohort_history=131072;out.prefill_cohort_member_rows=member_rows;
         out.complete=true;
     }catch(const std::exception &e){out={};out.reason=e.what();}
     return proof;

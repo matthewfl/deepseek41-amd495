@@ -52,7 +52,7 @@ struct StartupPrefillCohortWorkingSet {
     bool requires_generation_retirement_fence = true;
 };
 StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
-    PreparedModelDescriptors &, ggml_backend_buffer_type_t);
+    PreparedModelDescriptors &, ggml_backend_buffer_type_t, int member_rows = 512);
 // Kernel-only policy inside the existing execution bank. No execution floor,
 // baseline credit, draft artifact, or MTP owner is introduced by this result.
 struct ArKernelPoolWorkingSet {

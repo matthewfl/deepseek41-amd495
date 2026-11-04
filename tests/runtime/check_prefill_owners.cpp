@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
     check_cohort_boundary_layout();
     if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission"||std::string(argv[3])=="--four-cohort-envelope")) {
         setvbuf(stdout,nullptr,_IONBF,0);
-        const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096||(std::string(argv[3])=="--four-cohort-envelope"&&cap==512));
+        const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096||(std::string(argv[3])=="--four-cohort-envelope"&&(cap==512||cap==1024)));
         PreparedModelDescriptorRequest descriptor;descriptor.slots=4;descriptor.max_context=401408;
         descriptor.physical_blocks=4*(401408/128);
         descriptor.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
@@ -104,30 +104,31 @@ int main(int argc, char **argv) {
         auto *buft=ggml_backend_cuda_buffer_type(0);
         if(std::string(argv[3])=="--four-cohort-envelope") {
             DeepSeek4PrefillCohortOwnerRequest cohort;
+            cohort.member_rows=cap;
             cohort.backend_capabilities=descriptor.backend_capabilities;
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
             assert(e.complete&&e.reason.empty()&&e.packed_ffn&&e.packed_ffn_arena&&e.packed_ffn_nodes);
             assert(e.member_control_bytes&&e.coordinator_control_bytes);
             assert(e.packed_metadata_classes>=1&&e.packed_metadata_classes<=4);
-            assert(e.packed_topology_cases==40+e.packed_metadata_classes*2027);
-            std::printf("COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=512 member_count_min=1 member_count_max=4 metadata_classes=%zu measured_graphs=%zu\n",
-                e.packed_metadata_classes,e.packed_topology_cases);
+            assert(e.packed_topology_cases==40+e.packed_metadata_classes*(4*(cap-5)-1));
+            std::printf("COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=%d member_count_min=1 member_count_max=4 metadata_classes=%zu measured_graphs=%zu\n",
+                cap,e.packed_metadata_classes,e.packed_topology_cases);
             std::printf("COHORT_CONTROL members=%zu coordinator=%zu packed_metadata=%zu boundary_metadata=%zu\n",
                 e.member_control_bytes,e.coordinator_control_bytes,adaptive_prefill_packed_metadata_bytes,
                 adaptive_prefill_cohort_boundary_metadata_bytes(false));
-            assert(e.configured_context==401408&&e.history_ceiling==131072&&e.total_rows==2048);
+            assert(e.configured_context==401408&&e.history_ceiling==131072&&e.total_rows==4*cap);
             assert(e.histories_and_selections==2118877184ULL);
-            assert(e.retained_collapsed_and_split==42139648ULL);
+            if(cap==512)assert(e.retained_collapsed_and_split==42139648ULL);
             std::printf("COHORT_OWNER_COMPONENTS complete=%d configured=%d history=%d total_rows=%d histories_selections=%zu member_transport=%zu retained_boundary=%zu serial_attention=%zu packed_ffn=%zu shared_phase=%zu native=%zu host=%zu metadata=%zu kernel=%zu reason=%s\n",
                 e.complete,e.configured_context,e.history_ceiling,e.total_rows,
                 e.histories_and_selections,e.member_transport,e.retained_collapsed_and_split,
                 e.serial_attention,e.packed_ffn,e.shared_phase,e.native_bytes,e.host_bytes,
                 e.metadata_bytes,e.kernel_scratch.total_charge,e.reason.c_str());
-            const auto full=size_startup_prefill_cohort_working_set(*owner,buft);
+            const auto full=size_startup_prefill_cohort_working_set(*owner,buft,cap);
             assert(full.execution.complete&&full.execution.execution_floor);
-            assert(full.members==4&&full.history_ceiling==131072&&full.member_rows==512);
+            assert(full.members==4&&full.history_ceiling==131072&&full.member_rows==cap);
             assert(full.execution.prefill_cohort_members==4&&full.execution.prefill_cohort_history==131072&&
-                full.execution.prefill_cohort_member_rows==512);
+                full.execution.prefill_cohort_member_rows==cap);
             assert(full.requires_generation_retirement_fence);
             assert(full.execution.prefill_native+full.execution.prefill_host+full.execution.prefill_metadata==
                 std::max(full.cohort_prefill_bytes,full.ordinary_prefill_bytes));

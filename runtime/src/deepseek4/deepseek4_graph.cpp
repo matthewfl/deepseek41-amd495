@@ -12848,7 +12848,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // audited here; larger/overlapping compressors require another family.
     const int cap = request.maximum_chunk_rows;
     if ((cap != 2048 && cap != 3072 && cap != 4096 &&
-            !((request.max_context == 401408 || request.max_context == 131072) && (cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
+            !((request.max_context == 401408 || request.max_context == 131072) && (cap == 1024 || cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
         (request.max_context > 73728 && request.max_context != 401408 && request.max_context != 131072) || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
@@ -13052,8 +13052,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 // storage are external admitted owners; a descriptor token is NOT a runtime
 // version lease and cannot authorize numerical execution.
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft) {
-    if(!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft, int maximum_member_rows) {
+    if((maximum_member_rows!=512 && maximum_member_rows!=1024 && maximum_member_rows!=2048)||!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
         throw std::invalid_argument("unsupported packed prefill metadata family");
     DeepSeek4PackedPrefillPhaseEstimate peak;
     const auto add_context=[](ggml_context *ctx,std::vector<ggml_tensor*> &v){
@@ -13067,7 +13067,7 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> descriptors(
         quality_ggml_init({32*ggml_tensor_overhead()+4096,nullptr,true}),&quality_ggml_free);
     if(!descriptors)throw std::bad_alloc();
-    const int rows[4]={512,512,512,512};
+    const int rows[4]={maximum_member_rows,maximum_member_rows,maximum_member_rows,maximum_member_rows};
     auto boundary=define_adaptive_prefill_cohort_boundary(descriptors.get(),w,rows,4);
     const int64_t stride=2*w.n_expert+sizeof(ds41_sample_tail)/8;
     auto *journals=ggml_new_tensor_2d(descriptors.get(),GGML_TYPE_I64,stride*w.n_layer,4);
@@ -13089,7 +13089,7 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
                 // Layer journal offsets affect addressing, not allocation: use
                 // the first real layer image in each independent member plane.
                 size_t(i*w.n_layer)*size_t(stride)*sizeof(int64_t));
-            seg.request_hash=uint64_t(i+1);seg.first_position=131072-512;
+            seg.request_hash=uint64_t(i+1);seg.first_position=131072-maximum_member_rows;
             seg.owner=descriptor_owner;
         }
         const auto packed=deepseek4_define_packed_prefill_ffn(ctx.get(),graph,w,layer,
@@ -13159,7 +13159,7 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     // Forty actual weight bindings establish allocation-equivalent model
     // classes. Data is never read. Refuse unexpected architecture diversity.
     for(int layer=0;layer<w.n_layer;++layer){
-        auto key=measure(layer,512,4,true);
+        auto key=measure(layer,maximum_member_rows,4,true);
         classes.emplace(std::move(key),layer);
         if(classes.size()>4)throw std::runtime_error("packed FFN exceeds four metadata classes");
     }
@@ -13169,8 +13169,8 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     // product, and query actual gallocr and backend pool for EVERY width.
     for(const auto &entry:classes)
         for(int members=1;members<=4;++members)
-            for(int rows=6;rows<=512;++rows)
-                if(members!=4||rows!=512)(void)measure(entry.second,rows,members,false);
+            for(int rows=6;rows<=maximum_member_rows;++rows)
+                if(members!=4||rows!=maximum_member_rows)(void)measure(entry.second,rows,members,false);
     peak.kernel_scratch.total_charge=prefill_owner_sum(peak.kernel_scratch.transient_charge,
                                                      peak.kernel_scratch.retained_charge);
     return peak;
@@ -13180,7 +13180,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillCohortOwnerRequest &request) {
     if (request.configured_context != 401408 || request.history_ceiling != 131072 ||
-        request.members != 4 || request.member_rows != 512)
+        request.members != 4 || (request.member_rows != 512 && request.member_rows != 1024 && request.member_rows != 2048))
         throw std::invalid_argument("unsupported bounded prefill cohort family");
     DeepSeek4PrefillOwnerRequest member;
     member.max_context = request.history_ceiling;
@@ -13204,11 +13204,11 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> boundary(
         quality_ggml_init({adaptive_prefill_cohort_boundary_metadata_bytes(w.n_hash_layer>0),nullptr,true}), &quality_ggml_free);
     if(!boundary)throw std::bad_alloc();
-    const int boundary_rows[4]={512,512,512,512};
+    const int boundary_rows[4]={request.member_rows,request.member_rows,request.member_rows,request.member_rows};
     define_adaptive_prefill_cohort_boundary(boundary.get(),w,boundary_rows,request.members);
     out.retained_collapsed_and_split=page(ggml_backend_alloc_ctx_tensors_from_buft_size(boundary.get(),buft));
     out.serial_attention=one.attention_only_bytes;
-    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft);
+    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows);
     out.packed_ffn=page(packed.all_temporaries_bytes);
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
     out.packed_metadata_classes=packed.metadata_classes;out.packed_topology_cases=packed.topology_cases;

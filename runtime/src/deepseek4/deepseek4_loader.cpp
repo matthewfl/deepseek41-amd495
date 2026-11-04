@@ -2996,8 +2996,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     plan.ds41_checkpoint_catalog, request);
                 // Both prefill modes use the same generation and retirement
                 // guard. Their producer includes the ordinary full-history path.
-                const auto execution = plan.ds41_requested_prefill_rows == 512
-                    ? size_startup_prefill_cohort_working_set(*target, buft).execution
+                const auto execution = (plan.ds41_requested_prefill_rows == 512 || plan.ds41_requested_prefill_rows == 1024 || plan.ds41_requested_prefill_rows == 2048)
+                    ? size_startup_prefill_cohort_working_set(*target, buft, plan.ds41_requested_prefill_rows).execution
                     : size_startup_ar_execution_working_set(*target, buft,
                                                           plan.ds41_requested_prefill_rows);
                 if(!execution.complete)throw std::runtime_error("four-stream AR ownership sizing incomplete: "+execution.reason);

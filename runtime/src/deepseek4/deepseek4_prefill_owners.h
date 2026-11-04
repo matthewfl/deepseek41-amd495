@@ -109,7 +109,7 @@ struct DeepSeek4PackedPrefillPhaseEstimate : DeepSeek4PrefillPhaseEstimate {
     size_t metadata_classes = 0, topology_cases = 0;
 };
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-    const DeepSeek4Weights &, ggml_backend_buffer_type_t);
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t, int maximum_member_rows = 512);
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillCohortOwnerRequest &);
