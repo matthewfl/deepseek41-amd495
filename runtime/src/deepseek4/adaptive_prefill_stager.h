@@ -131,7 +131,7 @@ inline bool adaptive_prefill_cohort_rows_supported(uint32_t rows) {
 }
 inline bool adaptive_prefill_cohort_eligible(const AdaptivePrefillCohortAdmission &w,
         const AdaptivePrefillCohortRequest *r,size_t count) {
-    if(!r || count!=4 || w.admitted_prefill_cohort_members<4 ||
+    if(!r || count<1 || count>4 || count>w.admitted_prefill_cohort_members ||
        w.admitted_prefill_cohort_history<131072 || !adaptive_prefill_cohort_rows_supported(w.admitted_prefill_cohort_member_rows) || w.n_hash_layer)
         return false;
     for(size_t i=0;i<count;++i) {
@@ -157,9 +157,13 @@ public:
         std::shared_ptr<MandatoryWorkspaceBank>, ggml_backend_t, int,
         const DeepSeek4Weights &, std::function<void()> = {});
     ~AdaptivePrefillCohortCoordinator();
-    bool eligible(const std::array<AdaptivePrefillCohortRequest,4> &) const;
-    bool begin(const std::array<AdaptivePrefillCohortRequest,4> &, std::string &,
+    bool eligible(const AdaptivePrefillCohortRequest *, size_t count) const;
+    bool eligible(const std::array<AdaptivePrefillCohortRequest,4> &r) const { return eligible(r.data(),r.size()); }
+    bool begin(const AdaptivePrefillCohortRequest *, size_t count, std::string &,
         const DeepSeek4PagedTargetCapturePlan * = nullptr);
+    bool begin(const std::array<AdaptivePrefillCohortRequest,4> &r, std::string &error,
+        const DeepSeek4PagedTargetCapturePlan *capture = nullptr) { return begin(r.data(),r.size(),error,capture); }
+    size_t member_count() const;
     AdaptivePrefillStager::Progress step(std::string &);
     void cancel(size_t member);
     void reset();

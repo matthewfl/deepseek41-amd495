@@ -697,6 +697,7 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     std::array<AdaptivePrefillCohortRequest,4> requests{};
     std::array<bool,4> cancelled{};
     int member_rows=0;
+    size_t member_count=0;
     struct BoundaryOwner {
         std::shared_ptr<AdaptivePrefillGeneration> generation;
         ggml_backend_t backend = nullptr;
@@ -721,12 +722,12 @@ AdaptivePrefillCohortCoordinator::AdaptivePrefillCohortCoordinator(
     impl_=pinned_shared_owner<Impl>(metadata,metadata,std::move(bank),backend,device,w,std::move(retire));
 }
 AdaptivePrefillCohortCoordinator::~AdaptivePrefillCohortCoordinator(){reset();}
-bool AdaptivePrefillCohortCoordinator::eligible(const std::array<AdaptivePrefillCohortRequest,4> &r) const {
-    return impl_->weights.adaptive_runtime && adaptive_prefill_cohort_eligible(impl_->weights,r.data(),r.size());
+bool AdaptivePrefillCohortCoordinator::eligible(const AdaptivePrefillCohortRequest *r,size_t count) const {
+    return impl_->weights.adaptive_runtime && adaptive_prefill_cohort_eligible(impl_->weights,r,count);
 }
-bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCohortRequest,4> &requests,
+bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest *requests,size_t count,
         std::string &error,const DeepSeek4PagedTargetCapturePlan *capture) {
-    if(active() || !eligible(requests)){error="prefill cohort is not admitted or has unsupported members";return false;}
+    if(active() || !eligible(requests,count)){error="prefill cohort is not admitted or has unsupported members";return false;}
     auto &p=*impl_;
     // This must precede ANY cohort cache/payload allocation. The same bank's
     // generation guard excludes ordinary full-capacity staging and stale IO.
@@ -738,8 +739,10 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
         p.generation=pinned_shared_owner<AdaptivePrefillGeneration>(p.metadata,p.bank,std::move(permit));
         p.phase_workspace=deepseek4_create_prefill_phase_workspace(p.backend,p.weights,p.bank,p.generation);
         if(p.retire_peers)p.retire_peers();
-        p.requests=requests;p.cancelled.fill(false);
-        for(size_t i=0;i<4;++i) {
+        p.requests={};p.member_count=count;p.cancelled.fill(true);
+        std::fill_n(p.cancelled.begin(),count,false);
+        std::copy_n(requests,count,p.requests.begin());
+        for(size_t i=0;i<count;++i) {
             p.members[i]=AdaptivePrefillStager::create(p.metadata,p.bank,p.backend,p.device,p.weights,131072);
             if(!p.members[i]->begin_in_generation(requests[i].request_hash,requests[i].tokens,
                     requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace))
@@ -753,7 +756,7 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
         p.boundary->ctx=quality_ggml_init({adaptive_prefill_cohort_boundary_metadata_bytes(p.weights.n_hash_layer>0),nullptr,true});
         if(!p.boundary->ctx)throw std::bad_alloc();
         const int rows[4]={p.member_rows,p.member_rows,p.member_rows,p.member_rows};
-        p.boundary->tensors=define_adaptive_prefill_cohort_boundary(p.boundary->ctx,p.weights,rows,4);
+        p.boundary->tensors=define_adaptive_prefill_cohort_boundary(p.boundary->ctx,p.weights,rows,int(count));
         p.boundary->buffer=ggml_backend_alloc_ctx_tensors(p.boundary->ctx,p.backend);
         if(!p.boundary->buffer)throw std::bad_alloc();
         return true;
@@ -874,7 +877,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
 #endif
 }
 void AdaptivePrefillCohortCoordinator::cancel(size_t i) {
-    if(i>=4)throw std::out_of_range("prefill cohort member");
+    if(i>=impl_->member_count)throw std::out_of_range("prefill cohort member");
     auto &p=*impl_;if(p.members[i])p.members[i]->reset();p.cancelled[i]=true;
     if(std::all_of(p.cancelled.begin(),p.cancelled.end(),[](bool value){return value;}))reset();
 }
@@ -887,8 +890,10 @@ void AdaptivePrefillCohortCoordinator::reset() {
     for(auto &member:p.members)if(member)member->reset();
     p.boundary.reset();for(auto &member:p.members)member.reset();
     p.phase_workspace.reset();
+    p.member_count=0;p.requests={};
     p.generation.reset(); // async child tickets still block the next mode
 }
+size_t AdaptivePrefillCohortCoordinator::member_count()const{return impl_->member_count;}
 bool AdaptivePrefillCohortCoordinator::active()const{return bool(impl_->generation);}
 AdaptivePrefillStager *AdaptivePrefillCohortCoordinator::member(size_t i)const{return i<4?impl_->members[i].get():nullptr;}
 const AdaptivePrefillCohortRequest &AdaptivePrefillCohortCoordinator::request(size_t i)const{return impl_->requests.at(i);}

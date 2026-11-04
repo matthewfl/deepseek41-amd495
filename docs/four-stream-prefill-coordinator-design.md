@@ -197,3 +197,39 @@ speedup of1/(0.6086+0.3914/3.2)=1.37x, before packing, protocol and ownership
 costs. Current band sizes/rosters differ, so even that is a sensitivity example,
 not a current prediction. The remaining dense/attention/host work must be
 measured on the new control before attributing progress toward1600TPS.
+
+### Exact ready-count admission
+
+The coordinator accepts an explicit request span of one to four members. The
+engine uses the existing bounded scheduler coalescing window, then submits the
+actual ready count. It does not wait for four requests. All submitted members
+must still satisfy the same equal-prefix, fresh bounded-history, checkpoint,
+identity, and typed admission predicates. An unequal set retains the ordinary
+serial fallback. Requests above the bounded history retain the ordinary
+401408-context path and its existing 512-row admission. Fixed-capacity member
+arrays remain four-wide, but only admitted members allocate caches, boundaries,
+or feature owners. Cancellation treats unused capacity as absent; publication
+and failure propagation iterate the evaluated member count.
+
+The existing complete packed allocation family already includes one through
+four surviving members and uniform effective rows6..2048. This change does not
+reduce its physical floor or publish new memory credits. CPU tests cover the
+admission predicates; runtime numerical qualification of initial singleton and
+partial cohorts remains a separate GPU check.
+
+### Metadata lifetime candidate (not implemented)
+
+The present owner envelope multiplies the complete per-member metadata bound by
+four. At 2048 rows the attention context alone reserves112MiB and a262144-node
+graph. Each member's attention metadata is retired and fenced before preparing
+the next member. A future producer may separate persistent cache, selection,
+transport and member-control metadata from these temporary phase contexts.
+Only the temporary attention/HC/Engram contexts proven retired at each boundary
+may use a phase maximum. The packed32MiB context remains live while its external
+boundary views are used during member preparation and finishing, so it cannot
+simply be folded into that same maximum. Generation-owned HC span controls and
+all persistent per-member owners remain charged. The minimum candidate saving
+is three duplicate attention-context reservations (336MiB), conditional on an
+exact producer/runtime lifetime split; no such saving is enabled here. Reducing
+node capacities additionally requires complete actual-builder bounds, not the
+observed109-node packed graph alone.

@@ -36,17 +36,42 @@ int main() {
     weights.admitted_prefill_cohort_member_rows=512;
     int32_t token=0;std::array<AdaptivePrefillCohortRequest,4> requests;
     for(size_t i=0;i<4;++i)requests[i]={i+1,i+1,int(i),131071,0,&token};
-    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
-    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),3));
-    assert(adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    assert(!adaptive_prefill_cohort_eligible(weights,nullptr,1));
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),0));
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),5));
+    for(size_t count=1;count<=4;++count) {
+        assert(adaptive_prefill_cohort_eligible(weights,requests.data(),count));
+        weights.admitted_prefill_cohort_members=uint32_t(count-1);
+        assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),count));
+        weights.admitted_prefill_cohort_members=4;
+    }
+    // Unused capacity is not a request: poisoned trailing entries must not
+    // affect a singleton or smaller admitted cohort.
+    const auto last=requests[3];requests[3]={};
+    assert(adaptive_prefill_cohort_eligible(weights,requests.data(),3));
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
+    requests[3]=last;
     for(uint32_t rows:{512u,1024u,2048u}){weights.admitted_prefill_cohort_member_rows=rows;
-        assert(adaptive_prefill_cohort_eligible(weights,requests.data(),4));}
+        for(size_t count=1;count<=4;++count)
+            assert(adaptive_prefill_cohort_eligible(weights,requests.data(),count));}
     for(uint32_t rows:{0u,511u,768u,1025u,4096u}){weights.admitted_prefill_cohort_member_rows=rows;
         assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));}
     weights.admitted_prefill_cohort_member_rows=512;
     requests[3].prefix=65535;
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
-    requests[3].prefix=131071;weights.admitted_prefill_cohort_members=0;
+    assert(adaptive_prefill_cohort_eligible(weights,requests.data(),3));
+    requests[3].prefix=131071;
+    requests[1].slot=requests[0].slot;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),2));
+    requests[1].slot=1;
+    requests[1].request_hash=requests[0].request_hash;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),2));
+    requests[1].request_hash=2;
+    requests[0].prefix=131073;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
+    requests[0].prefix=131071;requests[0].checkpoint=64;
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
+    requests[0].checkpoint=0;weights.admitted_prefill_cohort_members=0;
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),4));
-    puts("PASS one shared generation / four children / async cancellation / serial exclusion; 1/3-member and unequal/unadmitted fallback predicates");
+    puts("PASS one shared generation / four children / async cancellation / serial exclusion; 1..4-member admission / unused capacity / duplicate identity / unequal / context / checkpoint rejection");
 }

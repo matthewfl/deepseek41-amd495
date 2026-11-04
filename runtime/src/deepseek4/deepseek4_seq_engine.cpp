@@ -856,7 +856,7 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
     std::string error;
     if(!cohort.active()) {
         // Existing scheduler drains admission (bounded20ms idle coalescing)
-        // before step. One-to-three requests start serially immediately.
+        // before step. Admit the actual ready count without waiting for four.
         if(adaptive_stager_->waiting_for_retired_payloads())return true;
         std::array<AdaptivePrefillCohortRequest,4> requests{};size_t count=0;
         for(auto &pending:pending_images_)if(pending.adaptive_bulk && pending.staged.error.empty() &&
@@ -868,33 +868,38 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
                 pending.slot,pending.staged.prefix,capture.valid()?capture.checkpoint.tokens:0,
                 pending.staged.prompt.data()};
         }
-        if(count!=4 || !cohort.eligible(requests)) {
+        if(!cohort.eligible(requests.data(),count)) {
             if(count)std::fprintf(stderr,"[ds41-prefill-cohort] formed=0 members=%zu fallback=serial_no_wait\n",count);
             return false;
         }
         const auto capture=paged_target_capture_plan();
-        if(!capture.layer_ids.empty())for(const auto &r:requests) {
+        if(!capture.layer_ids.empty())for(size_t i=0;i<count;++i) {
+            const auto &r=requests[i];
             store_target_feature_tail(r.slot,{});target_windows_.at(size_t(r.slot))={};
         }
-        if(!cohort.begin(requests,error,capture.layer_ids.empty()?nullptr:&capture)) {
-            for(const auto &r:requests)if(auto *pending=pending_image(r.slot))pending->staged.error=error;
+        if(!cohort.begin(requests.data(),count,error,capture.layer_ids.empty()?nullptr:&capture)) {
+            for(size_t i=0;i<count;++i)if(auto *pending=pending_image(requests[i].slot))pending->staged.error=error;
             return true;
         }
-        std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=4 prefixes=%d,%d,%d,%d member_rows=%u history=131072\n",
-            requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix,b_.w_.admitted_prefill_cohort_member_rows);
+        std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=%zu prefixes=%d,%d,%d,%d member_rows=%u history=131072\n",
+            count,requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix,b_.w_.admitted_prefill_cohort_member_rows);
     }
     // Cancellation and slot reuse never bind old payloads to a new request.
-    for(size_t i=0;i<4 && cohort.active();++i) {
+    for(size_t i=0;i<cohort.member_count() && cohort.active();++i) {
         const auto &r=cohort.request(i);auto *pending=pending_image(r.slot);
         if(!pending || adaptive_request_hash_.at(size_t(r.slot))!=r.request_hash ||
                 adaptive_slot_generation_.at(size_t(r.slot))!=r.slot_generation)
             cohort.cancel(i);
     }
     if(!cohort.active())return true;
+    const size_t member_count=cohort.member_count();
+    std::array<AdaptivePrefillCohortRequest,4> evaluated_requests{};
+    for(size_t i=0;i<member_count;++i)evaluated_requests[i]=cohort.request(i);
     const auto progress=cohort.step(error);
     if(progress==AdaptivePrefillStager::Progress::Yielded)return true;
-    for(size_t i=0;i<4;++i) {
-        const auto &r=cohort.request(i);auto *pending=pending_image(r.slot);
+    for(size_t i=0;i<member_count;++i) {
+        // Failure may already have retired the cohort and cleared its requests.
+        const auto &r=evaluated_requests[i];auto *pending=pending_image(r.slot);
         if(!pending || adaptive_request_hash_.at(size_t(r.slot))!=r.request_hash ||
                 adaptive_slot_generation_.at(size_t(r.slot))!=r.slot_generation)continue;
         if(progress==AdaptivePrefillStager::Progress::Failed)pending->staged.error=error;
