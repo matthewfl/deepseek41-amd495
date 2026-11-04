@@ -66,7 +66,7 @@ static void check_selection_step_owner() {
     ggml_backend_free(backend);
 }
 static void check_cohort_boundary_layout() {
-    DeepSeek4Weights w;w.n_embd=5120;w.n_hc=4;
+    DeepSeek4Weights w;w.n_embd=5120;w.n_hc=4;w.n_hash_layer=0;
     auto *ctx=ggml_init({64*ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
     const int rows[4]={512,7,1,128};
     const auto b=define_adaptive_prefill_cohort_boundary(ctx,w,rows,4);
