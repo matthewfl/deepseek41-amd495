@@ -127,7 +127,10 @@ def main():
     parser.add_argument('--output-tokens', type=int, default=128)
     parser.add_argument('--deadline', type=float, default=600)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--continue-from', type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--continue-from', type=Path)
+    source.add_argument('--replay-prompts-from', type=Path,
+                        help='reuse the saved request prompts unchanged to synchronize cached decode')
     parser.add_argument('--workload', choices=('engineering', 'diverse'), default='engineering',
                         help='diverse uses the four fixed systems/code/science/practical corpora')
     parser.add_argument('--continuation-text', help='use this short suffix instead of padding to the target')
@@ -142,7 +145,16 @@ def main():
         corpus = (f'Independent engineering notebook {i}, private marker STREAM_{i}. '
                   'Explain memory ownership, asynchronous loading, attention state, numerical '
                   'precision and request scheduling in detail. Write at least 2000 words of engineering notes.\n')
-        if args.continue_from:
+        if args.replay_prompts_from:
+            previous = json.loads((args.replay_prompts_from / f'stream-{i}.json').read_text())
+            transcript = previous['request_messages']
+            with post(args.url + '/v1/messages/count_tokens',
+                      {'model': 'ds41', 'messages': transcript, 'max_tokens': 1,
+                       'reasoning_effort': 'none'}, 60) as response:
+                count = int(json.load(response)['input_tokens'])
+            if count < args.context_tokens:
+                raise ValueError('saved prompt is below the requested context')
+        elif args.continue_from:
             previous = json.loads((args.continue_from / f'stream-{i}.json').read_text())
             if args.continuation_text is None:
                 transcript, count = fit_continuation(args.url, previous, args.context_tokens, corpus)
@@ -170,7 +182,8 @@ def main():
         (args.output / f'prompt-{i}.json').write_text(json.dumps({'tokens': count, 'messages': messages[-1]}))
     report = {'context_tokens': args.context_tokens, 'streams': args.streams,
               'output_tokens': args.output_tokens, 'deadline_s': args.deadline,
-              'workload': args.workload, 'accepted': False}
+              'workload': args.workload, 'replayed_prompts': bool(args.replay_prompts_from),
+              'accepted': False}
     try:
         results, samples = run(args.url, messages, args.output_tokens, args.context_tokens, args.deadline, args.output)
         report['results'] = results
@@ -179,7 +192,7 @@ def main():
         for result in results:
             # A growing prompt intentionally computes a substantial suffix, unlike
             # the small-suffix behavioral acceptance helper.
-            if args.continue_from:
+            if args.continue_from or args.replay_prompts_from:
                 validate_growing(result, args.context_tokens)
             else:
                 validate_runtime_result(result, args.context_tokens)
