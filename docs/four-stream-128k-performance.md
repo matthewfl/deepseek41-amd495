@@ -445,3 +445,25 @@ component gains range from 1.11x to 1.61x; q8 shared-down and Engram retain
 native execution because they regress. Integrated admission/receipt/allocation
 tests pass in 0.11 seconds. These are component results, not serving TPS. See
 [the full width evidence](evidence/four-stream-graph/hilo-widths-8-12.json).
+
+### Integrated verification before v7 (2026-11-04)
+
+The main build at `1070167` passed the maintained cache-pressure, resident-replay,
+and wide-topology replay GPU tests in 6.27 seconds. The pressure test checks
+eight checkpoint owners and four exact simultaneous restores; its synthetic
+drafter runs without the admitted pool arena. The separate owned replay tests
+exercise capture/replay and signature limits. These are complementary checks,
+not proof of combined full-model serving replay. Four CPU scratch/accounting
+checks also passed in 0.13 seconds.
+
+The maintained grouped-FFN runner against the main libraries passed actual
+operator bitwise q1/split comparisons, all-N journals, two replays, malformed
+scratch rejection and guards at widths 8–12. Its whole-pipeline compact speedups
+were 1.241/1.330/1.319/1.428/1.463× at widths 8/9/10/11/12; mixed-width cases
+were 1.190–1.348×, partially reusable routes 1.114×, native-only 0.996×.
+These remain component measurements, not end-to-end TPS claims.
+
+A v7 executable and four loader-verified project libraries were frozen under
+`cohort-target-v7/runtime`, with 401,408 context capacity and four slots.
+The initial preparation receipt explicitly records that the server has not
+yet started; launch and benchmark artifacts determine its eventual outcome.
