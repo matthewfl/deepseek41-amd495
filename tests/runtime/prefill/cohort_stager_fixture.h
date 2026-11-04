@@ -11,27 +11,51 @@ struct PrefillCohortFixtureAccess {
 };
 }
 static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend,
- const std::shared_ptr<MandatoryWorkspaceBank>&bank,const std::vector<uint64_t>&ptr) {
+ const std::shared_ptr<MandatoryWorkspaceBank>&bank,const std::vector<uint64_t>&ptr,int hot) {
  constexpr int N=1030; // 512 + 512 + 6: exercise band-local shared selection.
- auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,1u<<20,
-  [](int,int,auto&)->std::shared_ptr<PinnedExpertStorage>{return {};},0,false,false);
+ // Real registry publication owns native4 payloads; baseline remains canonical16.
+ auto loader=[&](int,int expert,auto&budget)->std::shared_ptr<PinnedExpertStorage>{
+  if(expert>=hot)return {};
+  return PinnedExpertStorage::allocate_and_fill(budget,
+   std::array<size_t,6>{5898240,5898240,5898240,368640,368640,368640},
+   [&](size_t slot,void*dst,size_t bytes){need(hipMemcpy(dst,reinterpret_cast<const void*>(ptr[slot*6+expert]),bytes,hipMemcpyDeviceToHost)==hipSuccess,"cohortnativeownedcopy");});
+ };
+ auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,256u<<20,
+  loader,0,false,false);
  const size_t stride=12+sizeof(ds41_sample_tail)/8;
- auto*jctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});
+ auto*jctx=ggml_init({5*ggml_tensor_overhead()+4096,nullptr,true});
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,2*stride);
+ for(int il=0;il<2;++il){w.layers[il].adaptive_expert_pointers=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,36);
+  w.layers[il].adaptive_expert_formats=ggml_new_tensor_1d(jctx,GGML_TYPE_I8,6);}
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"cohortglobaljournal");
  ggml_backend_buffer_clear(jbuf,0);
  auto &L=w.layers[0];
  std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
  for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})
   need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"cohortregistercompact");
+ std::vector<uint64_t>baseline(36,0);
+ for(int j=0;j<3;++j){auto*t=j==0?L.ffn_gate_exps:j==1?L.ffn_up_exps:L.ffn_down_exps;
+  for(int e=0;e<6;++e)baseline[j*6+e]=reinterpret_cast<uintptr_t>(t->data)+size_t(e)*t->nb[2];}
  for(int il=0;il<2;++il){
-  registry->bind_layer(il,L.adaptive_expert_pointers->data,L.adaptive_expert_formats->data,ptr);
+  ggml_backend_tensor_set(w.layers[il].adaptive_expert_pointers,baseline.data(),0,36*8);
+  const uint8_t compact[6]={16,16,16,16,16,16};ggml_backend_tensor_set(w.layers[il].adaptive_expert_formats,compact,0,6);
+  registry->bind_layer(il,w.layers[il].adaptive_expert_pointers->data,w.layers[il].adaptive_expert_formats->data,baseline);
   registry->bind_prefill_publication(il,[bases](void*device,uint64_t epoch,hipStream_t stream){
    const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};
    return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
  }
  registry->bind_journal(global->data,2,true);registry->initialize_paged_journal();
  registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
+ auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+ registry->before_graph(stream);registry->after_graph(stream);need(hipStreamSynchronize(stream)==hipSuccess,"cohortinitialpublication");
+ for(int il=0;il<2;++il)for(int e=0;e<hot;++e)registry->request_upgrade(il,e);
+ auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+ while(registry->stats().hot_versions!=size_t(2*hot)){
+  registry->before_graph(stream);registry->after_graph(stream);need(hipStreamSynchronize(stream)==hipSuccess,"cohortnativepublication");
+  need(std::chrono::steady_clock::now()<deadline,"cohortnativepublicationtimeout");std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+ for(int il=0;il<2;++il){uint8_t formats[6];ggml_backend_tensor_get(w.layers[il].adaptive_expert_formats,formats,0,6);
+  for(int e=0;e<6;++e)need(formats[e]==(e<hot?4:16),"cohortactualmixedformats");}
+
  w.embedder.n_embd=5120;w.embedder.n_vocab=64;w.embedder.tok_embd_type=GGML_TYPE_F16;w.embedder.row_bytes=5120*2;
  w.embedder.tok_embd_owned.resize(size_t(64)*5120*2);
  for(size_t i=0;i<size_t(64)*5120;++i){auto v=ggml_fp32_to_fp16(std::sin(float(i)*.013f)*.1f);
@@ -99,6 +123,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  auto committed=journal();
  for(int il=0;il<2;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=committed[il*stride+e];
   need(routes==uint64_t(4*N*6),"cohortrequestroutepublication");
+  for(int e=0;e<6;++e)need(committed[il*stride+6+e]==uint64_t(e<hot?4*N:0),"cohortnativecounterauthority");
   auto*tail=reinterpret_cast<const ds41_sample_tail*>(committed.data()+il*stride+12);
   need(tail->counter==4*N,"cohortrequestrowpublication");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
@@ -110,8 +135,9 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  cohort.cancel(1);run(cohort);
  for(int i:{0,2,3})compare(gold[i],collect(*cohort.member(i)));
  auto cancelled=journal();for(int il=0;il<2;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=cancelled[il*stride+e];
-  need(routes==uint64_t(3*N*6),"cancelledmemberneverpublished");}
+  need(routes==uint64_t(3*N*6),"cancelledmemberneverpublished");
+  for(int e=0;e<6;++e)need(cancelled[il*stride+6+e]==uint64_t(e<hot?3*N:0),"cancelnativecounterauthority");}
  cohort.reset();ordinary.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
- printf("PASS actual coordinator four distinct requests, 512+512+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; compact synthetic model, no Engram/quality claim\n");
+ printf("PASS actual coordinator four distinct requests, 512+512+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, no Engram/quality claim\n");
  w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
 }

@@ -37,8 +37,7 @@ static void check(int ratio,int hot){
  }
  w.layers[1]=w.layers[0]; // bounded two-layer fixture; immutable weight sharing is explicit
  if(std::getenv("DS41_COHORT_FIXTURE")) {
-  need(hot==0,"cohortcompactauthorityfixture");
-  check_prefill_coordinator(w,backend,test_bank,ptr);
+  check_prefill_coordinator(w,backend,test_bank,ptr,hot);
   deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
   ggml_backend_cuda_trim_pool(backend);need(ggml_backend_cuda_clear_workspace_provider(0,test_provider),"cohortproviderclear");
   ggml_backend_free(backend);test_provider->context_destroyed();need(test_bank->snapshot().used==0,"cohortticketsrefunded");return;
