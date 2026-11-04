@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <stdexcept>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 namespace luce::common {
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
@@ -158,6 +160,58 @@ StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
         result.complete=false;result.reason=error.what();result.execution_floor=0;
         result.cohort_rows=0;result.cohort_min_context=0;result.cohort_max_context=0;
     }
+    return result;
+}
+StartupExecutionWorkingSet size_startup_ar_execution_working_set(
+        PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft, int rows) {
+    StartupExecutionWorkingSet result;
+    try {
+        using luce::deepseek4::workspace_add;
+        const auto page=[](uint64_t n){return luce::deepseek4::workspace_align(n,4096);};
+        const auto &w=target.weights();const auto &facts=target.verification_inputs();
+        if(!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
+            target.cache().plan.slots!=4||target.cache().plan.max_ctx!=401408||
+            w.n_layer!=40||w.n_embd!=5120||w.n_hc!=4||w.head_dim!=512||w.n_expert!=384||
+            w.n_vocab!=129280||!w.shared_index_topk||!w.engram.present()||!facts.capture_layers.empty()||
+            (rows!=128&&rows!=256&&rows!=512&&rows!=2048&&rows!=3072&&rows!=4096))
+            throw std::invalid_argument("unsupported complete four-stream AR execution profile");
+        // Both startup and physical readmission use the same native build policy.
+        // The physical stager additionally enforces GPU HC/device-only ownership.
+        for(const char *key:{"LUCE_DS41_MONOLITHIC_LAYER_MAJOR","LUCE_DS41_MONOLITHIC_PREFILL_FLASH",
+                "LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC","LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL",
+                "LUCE_DS41_DEVICE_ONLY_PREFILL","LUCE_DS4_PREFILL_F16_KV_ALL",
+                "LUCE_DS41_CAUSAL_DECODER_TAIL","LUCE_DS41_KV_ONLY_SOURCE_PREFIX",
+                "LUCE_DS4_ENGRAM_DEVICE","LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS"}) {
+            const char *value=std::getenv(key);
+            if(!value||std::strcmp(value,"1"))throw std::invalid_argument(std::string("AR execution policy requires ")+key+"=1");
+        }
+        DeepSeek4PrefillOwnerRequest request;request.max_context=401408;
+        request.maximum_chunk_rows=rows;request.backend_capabilities=facts.backend_capabilities;
+        const auto prefill=deepseek4_size_prefill_owner_envelope(w,buft,request);
+        const auto verifier=size_paged_verifier_working_set(target,buft);
+        if(!verifier.supported)throw std::runtime_error("AR fallback ownership: "+verifier.reason);
+        auto kernel=absent_graph_kernel_scratch();
+        for(const auto *part:{&prefill.kernel_scratch,&verifier.kernel_scratch}) {
+            if(!part->complete)throw std::runtime_error("AR execution scratch: "+part->reason);
+            merge_mtp_evaluation_scratch(kernel,*part,"AR");
+        }
+        result.kernel_pool_bytes=page(kernel.total_charge);
+        result.prefill_native=page(prefill.native_bytes);result.prefill_host=page(prefill.host_bytes);
+        result.prefill_metadata=page(prefill.metadata_bytes);
+        result.shared_hc=workspace_add(page(prefill.shared_hc_native_bytes),
+            workspace_add(page(prefill.shared_hc_host_bytes),page(prefill.shared_hc_metadata_bytes)));
+        const auto verifier_pool=page(verifier.kernel_scratch.total_charge);
+        if(verifier.mandatory_bytes<verifier_pool)throw std::runtime_error("AR fallback pool exceeds owners");
+        result.verifier=verifier.mandatory_bytes-verifier_pool;
+        DeepSeek4EngramHasher hasher;std::string error;
+        if(!hasher.init(w,&error))throw std::runtime_error("AR Engram control metadata: "+error);
+        result.engram_immutable=page(hasher.immutable_storage_bytes());
+        result.opaque_platform=uint64_t(1)<<30;result.opaque_replay=uint64_t(256)<<20;
+        for(uint64_t owner:{result.prefill_native,result.prefill_host,result.prefill_metadata,
+                result.shared_hc,result.verifier,result.engram_immutable,result.opaque_platform,
+                result.opaque_replay,result.kernel_pool_bytes})result.execution_floor=workspace_add(result.execution_floor,owner);
+        result.maximum_prefill_rows=rows;result.complete=true;
+    }catch(const std::exception &error){result={};result.reason=error.what();}
     return result;
 }
 ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(

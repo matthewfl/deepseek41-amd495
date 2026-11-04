@@ -2994,16 +2994,23 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 request.backend_capabilities = capabilities;
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
-                const auto kernel = size_ar_kernel_pool_working_set(*target, buft);
-                if (!kernel.complete || kernel.kernel_pool_bytes > workspace.execution)
-                    throw std::runtime_error("four-stream AR kernel sizing incomplete: " + kernel.reason);
-                // This is an inner scratch cap, not a reduced execution floor.
-                // Keep the entire existing bank and baseline admission policy.
-                out.admitted_prefill_max_rows = kernel.maximum_prefill_rows;
-                out.admitted_kernel_pool_bytes = kernel.kernel_pool_bytes;
-                std::fprintf(stderr, "[ds41-ar-kernel-plan] pool=%llu prefill_rows=%d execution=%llu\n",
-                    (unsigned long long)kernel.kernel_pool_bytes, kernel.maximum_prefill_rows,
-                    (unsigned long long)workspace.execution);
+                const auto execution=size_startup_ar_execution_working_set(*target,buft,
+                    plan.ds41_requested_prefill_rows);
+                if(!execution.complete)throw std::runtime_error("four-stream AR ownership sizing incomplete: "+execution.reason);
+                execution_tiers.fill(execution);
+                workspace=luce::deepseek4::with_derived_execution_workspace(workspace,{true,
+                    luce::deepseek4::workspace_add(execution.execution_floor,
+                        quality.inside_mandatory_bank?quality.workspace_bytes:0)});
+                out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
+                out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
+                std::fprintf(stderr,"[ds41-ar-execution-plan] policy=conservative-coexistence-v1 requested_rows=%d rows=%d floor=%llu pool=%llu prefill_native=%llu prefill_host=%llu prefill_metadata=%llu shared_hc=%llu fallback=%llu engram=%llu platform=%llu replay=%llu full_capacity=%u slots=%u\n",
+                    plan.ds41_requested_prefill_rows,execution.maximum_prefill_rows,
+                    (unsigned long long)execution.execution_floor,(unsigned long long)execution.kernel_pool_bytes,
+                    (unsigned long long)execution.prefill_native,(unsigned long long)execution.prefill_host,
+                    (unsigned long long)execution.prefill_metadata,(unsigned long long)execution.shared_hc,
+                    (unsigned long long)execution.verifier,(unsigned long long)execution.engram_immutable,
+                    (unsigned long long)execution.opaque_platform,(unsigned long long)execution.opaque_replay,
+                    paged_workspace.max_ctx,paged_workspace.slots);
             }
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
@@ -3103,6 +3110,9 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     workspace.derived_execution_complete
                         ? luce::deepseek4::StartupWorkspacePreference::floor_only
                         : luce::deepseek4::StartupWorkspacePreference::preferred);
+                if(!plan.ds41_startup_mtp&&plan.ds41_paged_workspace&&plan.ds41_workspace_slots==4&&
+                    plan.ds41_workspace_context==401408&&workspace.derived_execution_complete&&admission.baseline.partial)
+                    throw std::runtime_error("complete four-stream AR execution does not fit with the full baseline");
                 workspace = admission.workspace;
                 workspace_and_io = workspace.capacity;
                 out.admitted_workspace_capacity = workspace.capacity;

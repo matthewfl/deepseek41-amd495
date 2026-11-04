@@ -34,6 +34,10 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);
+// Complete conservative AR prefill + full gathered-fallback coexistence.
+// No draft owners or phase-exclusive credits. Requested chunk must be proven.
+StartupExecutionWorkingSet size_startup_ar_execution_working_set(
+    PreparedModelDescriptors &, ggml_backend_buffer_type_t, int requested_prefill_rows);
 // Kernel-only policy inside the existing execution bank. No execution floor,
 // baseline credit, draft artifact, or MTP owner is introduced by this result.
 struct ArKernelPoolWorkingSet {

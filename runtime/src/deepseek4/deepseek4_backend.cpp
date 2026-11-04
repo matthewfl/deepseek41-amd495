@@ -1432,12 +1432,13 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
         const std::string draft_path = !cfg_.draft_path.empty() ? cfg_.draft_path
             : (spec_requested_ && legacy_draft ? legacy_draft : "");
-        if (!catalog || !*catalog || draft_path.empty())
+        if (!catalog || !*catalog)
             throw std::logic_error("derived workspace lost authenticated startup sources");
         const int previous_rows = w_.admitted_prefill_max_rows;
         StartupExecutionTiers tiers;
         {
-            auto draft = PreparedDSparkDescriptors::load(draft_path, catalog, PlacementBackend::Hip);
+            std::unique_ptr<PreparedDSparkDescriptors> draft;
+            if(!draft_path.empty())draft=PreparedDSparkDescriptors::load(draft_path,catalog,PlacementBackend::Hip);
             PreparedModelDescriptorRequest request;
             request.slots = cfg_.max_concurrency;
             request.max_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
@@ -1447,9 +1448,16 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 throw std::runtime_error("physical re-admission paged geometry invalid");
             request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(
                 ggml_backend_name(backend_));
-            request.capture_layers = draft->drafter().capture_layer_ids;
+            if(draft)request.capture_layers = draft->drafter().capture_layer_ids;
             auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
-            if(w_.admitted_cohort_rows) {
+            if(!draft) {
+                const auto execution=size_startup_ar_execution_working_set(*target,
+                    ggml_backend_get_default_buffer_type(backend_),cfg_.chunk);
+                if(!execution.complete||w_.admitted_cohort_rows||
+                    execution.maximum_prefill_rows!=previous_rows)
+                    throw std::runtime_error("physical AR re-admission proof mismatch: "+execution.reason);
+                tiers.fill(execution);
+            } else if(w_.admitted_cohort_rows) {
                 const auto execution=size_startup_cohort_execution_working_set(*target,*draft,
                     ggml_backend_get_default_buffer_type(backend_));
                 if(!execution.complete || execution.cohort_rows!=w_.admitted_cohort_rows ||
@@ -1483,6 +1491,8 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         const auto floor = floors[selected];
         const bool preserve_baseline = baseline_ready && luce::deepseek4::startup_physical_workspace_fits(
             available, fixed_workspace, floor, future, uint64_t(8) << 30);
+        if(draft_path.empty()&&!preserve_baseline)
+            throw std::runtime_error("physical AR execution owners do not fit with the full resident baseline and host guard");
         const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
         std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
             "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
@@ -2612,6 +2622,7 @@ bool DeepSeek4Backend::load_model() {
         full_plan.ds41_paged_workspace = cfg_.paged_attention;
         full_plan.ds41_workspace_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
         full_plan.ds41_workspace_slots = cfg_.max_concurrency;
+        full_plan.ds41_requested_prefill_rows = cfg_.chunk;
         full_plan.ds41_workspace_pool_tokens = cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0;
         const char *legacy_draft = std::getenv("LUCE_DS4_DRAFT");
         full_plan.ds41_startup_draft_path = !cfg_.draft_path.empty() ? cfg_.draft_path

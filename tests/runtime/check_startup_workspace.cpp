@@ -181,6 +181,31 @@ int main() {
         assert(selected.shared_mtp_weights == with_mtp.shared_mtp_weights);
         assert(selected.capacity == fixed_workspace + selected.execution);
     }
+    // Actual-model full401408/four-slot AR receipts. A complete proof may
+    // legitimately exceed the old16GiB preference; fixed owners never shrink.
+    StartupWorkspacePlan ar;
+    ar.execution=ar.execution_floor=ar.preferred_execution=16*GiB;
+    ar.paged_persistent=5159092224;ar.checkpoint_state=64831488;
+    ar.transport=2752512;ar.replay_signature=8388608;
+    const auto ar_fixed=startup_workspace_fixed_bytes(ar);
+    assert(ar_fixed==5235064832);
+    ar.capacity=ar_fixed+ar.execution;
+    constexpr uint64_t ar2048_floor=17542787072,ar4096_floor=27385667584;
+    const auto ar2048=with_derived_execution_workspace(ar,{true,ar2048_floor});
+    const auto ar4096=with_derived_execution_workspace(ar,{true,ar4096_floor});
+    assert(ar2048.execution==ar2048_floor&&ar2048.execution_floor==ar2048_floor);
+    assert(ar2048.capacity==22777851904&&ar4096.capacity==32620732416);
+    assert(startup_workspace_fixed_bytes(ar2048)==ar_fixed&&startup_workspace_fixed_bytes(ar4096)==ar_fixed);
+    const uint64_t full_baseline=50*GiB,other_immutable=10*GiB;
+    const uint64_t physical_budget=ar_fixed+ar2048_floor+full_baseline+other_immutable;
+    const auto ar_fit=admit_startup_workspace(ar2048,physical_budget,other_immutable,
+        full_baseline,full_baseline,StartupWorkspacePreference::floor_only);
+    assert(!ar_fit.baseline.partial&&ar_fit.workspace.execution==ar2048_floor);
+    bool ar4096_rejected=false;
+    try{(void)admit_startup_workspace(ar4096,physical_budget,other_immutable,
+        full_baseline,full_baseline,StartupWorkspacePreference::floor_only);}
+    catch(const std::exception&){ar4096_rejected=true;}
+    assert(ar4096_rejected);
     const auto larger = with_derived_execution_workspace(serial, {true, 18 * GiB});
     assert(larger.execution_floor == 18 * GiB && larger.preferred_execution == 18 * GiB);
     const auto rejects = [](const auto &operation) {

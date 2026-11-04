@@ -90,3 +90,36 @@ separate journals/hash/positions. No flattened single-request journal is
 valid. Four independent stagers cannot acquire the singleton permit; four
 full-context cache copies cannot be added without an explicit physical plan.
 Wider existing bands should be measured before building that coordinator.
+
+## Complete AR integration checkpoint
+
+The subsequent production patch replaces the loader's kernel-only AR result
+with `size_startup_ar_execution_working_set`. Its conservative sum is the one
+above, without phase-exclusion credit. `TargetLoadPlan` now carries the user's
+requested chunk; startup and materialized readmission use that same supported
+width, without promoting2048 to4096. Critical native device-only/HC/F16 KV,
+causal-tail and Engram policy gates are checked by the producer; envelopes
+are rebuilt under the current process flags rather than imported from this
+receipt. Physical stager profile gates remain active.
+
+The AR readmission branch requires no draft artifact. Canonical/fixed owners
+remain separate; opaque platform/replay allowances and the8GiB host guard are
+unchanged. Startup refuses partial-baseline admission for this complete AR
+family; materialized readmission fails if the full resident baseline plus
+future owners/guard cannot fit. The4096 family is sized honestly at its larger
+floor; it receives no permission to fit a16GiB bank by omission.
+
+Private checks: all changed runtime translation units compile; CPU
+`ds41-startup-workspace` checks the2048 floor+fixed capacity22777851904 and
+rejects4096 when given only the full-baseline2048 physical budget. Actual
+prepared-model producer check passed:
+
+```
+AR_ADMISSION_PRODUCER complete=1 requested=2048 rows=2048 floor=17542787072 pool=493252608
+```
+
+Reproduce through the same fixture/environment using `--four-ar-admission
+2048`. Full loader/physical admission and numerical serving still require a
+new paired server build and real execution; this CPU receipt does not claim
+those have passed. `TargetLoadPlan` layout changed, so rebuild all dependents;
+do not link new loader/backend objects with old plan constructors.

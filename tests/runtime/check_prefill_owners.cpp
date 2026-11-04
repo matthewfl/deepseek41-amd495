@@ -6,6 +6,7 @@
 #include "deepseek4/paged_verifier_working_set.h"
 #include "deepseek4/mtp_kernel_scratch_accumulator.h"
 #include "deepseek4/startup_workspace_plan.h"
+#include "deepseek4/startup_execution_working_set.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -65,7 +66,7 @@ static void check_selection_step_owner() {
     ggml_backend_free(backend);
 }
 int main(int argc, char **argv) {
-    if(argc==5&&std::string(argv[3])=="--four-ar-envelope") {
+    if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission")) {
         setvbuf(stdout,nullptr,_IONBF,0);
         const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096);
         PreparedModelDescriptorRequest descriptor;descriptor.slots=4;descriptor.max_context=401408;
@@ -77,6 +78,15 @@ int main(int argc, char **argv) {
         // Device allocator/architecture metadata only: no backend init, stream,
         // tensor payload allocation, weights or numerical GPU execution.
         auto *buft=ggml_backend_cuda_buffer_type(0);
+        if(std::string(argv[3])=="--four-ar-admission") {
+            const auto proof=size_startup_ar_execution_working_set(*owner,buft,cap);
+            std::printf("AR_ADMISSION_PRODUCER complete=%d requested=%d rows=%d floor=%llu pool=%llu reason=%s\n",
+                proof.complete,cap,proof.maximum_prefill_rows,(unsigned long long)proof.execution_floor,
+                (unsigned long long)proof.kernel_pool_bytes,proof.reason.c_str());
+            assert(proof.complete&&proof.maximum_prefill_rows==cap);
+            assert(proof.execution_floor==(cap==2048?17542787072ULL:27385667584ULL));
+            return 0;
+        }
         std::printf("AR_ENVELOPE_BEGIN context=401408 slots=4 chunk=%d capture_layers=0\n",cap);
         const auto e=deepseek4_size_prefill_owner_envelope(owner->weights(),buft,request);
         std::printf("AR_ENVELOPE context=%d slots=4 chunk=%d cases=%zu native=%zu host=%zu metadata=%zu shared_hc_native=%zu shared_hc_host=%zu shared_hc_metadata=%zu cache_selection=%zu transport=%zu attention_ffn=%zu retained_ffn=%zu hc_pre=%zu hc_post=%zu engram=%zu kernel=%zu kernel_complete=%d reason=%s\n",
