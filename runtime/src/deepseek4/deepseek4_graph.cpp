@@ -11456,9 +11456,9 @@ bool deepseek4_paged_gathered_step(
     const bool map_cost_timing=ds4_env_flag("LUCE_DS41_PAGED_MAP_TIMING");
     const auto map_prepare_t0=map_cost_timing?Ds4TimingClock::now():Ds4TimingClock::time_point{};
     std::vector<std::vector<DeepSeek4GatheredLaneRows>> prepared((size_t) w.n_layer);
-    // Scope is local speculative verification, never bulk prefill. No identity
+    // Scope is one bounded gathered invocation, never bulk prefill. No identity
     // survives this invocation: page COW, rollback and slot reuse revalidate.
-    const bool share_paged_maps=deferred_observations && lanes<=5 && !hybrid && !bucket_history &&
+    const bool share_paged_maps=lanes<=5 && !hybrid && !bucket_history &&
         ds4_env_flag("LUCE_DS41_SHARE_PAGED_MAP_INPUTS");
     struct SharedRowsOwner {uint32_t ratio,capacity;std::unique_ptr<std::vector<DeepSeek4GatheredLaneRows>> rows;};
     std::vector<SharedRowsOwner> shared_owners;

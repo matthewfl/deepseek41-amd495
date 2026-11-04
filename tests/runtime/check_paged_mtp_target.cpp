@@ -359,6 +359,66 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
 }
 } // namespace
 #include "prefill/paged_target_long_fixture.h"
+// Ordinary multi-client decode has no deferred speculative transaction. Its
+// immutable maps can still share one upload per ratio/source capacity.
+void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
+                         ds41_fixture::AdaptiveFixture &adaptive) {
+    constexpr int q=4, context=1152, stride=context/128;
+    weights.n_indexer_top_k=2;
+    weights.compress_ratios={2,2};
+    for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
+    const int32_t slots[]{0,1,2,3}, tokens[]{4,5,6,7};
+    std::vector<int32_t> tables(q*stride);
+    for(int t=0;t<q;++t)for(int b=0;b<stride;++b)
+        tables[t*stride+b]=(b*5)%stride+t*stride;
+    std::vector<float> embedding(q*weights.n_embd);
+    assert(weights.embedder.embed(tokens,q,embedding.data()));
+    auto ticket=ggml_backend_cuda_reserve_workspace(backend,q*weights.n_vocab*sizeof(float),
+        ggml_cuda_workspace_kind::HostGraphBuffer);
+    auto output=PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),
+        q*weights.n_vocab*sizeof(float),std::move(ticket));
+    struct Result {std::vector<float> logits;std::vector<unsigned char> state;size_t gather=0,graphs=0;};
+    auto run=[&](bool shared,bool buckets) {
+        setenv("LUCE_DS41_SHARE_PAGED_MAP_INPUTS",shared?"1":"0",1);
+        setenv("LUCE_DS41_PAGED_MAP_BUCKETS",buckets?"1":"0",1);
+        DeepSeek4PagedCache cache;
+        assert(create_deepseek4_paged_cache(backend,weights,q,context,q*stride,cache));
+        Result result;
+        for(int round=0;round<8;++round) {
+            int64_t positions[q];ds41_sample_row rows[q];
+            const uint8_t want[]{1,1,1,1};
+            for(int t=0;t<q;++t){positions[t]=1030+round+t*2;
+                rows[t]={uint64_t(100+t),uint64_t(positions[t]),1,1};}
+            std::vector<float> unused;std::vector<int32_t> argmax;
+            assert(deepseek4_paged_gathered_step(backend,0,weights,cache,embedding.data(),tokens,
+                positions,slots,q,tables.data(),stride,false,want,unused,argmax,nullptr,nullptr,nullptr,
+                reinterpret_cast<const uint64_t*>(rows),static_cast<float*>(output->data()),q*weights.n_vocab));
+            auto *data=static_cast<float*>(output->data());
+            result.logits.insert(result.logits.end(),data,data+q*weights.n_vocab);
+        }
+        auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+        for(size_t i=0;i<runtime->model.fused_verify_graph_cache.slots.size();++i)
+            if(runtime->model.fused_verify_graph_cache.slots[i].built()){
+                ++result.graphs;
+                result.gather=std::max(result.gather,size_t(runtime->model.fused_verify_graph_cache.extra[i].paged_gather_n));
+            }
+        for(const auto &layer:cache.layers)
+            for(auto *plane:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv,
+                    layer.attn_compressor.state_kv,layer.attn_compressor.state_score})
+                if(plane){size_t offset=result.state.size();result.state.resize(offset+ggml_nbytes(plane));
+                    ggml_backend_tensor_get(plane,result.state.data()+offset,0,ggml_nbytes(plane));}
+        free_deepseek4_paged_cache(cache);
+        return result;
+    };
+    const auto reference=run(false,false),shared=run(true,false),bucketed=run(true,true);
+    compare(shared.logits,reference.logits,"four-slot ordinary shared decode");
+    compare(bucketed.logits,reference.logits,"four-slot ordinary bucketed shared decode");
+    assert(shared.state==reference.state&&bucketed.state==reference.state);
+    assert(shared.gather*2==reference.gather);
+    assert(bucketed.graphs==2&&reference.graphs>bucketed.graphs);
+    std::fprintf(stderr,"PASS four-slot ordinary maps exact state/logits gather=%zu->%zu graphs=%zu->%zu\n",
+        reference.gather,shared.gather,reference.graphs,bucketed.graphs);
+}
 int main() {
     if (std::getenv("DS41_PAGED_MAP_BUCKET_TEST"))
         setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
@@ -373,7 +433,8 @@ int main() {
     ds41_fixture::initialize_random_target(weights, backend, long_position ? 128 : 2, 0, pointers);
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
-    if (!long_position)
+    const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST");
+    if (!long_position&&!shared_decode)
         for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
@@ -387,7 +448,8 @@ int main() {
     }
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30, split?size_t(256)<<20:0);
-        if(split){
+        if(shared_decode)check_shared_decode(backend,weights,adaptive);
+        else if(split){
             split->bind(adaptive);
             check_adapter(backend,weights,adaptive,0,true,false,1,split.get()); // q1 stays unsplit
             for(uint32_t q:{2U,3U,4U,5U}){
