@@ -170,10 +170,21 @@ execution. These pieces are implemented and tested:
   exact route GEMV arithmetic and all twelve journal images. Actual operator
   tests compare numerical outputs and journal bytes with independent references.
 
-**Joint speculative serving is not implemented end to end yet.** The remaining
-work is the typed cohort graph, complete graph/workspace admission for the
-400K/four-slot configuration, scheduler integration, and real HTTP validation.
-These interfaces are not enabled by merely changing an environment flag.
+The typed cohort graph and production engine integration are now implemented.
+A small four-stream engine test passes in 1.82 seconds, covering mixed proposal
+widths, q1 replacement authority, accepted/rejected drafts, unequal stream drain,
+fallback outside the admitted history interval, and reuse of the same pinned
+buffer bank after an idle interval. The existing serial-engine regression also
+passes (4.84 seconds). The integrated test found and fixed a journal-image
+alignment defect: external HIP buffer bases require 128-byte alignment.
+
+**Full-model joint speculative serving is still unverified.** Startup admission
+is being completed for the optimized steady-history band from 131,072 through
+139,264 tokens; the existing AR path preserves the full configured 401,408-token
+capacity outside that band. The complete metadata sweep covers 3,108 batch/map
+families. Production activation remains disabled until the complete physical
+workspace proof is published by the loader. Real HTTP validation is still
+required; an environment flag cannot substitute for that proof.
 
 Several alternatives have been rejected promptly in bounded tests. MXFP8
 reduction/row scheduling and grouped scalar expert kernels did not help. A naive
