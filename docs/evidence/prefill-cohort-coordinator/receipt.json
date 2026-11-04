@@ -44,7 +44,9 @@
     "compact.log": "7edfec4f5de793becdc2fbffe418ec13cad836d5f2f1d52686208b0fd486db0a",
     "mixed.log": "04c62901250221ee2393f717c0464014255fa8fd9fda3de87cd88d911a2c768b",
     "engram.log": "1b782ed6018be0d5a794cd557862b21b89938931424278a48580a4cbb5346bb9",
-    "cone.log": "9985fa7fe241ae6542d983b20b6ea95b833b366506e2b2a2cb9a5290f7813c22"
+    "cone.log": "9985fa7fe241ae6542d983b20b6ea95b833b366506e2b2a2cb9a5290f7813c22",
+    "2048-mixed.log": "c2bc7240af5c803d6b2a0f2371564594abc54056af47fb5166ae08835d37b65e",
+    "2048-cpu.log": "7a13019d6858fcc5bf66a6211cfb3fe893a5d321da0e56ae3872eb461e50854f"
   },
   "engram_run": {
     "source_commit": "bedfdc3",
@@ -113,6 +115,35 @@
     ],
     "limitations": [
       "Synthetic compact four-layer model; not full-model quality or performance"
+    ]
+  },
+  "profile2048_mixed": {
+    "source_commit": "0b20b82",
+    "environment": {
+      "DS41_COHORT_FIXTURE": "1",
+      "DS41_COHORT_ROWS": "2048"
+    },
+    "arguments": [
+      "2",
+      "3"
+    ],
+    "result": "PASS; normal GDB exit; all compared cache and target-feature arrays exact",
+    "prefix_tokens": 4102,
+    "bands": [
+      2048,
+      2048,
+      6
+    ],
+    "members": 4,
+    "coverage": [
+      "Real owned native4 and compact16 experts, activeversionleases andnativecounts",
+      "Per-requestfirst-layer GPUjournals exact everyband; bothlayer globalcommits checked",
+      "Cancelmember1 afteractualfirstlayer;3survivors equalserial",
+      "Ordinaryfull401408 generationexclusion andretirement"
+    ],
+    "limitations": [
+      "Synthetic2layer numericalfixture; noEngram/cone inthisparticularrun",
+      "CPUprofilepredicates accept512/1024/2048 and rejectunqualifiedsizes; notmetadataadmissionproof"
     ]
   }
 }
