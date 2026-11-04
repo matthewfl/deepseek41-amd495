@@ -280,3 +280,31 @@ See [rejection receipt](evidence/four-stream-prefill/ar-2048-runtime-rejection.j
 Do not report a throughput result for this configuration. Next actual profiling
 uses the smaller admitted 512-row path; the proposed cohort separately batches
 FFN while retaining smaller per-stream attention arenas.
+
+
+## Synchronized cohort qualification, November 4
+
+The coordinator is implemented, rather than merely proposed. It holds one
+exclusive staging generation, keeps four histories separate, and joins their
+FFN inputs for shared weight processing. The ordinary serial fallback retains
+its 512-row full-history admission. Dedicated cohort widths are 512, 1024,
+and 2048 rows per member; they are separately sized and physically readmitted.
+
+Actual GPU tests passed against independent serial execution for the 512-row
+compact, mixed native/compact, asynchronous Engram, and causal/KV-only paths.
+The 2048-row mixed test also passed, including cancellation and generation
+retirement. These are small synthetic model correctness tests, not quality or
+full-model throughput claims. See [coordinator receipts](evidence/prefill-cohort-coordinator/receipt.json).
+
+The [2048 metadata proof](evidence/four-stream-prefill/cohort-owner-2048-proof.log)
+passed all 8,211 allocation graphs, covering uniform widths 6–2048 and one to
+four surviving members. Its execution floor is 14,853,398,528 bytes; with the
+unchanged 5,235,064,832-byte fixed allocation, the bank is 20,088,463,360 bytes.
+Including the 8 GiB host guard requires 28,678,397,952 bytes after resident
+weights. This is a metadata bound, **not evidence of physical baseline fit**;
+the full server must still pass readmission with current available memory.
+
+The last full four-by-128K result remains 275.904 aggregate TPS. Neither the
+component FFN gains nor the coordinator tests establish the 1,600 TPS goal.
+The next server run uses a frozen runtime without profiler overhead, followed
+by a fresh long-context measurement only after the short run is sound.
