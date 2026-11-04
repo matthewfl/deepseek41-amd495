@@ -183,10 +183,13 @@ is being completed for the optimized steady-history band from 131,072 through
 139,264 tokens; the existing AR path preserves the full configured 401,408-token
 capacity outside that band. The complete metadata sweep covers 3,108 batch/map
 families. The loader and materialized-workspace readmission now derive and publish this
-proof, with a 512-row prefill limit. The complete execution floor is
-7,011,115,008 bytes, including a 364,777,472-byte kernel pool; total mandatory
-workspace is 12,646,809,600 bytes, with draft weights accounted separately.
-This includes the phase-handoff change described below.
+proof, with a 512-row prefill limit. The phase-only execution floor measured
+at v4 startup is 7,011,115,008 bytes, including a 364,777,472-byte kernel pool;
+total mandatory workspace is 12,646,809,600 bytes, with draft weights separate.
+The current optional HILO allocation union conservatively adds 413,696 bytes,
+so its derived floor is 7,011,528,704, pool 365,191,168 and total workspace
+12,647,223,296 bytes. Its three integrated CPU gates pass; a fresh physical
+readmission is still required for the next process.
 The production proof is recomputed at startup and readmission. Full-model
 allocation, baseline residency and real HTTP throughput still require a serving
 trial; an environment flag cannot substitute for that evidence.
@@ -285,3 +288,15 @@ nodes. Therefore v4 was stopped before long prompts; it is not a throughput
 result. The correction must distinguish ggml topology limits from captured
 HIP node limits and preserve aggregate memory/admission bounds. Larger-graph
 replay coverage is required before the next full launch.
+
+
+The replay-size correction is integrated as `e15b43f`. Topology metadata is
+bounded at 32,768 nodes independently of the unchanged aggregate 32,768
+captured HIP-node limit. Signature storage remains capped at 8 MiB and opaque
+driver admission at 256 MiB. Actual q12 metadata has a conservative signature
+upper bound of 4,553,725 bytes. Three integrated GPU regressions pass in
+2.64 seconds, including exact writable outputs/journals above the old limit
+and single-execution fallback at 32,769 nodes. Each replay-qualified startup
+family now checks this topology prerequisite. See the
+[replay-bound evidence](evidence/four-stream-graph/cohort-eager-bound.md).
+This is not evidence of full-model captured HIP-node counts or throughput.

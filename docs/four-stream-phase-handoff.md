@@ -19,3 +19,11 @@ The 364777472-byte kernel pool, shared HC, draft graphs, canonical paged cache, 
 The actual tiny HIP engine fixture passed in 4.68 seconds. It warms a decoder before admitting a second bulk request, verifies absence of gathered runtime owners during prefill, checks exact KV/features/RNG on every deferred row, and compares final output/cache/features/sample payloads with serial references. This is lifecycle and ownership evidence; full-model physical admission still needs its fresh pressure sample.
 
 The complete metadata receipt is in `tests/fixtures/four-stream-steady-cohort-workspace-metadata.json`. The prior 3108-topology graph proof remains valid because the operator builders did not change; this policy changes the lifetime relationship between their owners.
+
+
+The receipt above is the phase-only v4 policy. The subsequent optional HILO
+allocation union retains the full native kernel pool and adds 413,696 bytes,
+without increasing prefill host/metadata or changing the phase credit. Current
+derived floor is 7,011,528,704 bytes and total workspace 12,647,223,296 bytes;
+see [the union proof](four-stream-hilo-allocation-union.md). The historical
+JSON receipt remains unchanged rather than relabeling it as a newer GPU run.
