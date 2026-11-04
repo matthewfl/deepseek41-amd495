@@ -421,3 +421,27 @@ slots or expert residency is not the fix.
 Artifacts: `cohort-target-v6/cold/summary.json`,
 `cold-native-round-analysis.json`, `replayed/summary.json` and
 `after-replay-failure-metrics.json` under the benchmark directory.
+
+
+### Corrections and component candidates after V6
+
+The replay ownership correction now separates bounded signature payload from
+fragmented control metadata: an explicit 8 MiB provider-backed slab serves the
+six signature entries, retaining the existing total signature and captured-node
+limits. Startup accounts this once as a fixed owner, including AR/diagnostic
+profiles. The current derived execution floor remains 7,011,528,704 bytes;
+fixed workspace becomes 5,644,083,200 and total capacity 12,655,611,904 bytes.
+Optional derived caches have a 31,457,280-byte feature watermark and are
+reclaimed at mandatory restore/capture/window boundaries. The watermark is
+not a second reservation: actual-fit fallback handles mandatory-only owners.
+CPU resource, provider, startup and paged-MTP memory tests pass. The decisive
+GPU graph-churn/four-restore regression is still pending; no serving fix is
+claimed from these CPU tests.
+
+Experimental HILO now supports typed widths 8–12 without increasing its
+393,216-byte scratch maximum. Twenty real-weight role/width cases pass against
+native and sampled FP64 references (NMSE at most 8.03e-12). Captured q9–12
+component gains range from 1.11x to 1.61x; q8 shared-down and Engram retain
+native execution because they regress. Integrated admission/receipt/allocation
+tests pass in 0.11 seconds. These are component results, not serving TPS. See
+[the full width evidence](evidence/four-stream-graph/hilo-widths-8-12.json).
