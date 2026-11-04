@@ -1491,8 +1491,17 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         const auto floor = floors[selected];
         const bool preserve_baseline = baseline_ready && luce::deepseek4::startup_physical_workspace_fits(
             available, fixed_workspace, floor, future, uint64_t(8) << 30);
-        if(draft_path.empty()&&!preserve_baseline)
+        if(draft_path.empty()&&!preserve_baseline) {
+            std::fprintf(stderr,"[ds41-physical-readmission] AR denied available=%llu host_available=%llu "
+                "cgroup_headroom=%llu fixed=%llu floor=%llu future_mtp=%llu future_nonworkspace=%llu "
+                "future_total=%llu guard=8589934592 baseline_ready=%d rows=%d\n",
+                (unsigned long long)available,(unsigned long long)sample.available,
+                (unsigned long long)sample.cgroup_headroom,(unsigned long long)fixed_workspace,
+                (unsigned long long)floor,(unsigned long long)w_.adaptive_runtime->future_mtp_reserve_bytes(),
+                (unsigned long long)w_.admitted_future_nonworkspace_bytes,(unsigned long long)future,
+                int(baseline_ready),execution.maximum_prefill_rows);
             throw std::runtime_error("physical AR execution owners do not fit with the full resident baseline and host guard");
+        }
         const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
         std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
             "rows=%d previous_capacity=%llu capacity=%llu future_nonworkspace=%llu "
