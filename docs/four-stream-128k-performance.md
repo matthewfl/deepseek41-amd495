@@ -300,3 +300,16 @@ and single-execution fallback at 32,769 nodes. Each replay-qualified startup
 family now checks this topology prerequisite. See the
 [replay-bound evidence](evidence/four-stream-graph/cohort-eager-bound.md).
 This is not evidence of full-model captured HIP-node counts or throughput.
+
+
+`cohort-target-v5` is the next full-serving experiment, source `5fda5db`,
+with both replay eligibility corrections and explicit
+`--ds41-cohort-hilo experimental_q12_hilo`. Native remains the project default.
+All 27 Python configuration tests and five integrated CPU policy/parser/receipt/
+allocation tests pass. The candidate still needs full-model quality evaluation;
+its startup and metrics label it experimental/unvalidated. The run freezes the
+executable and four project libraries, checks initial and materialized full
+baseline readiness, and replays the saved cold prompts for synchronized decode.
+The benchmark now separately reports actual overlap of all decode intervals;
+the driver refuses target qualification without overlap and four active decoders.
+No new TPS or full-model quality result is claimed while this run is starting.
