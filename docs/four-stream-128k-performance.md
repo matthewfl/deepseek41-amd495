@@ -73,32 +73,32 @@ or fabricated cache is accepted as a substitute for the requested result.
 ## First full-model result: target not met
 
 The exact target-path changes and admitted replay ran successfully with capacity
-still401,408 and four slots. Four different131,072-token prompts each completed
-128 outputs. A synchronized replay of those same prompts then restored131,071
-cached tokens and computed one fresh token per stream, returning256 outputs each.
+still 401,408 and four slots. Four different 131,072-token prompts each completed
+128 outputs. A synchronized replay of those same prompts then restored 131,071
+cached tokens and computed one fresh token per stream, returning 256 outputs each.
 Its result was **23.034 aggregate sustained tokens/s**, about **5.76 per stream**.
-There were255 native four-row rounds and44 sampled four-active decode states.
-The required gain is still **1.737 times**; this does not achieve40tokens/s.
+There were 255 native four-row rounds and 44 sampled four-active decode states.
+The required gain is still **1.737 times**; this does not achieve 40 tokens/s.
 [Compact measurement receipt](evidence/four-stream-128k/first-ar.json).
 
 | Current synchronized four-row round | Mean time |
 | --- | ---: |
-| GPU graph execution |163.27ms |
-| Input/Engram setup |7.52ms |
-| Graph preparation |2.36ms |
-| Readback |0.11ms |
-| Shared output-window equivalent |173.66ms |
-| Required at40aggregate tokens/s |100ms |
+| GPU graph execution | 163.27 ms |
+| Input/Engram setup | 7.52 ms |
+| Graph preparation | 2.36 ms |
+| Readback | 0.11 ms |
+| Shared output-window equivalent | 173.66 ms |
+| Required at 40 aggregate tokens/s | 100 ms |
 
 Engram wait is inside setup, not an additional row to add to the total. Timings
 come from native round instrumentation; they do not yet divide GPU execution
-into individual kernels. The next profile must explain that163ms. A practical
-first budget is roughly88ms GPU work plus12ms host/I/O, requiring a substantial
+into individual kernels. The next profile must explain that 163 ms. A practical
+first budget is roughly 88 ms GPU work plus 12 ms host/I/O, requiring a substantial
 GPU reduction rather than another small dispatch improvement.
 
-The real conversation continuation also passed, at18.065aggregate tokens/s over
-the whole shared window. Three streams restored131,199tokens and computed25fresh
-tokens; the fourth restored the older131,071-token checkpoint and computed157.
+The real conversation continuation also passed, at 18.065 aggregate tokens/s over
+the whole shared window. Three streams restored 131,199 tokens and computed 25 fresh
+tokens; the fourth restored the older131,071-token checkpoint and computed 157.
 It joined decode later. This is a valid serving observation but includes staggered
 suffix processing, so the synchronized replay above isolates four-ready-stream
 throughput. No incomplete or short response was omitted from either cohort.
@@ -109,8 +109,8 @@ were slower, with the current path near its payload bandwidth floor; those
 microbenchmarks are [documented separately](evidence/four-stream-ffn-2026-11-04/README.md)
 and are not substituted for a component attribution of this serving run.
 
-The installedSDK lacked its attach helper. A temporary local overlay supplied
-the matching [official7.14helper](https://github.com/ROCm/rocm-systems/blob/therock-7.14/projects/rocprofiler-sdk/source/bin/rocprof-attach.py),
+The installed SDK lacked its attach helper. A temporary local overlay supplied
+the matching [official 7.14 helper](https://github.com/ROCm/rocm-systems/blob/therock-7.14/projects/rocprofiler-sdk/source/bin/rocprof-attach.py),
 but attachment then explicitly refused because this server was not started with
 attachment support enabled. No live SDK injection succeeded. Temporary per-process
 ptrace permission was restored; global ptrace policy was never changed. A bounded
