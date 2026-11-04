@@ -378,9 +378,15 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
     auto output=PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),
         q*weights.n_vocab*sizeof(float),std::move(ticket));
     struct Result {std::vector<float> logits;std::vector<unsigned char> state;size_t gather=0,graphs=0;};
-    auto run=[&](bool shared,bool buckets) {
+    auto run=[&](bool shared,bool buckets,bool accelerated=false) {
         setenv("LUCE_DS41_SHARE_PAGED_MAP_INPUTS",shared?"1":"0",1);
         setenv("LUCE_DS41_PAGED_MAP_BUCKETS",buckets?"1":"0",1);
+        setenv("LUCE_DS41_INDEXER_DIRECT_PAGED_B",accelerated?"1":"0",1);
+        setenv("GGML_CUDA_EAGER_REPLAY",accelerated?"1":"0",1);
+        setenv("GGML_CUDA_EAGER_POOL_ARENA",accelerated?"1":"0",1);
+        ggml_cuda_eager_replay_stats before{},after{};
+        assert(ggml_backend_cuda_eager_replay_get_stats(backend,&before));
+        const auto direct_before=ggml_backend_cuda_get_indexer_direct_paged_launch_count();
         DeepSeek4PagedCache cache;
         assert(create_deepseek4_paged_cache(backend,weights,q,context,q*stride,cache));
         Result result;
@@ -407,13 +413,29 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
                     layer.attn_compressor.state_kv,layer.attn_compressor.state_score})
                 if(plane){size_t offset=result.state.size();result.state.resize(offset+ggml_nbytes(plane));
                     ggml_backend_tensor_get(plane,result.state.data()+offset,0,ggml_nbytes(plane));}
+        if(accelerated){
+            assert(ggml_backend_cuda_eager_replay_get_stats(backend,&after));
+            const auto direct=ggml_backend_cuda_get_indexer_direct_paged_launch_count()-direct_before;
+            std::fprintf(stderr,"four-slot accelerated direct=%zu captures=%llu replays=%llu fallbacks=%llu reason=%s\n",
+                direct,(unsigned long long)(after.captures-before.captures),
+                (unsigned long long)(after.replays-before.replays),
+                (unsigned long long)(after.fallbacks-before.fallbacks),after.last_fallback);
+            assert(direct>0);
+            // This random-weight fixture owns real admitted buffers but has
+            // no VMM baseline catalog. The production ownership proof must
+            // refuse replay rather than treating those weights as certified.
+            assert(after.captures==before.captures&&after.replays==before.replays);
+            assert(after.fallbacks==before.fallbacks+8);
+            assert(std::strcmp(after.last_fallback,"missing_resident_lease")==0);
+        }
         free_deepseek4_paged_cache(cache);
         return result;
     };
-    const auto reference=run(false,false),shared=run(true,false),bucketed=run(true,true);
+    const auto reference=run(false,false),shared=run(true,false),bucketed=run(true,true),fast=run(true,true,true);
     compare(shared.logits,reference.logits,"four-slot ordinary shared decode");
     compare(bucketed.logits,reference.logits,"four-slot ordinary bucketed shared decode");
-    assert(shared.state==reference.state&&bucketed.state==reference.state);
+    compare(fast.logits,reference.logits,"four-slot direct-paged decode with replay refusal");
+    assert(shared.state==reference.state&&bucketed.state==reference.state&&fast.state==reference.state);
     assert(shared.gather*2==reference.gather);
     assert(bucketed.graphs==2&&reference.graphs>bucketed.graphs);
     std::fprintf(stderr,"PASS four-slot ordinary maps exact state/logits gather=%zu->%zu graphs=%zu->%zu\n",
@@ -447,7 +469,8 @@ int main() {
         split=std::make_unique<PagedEngramSplitFixture>(weights,pointers);
     }
     {
-        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30, split?size_t(256)<<20:0);
+        ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30,
+            (split||shared_decode)?size_t(256)<<20:0);
         if(shared_decode)check_shared_decode(backend,weights,adaptive);
         else if(split){
             split->bind(adaptive);
