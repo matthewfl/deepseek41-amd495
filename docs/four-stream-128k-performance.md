@@ -328,3 +328,15 @@ for the complete context while the metadata envelope accounts for only the
 maximum chunk. A correction must account for the real persistent owner or prove
 and enforce a bounded replacement lifetime; existing capacity/guard and complete
 expert residency must be retained. No runtime capacity reduction is accepted.
+
+
+V6 uses `57851b0`: only the adaptive stager now requests selection storage for
+its admitted band, with runtime checks on every slice. Legacy whole-context
+callers are unchanged. Actual buffer-size metadata confirms 4,005,560,320 bytes
+avoided, matching the previously missing allocation. Integrated allocation,
+cohort engine and strengthened 64-row multi-band phase tests pass in 6.38
+seconds; the phase fixture exercises shared-index source/follower layers and
+compares serial output/cache/features. The next full-server run retains
+401,408-token capacity, four slots and the same explicit experimental HILO
+policy. Its executable and four libraries are frozen and live-loader verified.
+It is starting; no new valid TPS result is claimed.
