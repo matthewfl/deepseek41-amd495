@@ -15,7 +15,7 @@ namespace luce::common {
 
 constexpr int PAGED_BLOCK_SIZE = 16;
 inline constexpr int DEEPSEEK4_MAX_PAGED_SEQUENCES = 6;
-inline constexpr int DEEPSEEK4_MAX_PREFIX_CHECKPOINTS = 4;
+inline constexpr int DEEPSEEK4_MAX_PREFIX_CHECKPOINTS = 8;
 // Monolithic exact serving packs chronological prompt rows into the gathered
 // graph, sharing this row budget between decode and prompt sequences.
 inline constexpr int DEEPSEEK4_MAX_GATHERED_ROWS = 16;

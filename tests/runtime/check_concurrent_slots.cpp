@@ -40,6 +40,36 @@ int main() {
     assert(!ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,false));
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Exact,false));
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Sparse,false));
+    { // Full requested address geometry, without GPU payload or model work.
+        constexpr int context = 401408, prompt_tokens = 400000, streams = 4;
+        constexpr int blocks = (context + 127) / 128;
+        PagedKvPool long_pool(streams * blocks, streams, 128);
+        SeqSlotManager long_slots(long_pool, context);
+        SamplerCfg greedy;
+        greedy.temp = 0;
+        std::vector<unsigned char> owned(streams * blocks * 128, 0);
+        std::vector<int> active;
+        for (int i = 0; i < streams; ++i) {
+            auto admitted = long_slots.admit(1000 + i, std::vector<int32_t>(prompt_tokens, i), greedy);
+            assert(admitted.status == SeqEngine::AdmitResult::Status::admitted);
+            active.push_back(admitted.slot);
+            const auto appended = long_slots.append_prefill(admitted.slot, prompt_tokens);
+            assert(appended.ok && appended.rows.size() == prompt_tokens);
+            for (auto row : appended.rows) {
+                assert(row >= 0 && size_t(row) < owned.size() && !owned[size_t(row)]);
+                owned[size_t(row)] = 1;
+            }
+            long_slots.commit_prefill(admitted.slot);
+        }
+        assert(long_slots.admit(2000, {1}, greedy).status == SeqEngine::AdmitResult::Status::busy);
+        for (int slot : active) {
+            const auto token = long_slots.append_token(slot, 7);
+            assert(token.ok && token.position == prompt_tokens);
+            long_slots.commit_step(slot);
+            assert(long_slots.slot(slot).cur_pos == prompt_tokens + 1);
+        }
+        for (int slot : active) long_slots.retire(slot);
+    }
     PagedKvPool pool(32,2,4);
     SeqSlotManager slots(pool,64);
     SamplerCfg sampler;

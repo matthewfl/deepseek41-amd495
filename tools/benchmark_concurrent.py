@@ -107,8 +107,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--continue-from', type=Path)
     args = parser.parse_args()
-    if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 600:
-        parser.error('positive context, output >=2, deadline <=600 required')
+    if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 86400:
+        parser.error('positive context, output >=2, deadline <=86400 required')
     args.output.mkdir(parents=True, exist_ok=False)
     messages = []
     for i in range(args.streams):

@@ -92,7 +92,7 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
         }
     }
     out.paged_persistent = workspace_align(persistent, 4096);
-    // Four retained HTTP checkpoints plus one capture per active sequence.
+    // Retained HTTP checkpoints plus one capture per active sequence.
     // Compressed pages are retained references inside the already counted pool.
     const uint64_t checkpoint_owners =
         luce::common::DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + paged->slots;

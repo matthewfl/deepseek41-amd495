@@ -62,7 +62,7 @@ int main() {
         assert(mtp.shared_mtp_weights == plan.shared_weights);
         assert(mtp.capacity + mtp_startup_reserve(plan) == ar.capacity + plan.total_bytes);
         if (slots == 2)
-            assert(ar.capacity == 17697382400ull);
+            assert(ar.capacity == 17718992896ull);
     }
     assert(startup_workspace_plan(0, nullptr, layers, 129280, 5120, 512).capacity == (16ull << 30));
     assert(startup_workspace_plan(512, nullptr, layers, 129280, 5120, 512).capacity ==

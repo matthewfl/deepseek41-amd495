@@ -135,10 +135,10 @@ class ServerConfig:
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),
             "--max-concurrency", str(self.concurrency),
-            # Paged admission already reserves four retained checkpoints plus
+            # Paged admission already reserves eight retained checkpoints plus
             # active captures (common/paged_attention_config.h). A completion
             # must not evict the other conversation while its own source is held.
-            "--prefix-cache-slots", "1" if self.concurrency == 1 else "4",
+            "--prefix-cache-slots", "1" if self.concurrency == 1 else str(2 * self.concurrency),
             "--disk-prefix-cache", "off",
         ] + (["--draft", str(self.draft_model)] if self.mtp else [])
 

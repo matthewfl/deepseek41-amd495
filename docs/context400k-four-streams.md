@@ -21,9 +21,11 @@ server metrics, Linux memory pressure and swap counters. Request identities must
 be distinct and each response must contain usage and terminate successfully.
 This is a capacity and performance screen, not a general answer-quality test.
 
-A short 1,024-token smoke test precedes context growth. To retain the ten-minute
-limit per benchmark, all four conversations then grow through 32,768-token
-increments to 393,216, followed by 400,000 tokens. Each completed assistant turn
+A short 1,024-token smoke test precedes context growth. The initial procedure attempted bounded growth in 32,768-token increments.
+That procedure was stopped after discovering that restored prefixes force large
+new suffixes through token-wise gathered execution. The user then allowed a long
+fresh prefill, so the current procedure submits four 400,000-token prompts directly.
+A short-suffix continued run follows the cold batch to examine decode overlap. Each completed assistant turn
 becomes part of its own continuation. Every stage reports cached prefix tokens
 separately from newly computed prompt tokens. These are growing-context results,
 not measurements of four cold 400K prefills. Every stage requests 128 output
@@ -76,6 +78,37 @@ new kernel or memory-policy optimization. Whether it actually handles four
 
 ## Results
 
-Pending the four-stream smoke and growing-context runs. Configuration acceptance,
-component tests and successful startup alone do not establish the requested
-400K four-stream inference capacity.
+The MTP-off 1,024-token smoke passed with four distinct complete responses and
+64 output tokens per stream. The 32,768-token cold stage also passed: all four
+streams returned 128 output tokens, with four admitted requests witnessed and
+zero expert demand loads or process swap. The complete 32K batch took
+342.074 seconds. Per-stream results are below; native prefill intervals include
+scheduler waiting, and are not isolated kernel measurements.
+
+| Stream | Prompt tokens | Output tokens | Prefill seconds | Decode tokens/s |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 32768 | 128 | 329.402 | 10.120 |
+| 1 | 32768 | 128 | 155.537 | 6.652 |
+| 2 | 32768 | 128 | 242.429 | 6.596 |
+| 3 | 32768 | 128 | 68.738 | 6.580 |
+
+The cold stage did not witness all four streams decoding together: earlier
+responses finished while other prompts were still prefilling. A short-suffix
+continued phase at the final context size is needed to examine that overlap.
+In the attempted 64K growth stage, one stream missed the prefix cache and
+successfully computed a fresh 65,536-token prompt, then returned 128 outputs.
+Its prefill took 205.365 seconds and its reported decode rate was 4.007 tokens/s.
+The other three restored 32,895-token prefixes but processed their large suffixes
+in the token-wise path; the run was stopped rather than waiting for an unhelpful
+result. It did not qualify all four 64K continuations.
+
+The launcher now provisions two checkpoint slots per concurrent stream (eight
+for four streams). Native parser bounds and workspace planning include the extra
+retained owners. The added checkpoint reservation at this geometry is 21,610,496
+bytes, and initial admission still retains the full baseline without MTP. Startup
+workspace, MTP memory-plan, full four-by-400K slot bookkeeping and 24 launcher
+configuration tests pass. The bookkeeping test populates distinct logical rows
+and commits a decode step for each stream; it does not execute model kernels.
+
+The fresh four-by-400K model run is queued behind startup. These results do not
+yet establish the requested 400K four-stream inference capacity.

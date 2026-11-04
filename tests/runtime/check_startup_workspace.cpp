@@ -24,7 +24,7 @@ int main() {
     const auto concurrent = startup_workspace_plan(0, &p, layers, 129280, 5120, 512);
     assert(concurrent.paged_persistent == 482394112);
     assert(concurrent.checkpoint_state ==
-           workspace_align(5242880 + 24576 + 512 + 131072, 4096) * 6);
+           workspace_align(5242880 + 24576 + 512 + 131072, 4096) * (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + 2));
     assert(concurrent.transport == workspace_align((129280 + 5120 + 576) * 20, 4096));
     assert(concurrent.capacity == serial.capacity + concurrent.paged_persistent +
                                       concurrent.checkpoint_state + concurrent.transport);
@@ -48,7 +48,8 @@ int main() {
     assert(plan_deepseek4_paged_cache(512, 128, 1, 73728, blocks, layers, p));
     const auto one = startup_workspace_plan(0, &p, layers, 129280, 5120, 512);
     assert(concurrent.paged_persistent == 2 * one.paged_persistent);
-    assert(concurrent.checkpoint_state / 6 == one.checkpoint_state / 5);
+    assert(concurrent.checkpoint_state / (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + 2) ==
+           one.checkpoint_state / (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + 1));
     bool diagnostic_paged = false;
     try {
         (void)startup_workspace_plan(512, &p, layers, 129280, 5120, 512);
