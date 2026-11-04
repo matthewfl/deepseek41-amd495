@@ -1,0 +1,70 @@
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:490:19: note: in instantiation of member function 'Device<unsigned int>::~Device' requested here
+  490 |  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
+      |                   ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:508:16: note: in instantiation of member function 'Device<float>::~Device' requested here
+  508 |   Device<float>dq(q.size()),ds(H),dc(coeff.size()),out0(q.size()),out8(q.size());
+      |                ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:509:15: note: in instantiation of member function 'Device<__half>::~Device' requested here
+  509 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |               ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:509:40: note: in instantiation of member function 'Device<int>::~Device' requested here
+  509 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |                                        ^
+4 warnings generated when compiling for gfx1151.
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:490:19: note: in instantiation of member function 'Device<unsigned int>::~Device' requested here
+  490 |  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
+      |                   ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:508:16: note: in instantiation of member function 'Device<float>::~Device' requested here
+  508 |   Device<float>dq(q.size()),ds(H),dc(coeff.size()),out0(q.size()),out8(q.size());
+      |                ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:509:15: note: in instantiation of member function 'Device<__half>::~Device' requested here
+  509 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |               ^
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:482:17: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  482 |  ~Device(){if(p)hipFree(p);}
+      |                 ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/attention-two-pass-v1/screen.hip.cpp:509:40: note: in instantiation of member function 'Device<int>::~Device' requested here
+  509 |   Device<half>dk(kv.size());Device<int>db(bounds.size()),di(ids.size()),dn(counts.size());
+      |                                        ^
+4 warnings generated when compiling for host.
+DIFFERENCE rope_full nmse=3.82248448e-08 maxabs=7.69132748e-06
+FP64_SAMPLE rope_full n=32 candidate_nmse=3.35045378e-08 candidate_maxabs=1.95715733e-06 padded_nmse=3.31826004e-08 padded_maxabs=1.59821569e-06
+DIFFERENCE no_rope_partial nmse=1.7882316e-08 maxabs=6.25699759e-05
+FP64_SAMPLE no_rope_partial n=32 candidate_nmse=1.06072978e-08 candidate_maxabs=8.72040615e-06 padded_nmse=1.2415286e-08 padded_maxabs=8.72040615e-06
+ATTENTION_TWO_PASS q=512 history=65536 heads=64 raw=128 selected=512 finite=1 scratch_bytes=125960192 pipeline_ms=18.478264 padded_ms=10.689782 speedup=0.5785
+DIFFERENCE rope_full nmse=3.70247002e-08 maxabs=7.91391358e-06
+FP64_SAMPLE rope_full n=32 candidate_nmse=3.23466991e-08 candidate_maxabs=4.56188079e-06 padded_nmse=1.55334682e-08 padded_maxabs=2.10248126e-06
+DIFFERENCE no_rope_partial nmse=1.75577901e-08 maxabs=6.40898943e-05
+FP64_SAMPLE no_rope_partial n=32 candidate_nmse=7.26854942e-09 candidate_maxabs=1.06644761e-05 padded_nmse=7.67642647e-09 padded_maxabs=1.2156402e-05
+ATTENTION_TWO_PASS q=512 history=131072 heads=64 raw=128 selected=512 finite=1 scratch_bytes=125960192 pipeline_ms=19.157593 padded_ms=11.337794 speedup=0.5918
+DIFFERENCE rope_full nmse=3.79799848e-08 maxabs=8.17881664e-06
+FP64_SAMPLE rope_full n=32 candidate_nmse=2.49723608e-08 candidate_maxabs=1.70409001e-06 padded_nmse=3.12711008e-08 padded_maxabs=2.44048338e-06
+DIFFERENCE no_rope_partial nmse=1.70854978e-08 maxabs=6.41644001e-05
+FP64_SAMPLE no_rope_partial n=32 candidate_nmse=1.49693568e-08 candidate_maxabs=1.36828801e-05 padded_nmse=1.03052459e-08 padded_maxabs=1.36828801e-05
+ATTENTION_TWO_PASS q=2048 history=65536 heads=64 raw=128 selected=512 finite=1 scratch_bytes=503840768 pipeline_ms=73.126480 padded_ms=42.633780 speedup=0.5830
+DIFFERENCE rope_full nmse=3.71152102e-08 maxabs=8.40774737e-06
+FP64_SAMPLE rope_full n=32 candidate_nmse=1.55886973e-08 candidate_maxabs=1.47763436e-06 padded_nmse=1.57088337e-08 padded_maxabs=1.76254219e-06
+DIFFERENCE no_rope_partial nmse=1.70073871e-08 maxabs=6.38961792e-05
+FP64_SAMPLE no_rope_partial n=32 candidate_nmse=1.74314885e-08 candidate_maxabs=1.78649789e-05 padded_nmse=1.01207334e-08 padded_maxabs=1.36828801e-05
+ATTENTION_TWO_PASS q=2048 history=131072 heads=64 raw=128 selected=512 finite=1 scratch_bytes=503840768 pipeline_ms=75.683755 padded_ms=44.967180 speedup=0.5941
