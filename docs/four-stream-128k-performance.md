@@ -184,8 +184,9 @@ is being completed for the optimized steady-history band from 131,072 through
 capacity outside that band. The complete metadata sweep covers 3,108 batch/map
 families. The loader and materialized-workspace readmission now derive and publish this
 proof, with a 512-row prefill limit. The complete execution floor is
-11,202,691,072 bytes, including a 364,777,472-byte kernel pool; total mandatory
-workspace is 16,838,385,664 bytes, with draft weights accounted separately.
+7,011,115,008 bytes, including a 364,777,472-byte kernel pool; total mandatory
+workspace is 12,646,809,600 bytes, with draft weights accounted separately.
+This includes the phase-handoff change described below.
 The production proof is recomputed at startup and readmission. Full-model
 allocation, baseline residency and real HTTP throughput still require a serving
 trial; an environment flag cannot substitute for that evidence.
@@ -227,3 +228,29 @@ the script checked `->`). Only the executable was copied. The two aborted
 attempts therefore do not establish immutable-library provenance. The next
 launch must copy and hash every resolved project library, then verify the
 loader resolves them inside the snapshot before starting the process.
+
+
+### Exclusive workspace phases and rejected kernel candidates
+
+The four-slot joint profile now releases its complete gathered runtime before
+bulk prefill and releases the prefill runtime before decoding resumes. Canonical
+paged KV, retained features, pending tokens and sampler state remain live.
+Existing decoders yield while a bulk prompt finishes; this increases their
+latency when a new large prompt arrives. The target measurement uses four
+already-prefilled streams. A 4.68-second actual engine fixture verifies owner
+retirement and exact deferred KV/features/RNG, followed by the same final
+outputs and learning observations as serial execution. Existing serial/cohort/
+mixed-sampling regressions also pass. This removes 4,191,576,064 bytes of proven
+mutually exclusive native workspace; all prefill host/metadata charges and the
+8 GiB host reserve remain accounted.
+
+The packing-based grouped-attention prototype is retained on experimental
+commit `93cd222` rather than enabled in production. Its captured, packing-
+inclusive two-layer 128K pipeline takes 1.631 ms against 1.108 ms for the
+existing path, despite correctness passing. See the
+[attention rejection](evidence/four-stream-graph/cohort-depth-attention.md).
+The existing integer-MMQ16 FFN also regresses on realistic four-stream expert
+reuse: 6.196 ms against 4.244 ms. See the
+[FFN rejection](evidence/triple-expert-mmq16-2026-11-04/README.md).
+The optional HILO projection implementation is off pending its allocation and
+model-quality gates. No new end-to-end throughput is established by these tests.

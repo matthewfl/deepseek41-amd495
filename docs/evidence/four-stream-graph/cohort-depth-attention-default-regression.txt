@@ -1,0 +1,41 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-vocab] exact_lanes=2
+[ds41-paged-journal] capture_threads=1024 prefix_images=1
+cohort payload cache nmse9.81420991e-06 maxabs0.0257568359
+cohort payload cache nmse1.60009606e-05 maxabs0.0324707031
+cohort payload cache nmse0.00109675847 maxabs0.5
+cohort payload cache nmse1.1640663e-05 maxabs0.0292210579
+cohort payload cache nmse1.09485551e-05 maxabs0.0305572748
+cohort payload snapshot nmse7.85167342e-05 maxabs0.0257568359
+cohort payload snapshot nmse9.32326893e-05 maxabs0.0292210579
+cohort payload snapshot nmse8.79365999e-05 maxabs0.0305572748
+COMPARE cohort logits nmse 5.3190897e-05 maxabs 0.0589187145
+COMPARE cohort features nmse 2.16015565e-05 maxabs 0.0337794423
+cohort payload logits nmse5.3190897e-05 maxabs0.0589187145
+cohort payload features nmse2.16015565e-05 maxabs0.0337794423
+cohort q8 argmax mismatches=0
+cohort sizing q8 arena=15482368 metadata=33554432 nodes=1044 kernel_complete=1 kernel_total=1830912 largest=165888 reason=
+PASS typed cohort q8 exact_q12_or_bounded_q2_RoPE_drift; random_head_argmax_exact; forged freeze rejected; ALLN journal merge validated
+COMPARE cohort logits nmse 0 maxabs 0
+COMPARE cohort features nmse 0 maxabs 0
+cohort q12 argmax mismatches=0
+cohort sizing q12 arena=23706880 metadata=33554432 nodes=1525 kernel_complete=1 kernel_total=2658304 largest=165888 reason=
+PASS typed cohort q12 exact_q12_or_bounded_q2_RoPE_drift; random_head_argmax_exact; forged freeze rejected; ALLN journal merge validated
+cohort payload cache nmse8.72366446e-06 maxabs0.0257568359
+cohort payload cache nmse1.2800931e-05 maxabs0.0324707031
+cohort payload cache nmse0.000890295776 maxabs0.5
+cohort payload snapshot nmse7.85167342e-05 maxabs0.0257568359
+cohort payload snapshot nmse9.32326893e-05 maxabs0.0292210579
+cohort payload snapshot nmse8.79365999e-05 maxabs0.0305572748
+cohort payload snapshot nmse3.9257009e-05 maxabs0.0257568359
+cohort payload snapshot nmse4.88040698e-05 maxabs0.0292210579
+cohort payload snapshot nmse4.56196679e-05 maxabs0.0305572748
+COMPARE cohort logits nmse 6.89710286e-05 maxabs 0.0589187145
+COMPARE cohort features nmse 2.52837882e-05 maxabs 0.0337794423
+cohort payload logits nmse6.89710286e-05 maxabs0.0589187145
+cohort payload features nmse2.52837882e-05 maxabs0.0337794423
+cohort q9 argmax mismatches=0
+cohort sizing q9 arena=18355712 metadata=33554432 nodes=1235 kernel_complete=1 kernel_total=2076672 largest=165888 reason=
+PASS typed cohort q9 exact_q12_or_bounded_q2_RoPE_drift; random_head_argmax_exact; forged freeze rejected; ALLN journal merge validated
