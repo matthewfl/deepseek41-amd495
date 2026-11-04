@@ -374,6 +374,8 @@ static void check_cohort_registry(ggml_backend_t backend, ds41_fixture::Adaptive
     try { begin(malformed); } catch (const std::invalid_argument &) { refused = true; }
     assert(refused);
     auto lease = begin(rows);
+    assert(adaptive.registry->validate_paged_cohort_execution(stream,rows,lease));
+    assert(!adaptive.registry->validate_paged_cohort_execution(stream,rows,arena));
     assert(!std::memcmp(legacy.data(),adaptive.registry->paged_rows(),sizeof(legacy)));
     refused = false;
     try { begin(rows); } catch (const std::invalid_argument &) { refused = true; }
@@ -401,6 +403,21 @@ static void check_cohort_registry(ggml_backend_t backend, ds41_fixture::Adaptive
         // Represent completed device capture without running an inference graph.
         ggml_backend_tensor_set(adaptive.journal,current.data(),layer * adaptive.stride * 8,adaptive.stride * 8);
     }
+    auto different = rows;
+    different.sequences[0].request++;
+    different.identities[0].request_hash++;
+    different.identities[1].request_hash++;
+    different.identities[2].request_hash++;
+    refused = false;
+    try { adaptive.registry->after_paged_cohort_graph(stream,different); }
+    catch (const std::logic_error &) { refused = true; }
+    assert(refused);
+    adaptive.registry->after_paged_cohort_graph(stream,rows);
+    assert(!adaptive.registry->validate_paged_cohort_execution(stream,rows,lease));
+    refused = false;
+    try { adaptive.registry->after_paged_cohort_graph(stream,rows); }
+    catch (const std::logic_error &) { refused = true; }
+    assert(refused);
     const uint32_t prefixes[]{1,2,3,0};
     merge_paged_mtp_cohort_journal(rows,rows.retained_mask(prefixes,4),base,bytes,
         images,bytes * 12,2,6,expected.data(),bytes);

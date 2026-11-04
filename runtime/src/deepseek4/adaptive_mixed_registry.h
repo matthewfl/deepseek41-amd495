@@ -221,6 +221,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         size_t bytes = 0;
         uint64_t q1_forwards = 0, batch_forwards = 0;
         bool invalid_forward = false, keep_journal = false;
+        bool cohort_evaluated = false;
+        // rows, slots, then four (physical slot,generation,request,position,width).
+        std::array<uint64_t,22> cohort_descriptor{};
         std::pmr::vector<std::shared_ptr<const void>> leases;
         OwnerFreezeState(std::shared_ptr<AdaptiveMixedRegistry> owner, std::shared_ptr<void> memory,
                          void *data, size_t size, std::pmr::memory_resource *resource)
@@ -925,6 +928,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::shared_ptr<void> begin_paged_cohort(hipStream_t stream,
         const common::PagedMtpCohortRows &cohort, std::shared_ptr<void> backup_owner,
         void *backup, size_t backup_bytes);
+    bool validate_paged_cohort_execution(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, const std::shared_ptr<void> &active_transaction);
+    void after_paged_cohort_graph(hipStream_t stream, const common::PagedMtpCohortRows &cohort);
     // A gathered graph is one execution containing N retained target forwards;
     // never label it N q1 launches. Counts commit only after all readbacks pass.
     void restore_paged_journal_prefix(hipStream_t stream,const unsigned char *images,

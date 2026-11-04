@@ -58,6 +58,31 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
     return std::static_pointer_cast<void>(state);
 }
 
+namespace {
+std::array<uint64_t,22> cohort_descriptor(const common::PagedMtpCohortRows &cohort) {
+    static_assert(common::PagedMtpCohortRows::max_slots == 4);
+    const auto canonical = common::PagedMtpCohortRows::make(
+        cohort.sequences.data(), cohort.slots, UINT64_MAX);
+    if (canonical.rows != cohort.rows)
+        throw std::invalid_argument("invalid paged cohort row count");
+    for (size_t row = 0; row < cohort.rows; ++row)
+        if (cohort.row_slots[row] != canonical.row_slots[row] ||
+            cohort.local_rows[row] != canonical.local_rows[row] ||
+            std::memcmp(&cohort.identities[row], &canonical.identities[row], sizeof(ds41_sample_row)))
+            throw std::invalid_argument("invalid paged cohort row identity");
+    std::array<uint64_t,22> result{};
+    result[0] = cohort.rows; result[1] = cohort.slots;
+    for (size_t slot = 0; slot < cohort.slots; ++slot) {
+        if (cohort.offsets[slot] != canonical.offsets[slot])
+            throw std::invalid_argument("invalid paged cohort row offset");
+        const auto &s = canonical.sequences[slot];
+        const uint64_t values[]{uint64_t(s.slot),s.generation,s.request,s.position,s.width};
+        std::copy_n(values,5,result.begin()+2+slot*5);
+    }
+    return result;
+}
+}
+
 std::shared_ptr<void> AdaptiveMixedRegistry::begin_paged_cohort(hipStream_t stream,
         const common::PagedMtpCohortRows &cohort, std::shared_ptr<void> backup_owner,
         void *backup, size_t backup_bytes) {
@@ -68,20 +93,35 @@ std::shared_ptr<void> AdaptiveMixedRegistry::begin_paged_cohort(hipStream_t stre
         backup_bytes < journal_count_ * sizeof(uint64_t) ||
         !cohort.slots || cohort.slots > common::PagedMtpCohortRows::max_slots)
         throw std::invalid_argument("invalid admitted paged cohort transaction");
-    const auto canonical = common::PagedMtpCohortRows::make(
-        cohort.sequences.data(), cohort.slots, UINT64_MAX);
-    if (canonical.rows != cohort.rows)
-        throw std::invalid_argument("invalid paged cohort row count");
-    for (size_t row = 0; row < cohort.rows; ++row)
-        if (cohort.row_slots[row] != canonical.row_slots[row] ||
-            cohort.local_rows[row] != canonical.local_rows[row] ||
-            std::memcmp(&cohort.identities[row], &canonical.identities[row], sizeof(ds41_sample_row)))
-            throw std::invalid_argument("invalid paged cohort row identity");
-    for (size_t slot = 0; slot < cohort.slots; ++slot)
-        if (cohort.offsets[slot] != canonical.offsets[slot])
-            throw std::invalid_argument("invalid paged cohort row offset");
+    const auto descriptor = cohort_descriptor(cohort);
     prepare_paged_journal_transaction(stream);
-    return begin_speculation_transaction(stream, std::move(backup_owner), backup, backup_bytes);
+    auto lease = begin_speculation_transaction(stream, std::move(backup_owner), backup, backup_bytes);
+    owner_freeze_->cohort_descriptor = descriptor;
+    return lease;
+}
+
+bool AdaptiveMixedRegistry::validate_paged_cohort_execution(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, const std::shared_ptr<void> &active_transaction) {
+    owner(stream);
+    require_execution_ready();
+    const auto *state = owner_freeze_;
+    return state && active_transaction.get() == state &&
+        state->purpose == TransactionPurpose::speculation && !state->keep_journal &&
+        !state->invalid_forward && !state->q1_forwards && !state->batch_forwards &&
+        !state->cohort_evaluated && state->cohort_descriptor == cohort_descriptor(cohort);
+}
+
+void AdaptiveMixedRegistry::after_paged_cohort_graph(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort) {
+    owner(stream);
+    auto *state = owner_freeze_;
+    if (!state || state->purpose != TransactionPurpose::speculation || state->keep_journal ||
+        state->invalid_forward || state->q1_forwards || state->batch_forwards ||
+        state->cohort_evaluated || state->cohort_descriptor != cohort_descriptor(cohort))
+        throw std::logic_error("invalid joint paged graph completion");
+    try { check(hipEventRecord(last_use_,stream)); }
+    catch (...) { failed_ = true; (void)hipStreamSynchronize(stream); throw; }
+    state->cohort_evaluated = true;
 }
 
 bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
@@ -93,6 +133,7 @@ bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
     auto *state = owner_freeze_;
     if (!state || state->purpose != TransactionPurpose::speculation || state->keep_journal ||
         state->invalid_forward || state->q1_forwards || state->batch_forwards ||
+        !state->cohort_evaluated || state->cohort_descriptor != cohort_descriptor(cohort) ||
         !paged_journal_mode_ || !journal_ || !arena_owner || layers_.empty() ||
         layers_.begin()->first != 0 || size_t(layers_.rbegin()->first) + 1 != layers_.size() ||
         journal_stride_ != 2 * size_t(experts_) + sizeof(ds41_sample_tail) / 8 ||

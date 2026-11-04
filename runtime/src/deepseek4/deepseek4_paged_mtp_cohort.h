@@ -62,6 +62,9 @@ public:
     uint64_t *journal_images() const;
     uint64_t *journal_merge_output() const;
     size_t journal_bytes() const;
+    const PagedMtpCohortArena &journal_arena() const;
+    // Kept by the graph invocation only; the cohort retains primary ownership.
+    std::shared_ptr<void> observation_lease() const;
     // Numerical execution writes ONLY the already owned lane-arena slices.
     // Argmax is copied here before the provider can recycle its output vector.
     bool publish_evaluated(const int32_t *argmax, size_t count, bool full_logits);

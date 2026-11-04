@@ -202,6 +202,10 @@ uint64_t *DeepSeek4PagedMtpCohort::journal_merge_output() const {
     return impl_->journal_layout ? reinterpret_cast<uint64_t *>(static_cast<unsigned char *>(impl_->o.journal_arena.host) + impl_->journal_layout->merged) : nullptr;
 }
 size_t DeepSeek4PagedMtpCohort::journal_bytes() const { return impl_->o.journal_bytes; }
+const PagedMtpCohortArena &DeepSeek4PagedMtpCohort::journal_arena() const { return impl_->o.journal_arena; }
+std::shared_ptr<void> DeepSeek4PagedMtpCohort::observation_lease() const {
+    return impl_->begun && !impl_->done ? impl_->observation_lease : std::shared_ptr<void>{};
+}
 bool DeepSeek4PagedMtpCohort::publish_evaluated(const int32_t *values, size_t count, bool logits) {
     auto &p = *impl_;
     if (!p.begun || p.done || p.evaluated || !values || count != rows()) return false;
