@@ -3207,7 +3207,8 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     if (independent_paged) {
         const char *groups = getenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS");
         const char *waves = getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
-        if (!mask || mask->type != GGML_TYPE_F16 || Q->ne[2] != 64 ||
+        if (!V || K->type != GGML_TYPE_F32 || V->type != GGML_TYPE_F32 ||
+            !mask || mask->type != GGML_TYPE_F16 || Q->ne[2] != 64 ||
             !indexer_topk || indexer_topk->ne[0] != 512 ||
             !ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_TOPK") ||
             !ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") ||

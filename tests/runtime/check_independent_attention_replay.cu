@@ -86,6 +86,11 @@ int main(){
     assert(!ggml_backend_supports_op(backend,owner->batched));
     setenv("GGML_CUDA_MLA_STREAM_WMMA","1",1);
     owner->maps->ne[1]=3;assert(!ggml_backend_supports_op(backend,owner->batched));owner->maps->ne[1]=4;
+    // A contiguous F16 raw tensor must not enter the float-addressed paged kernel.
+    auto *half_raw=ggml_new_tensor_3d(owner->ctx,GGML_TYPE_F16,512,128,4);
+    owner->batched->src[1]=half_raw;owner->batched->src[2]=half_raw;
+    assert(!ggml_backend_supports_op(backend,owner->batched));
+    owner->batched->src[1]=owner->raw;owner->batched->src[2]=owner->raw;
     auto proof=std::static_pointer_cast<const void>(owner); // Retains every actual input/output/context owner.
     std::vector<std::vector<float>> reference;
     {ScopedCudaGraphOverrides eager(true);
