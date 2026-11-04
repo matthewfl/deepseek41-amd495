@@ -1,0 +1,9 @@
+numerics q=4 mode=0 trial=0 NMSE=0 maxabs=0
+numerics q=4 mode=0 trial=1 NMSE=1.13467282517e-08 maxabs=0.0104265213013
+numerics q=4 mode=0 trial=2 NMSE=0 maxabs=0
+numerics q=4 mode=1 trial=0 NMSE=0 maxabs=0
+numerics q=4 mode=1 trial=1 NMSE=1.17056230571e-08 maxabs=0.0104265213013
+numerics q=4 mode=1 trial=2 NMSE=0 maxabs=0
+numerics q=4 mode=2 trial=0 NMSE=0 maxabs=0
+numerics q=4 mode=2 trial=1 NMSE=0 maxabs=0
+numerics q=4 mode=2 trial=2 NMSE=0 maxabs=0

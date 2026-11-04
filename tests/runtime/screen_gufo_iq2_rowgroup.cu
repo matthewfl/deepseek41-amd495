@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstdlib>
 #include <cstdio>
 #include <random>
 #include <vector>
@@ -46,6 +47,7 @@ int main(){
  hipEvent_t start,stop;CK(hipEventCreate(&start));CK(hipEventCreate(&stop));
  puts("q,case,trial,compact_routes,native_routes,payload_MB,pipeline_ms,candidate_ms,effective_pipeline_GBs,effective_candidate_GBs,checksum_exact");
  for(int q:{1,2,3,4,5})for(int mixed:{0,1,2})for(int trial=0;trial<3;++trial){
+  if(const char*selected=std::getenv("DS41_SCREEN_Q"))if(q!=std::atoi(selected))continue;
   const int routes=q*R;std::vector<int32_t>ids(routes);std::vector<uint8_t>formats(E,16);std::vector<uint64_t>pointers(6*E);
   // Rotating sets defeat a single warm expert cache; mixed averages one native
   // route per16 slots, close to observed349/5760 (6.06%).

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstdlib>
 #include <cstdio>
 #include <random>
 #include <vector>
@@ -37,13 +38,14 @@ int main(){
  // has independent payload ownership; hot versions also retain independent scales.
  for(int e=0;e<E;++e)for(int p=0;p<3;++p){compact[e][p]=make(size_t(D)*H/256*(p==2?84:66),16,p,false);
   if(e%16==0){native[e][p]=make(size_t(D)*H/2,4,p,false);native[e][p+3]=make(size_t(D)*H/32,4,p,true);}}
- void*work;CK(hipMalloc(&work,4<<20));
- std::vector<float>input(18*D),routing(18,1.f/6);for(auto&v:input)v=(int(rng()%2001)-1000)*.0005f;
- for(int t=0;t<3;++t)for(int r=1;r<R;++r)std::copy(input.begin()+t*R*D,input.begin()+t*R*D+D,input.begin()+(t*R+r)*D);
- auto *dx=upload(input);auto *dr=upload(routing);float*dy;CK(hipMalloc(&dy,18*D*4));
+ void*work;CK(hipMalloc(&work,8<<20));
+ std::vector<float>input(30*D),routing(30,1.f/6);for(auto&v:input)v=(int(rng()%2001)-1000)*.0005f;
+ for(int t=0;t<5;++t)for(int r=1;r<R;++r)std::copy(input.begin()+t*R*D,input.begin()+t*R*D+D,input.begin()+(t*R+r)*D);
+ auto *dx=upload(input);auto *dr=upload(routing);float*dy;CK(hipMalloc(&dy,30*D*4));
  hipEvent_t start,stop;CK(hipEventCreate(&start));CK(hipEventCreate(&stop));
  puts("q,case,trial,compact_routes,native_routes,payload_MB,pipeline_ms,load_ms,effective_pipeline_GBs,effective_load_GBs,checksum_exact");
- for(int q:{2,3})for(int mixed:{0,1})for(int trial=0;trial<9;++trial){
+ for(int q:{2,3,4})for(int mixed:{0,1})for(int trial=0;trial<9;++trial){
+  if(const char*selected=std::getenv("DS41_SCREEN_Q"))if(q!=std::atoi(selected))continue;
   const int routes=q*R;std::vector<int32_t>ids(routes);std::vector<uint8_t>formats(E,16);std::vector<uint64_t>pointers(6*E);
   // Rotating sets defeat a single warm expert cache; mixed averages one native
   // route per16 slots, close to observed349/5760 (6.06%).
@@ -52,7 +54,7 @@ int main(){
   for(int i=0;i<routes;++i){int e=(trial*19+i)%E;ids[i]=e;const bool hot=formats[e]==4;hot_count+=hot;
    for(int p=0;p<(hot?6:3);++p){const auto &v=(hot?native[e][p]:compact[e][p]);bytes+=v.bytes;chunks.insert(chunks.end(),v.chunks.begin(),v.chunks.end());}}
   auto *dp=upload(pointers);auto *df=upload(formats);auto *di=upload(ids);auto *dc=upload(chunks);uint32_t*sink;CK(hipMalloc(&sink,chunks.size()*4*sizeof(uint32_t)));
-  auto w=ds41_mixed::workspace_from_buffer(work,D,H,routes);w.q8_input=(uint8_t*)work+(1<<20);w.native_activation=(unsigned short*)((uint8_t*)work+(2<<20));
+  auto w=ds41_mixed::workspace_from_buffer(work,D,H,routes);w.q8_input=(uint8_t*)work+(4<<20);w.native_activation=(unsigned short*)((uint8_t*)work+(5<<20));
   auto pipeline=[&](){CK(ds41_mixed::launch_batched(dp,df,di,dx,dr,dy,w,D,H,routes,E,D,10,0));};
   auto load=[&](){payload_checksum<<<chunks.size(),128>>>(dc,sink);CK(hipGetLastError());};
   load();std::vector<uint32_t>result(chunks.size()*4);CK(hipMemcpy(result.data(),sink,result.size()*4,hipMemcpyDeviceToHost));
