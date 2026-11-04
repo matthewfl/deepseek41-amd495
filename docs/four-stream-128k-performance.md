@@ -272,5 +272,16 @@ a verified executable plus four project-library snapshots, and deferred GDB
 shared symbols. It is configured for 401,408 tokens and four slots. Its driver
 requires full expert-baseline readiness and physical full-baseline admission
 before four diverse 131,072-token prompts, followed by a synchronized
-256-output-token replay measurement. The run is in progress; the latest valid
+256-output-token replay measurement. The run was intentionally stopped during expert loading, before prefill; the latest valid
 full-serving result remains 23.034 aggregate TPS, not the 40 TPS target.
+
+
+The v4 first physical admission now passes: full_payload=resident_limit=142.383
+GiB and partial=0, after all 3,108 families. This establishes initial fit, not
+materialized readiness. A subsequent CPU construction with actual 40-layer
+descriptors exposed another replay gate: typed q8 graphs have 12,676 nodes and
+q12 graphs 19,119–19,491, whereas the backend rejects more than 8,192 ggml
+nodes. Therefore v4 was stopped before long prompts; it is not a throughput
+result. The correction must distinguish ggml topology limits from captured
+HIP node limits and preserve aggregate memory/admission bounds. Larger-graph
+replay coverage is required before the next full launch.
