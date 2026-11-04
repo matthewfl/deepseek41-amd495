@@ -169,3 +169,19 @@ misses/warmups, reason-specific evictions, captured HIP-node and signature
 occupancy, and bank-driven graph retirement. Six signature entries do not
 prove six retained executables fit. Distinguish shape/parity churn from memory
 admission failure; neither fixed q3 nor a cache-key edit alone guarantees replay.
+
+## Maintained host interval analysis
+
+Use the paired-round analyzer after a phase finishes:
+
+```bash
+python3 tools/analyze_cohort_timing.py /path/to/server.log \
+  --streams 4 --target-tps 40 --output /path/to/cohort-timing.json
+```
+
+`--start-line` and `--end-line` select a one-based inclusive phase interval.
+The tool checks target-token/verified-row pairing, excludes partial batches,
+reports unmatched intervals and groups widths. Its native round rate uses
+**emitted** tokens, never verified rows. It is not the shared-clock HTTP rate
+and does not turn `full_compute` into GPU kernel time. Four parser/attribution
+checks pass, and all29 historical V6 rounds reproduce the saved host means.
