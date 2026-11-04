@@ -2195,7 +2195,7 @@ __global__ static void ds4_flash_attn_d512_streaming_topk_kernel(
 // Softmax state and the final output stay in FP32; the exponentials use
 // __expf like the qualified streaming top-k default on gfx1151.
 template <int HEAD_GROUPS = 1, bool MASKLESS_CAUSAL = false,
-          bool INDEXED_ROWS = true, int NWAVES = 16, int N_SPLITS = 1>
+          bool INDEXED_ROWS = true, int NWAVES = 16, int N_SPLITS = 1, int LDS_PAD = 0>
 __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         float       * dst,
         const float * q,
@@ -2222,6 +2222,12 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         size_t        paged_raw_stride_token = 0,
         size_t        compressed_map_stride_token = 0) {
     constexpr int D = 512;
+    // Keep every row 16-byte aligned for mma.cuh::load_generic. A 16-byte
+    // row pad spreads the QK vector loads across LDS banks instead of giving
+    // all sixteen rows the same bank index at the original 1024-byte pitch.
+    constexpr int LDS_D = D + LDS_PAD;
+    static_assert(LDS_PAD == 0 || (LDS_PAD == 8 && HEAD_GROUPS == 2 &&
+        MASKLESS_CAUSAL && INDEXED_ROWS && NWAVES == 16 && N_SPLITS == 1));
     constexpr int WAVE = 32;
     constexpr int HEADS = 16;
     constexpr int TOTAL_HEADS = HEAD_GROUPS * HEADS;
@@ -2246,7 +2252,7 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
     if (paged_raw) paged_raw += size_t(token) * paged_raw_stride_token;
     if (compressed_row_map) compressed_row_map += size_t(token) * compressed_map_stride_token;
 
-    __shared__ __align__(16) half staged_rows_major[KEYS * D];
+    __shared__ __align__(16) half staged_rows_major[KEYS * LDS_D];
     __shared__ float partial_scores[NWAVES * KEYS * HEADS];
     __shared__ half softmax_weights[HEADS * KEYS];
     __shared__ int selected_row_ids[KEYS];
@@ -2366,7 +2372,7 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
                     value = kv[(size_t) row * D + dim];
                 }
             }
-            staged_rows_major[index] = value;
+            staged_rows_major[key * LDS_D + dim] = value;
         }
         __syncthreads();
 
@@ -2381,7 +2387,7 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
                     key_tile,
                     reinterpret_cast<const half2 *>(staged_rows_major) +
                         dim_base / 2,
-                    D / 2);
+                    LDS_D / 2);
                 mma(score_acc, key_tile, query_tiles[head_group][slice]);
             }
 #pragma unroll
@@ -2466,8 +2472,8 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
                     const int key_pair = input_tile::get_j(element);
                     const int dim = dim_base + local_dim;
                     value_tile.x[element] = __halves2half2(
-                        staged_rows_major[(2 * key_pair + 0) * D + dim],
-                        staged_rows_major[(2 * key_pair + 1) * D + dim]);
+                        staged_rows_major[(2 * key_pair + 0) * LDS_D + dim],
+                        staged_rows_major[(2 * key_pair + 1) * LDS_D + dim]);
                 }
                 mma(output_acc[head_group][output_slice],
                     weight_tile, value_tile);
@@ -3989,8 +3995,10 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                             return;
                         }
                     }
+                    const auto launch_padding = [&](auto padding_tag) {
+                    constexpr int padding = decltype(padding_tag)::value;
                     ds4_flash_attn_d512_streaming_wmma_kernel<
-                        head_groups, maskless, true, waves>
+                        head_groups, maskless, true, waves, 1, padding>
                         <<<wmma_grid, wmma_block, 0, stream>>>(
                                 (float *) dst->data,
                                 (const float *) Q->data,
@@ -4008,6 +4016,16 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                                 paged_wmma ? (const half *) kv_compressed->data : nullptr,
                                 paged_wmma ? (const int *) compressed_row_map->data : nullptr,
                                 raw_rows, raw_stride_token, map_stride_token);
+                    };
+                    if constexpr (head_groups == 2 && maskless && waves == 16) {
+                        // Only the qualified contiguous F16 prefill geometries.
+                        // Decoder/direct-paged and all other shapes keep their
+                        // original kernel specialization and LDS footprint.
+                        if (!paged_wmma && kv_f16 && n_heads == 64 &&
+                            (n_tokens == 512 || n_tokens == 2048))
+                            launch_padding(std::integral_constant<int, 8>{});
+                        else launch_padding(std::integral_constant<int, 0>{});
+                    } else launch_padding(std::integral_constant<int, 0>{});
                     };
                     const char * waves_env = getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
                     if (waves_env && strcmp(waves_env, "8") == 0)
