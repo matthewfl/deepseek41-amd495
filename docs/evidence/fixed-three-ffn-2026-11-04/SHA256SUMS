@@ -1,0 +1,5 @@
+793a7a8450487ac6ef2f39c904c3e6bb18dfc2a4363f348a1b5e5cb492c8ce85  docs/evidence/fixed-three-ffn-2026-11-04/README.md
+b38beda302e931724ee525d045e120e6746d64e5f1e015283ab904edb1ddc68d  docs/evidence/fixed-three-ffn-2026-11-04/results.log
+38c2012f77a1a6b466bbead84ba141a81dacf1b43e3a8277928071cdffcbe2a0  docs/evidence/fixed-three-ffn-2026-11-04/register-metadata.json
+349f2dfc560db61c14346d1c191507510b50fd42a6dacf56c20a563f4f75890e  tests/runtime/fixed_three_ffn_prototype.cuh
+56c9dd2c5c6ad272133ebdd49281a9cd7d8242d53125677de88050ef4838492e  tests/runtime/screen_fixed_three_ffn.cu
