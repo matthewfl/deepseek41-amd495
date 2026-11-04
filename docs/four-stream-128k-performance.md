@@ -91,8 +91,8 @@ The required gain is still **1.737 times**; this does not achieve 40 tokens/s.
 | Required at 40 aggregate tokens/s | 100 ms |
 
 Engram wait is inside setup, not an additional row to add to the total. Timings
-come from native round instrumentation; they do not yet divide GPU execution
-into individual kernels. The next profile must explain that 163 ms. A practical
+come from native round instrumentation. The separate diagnostic below divides
+GPU work into kernel families. A practical
 first budget is roughly 88 ms GPU work plus 12 ms host/I/O, requiring a substantial
 GPU reduction rather than another small dispatch improvement.
 
@@ -114,6 +114,33 @@ the matching [official 7.14 helper](https://github.com/ROCm/rocm-systems/blob/th
 but attachment then explicitly refused because this server was not started with
 attachment support enabled. No live SDK injection succeeded. Temporary per-process
 ptrace permission was restored; global ptrace policy was never changed. A bounded
-synthetic-history diagnostic is being prepared to profile actual model kernels
-without recomputing four long prompts. Its results will remain diagnostic, not
-HTTP throughput qualification.
+synthetic-history diagnostic has now completed with actual model weights and
+four independent paged histories seeded at 131,072 positions. It avoids repeating
+four long prompt prefills. Eight warmup and sixteen measured rounds produced
+71,168 kernel records. SDK instrumentation deliberately selected eager execution
+(`host_diagnostic_capture`), so this is kernel attribution, not resident-replay
+or HTTP throughput qualification.
+
+| Diagnostic kernel family | Summed device duration per four-row round |
+| --- | ---: |
+| Expert compact gate/up | 27.97 ms |
+| Expert Q2 down | 23.57 ms |
+| Other routed expert kernels | 9.36 ms |
+| MXFP8 dense projections, four-column variant | 39.26 ms |
+| Streaming attention | 22.02 ms |
+| Attention indexed-row preparation | 7.39 ms |
+| Direct paged indexer scoring | 5.84 ms |
+
+These are sums of kernel durations, not independently additive critical-path
+measurements of the HTTP run. Zero-valued history and synthetic token routing
+also differ from real conversations. The instrumented mean was 201.38 ms wall
+and 184.11 ms compute; it must not replace the uninstrumented 23.03 tokens/s
+baseline. The trace establishes substantial costs worth investigating in dense
+MXFP8 multiplication and independently addressed batched attention. Existing
+MXFP8 kernels already reuse a loaded weight block across four input columns;
+a presumed fourfold duplicate weight read is not an established defect.
+
+Current experiments use small correctness-checked kernel fixtures before another
+full model load. The previous ten-minute benchmark cap is lifted for this work;
+long runs are allowed when necessary, with bounded tests used to reject poor
+ideas promptly. [Diagnostic details](four-stream-graph-screen.md).
