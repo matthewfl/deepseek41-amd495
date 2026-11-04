@@ -144,3 +144,42 @@ Current experiments use small correctness-checked kernel fixtures before another
 full model load. The previous ten-minute benchmark cap is lifted for this work;
 long runs are allowed when necessary, with bounded tests used to reject poor
 ideas promptly. [Diagnostic details](four-stream-graph-screen.md).
+
+## Integration checkpoint: component work, not a new serving result
+
+Independent-slot q4 attention is now selected by default for the existing
+qualified five-split/one-head-group schedule. The actual graph and HIP replay
+fixtures pass in the main worktree: distinct nonuniform histories, exact output
+and persistent state, ineligible fallback, and dynamic-input replay. The two GPU
+checks take about 1.6 seconds together. This establishes integration correctness;
+the next full HTTP measurement must establish its whole-model gain.
+
+The speculative cohort work is deliberately separate from ordinary five-row
+execution. These pieces are implemented and tested:
+
+- Request-owned proposal preparation and later consumption of injected target
+  results. Two simultaneous proposals survive shared draft scratch reuse with
+  exact serial-reference outputs, KV, features and learning observations.
+- Four independent reservation/rollback owners, deferred output publication,
+  mixed accepted prefixes, cancellation and slot-generation protection.
+- Exact cumulative-journal merging for independent retained prefixes: 1024 CPU
+  cases, plus actual HIP registry begin/merge/commit/cancel tests. Legacy
+  five-row staging is unchanged. Graph completion authenticates the same
+  transaction and manifest and is recorded only once.
+- A separately tagged twelve-row FFN operator with correctly sized scratch,
+  exact route GEMV arithmetic and all twelve journal images. Actual operator
+  tests compare numerical outputs and journal bytes with independent references.
+
+**Joint speculative serving is not implemented end to end yet.** The remaining
+work is the typed cohort graph, complete graph/workspace admission for the
+400K/four-slot configuration, scheduler integration, and real HTTP validation.
+These interfaces are not enabled by merely changing an environment flag.
+
+Several alternatives have been rejected promptly in bounded tests. MXFP8
+reduction/row scheduling and grouped scalar expert kernels did not help. A naive
+twelve-column MXFP8 kernel also loses on the large projections; its exact
+[diagnostic and results](evidence/mxfp8-cohort-2026-11-04/README.md) remain available.
+Wider batching therefore needs a measured projection strategy as well as correct
+transactions. No component timing or speculative maximum output count is being
+reported as achieved serving TPS. The latest verified four-stream result remains
+**23.034 aggregate tokens/s**.
