@@ -14,7 +14,10 @@ struct PrefillCohortFixtureAccess {
 }
 static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend,
  const std::shared_ptr<MandatoryWorkspaceBank>&bank,const std::vector<uint64_t>&ptr,int hot) {
- constexpr int N=1030; // 512 + 512 + 6: exercise band-local shared selection.
+ // Test-domain knob only; production consumes the authenticated Weights field.
+ const int member_rows=std::getenv("DS41_COHORT_ROWS")?std::atoi(std::getenv("DS41_COHORT_ROWS")):512;
+ need(adaptive_prefill_cohort_rows_supported(member_rows),"fixtureadmittedrowprofile");
+ const int N=2*member_rows+6; // Two maximum bands plus a six-row tail.
  const bool use_engram=std::getenv("DS41_COHORT_ENGRAM")!=nullptr;
  const bool use_cone=std::getenv("DS41_COHORT_CONE")!=nullptr;
  const int layers=use_cone?4:2;
@@ -27,7 +30,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  }
  const auto executed_rows=[&](int layer){if(!use_cone)return N;int count=0;
   const auto cone=ds4_prefill_layer_rows(N,layers,layer,1,w.n_swa,true);
-  for(auto band:{std::pair<int,int>{0,512},{512,512},{1024,6}}){
+  for(auto band:{std::pair<int,int>{0,member_rows},{member_rows,member_rows},{2*member_rows,6}}){
    const bool kv_only=layer==1&&ds4_prefill_kv_only_band(layer,1,band.first,band.second,cone);
    if(!kv_only)count+=ds4_prefill_suffix_slice(band.first,band.second,cone.first).count;
   }return count;};
@@ -87,10 +90,10 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  for(size_t i=0;i<size_t(64)*5120;++i){auto v=ggml_fp32_to_fp16(std::sin(float(i)*.013f)*.1f);
   memcpy(w.embedder.tok_embd_owned.data()+i*2,&v,2);}
  w.embedder.tok_embd_bytes=w.embedder.tok_embd_owned.data();
- w.admitted_prefill_max_rows=512;
+ w.admitted_prefill_max_rows=member_rows; // Isolated serial oracle shares the SAME numerical bands.
  // Isolated component domain only, not a production allocation receipt.
  w.admitted_prefill_cohort_members=4;w.admitted_prefill_cohort_history=131072;
- w.admitted_prefill_cohort_member_rows=512;
+ w.admitted_prefill_cohort_member_rows=member_rows;
  std::array<std::vector<int32_t>,4>tokens;
  std::array<AdaptivePrefillCohortRequest,4>requests;
  for(int i=0;i<4;++i){tokens[i].resize(N);for(int t=0;t<N;++t)tokens[i][t]=(t*7+i*11)%64;
@@ -189,7 +192,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryafterasyncchildretirement");ordinary->reset();
  }
  ordinary.reset();
- printf("PASS actual coordinator four distinct requests, 512+512+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, no Engram/quality claim\n");
+ printf("PASS actual coordinator four distinct requests, %d+%d+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, separate Engram mode, no fullmodelquality claim\n",member_rows,member_rows);
  if(use_cone){need(executed_rows(1)<N&&executed_rows(2)<N&&executed_rows(3)<N,"coneactuallyskipsffnwork");
   printf("PASS actual four-layer causal cone and KV-only cut, executed FFN rows %d/%d/%d/%d per member\n",executed_rows(0),executed_rows(1),executed_rows(2),executed_rows(3));}
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();
