@@ -10,6 +10,10 @@
 #include <vector>
 using namespace luce::common;
 int main() {
+    assert(ds41_adaptive_context_supported(401408));
+    assert(ds41_adaptive_context_supported(524288));
+    assert(!ds41_adaptive_context_supported(0));
+    assert(!ds41_adaptive_context_supported(524289));
     { // The real scheduler boundary rejects over-budget or misleading bursts.
         SeqEngine::StepPlan plan;
         plan.decode.push_back({0, 7, true, 3});

@@ -3,6 +3,12 @@
 #include "common/prefill_attention_mode.h"
 #include <stdexcept>
 namespace luce::common {
+// Bound graph-control metadata consistently for bulk staging and gathered
+// decode. Payload storage is still admitted from actual context/slot geometry.
+inline constexpr int DS41_ADAPTIVE_MAX_CONTEXT = 524288;
+inline bool ds41_adaptive_context_supported(int context) {
+    return context > 0 && context <= DS41_ADAPTIVE_MAX_CONTEXT;
+}
 // Dense bulk staging is implemented for the adaptive local executor; legacy
 // paged owners retain their existing exact/sparse capability restriction.
 inline bool ds41_paged_prefill_allowed(PrefillAttentionMode mode,bool adaptive) {

@@ -168,7 +168,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
             MandatoryWorkspaceBank::GraphPhysical|MandatoryWorkspaceBank::ReceiptLoans|
             MandatoryWorkspaceBank::OpaquePlatform;
         adaptive_bulk_prefill_=bank && adaptive_transport_ && b_.cfg_.paged_attention &&
-            max_ctx>0 && max_ctx<=131072 &&
+            ds41_adaptive_context_supported(max_ctx) &&
             (bank->snapshot().coverage&prerequisites)==prerequisites;
         if(adaptive_bulk_prefill_){
             bank->set_coverage(bank->snapshot().coverage|

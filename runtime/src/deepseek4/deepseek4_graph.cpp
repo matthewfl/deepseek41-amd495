@@ -12,6 +12,7 @@
 #include "deepseek4_prefill_sizing.h"
 #include "adaptive_prefill_layout.h"
 #include "adaptive_prefill_policy.h"
+#include "adaptive_paged_policy.h"
 #include "deepseek4_prefill_owners.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
@@ -11367,7 +11368,7 @@ bool deepseek4_paged_gathered_step(
     // These integer page maps are not KV/activation payloads, but must fit
     // the source-qualified platform allowance rather than arbitrary input.
     if(w.adaptive_runtime && (lanes>5||hybrid||bucket_history||!token_ids||
-       cache.plan.slots<1||cache.plan.slots>5||cache.plan.max_ctx<1||cache.plan.max_ctx>131072||
+       cache.plan.slots<1||cache.plan.slots>5||!ds41_adaptive_context_supported(cache.plan.max_ctx)||
        block_table_stride!=cache.plan.max_blocks_per_sequence||
        uint64_t(cache.plan.physical_blocks)>uint64_t(cache.plan.slots)*((uint64_t(cache.plan.max_ctx)+127)/128)))return false;
     for (uint32_t lane = 0; lane < lanes; ++lane) {
@@ -11642,7 +11643,7 @@ bool deepseek4_paged_gathered_step(
 #endif
     const bool pinned_upload=bool(w.adaptive_runtime);
     if(pinned_upload){
-        if(hybrid||bucket_history||lanes>5||cache.plan.max_ctx>131072||!token_ids)return false;
+        if(hybrid||bucket_history||lanes>5||!ds41_adaptive_context_supported(cache.plan.max_ctx)||!token_ids)return false;
         try {
         NumericUploadLayout layout;
         if(ex->paged_i32_n<0||ex->paged_i64_n<0||ex->paged_gather_n<0)return false;
