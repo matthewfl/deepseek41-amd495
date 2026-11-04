@@ -125,7 +125,7 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
             5120, rows, result.producer->nb[1], offset * result.producer->nb[1]);
         result.normalized[i] = p[i].normalized; result.ids[i] = p[i].ids; result.routing[i] = p[i].routing;
         result.completions[i] = ggml_ds41_prefill_capture(ctx, result.outputs[i],
-            p[i].normalized, p[i].ids, p[i].routing, segments[i].journal, int(experts));
+            p[i].normalized, p[i].ids, p[i].routing, segments[i].journal, formats, int(experts));
         ggml_build_forward_expand(graph, result.outputs[i]);
         ggml_build_forward_expand(graph, result.completions[i]);
         offset += size_t(rows);

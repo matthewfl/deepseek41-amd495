@@ -679,6 +679,41 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         }
         return {std::static_pointer_cast<const void>(state), layer.prefill_epoch};
     }
+    // Bulk FFN reads the ACTIVE mixed pointer/format tables, not the separate
+    // preferred compact mmb hook. Hold every selected immutable version and
+    // baseline group until the fenced layer/packed cohort finishes. Owner-only
+    // publication boundaries must not occur within this snapshot's execution.
+    PrefillLayerSnapshot active_prefill_layer_snapshot(int layer_id, hipStream_t stream) {
+        owner(stream);
+        require_execution_ready();
+        if (maintenance_state_->foreground.load(std::memory_order_acquire) == 0 || owner_freeze_)
+            throw std::logic_error("active prefill snapshot requires unfrozen foreground activity");
+        const auto found = layers_.find(layer_id);
+        if (found == layers_.end()) throw std::invalid_argument("active prefill layer is not registered");
+        const auto &layer = *found->second;
+        auto state = common::pinned_shared_owner<PrefillLeaseState>(owner_pool_, shared_from_this(),
+                                                                    owner_pool_->resource());
+        state->leases.reserve(size_t(experts_) + size_t(experts_) / baseline_group_experts_ + 1);
+        for (const auto &version : layer.active) {
+            if (version.format != 4 && version.format != 16)
+                throw std::logic_error("unsupported active prefill expert format");
+            for (int slot = 0; slot < (version.format == 4 ? 6 : 3); ++slot)
+                if (!version.pointers[size_t(slot)])
+                    throw std::logic_error("active prefill expert address missing");
+            if (version.format == 4 && !version.storage)
+                throw std::logic_error("active native prefill version has no immutable owner");
+            if (version.storage) state->leases.emplace_back(version.storage);
+        }
+        if (auto catalog = std::atomic_load(&baseline_catalog_)) {
+            std::vector<std::pair<int,size_t>> groups;
+            for (size_t first=0; first<size_t(experts_); first+=baseline_group_experts_)
+                groups.emplace_back(layer_id,first/baseline_group_experts_);
+            for (auto &group : catalog->acquire_groups(groups,[this] {
+                    return maintenance_state_->stopping.load() || inference_poisoned(); }))
+                state->leases.emplace_back(std::move(group));
+        }
+        return {std::static_pointer_cast<const void>(state),layer.epoch};
+    }
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
                                size_t group_experts = 2,
                                std::shared_ptr<const common::CanonicalExpertFile> canonical_file = {});
@@ -969,7 +1004,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     // Merge an independently captured whole prefill chunk only after ALL layer
     // slices and cache writes succeeded. Merge validates the caller's retained
-    // request/base/per-layer epoch manifest on GPU before mutating any layer.
+    // request/base/historical per-layer epoch manifest on GPU before mutating
+    // any layer. Later publication does not invalidate already fenced evidence;
+    // bulk callers capture active layer.epoch, compact-hook callers prefill_epoch.
     template <class Merge>
     bool commit_prefill_chunk(hipStream_t stream, uint64_t rows, Merge &&merge) {
         owner(stream);

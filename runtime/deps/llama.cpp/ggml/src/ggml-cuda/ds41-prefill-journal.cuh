@@ -5,13 +5,26 @@
 // Caller initializes each local layer header and fences its source version.
 static __global__ void ds41_capture_prefill_slice(
     uint64_t*counts,ds41_sample_tail*tail,const float*input,const int32_t*ids,
-    const float*weights,int experts,int rows,int*completed=nullptr) {
-    if(!tail||tail->magic!=DS41_SAMPLE_MAGIC||!tail->enabled||!tail->request_hash||
+    const float*weights,const uint8_t*formats,int experts,int rows,int*completed=nullptr) {
+    if(!formats||!tail||tail->magic!=DS41_SAMPLE_MAGIC||!tail->enabled||!tail->request_hash||
        rows<1||rows>16384){if(completed&&threadIdx.x==0)*completed=-1;return;}
+    __shared__ int invalid;
+    if(threadIdx.x==0)invalid=0;
+    __syncthreads();
     for(int i=int(threadIdx.x);i<rows*DS41_SAMPLE_ROUTES;i+=int(blockDim.x)) {
         const int expert=ids[i];
-        if(expert>=0&&expert<experts&&weights[i]!=0.f)
+        if(expert<0||expert>=experts||(formats[expert]!=4&&formats[expert]!=16))
+            atomicExch(&invalid,1);
+    }
+    __syncthreads();
+    if(invalid){if(completed&&threadIdx.x==0)*completed=-1;return;}
+    for(int i=int(threadIdx.x);i<rows*DS41_SAMPLE_ROUTES;i+=int(blockDim.x)) {
+        const int expert=ids[i];
+        if(expert>=0&&expert<experts&&weights[i]!=0.f) {
             atomicAdd(reinterpret_cast<unsigned long long*>(counts+expert),1ull);
+            if(formats[expert]==4)
+                atomicAdd(reinterpret_cast<unsigned long long*>(counts+experts+expert),1ull);
+        }
     }
     __shared__ uint64_t previous;
     __shared__ int chosen[DS41_SAMPLE_SLOTS];
@@ -42,7 +55,8 @@ static __global__ void ds41_capture_prefill_slice(
         if(threadIdx.x<DS41_SAMPLE_ROUTES) {
             const int index=row*DS41_SAMPLE_ROUTES+int(threadIdx.x);
             record.ids[threadIdx.x]=ids[index];record.routing[threadIdx.x]=weights[index];
-            record.formats[threadIdx.x]=16; // actual preferred IQ2/IQ2/Q2 prefill arithmetic
+            const int expert=ids[index];
+            record.formats[threadIdx.x]=expert>=0&&expert<experts?formats[expert]:0;
         }
         __syncthreads();
         if(threadIdx.x==0) {
@@ -76,7 +90,15 @@ static __global__ void ds41_validate_prefill_journal(
              record.precision_epoch!=tail->epoch))atomicExch(invalid,1);
         for(const auto&record:tail->records)if(record.sequence)
             for(int route=0;route<DS41_SAMPLE_ROUTES;++route)
-                if(record.formats[route]!=16)atomicExch(invalid,1);
+                if(record.formats[route]!=16&&record.formats[route]!=4)atomicExch(invalid,1);
+        uint64_t all=0;
+        const auto*counts=local+size_t(layer)*stride;
+        for(int expert=0;expert<experts;++expert) {
+            if(counts[experts+expert]>counts[expert] || counts[expert]>expected_rows*DS41_SAMPLE_ROUTES)
+                atomicExch(invalid,1);
+            all+=counts[expert];
+        }
+        if(all>expected_rows*DS41_SAMPLE_ROUTES)atomicExch(invalid,1);
     }
 }
 static __global__ void ds41_merge_prefill_journal(

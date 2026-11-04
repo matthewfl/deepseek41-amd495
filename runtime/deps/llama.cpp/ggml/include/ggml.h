@@ -3127,11 +3127,13 @@ extern "C" {
     // HIP-only inference; no backward/CPU implementation.
     // Capture-only scalar completion node. The FFN dependency is evaluated once;
     // input/router tensors are the actual FFN operands, not recomputed proxies.
-    // Journal and layer epoch manifest must have externally retained ownership.
+    // Formats must be the completed bulk producer's actual source table.
+    // Journal and historical active layer epoch manifest require retained ownership.
     GGML_API struct ggml_tensor * ggml_ds41_prefill_capture(
         struct ggml_context * ctx, struct ggml_tensor * completed_ffn,
         struct ggml_tensor * input, struct ggml_tensor * ids,
-        struct ggml_tensor * routing, struct ggml_tensor * journal, int experts);
+        struct ggml_tensor * routing, struct ggml_tensor * journal,
+        struct ggml_tensor * formats, int experts);
 
     GGML_API struct ggml_tensor * ggml_ds41_adaptive_ffn(
         struct ggml_context * ctx, struct ggml_tensor * input,

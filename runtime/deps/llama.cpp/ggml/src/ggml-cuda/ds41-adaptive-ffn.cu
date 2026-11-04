@@ -176,10 +176,14 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
 #include "ds41-prefill-journal.cuh"
 bool ggml_cuda_ds41_prefill_capture_supported(const ggml_tensor *dst) {
     if(!dst||dst->type!=GGML_TYPE_I32||ggml_nelements(dst)!=1)return false;
-    for(int i=0;i<5;++i)if(!dst->src[i])return false;
+    for(int i=0;i<6;++i)if(!dst->src[i])return false;
     const auto*x=dst->src[1];const auto*ids=dst->src[2];const auto*w=dst->src[3];const auto*j=dst->src[4];
     int experts=0;memcpy(&experts,dst->op_params,sizeof(experts));
-    return dst->src[0]->type==GGML_TYPE_F32&&ggml_are_same_shape(dst->src[0],x)&&experts>=6&&experts<=4096&&x->type==GGML_TYPE_F32&&ggml_is_contiguous(x)&&
+    const auto *formats=dst->src[5];
+    const auto *producer=dst->src[0];
+    while(producer->view_src)producer=producer->view_src;
+    return producer->op==GGML_OP_DS41_BULK_FFN&&producer->src[4]==formats&&formats->type==GGML_TYPE_I8&&ggml_is_contiguous(formats)&&ggml_nelements(formats)==experts&&
+        dst->src[0]->type==GGML_TYPE_F32&&ggml_are_same_shape(dst->src[0],x)&&experts>=6&&experts<=4096&&x->type==GGML_TYPE_F32&&ggml_is_contiguous(x)&&
         x->ne[0]==DS41_SAMPLE_WIDTH&&x->ne[1]>=1&&x->ne[1]<=16384&&x->ne[2]==1&&x->ne[3]==1&&
         ids->type==GGML_TYPE_I32&&ggml_is_contiguous(ids)&&ids->ne[0]==DS41_SAMPLE_ROUTES&&ids->ne[1]==x->ne[1]&&ggml_nelements(ids)==DS41_SAMPLE_ROUTES*x->ne[1]&&
         w->type==GGML_TYPE_F32&&ggml_is_contiguous(w)&&ggml_nelements(w)==ggml_nelements(ids)&&
@@ -192,7 +196,7 @@ void ggml_cuda_op_ds41_prefill_capture(ggml_backend_cuda_context&ctx,ggml_tensor
     ds41_capture_prefill_slice<<<1,256,0,ctx.stream()>>>(counts,
         reinterpret_cast<ds41_sample_tail*>(counts+2*experts),
         static_cast<const float*>(dst->src[1]->data),static_cast<const int32_t*>(dst->src[2]->data),
-        static_cast<const float*>(dst->src[3]->data),experts,int(dst->src[1]->ne[1]),static_cast<int*>(dst->data));
+        static_cast<const float*>(dst->src[3]->data),static_cast<const uint8_t*>(dst->src[5]->data),experts,int(dst->src[1]->ne[1]),static_cast<int*>(dst->data));
     CUDA_CHECK(cudaGetLastError());
 }
 

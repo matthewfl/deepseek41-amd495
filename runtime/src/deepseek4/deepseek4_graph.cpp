@@ -814,7 +814,7 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
         ffn_out = ds4_build_hash_routed_ffn(out.sg.ctx, w, L,
             ffn_normed, out.hash_ids, n_tokens, nullptr, &weights);
         if(capture_journal)out.capture_completion=ggml_ds41_prefill_capture(
-            out.sg.ctx,ffn_out,ffn_normed,out.hash_ids,ggml_is_contiguous(weights)?weights:ggml_cont(out.sg.ctx,weights),capture_journal,w.n_expert);
+            out.sg.ctx,ffn_out,ffn_normed,out.hash_ids,ggml_is_contiguous(weights)?weights:ggml_cont(out.sg.ctx,weights),capture_journal,L.adaptive_expert_formats,w.n_expert);
     } else {
         ffn_out = build_moe_ffn(out.sg.ctx, ffn_normed, w, L, layer_idx, n_tokens,
             nullptr,nullptr,capture_journal,&out.capture_completion);
@@ -5686,7 +5686,7 @@ static ggml_tensor * build_moe_ffn(
         if(capture_journal){
             if(!capture_node)throw std::logic_error("prefill capture requires graph completion root");
             *capture_node=ggml_ds41_prefill_capture(ctx,result,ggml_is_contiguous(cur)?cur:ggml_cont(ctx,cur),
-                ggml_is_contiguous(ids)?ids:ggml_cont(ctx,ids),ggml_is_contiguous(weights)?weights:ggml_cont(ctx,weights),capture_journal,w.n_expert);
+                ggml_is_contiguous(ids)?ids:ggml_cont(ctx,ids),ggml_is_contiguous(weights)?weights:ggml_cont(ctx,weights),capture_journal,L.adaptive_expert_formats,w.n_expert);
         }
         return result;
     };

@@ -45,6 +45,7 @@ int main() {
             assert(r.completions[i]->src[2]==p[i].ids);
             assert(r.completions[i]->src[3]==p[i].routing);
             assert(r.completions[i]->src[4]==p[i].segment.journal);
+            assert(r.completions[i]->src[5]==formats);
             assert(r.outputs[i]->ne[1]==p[i].segment.input->ne[1]);
             if(count>1)assert(r.outputs[i]->view_src==r.producer &&
                 r.outputs[i]->view_offs==offset*r.producer->nb[1]);

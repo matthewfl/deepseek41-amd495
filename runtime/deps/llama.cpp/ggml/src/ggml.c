@@ -9994,8 +9994,9 @@ struct ggml_tensor * ggml_ds4_indexer_mask(
 struct ggml_tensor * ggml_ds41_prefill_capture(
         struct ggml_context * ctx, struct ggml_tensor * completed_ffn,
         struct ggml_tensor * input, struct ggml_tensor * ids,
-        struct ggml_tensor * routing, struct ggml_tensor * journal, int experts) {
-    GGML_ASSERT(completed_ffn && input && ids && routing && journal);
+        struct ggml_tensor * routing, struct ggml_tensor * journal,
+        struct ggml_tensor * formats, int experts) {
+    GGML_ASSERT(completed_ffn && input && ids && routing && journal && formats);
     GGML_ASSERT(input->type == GGML_TYPE_F32 && ggml_is_contiguous(input));
     GGML_ASSERT(input->ne[0] == 5120 && input->ne[1] >= 1 && input->ne[1] <= 16384);
     GGML_ASSERT(input->ne[2] == 1 && input->ne[3] == 1);
@@ -10006,6 +10007,11 @@ struct ggml_tensor * ggml_ds41_prefill_capture(
     GGML_ASSERT(ggml_nelements(routing) == ggml_nelements(ids));
     GGML_ASSERT(journal->type == GGML_TYPE_I64 && ggml_is_contiguous(journal));
     GGML_ASSERT(experts >= 6 && experts <= 4096 && ggml_nelements(journal) > 2*experts);
+    GGML_ASSERT(formats->type == GGML_TYPE_I8 && ggml_is_contiguous(formats));
+    GGML_ASSERT(ggml_nelements(formats) == experts);
+    const struct ggml_tensor * producer = completed_ffn;
+    while (producer->view_src) producer = producer->view_src;
+    GGML_ASSERT(producer->op == GGML_OP_DS41_BULK_FFN && producer->src[4] == formats);
     struct ggml_tensor * result = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, 1);
     result->op = GGML_OP_DS41_PREFILL_CAPTURE;
     result->src[0] = completed_ffn;
@@ -10013,6 +10019,7 @@ struct ggml_tensor * ggml_ds41_prefill_capture(
     result->src[2] = ids;
     result->src[3] = routing;
     result->src[4] = journal;
+    result->src[5] = formats;
     ggml_set_op_params(result, &experts, sizeof(experts));
     return result;
 }
