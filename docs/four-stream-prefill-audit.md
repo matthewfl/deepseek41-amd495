@@ -265,3 +265,18 @@ add a separately reviewed authenticated stager history import API. The short
 control cannot distinguish128K scorer cost. Likewise2048bands require a complete
 physical metadata proof; changing config.chunk while admitted ceiling remains
 512 does not cause the stager to execute2048rows.
+
+## Actual 2048-row physical admission result
+
+The frozen AR2048 build at `4ede180` passed payload-free startup sizing but
+failed physical readmission after materializing the full resident baseline.
+The server never became ready, and no prefill request ran. Its startup sample
+reported 182.622 GiB available versus 181.344 GiB required; that preliminary
+margin is not proof of the later physical fit. The original final error did
+not report the sampled available bytes or baseline readiness. A follow-up
+diagnostic records those components without changing admission policy.
+See [rejection receipt](evidence/four-stream-prefill/ar-2048-runtime-rejection.json).
+
+Do not report a throughput result for this configuration. Next actual profiling
+uses the smaller admitted 512-row path; the proposed cohort separately batches
+FFN while retaining smaller per-stream attention arenas.
