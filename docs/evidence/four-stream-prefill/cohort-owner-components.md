@@ -63,3 +63,42 @@ uses HIP allocator/device metadata only, with no backend initialization,
 weight payload, stream, or kernel execution. The actual packed FFN receipt,
 complete fixed+fallback+platform+kernel bank floor and physical baseline fit
 remain outstanding; no complete admission or performance claim is made.
+
+## Actual packed producer and complete execution producer
+
+The next source revision calls `deepseek4_define_packed_prefill_ffn` for every
+production layer using four512-row external boundary views and independent
+per-member, per-layer journal views. It measures actual graph reservation,
+all-temporary allocation bound, metadata, node count and backend pool request.
+The descriptor-only shared ownership token cannot authenticate runtime replay
+or expert residency and is never used for numerical execution.
+
+`size_startup_prefill_cohort_working_set` separately includes ordinary512-row
+prefill through the full401408 history. Its execution formula is:
+
+```
+max(bounded_cohort_prefill, full_history_ordinary512_prefill)
++ shared_HC_once + full_gathered_fallback_nonpool
++ union_kernel_pool + immutable_Engram +1GiB platform +256MiB replay
+```
+
+Canonical401408×4 paged payload, checkpoint planes, fixed transport and the
+signature slab remain separate fixed startup buckets. This producer does not
+publish admission fields. The max between prefill modes requires the same
+ONE bank stager generation and physical child-owner retirement before another
+mode enters. Every member's prepared attention graph arena must be fenced and
+retired after copying its boundary before preparing the next member or packed
+FFN. Every HC-post arena must likewise retire before reuse. Persistent KV and
+index-selection carriers must survive these retirements; use the existing
+`deepseek4_release_retry_scratch`, not `deepseek4_release_image_scratch` which
+deletes the selection owner.
+
+Retiring only graph arenas is insufficient for switching to a full-history
+ordinary stager: ALL bounded member histories must first publish/import and
+retire. In-cohort serial fallback instead reuses existing bounded member
+caches; the shared phase includes the bounded ordinary FFN maximum for this
+case. No mixed packed subwidth family or runtime coordinator is qualified by
+the initial four512-row packed receipt.
+
+Source added while the live SDK control holds the shared lock; compile,
+metadata results and physical baseline fit remain pending that control's end.

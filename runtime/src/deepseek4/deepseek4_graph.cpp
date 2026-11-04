@@ -13047,6 +13047,75 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 }
 
 
+// Actual maintained packed producer, metadata only. Boundary and journal
+// storage are external admitted owners; a descriptor token is NOT a runtime
+// version lease and cannot authorize numerical execution.
+DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft) {
+    if(!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
+        throw std::invalid_argument("unsupported packed prefill metadata family");
+    DeepSeek4PrefillPhaseEstimate peak;
+    const auto add_context=[](ggml_context *ctx,std::vector<ggml_tensor*> &v){
+        if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t))v.push_back(t);
+    };
+    const size_t alignment=ggml_backend_buft_get_alignment(buft);
+    if(!alignment)throw std::invalid_argument("invalid packed prefill alignment");
+    const auto aligned=[alignment](size_t n){return prefill_owner_sum(n,alignment-1)/alignment*alignment;};
+    // One independent journal plane per member, matching ALL layer journals in
+    // physical member transport. The current layer gets disjoint source views.
+    std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> descriptors(
+        quality_ggml_init({32*ggml_tensor_overhead()+4096,nullptr,true}),&quality_ggml_free);
+    if(!descriptors)throw std::bad_alloc();
+    const int rows[4]={512,512,512,512};
+    auto boundary=define_adaptive_prefill_cohort_boundary(descriptors.get(),w,rows,4);
+    const int64_t stride=2*w.n_expert+sizeof(ds41_sample_tail)/8;
+    auto *journals=ggml_new_tensor_2d(descriptors.get(),GGML_TYPE_I64,stride*w.n_layer,4);
+    auto descriptor_owner=std::make_shared<int>(0);
+    for(int layer=0;layer<w.n_layer;++layer){
+        const size_t meta=ds4_cached_small_graph_meta_size();
+        std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> ctx(
+            quality_ggml_init({meta,nullptr,true}),&quality_ggml_free);
+        if(!ctx)throw std::bad_alloc();
+        auto *graph=ggml_new_graph_custom(ctx.get(),8192,false);
+        PackedPrefillFfnSegment segments[4];
+        for(int i=0;i<4;++i){
+            auto &seg=segments[i];seg.input=boundary.member_collapsed[size_t(i)];
+            seg.journal=ggml_view_1d(ctx.get(),journals,stride,
+                size_t(i*w.n_layer+layer)*size_t(stride)*sizeof(int64_t));
+            seg.request_hash=uint64_t(i+1);seg.first_position=131072-512;
+            seg.owner=descriptor_owner;
+        }
+        const auto packed=deepseek4_define_packed_prefill_ffn(ctx.get(),graph,w,layer,
+            segments,4,descriptor_owner);
+        if(!packed.producer||packed.count!=4)throw std::runtime_error("incomplete packed FFN graph");
+        std::vector<ggml_tensor*> external;
+        for(auto*c:{w.ctx,w.routing_ctx,w.adaptive_ctx,descriptors.get()})add_context(c,external);
+        for(const auto &L:w.layers)for(auto*t:{L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage})
+            if(t)external.push_back(t);
+        size_t arena=0;auto *alloc=ggml_gallocr_new(buft);if(!alloc)throw std::bad_alloc();
+        ggml_gallocr_reserve_n_size_external(alloc,graph,nullptr,nullptr,external.data(),external.size(),&arena);
+        ggml_gallocr_free(alloc);
+        size_t temporaries=0;
+        for(auto*t=ggml_get_first_tensor(ctx.get());t;t=ggml_get_next_tensor(ctx.get(),t))
+            if(!t->view_src&&std::find(external.begin(),external.end(),t)==external.end())
+                temporaries=prefill_owner_sum(temporaries,aligned(ggml_backend_buft_get_alloc_size(buft,t)));
+        if(arena>temporaries)throw std::runtime_error("packed FFN arena exceeds temporary proof");
+        peak.arena_bytes=std::max(peak.arena_bytes,arena);
+        peak.all_temporaries_bytes=std::max(peak.all_temporaries_bytes,temporaries);
+        peak.metadata_bytes=std::max(peak.metadata_bytes,meta);
+        peak.metadata_used_bytes=std::max(peak.metadata_used_bytes,ggml_used_mem(ctx.get()));
+        peak.graph_nodes=std::max(peak.graph_nodes,size_t(ggml_graph_n_nodes(graph)));
+        auto kernel=size_graph_kernel_scratch(buft,graph);
+        peak.kernel_scratch.transient_charge=std::max(peak.kernel_scratch.transient_charge,kernel.transient_charge);
+        peak.kernel_scratch.retained_charge=std::max(peak.kernel_scratch.retained_charge,kernel.retained_charge);
+        peak.kernel_scratch.largest_request=std::max(peak.kernel_scratch.largest_request,kernel.largest_request);
+        if(!kernel.complete){peak.kernel_scratch.complete=false;peak.kernel_scratch.reason=kernel.reason;}
+    }
+    peak.kernel_scratch.total_charge=prefill_owner_sum(peak.kernel_scratch.transient_charge,
+                                                     peak.kernel_scratch.retained_charge);
+    return peak;
+}
+
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillCohortOwnerRequest &request) {
@@ -13073,16 +13142,19 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     // Residual [20480,B] and carried pre coefficients are ALREADY in member
     // transport. Retain only collapsed FFN input and HC split independently.
     std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> boundary(
-        quality_ggml_init({10*ggml_tensor_overhead()+4096,nullptr,true}), &quality_ggml_free);
+        quality_ggml_init({15*ggml_tensor_overhead()+4096,nullptr,true}), &quality_ggml_free);
     if(!boundary)throw std::bad_alloc();
     const int boundary_rows[4]={512,512,512,512};
     define_adaptive_prefill_cohort_boundary(boundary.get(),w,boundary_rows,request.members);
     out.retained_collapsed_and_split=page(ggml_backend_alloc_ctx_tensors_from_buft_size(boundary.get(),buft));
     out.serial_attention=one.attention_only_bytes;
-    out.packed_ffn=request.packed_ffn ? page(request.packed_ffn->all_temporaries_bytes) : 0;
+    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft);
+    out.packed_ffn=page(packed.all_temporaries_bytes);
+    out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
     // Engram may borrow the attention owner in the serial producer; retaining
     // its original combined bound avoids claiming unproved overlap savings.
-    out.shared_phase=std::max({out.serial_attention,out.packed_ffn,one.engram_only_bytes});
+    out.shared_phase=std::max({out.serial_attention,out.packed_ffn,one.engram_only_bytes,
+        one.ordinary_ffn_bytes});
     out.native_bytes=out.histories_and_selections;
     for(size_t n:{out.member_transport,out.retained_collapsed_and_split,out.shared_phase,
                   one.retained_small_ffn_bytes,one.hc_pre_bytes,one.hc_post_bytes})
@@ -13092,15 +13164,13 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.host_bytes=times(one.host_bytes,request.members);
     out.metadata_bytes=prefill_owner_sum(times(one.metadata_bytes,request.members),
         page(ggml_get_mem_size(boundary.get())));
-    if(request.packed_ffn)
-        out.metadata_bytes=prefill_owner_sum(out.metadata_bytes,page(request.packed_ffn->metadata_bytes));
+    out.metadata_bytes=prefill_owner_sum(out.metadata_bytes,page(packed.metadata_bytes));
     out.shared_hc_native_bytes=one.shared_hc_native_bytes;
     out.shared_hc_host_bytes=one.shared_hc_host_bytes;
     out.shared_hc_metadata_bytes=one.shared_hc_metadata_bytes;
     out.kernel_scratch=one.kernel_scratch;
-    if(!request.packed_ffn) out.reason="missing actual packed FFN producer receipt";
-    else {
-        const auto &p=request.packed_ffn->kernel_scratch;
+    {
+        const auto &p=packed.kernel_scratch;
         out.kernel_scratch.transient_charge=std::max(out.kernel_scratch.transient_charge,p.transient_charge);
         out.kernel_scratch.retained_charge=std::max(out.kernel_scratch.retained_charge,p.retained_charge);
         out.kernel_scratch.largest_request=std::max(out.kernel_scratch.largest_request,p.largest_request);

@@ -85,8 +85,7 @@ struct DeepSeek4PrefillCohortOwnerRequest {
     int configured_context = 401408, history_ceiling = 131072;
     int members = 4, member_rows = 512;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
-    // Actual packed producer receipt; absent means explicitly incomplete.
-    std::optional<DeepSeek4PrefillPhaseEstimate> packed_ffn;
+
 };
 struct DeepSeek4PrefillCohortOwnerEnvelope {
     bool complete = false;
@@ -95,6 +94,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t histories_and_selections = 0, member_transport = 0;
     size_t retained_collapsed_and_split = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
+    size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
     size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
     size_t shared_hc_metadata_bytes = 0;
@@ -103,6 +103,8 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     // arena, and every member HC-post finished before packed-FFN arena reuse.
     bool requires_fenced_phase_reuse = true;
 };
+DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t);
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillCohortOwnerRequest &);

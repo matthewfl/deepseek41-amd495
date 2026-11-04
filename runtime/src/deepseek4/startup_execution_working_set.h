@@ -38,6 +38,20 @@ StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
 // No draft owners or phase-exclusive credits. Requested chunk must be proven.
 StartupExecutionWorkingSet size_startup_ar_execution_working_set(
     PreparedModelDescriptors &, ggml_backend_buffer_type_t, int requested_prefill_rows);
+// Diagnostic complete allocation producer; enabling the coordinator remains a
+// separate runtime decision requiring this generation/child-retirement fence.
+struct StartupPrefillCohortWorkingSet {
+    StartupExecutionWorkingSet execution;
+    uint64_t cohort_prefill_bytes = 0, ordinary_prefill_bytes = 0;
+    uint64_t cohort_native = 0, cohort_host = 0, cohort_metadata = 0;
+    uint64_t packed_ffn = 0, serial_attention = 0;
+    uint64_t histories_and_selections = 0, retained_boundary = 0;
+    size_t packed_graph_nodes = 0;
+    int members = 0, history_ceiling = 0, member_rows = 0;
+    bool requires_generation_retirement_fence = true;
+};
+StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
+    PreparedModelDescriptors &, ggml_backend_buffer_type_t);
 // Kernel-only policy inside the existing execution bank. No execution floor,
 // baseline credit, draft artifact, or MTP owner is introduced by this result.
 struct ArKernelPoolWorkingSet {

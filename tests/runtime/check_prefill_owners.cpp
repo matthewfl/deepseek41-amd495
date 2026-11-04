@@ -70,6 +70,11 @@ static void check_cohort_boundary_layout() {
     auto *ctx=ggml_init({64*ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
     const int rows[4]={512,7,1,128};
     const auto b=define_adaptive_prefill_cohort_boundary(ctx,w,rows,4);
+    assert(!b.hash_ids);
+    w.n_hash_layer=1;
+    const auto hashed=define_adaptive_prefill_cohort_boundary(ctx,w,rows,4);
+    assert(hashed.hash_ids&&ggml_nbytes(hashed.hash_ids)==size_t(648*6*4));
+    assert(hashed.member_hash_ids[2]->view_offs==size_t(519*6*4));
     assert(b.total_rows==648&&b.members==4);
     size_t first=0;
     for(int i=0;i<4;++i){
@@ -101,7 +106,7 @@ int main(int argc, char **argv) {
             DeepSeek4PrefillCohortOwnerRequest cohort;
             cohort.backend_capabilities=descriptor.backend_capabilities;
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
-            assert(!e.complete&&e.reason=="missing actual packed FFN producer receipt");
+            assert(e.complete&&e.reason.empty()&&e.packed_ffn&&e.packed_ffn_arena&&e.packed_ffn_nodes);
             assert(e.configured_context==401408&&e.history_ceiling==131072&&e.total_rows==2048);
             assert(e.histories_and_selections==2118877184ULL);
             assert(e.retained_collapsed_and_split==42139648ULL);
@@ -110,6 +115,21 @@ int main(int argc, char **argv) {
                 e.histories_and_selections,e.member_transport,e.retained_collapsed_and_split,
                 e.serial_attention,e.packed_ffn,e.shared_phase,e.native_bytes,e.host_bytes,
                 e.metadata_bytes,e.kernel_scratch.total_charge,e.reason.c_str());
+            const auto full=size_startup_prefill_cohort_working_set(*owner,buft);
+            assert(full.execution.complete&&full.execution.execution_floor);
+            assert(full.members==4&&full.history_ceiling==131072&&full.member_rows==512);
+            assert(full.requires_generation_retirement_fence);
+            assert(full.execution.prefill_native+full.execution.prefill_host+full.execution.prefill_metadata==
+                std::max(full.cohort_prefill_bytes,full.ordinary_prefill_bytes));
+            std::printf("COHORT_EXECUTION complete=%d floor=%llu kernel=%llu cohort_prefill=%llu ordinary_prefill=%llu selected_prefill=%llu shared_hc=%llu fallback=%llu engram=%llu platform=%llu replay=%llu packed_arena=%zu packed_nodes=%zu generation_retirement_fence=%d\n",
+                full.execution.complete,(unsigned long long)full.execution.execution_floor,
+                (unsigned long long)full.execution.kernel_pool_bytes,(unsigned long long)full.cohort_prefill_bytes,
+                (unsigned long long)full.ordinary_prefill_bytes,
+                (unsigned long long)(full.execution.prefill_native+full.execution.prefill_host+full.execution.prefill_metadata),
+                (unsigned long long)full.execution.shared_hc,(unsigned long long)full.execution.verifier,
+                (unsigned long long)full.execution.engram_immutable,(unsigned long long)full.execution.opaque_platform,
+                (unsigned long long)full.execution.opaque_replay,e.packed_ffn_arena,e.packed_ffn_nodes,
+                full.requires_generation_retirement_fence);
             cohort.history_ceiling=401408;
             bool rejected=false;
             try{(void)deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);}

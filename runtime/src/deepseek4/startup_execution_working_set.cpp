@@ -214,6 +214,82 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
     }catch(const std::exception &error){result={};result.reason=error.what();}
     return result;
 }
+StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
+        PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft) {
+    StartupPrefillCohortWorkingSet proof;
+    auto &out=proof.execution;
+    try {
+        using luce::deepseek4::workspace_add;
+        const auto page=[](uint64_t n){return luce::deepseek4::workspace_align(n,4096);};
+        const auto &w=target.weights();const auto &facts=target.verification_inputs();
+        if(!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
+            target.cache().plan.slots!=4||target.cache().plan.max_ctx!=401408||
+            w.n_layer!=40||w.n_embd!=5120||w.n_hc!=4||w.head_dim!=512||w.n_expert!=384||
+            w.n_vocab!=129280||!w.shared_index_topk||!w.engram.present()||!facts.capture_layers.empty())
+            throw std::invalid_argument("unsupported complete prefill cohort profile");
+        for(const char *key:{"LUCE_DS41_MONOLITHIC_LAYER_MAJOR","LUCE_DS41_MONOLITHIC_PREFILL_FLASH",
+                "LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC","LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL",
+                "LUCE_DS41_DEVICE_ONLY_PREFILL","LUCE_DS4_PREFILL_F16_KV_ALL",
+                "LUCE_DS41_CAUSAL_DECODER_TAIL","LUCE_DS41_KV_ONLY_SOURCE_PREFIX",
+                "LUCE_DS4_ENGRAM_DEVICE","LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS"}) {
+            const char *v=std::getenv(key);
+            if(!v||std::strcmp(v,"1"))throw std::invalid_argument(std::string("cohort policy requires ")+key+"=1");
+        }
+        DeepSeek4PrefillCohortOwnerRequest request;
+        request.backend_capabilities=facts.backend_capabilities;
+        const auto cohort=deepseek4_size_prefill_cohort_owners(w,buft,request);
+        if(!cohort.complete)throw std::runtime_error(cohort.reason);
+        DeepSeek4PrefillOwnerRequest ordinary_request;
+        ordinary_request.max_context=401408;ordinary_request.maximum_chunk_rows=512;
+        ordinary_request.backend_capabilities=facts.backend_capabilities;
+        const auto ordinary=deepseek4_size_prefill_owner_envelope(w,buft,ordinary_request);
+        const auto fallback=size_paged_verifier_working_set(target,buft);
+        if(!fallback.supported)throw std::runtime_error(fallback.reason);
+        auto kernel=absent_graph_kernel_scratch();
+        for(const auto *p:{&cohort.kernel_scratch,&ordinary.kernel_scratch,&fallback.kernel_scratch}){
+            if(!p->complete)throw std::runtime_error(p->reason);
+            merge_mtp_evaluation_scratch(kernel,*p,"prefill cohort");
+        }
+        proof.cohort_native=page(cohort.native_bytes);proof.cohort_host=page(cohort.host_bytes);
+        proof.cohort_metadata=page(cohort.metadata_bytes);
+        proof.cohort_prefill_bytes=workspace_add(proof.cohort_native,
+            workspace_add(proof.cohort_host,proof.cohort_metadata));
+        proof.ordinary_prefill_bytes=workspace_add(page(ordinary.native_bytes),
+            workspace_add(page(ordinary.host_bytes),page(ordinary.metadata_bytes)));
+        // Both modes require the same ONE bank try_begin_stager generation.
+        // Transition is legal only after child owners fence/retire and the
+        // bank is ready_for_staging. No pointer/phase-label credit substitutes
+        // for that physical retirement. Gathered fallback can coexist below.
+        const bool choose_cohort=proof.cohort_prefill_bytes>=proof.ordinary_prefill_bytes;
+        out.prefill_native=choose_cohort?proof.cohort_native:page(ordinary.native_bytes);
+        out.prefill_host=choose_cohort?proof.cohort_host:page(ordinary.host_bytes);
+        out.prefill_metadata=choose_cohort?proof.cohort_metadata:page(ordinary.metadata_bytes);
+        if(cohort.shared_hc_native_bytes!=ordinary.shared_hc_native_bytes||
+            cohort.shared_hc_host_bytes!=ordinary.shared_hc_host_bytes||
+            cohort.shared_hc_metadata_bytes!=ordinary.shared_hc_metadata_bytes)
+            throw std::runtime_error("prefill modes disagree on shared HC ownership");
+        out.shared_hc=workspace_add(page(cohort.shared_hc_native_bytes),
+            workspace_add(page(cohort.shared_hc_host_bytes),page(cohort.shared_hc_metadata_bytes)));
+        const auto fallback_pool=page(fallback.kernel_scratch.total_charge);
+        if(fallback.mandatory_bytes<fallback_pool)throw std::runtime_error("fallback pool exceeds owners");
+        out.verifier=fallback.mandatory_bytes-fallback_pool;
+        out.kernel_pool_bytes=page(kernel.total_charge);
+        DeepSeek4EngramHasher hasher;std::string error;
+        if(!hasher.init(w,&error))throw std::runtime_error(error);
+        out.engram_immutable=page(hasher.immutable_storage_bytes());
+        out.opaque_platform=uint64_t(1)<<30;out.opaque_replay=uint64_t(256)<<20;
+        for(uint64_t n:{out.prefill_native,out.prefill_host,out.prefill_metadata,out.shared_hc,
+                out.verifier,out.kernel_pool_bytes,out.engram_immutable,out.opaque_platform,out.opaque_replay})
+            out.execution_floor=workspace_add(out.execution_floor,n);
+        proof.packed_ffn=cohort.packed_ffn;proof.serial_attention=cohort.serial_attention;
+        proof.histories_and_selections=cohort.histories_and_selections;
+        proof.retained_boundary=cohort.retained_collapsed_and_split;
+        proof.packed_graph_nodes=cohort.packed_ffn_nodes;
+        proof.members=4;proof.history_ceiling=131072;proof.member_rows=512;
+        out.maximum_prefill_rows=512;out.complete=true;
+    }catch(const std::exception &e){out={};out.reason=e.what();}
+    return proof;
+}
 ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
         PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft) {
     ArKernelPoolWorkingSet result;
