@@ -106,6 +106,7 @@ public:
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
     struct MtpSlot;
     bool mtp_configured() const;
+    MtpSlot &ensure_mtp_slot(const StepInput &input, bool cohort);
     DecodeOutput step_mtp(const StepInput & input);
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();

@@ -22,6 +22,7 @@ struct DSparkTargetSessionOptions {
 };
 struct DSparkTargetProposal {
     int position = -1;
+    bool want_full_logits = false;
     std::vector<int32_t> tokens; // seed first, followed by request-owned proposals
 };
 struct DSparkTargetSessionRound {

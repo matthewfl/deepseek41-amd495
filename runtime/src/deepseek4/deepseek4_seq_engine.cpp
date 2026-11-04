@@ -6,6 +6,7 @@
 #include "deepseek4_dspark_session.h"
 #include "deepseek4_paged_dspark_target.h"
 #include "deepseek4_paged_target.h"
+#include "deepseek4_paged_mtp_cohort.h"
 #include "common/thinking_budget.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_paged_policy.h"
@@ -43,6 +44,7 @@ struct DeepSeek4SeqEngine::MtpSlot {
     ThinkingBudget budget;
     std::optional<DSparkSpecSampling> sampler;
     std::shared_ptr<DeepSeek4PagedDSparkTarget> target;
+    std::shared_ptr<DeepSeek4PagedMtpCohortTarget> cohort_target;
     std::unique_ptr<DSparkTargetSession> session;
     int32_t pending = -1;
 };
@@ -51,19 +53,22 @@ bool DeepSeek4SeqEngine::mtp_configured() const {
     return adaptive_paged_ && b_.spec_enabled_ && bool(b_.spec_drafter_);
 }
 
-SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
+DeepSeek4SeqEngine::MtpSlot &DeepSeek4SeqEngine::ensure_mtp_slot(const StepInput &input, bool cohort) {
     auto & state = mtp_slots_.at(size_t(input.slot));
     auto & slot = slots_.slot(input.slot);
     const auto capture = paged_target_capture_plan();
     if (!state) {
-        if (!mtp_round_scratch_)
+        if (!cohort && !mtp_round_scratch_)
             mtp_round_scratch_ = allocate_paged_feature_owner(b_.backend_,
                 b_.w_.adaptive_runtime->owner_metadata_pool(),
                 DeepSeek4PagedTargetRound::scratch_bytes(b_.w_, b_.paged_cache_, capture.layer_ids.size()));
         state = std::make_unique<MtpSlot>();
-        state->target = std::make_shared<DeepSeek4PagedDSparkTarget>(b_.backend_, b_.cfg_.device.gpu,
-            b_.w_, b_.paged_cache_, slots_, input.slot, capture.layer_ids, mtp_round_scratch_,
-            [runtime = b_.w_.adaptive_runtime] { runtime->poison_inference(); });
+        if (cohort)
+            state->cohort_target = std::make_shared<DeepSeek4PagedMtpCohortTarget>(slots_, input.slot);
+        else
+            state->target = std::make_shared<DeepSeek4PagedDSparkTarget>(b_.backend_, b_.cfg_.device.gpu,
+                b_.w_, b_.paged_cache_, slots_, input.slot, capture.layer_ids, mtp_round_scratch_,
+                [runtime = b_.w_.adaptive_runtime] { runtime->poison_inference(); });
         if (!target_windows_.at(size_t(input.slot)).owner)
             target_windows_.at(size_t(input.slot)) = allocate_paged_target_feature_window(
                 b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(), capture.window_rows,
@@ -88,7 +93,9 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
             state->sampler->append_history(input.token);
         }
         state->session = std::make_unique<DSparkTargetSession>(DSparkTargetSessionOptions{
-            b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_, state->target,
+            b_.backend_, b_.cfg_.device.gpu, b_.w_, *b_.spec_drafter_,
+            cohort ? std::static_pointer_cast<DSparkTargetOperations>(state->cohort_target)
+                   : std::static_pointer_cast<DSparkTargetOperations>(state->target),
             // Session lifetime follows its remaining context. The scheduler's
             // iteration cap is applied by step(), and can change next round.
             slot.cur_pos, input.token, slots_.max_context() - slot.cur_pos, state->budget,
@@ -100,13 +107,21 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput & input) {
         target_features_.at(size_t(input.slot)) = state->session->feature_tail();
         state->pending = input.token;
     }
-    if (state->pending != input.token || !state->session->can_step())
+    if (bool(state->cohort_target) != cohort)
+        throw std::logic_error("DeepSeek4 MTP target protocol changed during a request");
+    return *state;
+}
+
+SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput &input) {
+    auto &state = ensure_mtp_slot(input, false);
+    auto &slot = slots_.slot(input.slot);
+    if (state.pending != input.token || !state.session->can_step())
         throw std::logic_error("DeepSeek4 MTP pending token/session lifecycle mismatch");
-    const auto round = state->session->step(input.max_new_tokens, input.allow_speculation);
-    if (!round.progress.ok || round.emitted_tokens.empty() || !state->target || state->target->poisoned())
+    const auto round = state.session->step(input.max_new_tokens, input.allow_speculation);
+    if (!round.progress.ok || round.emitted_tokens.empty() || !state.target || state.target->poisoned())
         throw std::runtime_error("DeepSeek4 MTP target round failed");
-    state->pending = round.pending_token;
-    target_features_.at(size_t(input.slot)) = state->session->feature_tail();
+    state.pending = round.pending_token;
+    target_features_.at(size_t(input.slot)) = state.session->feature_tail();
     // TargetRound may have appended a new private page. Keep the ordinary AR
     // mirror current for a later q1 fallback without replaying target work.
     PagedKvSequenceSnapshot snapshot;

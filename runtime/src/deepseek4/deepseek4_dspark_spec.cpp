@@ -2873,6 +2873,7 @@ bool DSparkSerialSession::prepare_target_step(int remaining, bool allow, DSparkT
             return false;
         }
         proposal.position = p.request_state->position;
+        proposal.want_full_logits = bool(p.sampling) || p.greedy_acceptance.approximate() || p.acceptance_audit;
         proposal.tokens = p.draft_tok;
         return true;
     } catch (...) {
