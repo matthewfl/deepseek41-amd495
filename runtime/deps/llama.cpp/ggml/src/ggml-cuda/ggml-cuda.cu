@@ -1,3 +1,4 @@
+#include "../ggml-ds41-mxfp8-hilo.h"
 #include <functional>
 #include "ggml-cuda.h"
 #include "ggml-cuda-eager-replay.h"
@@ -3966,6 +3967,13 @@ static bool ggml_cuda_mul_mat_prefers_mmq(const ggml_tensor * src0, const ggml_t
 static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
     const bool split = ggml_backend_buft_is_cuda_split(src0->buffer->buft);
     const bool grouped_src = ggml_mul_mat_is_grouped_src(dst);
+#if defined(GGML_USE_HIP)
+    if (dst->op_params[GGML_DS41_MXFP8_HILO_PARAM]) {
+        GGML_ASSERT(!split && ggml_cuda_ds41_mxfp8_hilo_supported(dst, ctx.device));
+        ggml_cuda_ds41_mxfp8_hilo(ctx, dst);
+        return;
+    }
+#endif
 #if defined(GGML_HIP_DS4V_VISION)
     if (!split && !grouped_src && ggml_cuda_f16_lt(ctx,src0,src1,dst)) return;
 #endif
@@ -7633,6 +7641,19 @@ static ggml_cuda_pool_fragment ggml_cuda_size_matrix_pool(const ggml_tensor *dst
     }
     const auto cc = ggml_cuda_info().devices[device].cc;
     const size_t k = size_t(a->ne[0]), n = size_t(a->ne[1]), cols = size_t(b->ne[1]);
+#if defined(GGML_USE_HIP)
+    if (dst->op_params[GGML_DS41_MXFP8_HILO_PARAM]) {
+        if (!ggml_cuda_ds41_mxfp8_hilo_supported(dst, device)) {
+            out.reason = "invalid scoped MXFP8 HILO request";
+            return out;
+        }
+        out.add(ggml_ds41_mxfp8_hilo_scratch_bytes(
+            dst->op_params[GGML_DS41_MXFP8_HILO_ROLE_PARAM], a->ne[0], a->ne[1], b->ne[1]));
+        out.supported = true;
+        out.reason = nullptr;
+        return out;
+    }
+#endif
     if (a->type == GGML_TYPE_MXFP8) {
         if (!ggml_is_contiguous(a) || b->type != GGML_TYPE_F32) {
             out.reason = "unqualified MXFP8 layout/activation";
@@ -9510,6 +9531,10 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
             {
                 struct ggml_tensor * a = op->src[0];
                 struct ggml_tensor * b = op->src[1];
+#if defined(GGML_USE_HIP)
+                if (op->op_params[GGML_DS41_MXFP8_HILO_PARAM])
+                    return ggml_cuda_ds41_mxfp8_hilo_supported(op, dev_ctx->device);
+#endif
                 if (a->type == GGML_TYPE_MXFP8) {
                     return op->op == GGML_OP_MUL_MAT && (!a->buffer || !ggml_backend_buft_is_cuda_split(a->buffer->buft)) &&
                         b->type == GGML_TYPE_F32 && op->type == GGML_TYPE_F32 && a->ne[0] % QK_MXFP8 == 0 &&

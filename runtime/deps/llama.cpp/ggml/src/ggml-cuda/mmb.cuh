@@ -34,3 +34,7 @@ void ggml_cuda_mmb_release_all();
 // Resident mixed-codec grouped prefill; never expands a weight owner.
 bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *);
 void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &, ggml_tensor *);
+
+// Default-off typed q12 candidate. Structural validation only; admission is loader-owned.
+bool ggml_cuda_ds41_mxfp8_hilo_supported(const ggml_tensor *, int device);
+void ggml_cuda_ds41_mxfp8_hilo(ggml_backend_cuda_context &, ggml_tensor *);

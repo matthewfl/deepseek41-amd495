@@ -1,0 +1,9 @@
+fef418f9bd86c10b029365cccc9c9a5d7b7b0e99976cddced3bca1182743b0fd  runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu
+039e2b9d27ed86ebaa5ee9d2c7dcfd81e00909b29abc20f00a421e55057da72f  runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-quant.cuh
+868d982f8dca9a1c30c748311aa7afd21fe289fbc55054aa4ee6667349e3be90  runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-ds41-hilo.cuh
+4ab797bb97945cccd5daec97d41523a5eb141a06d5dca18bd66d95835b96242a  runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu
+a994b64fcff894f2f0d3f0cbeae67d4ffd662d4fffd9054f74c6729a4dfc4387  runtime/deps/llama.cpp/ggml/src/ggml-ds41-mxfp8-hilo.h
+f467df4df0e4b7a516af9e30fba16117335e8dea4749a25ad43a82592a5a0dce  runtime/src/deepseek4/mxfp8_hilo_admission.h
+db75a85069f9504fc839cec0721e3ae99ed26ff754656e21d09ebe8b760b7383  tests/runtime/check_mxfp8_hilo_backend.cpp
+559788b902a54cb0346a4d81a27b686e249de6ffe5a233e90cf5b7cba1029293  tests/runtime/check_mxfp8_hilo_admission.cpp
+8410718a29297f318109150e329f5e31278cf017b1183113aeafc3f107bf5257  tests/runtime/run_mxfp8_hilo_backend.py

@@ -146,18 +146,18 @@ __device__ __forceinline__ void mmb_load_native_fp4_tile(
     }
 }
 
-template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DH_F16 = false, typename XRowFn, typename DRowFn>
+template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DH_F16 = false, bool LOW_RESIDUAL = false, typename XRowFn, typename DRowFn>
 __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase, const size_t wrow_bytes, const int a_rows,
         const uint16_t * __restrict__ Xh, const int K, XRowFn xrow, float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32, const int M, DRowFn drow, const int m0,
         const int n_cols, uint16_t * As, uint16_t * Bs,
-        const uint8_t *native_scales = nullptr) {
+        const uint8_t *native_scales = nullptr, const uint16_t *Xlo = nullptr, uint16_t *BsLo = nullptr) {
     constexpr int WAVES_M = BM / WTM, TM = WTM / 16, TN = WTN / 16;
     constexpr int A_ITEMS = (BM + MMB_NT - 1) / MMB_NT;
     constexpr int B_ITEMS = (BN * 8) / MMB_NT;
     const int tid = threadIdx.x, lane = tid & 31, wave = tid >> 5;
     const int wm = wave % WAVES_M, wn = wave / WAVES_M;
     uint4 a0[A_ITEMS], a1[A_ITEMS], a3[A_ITEMS], a4[A_ITEMS], a5[A_ITEMS], a6[A_ITEMS], a7[A_ITEMS], a8[A_ITEMS]; uint32_t a2[A_ITEMS];
-    uint4 bst[B_ITEMS];
+    uint4 bst[B_ITEMS], bst_lo[B_ITEMS];
     int brow[B_ITEMS];
 #pragma unroll
     for (int i = 0; i < B_ITEMS; ++i) { const int c = tid + i * MMB_NT; brow[i] = xrow(c >> 3); }
@@ -236,6 +236,7 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
         for (int i = 0; i < B_ITEMS; ++i) {
             const int c = tid + i * MMB_NT; const int off = (c & 7) * 8;
             bst[i] = (brow[i] >= 0) ? *(const uint4 *)(Xh + (size_t)brow[i] * K + ks * MMB_BK + off) : make_uint4(0,0,0,0);
+            if constexpr (LOW_RESIDUAL) bst_lo[i] = (brow[i] >= 0) ? *(const uint4 *)(Xlo + (size_t)brow[i] * K + ks * MMB_BK + off) : make_uint4(0,0,0,0);
         }
     };
     auto store_lds = [&]() {
@@ -292,16 +293,16 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
             else if constexpr (WTYPE == 32 + GGML_TYPE_Q5_1) mmb_dq_q51_pair(a0[i], a1[i], a3[i], (uint32_t *)(As + row * MMB_LDS_STRIDE));
             else if constexpr (WTYPE == 2) { uint4 * d = (uint4 *)(As + row * MMB_LDS_STRIDE); d[0] = a0[i]; d[1] = a1[i]; d[2] = a3[i]; d[3] = a4[i]; d[4] = a5[i]; d[5] = a6[i]; d[6] = a7[i]; d[7] = a8[i]; } } }
 #pragma unroll
-        for (int i = 0; i < B_ITEMS; ++i) { const int c = tid + i * MMB_NT; *(uint4 *)(Bs + (c >> 3) * MMB_LDS_STRIDE + (c & 7) * 8) = bst[i]; }
+        for (int i = 0; i < B_ITEMS; ++i) { const int c = tid + i * MMB_NT; *(uint4 *)(Bs + (c >> 3) * MMB_LDS_STRIDE + (c & 7) * 8) = bst[i]; if constexpr (LOW_RESIDUAL) *(uint4 *)(BsLo + (c >> 3) * MMB_LDS_STRIDE + (c & 7) * 8) = bst_lo[i]; }
     };
 
-    v8f acc[TM][TN];
+    v8f acc[TM][TN], acc_lo[TM][TN];
 #pragma unroll
     for (int i = 0; i < TM; ++i)
 #pragma unroll
         for (int j = 0; j < TN; ++j)
 #pragma unroll
-            for (int e = 0; e < 8; ++e) acc[i][j][e] = 0.f;
+            for (int e = 0; e < 8; ++e) { acc[i][j][e] = 0.f; if constexpr (LOW_RESIDUAL) acc_lo[i][j][e] = 0.f; }
 
     bool jact[TN];
 #pragma unroll
@@ -312,17 +313,19 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
         if (ks + 1 < nks) load_regs(ks + 1);
 #pragma unroll
         for (int kk = 0; kk < MMB_BK; kk += 16) {
-            v16s a[TM], b[TN]; const int r = lane & 15;
+            v16s a[TM], b[TN], b_lo[TN]; const int r = lane & 15;
 #pragma unroll
             for (int i = 0; i < TM; ++i) { const uint16_t * p = As + (wm * WTM + i * 16 + r) * MMB_LDS_STRIDE + kk;
                 const uint4 v0 = *(const uint4 *)p, v1 = *(const uint4 *)(p + 8); a[i] = __builtin_bit_cast(v16s, (uint4[2]){v0, v1}); }
 #pragma unroll
             for (int j = 0; j < TN; ++j) { if constexpr (TAIL) { if (!jact[j]) continue; } const uint16_t * p = Bs + (wn * WTN + j * 16 + r) * MMB_LDS_STRIDE + kk;
-                const uint4 v0 = *(const uint4 *)p, v1 = *(const uint4 *)(p + 8); b[j] = __builtin_bit_cast(v16s, (uint4[2]){v0, v1}); }
+                const uint4 v0 = *(const uint4 *)p, v1 = *(const uint4 *)(p + 8); b[j] = __builtin_bit_cast(v16s, (uint4[2]){v0, v1});
+                if constexpr (LOW_RESIDUAL) { const uint16_t *lo = BsLo + (wn * WTN + j * 16 + r) * MMB_LDS_STRIDE + kk;
+                    b_lo[j] = __builtin_bit_cast(v16s, (uint4[2]){*(const uint4 *)lo, *(const uint4 *)(lo + 8)}); } }
 #pragma unroll
             for (int i = 0; i < TM; ++i)
 #pragma unroll
-                for (int j = 0; j < TN; ++j) { if constexpr (TAIL) { if (!jact[j]) continue; } acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(b[j], a[i], acc[i][j]); }
+                for (int j = 0; j < TN; ++j) { if constexpr (TAIL) { if (!jact[j]) continue; } acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(b[j], a[i], acc[i][j]); if constexpr (LOW_RESIDUAL) acc_lo[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(b_lo[j], a[i], acc_lo[i][j]); }
         }
         __syncthreads();
         if (ks + 1 < nks) store_lds();
@@ -336,7 +339,7 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
         const int ml = wm * WTM + i * 16; const bool ok = ml < a_rows;
 #pragma unroll
         for (int j = 0; j < TN; ++j) {
-            if (ok && jact[j]) mmb_store_tile<DH_F16>(acc[i][j], stg, D, Dh, store_f32, M, drow, wn * WTN + j * 16, m0 + ml, lane);
+            if (ok && jact[j]) { if constexpr (LOW_RESIDUAL) acc[i][j] += acc_lo[i][j]; mmb_store_tile<DH_F16>(acc[i][j], stg, D, Dh, store_f32, M, drow, wn * WTN + j * 16, m0 + ml, lane); }
             else { __syncthreads(); __syncthreads(); }
         }
     }
@@ -1457,6 +1460,7 @@ void ggml_cuda_mmb_shadow_prepare(ggml_backend_cuda_context & ctx, const ggml_te
 }
 
 #include "mmb-ds41-bulk.cuh"
+#include "mmb-ds41-hilo.cuh"
 
 #else
 
@@ -1487,6 +1491,8 @@ bool ggml_cuda_mmb_is_f16_only(const ggml_tensor *) { return false; }
 int8_t * ggml_cuda_mmb_q8_reserve(ggml_backend_cuda_context &, const ggml_tensor *, size_t) { return nullptr; }
 size_t ggml_cuda_mmb_w8a8_tile_bytes(int, int) { return 0; }
 
+bool ggml_cuda_ds41_mxfp8_hilo_supported(const ggml_tensor *, int) { return false; }
+void ggml_cuda_ds41_mxfp8_hilo(ggml_backend_cuda_context &, ggml_tensor *) { GGML_ABORT("MXFP8 HILO requires gfx1151"); }
 bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *) { return false; }
 void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &, ggml_tensor *) { GGML_ABORT("DS41 bulk FFN requires gfx1151"); }
 

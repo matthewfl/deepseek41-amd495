@@ -20,7 +20,17 @@ struct mmb_quant_slice {
 template <ggml_type TYPE>
 __device__ __forceinline__ void mmb_decode_slice(const void * row, const int k0, uint16_t * dst, const int lane) {
     constexpr int QK = ggml_cuda_type_traits<TYPE>::qk;
-    if constexpr (TYPE == GGML_TYPE_Q2_0) {
+    if constexpr (TYPE == GGML_TYPE_MXFP8) {
+        // Admission guarantees these decoded values are exact normal BF16 or zero.
+#pragma unroll
+        for (int p = lane; p < 32; p += 8) {
+            const int pos = k0 + 2 * p;
+            float2 v;
+            dequantize_mxfp8(row, pos / QK, pos % QK, v);
+            dst[2 * p] = q4x_f2bf(v.x);
+            dst[2 * p + 1] = q4x_f2bf(v.y);
+        }
+    } else if constexpr (TYPE == GGML_TYPE_Q2_0) {
         constexpr int QR = ggml_cuda_type_traits<TYPE>::qr;
 #pragma unroll
         for (int p = lane; p < 32; p += 8) {

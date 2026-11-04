@@ -1,0 +1,3 @@
+PASS role=1 full_native_NMSE=4.81284461e-12 FP64_sample_NMSE=5.64115982e-12 native_FP64_NMSE=2.04758727e-14 scratch=61440 pool_largest=61440 malformed_rejected=6
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
