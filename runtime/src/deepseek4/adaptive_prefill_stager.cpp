@@ -515,7 +515,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
         if (!version_lease) runtime->prepare_model_admission(stream);
         auto snapshot = version_lease ? luce::deepseek4::AdaptiveMixedRegistry::PrefillLayerSnapshot{version_lease,epoch}
-                                      : runtime->prefill_layer_snapshot(layer_, stream);
+                                      : runtime->active_prefill_layer_snapshot(layer_, stream);
         auto *counts = cpu_journal_ + size_t(layer_) * stride_;
         std::memset(counts, 0, stride_ * 8);
         auto *tail = reinterpret_cast<ds41_sample_tail *>(counts + 2 * w_.n_expert);
@@ -769,7 +769,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
         auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(p.backend));
         p.weights.adaptive_runtime->prepare_model_admission(stream);
-        auto snapshot=p.weights.adaptive_runtime->prefill_layer_snapshot(layer,stream);
+        auto snapshot=p.weights.adaptive_runtime->active_prefill_layer_snapshot(layer,stream);
         struct Graph {
             ggml_backend_t backend=nullptr;
             ggml_context *ctx=nullptr;
