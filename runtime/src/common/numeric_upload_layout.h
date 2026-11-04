@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string>
 namespace luce::common {
 template <class T> struct NumericUploadSpan {
   T *pointer = nullptr;
@@ -51,11 +52,12 @@ struct NumericUploadLayout {
     auto *c = static_cast<int32_t *>(take(gather, 4, 4));
     auto *m = static_cast<float *>(take(mask, 4, 4));
     void *r = reader_bytes ? take(reader_bytes, 1, 4096) : nullptr;
-    // Strict64K/<=5-row profile is bounded well below this ceiling; reject
-    // malformed graph shapes before physical admission, never grow unbounded.
-    if (offset > (size_t(64) << 20))
+    // Bounded long-context/<=5-row transport. Graph-derived extents still
+    // require physical workspace admission before allocation or binding.
+    if (offset > (size_t(256) << 20))
       throw std::length_error(
-          "numeric upload exceeds strict profile 64MiB bound");
+          "numeric upload requires " + std::to_string(offset) +
+          " bytes; long-context bound is 256MiB");
     if (out)
       *out = {{k, keys}, {m, mask}, {a, i32}, {c, gather}, {b, i64}, r};
     return offset;

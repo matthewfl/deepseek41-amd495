@@ -194,3 +194,16 @@ Check actual context/output counts, cached prefix hits and the
 `saw_all_decoding` witness in the reports. Admission of four requests alone is
 insufficient evidence of four active decoders. The client batch wall-time rate
 includes any remaining suffix prefill and scheduling delays.
+
+## Four-stream transport bound found after cold completion
+
+All four independent cold requests completed 400,000 fresh prompt tokens and
+128 outputs. The first continued cohort restored its prefixes but failed before
+output because its packed numerical upload exceeded an old 64 MiB limit. The
+source now permits a bounded 256 MiB transport, with the same physical workspace
+admission. A fast CPU test covers representative four-stream long-history
+gathers, the exact upper boundary, over-bound rejection and size overflow.
+
+Live debugger attachment was denied by Linux ptrace policy. The original four
+cold results are preserved; a new process under GDB will repeat cold prefill and
+then verify the actual four-stream continued decode with the source fix.
