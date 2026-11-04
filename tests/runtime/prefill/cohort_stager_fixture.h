@@ -67,7 +67,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};
    return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
  }
- registry->bind_journal(global->data,2,true);registry->initialize_paged_journal();
+ registry->bind_journal(global->data,layers,true);registry->initialize_paged_journal();
  if(engram){registry->bind_baseline_catalog(engram->catalog,2);registry->require_baseline_ready();
   luce::common::LinuxPressureDecision quiet;quiet.pause_promotions=false;quiet.severe=false;
   quiet.optional_headroom=0;quiet.reason=luce::common::PressureReason::quiet;registry->notify_pressure(quiet);}
