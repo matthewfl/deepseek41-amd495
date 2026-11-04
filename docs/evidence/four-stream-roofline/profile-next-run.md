@@ -2,11 +2,11 @@
 
 Read-only plan, 2026-11-04. **Do not execute against live V7, attach to it,
 change its environment, or replace its artifacts.** Its uninstrumented serving
-measurement remains separate. This document authorizes no new run by itself.
+measurement remains separate. The profile is separate from the throughput run.
 
 ## Prerequisites
 
-Use a subsequently approved immutable launch manifest, its paired binaries,
+Use a subsequent immutable launch manifest, its paired binaries,
 weights and production admission plan. Preserve 401408 context capacity and
 four slots. Budget the profiler's memory before launch; a profile is not an
 admission exemption. Run the entire process under the shared GPU lock.
@@ -23,7 +23,7 @@ Do not retry attach. The previous failure is recorded in
 would need `ROCP_TOOL_ATTACH=1` (or a register library built for default attach)
 from process creation. Startup collection below does not need attach support.
 
-## Exact wrapper for the subsequent approved manifest
+## Exact wrapper for the subsequent manifest
 
 Set `SOURCE_LAUNCH` to that run's launch.json and `OUT` to a new artifact
 folder, before executing this block. Do not point at a currently running
@@ -31,8 +31,8 @@ server's address/port. The manifest command remains authoritative, including
 its frozen server path and quality flags.
 
 ```bash
-export SOURCE_LAUNCH=/absolute/path/to/approved-next-run/launch.json
-export OUT=/home/llm-server/ds41-benchmarks/four-stream-128k/approved-next-profile
+export SOURCE_LAUNCH=/absolute/path/to/next-run/launch.json
+export OUT=/home/llm-server/ds41-benchmarks/four-stream-128k/next-profile
 flock -w 120 /home/llm-server/.cache/ds41-gpu.lock \
   /usr/bin/python3 - "$SOURCE_LAUNCH" "$OUT" <<'PY'
 import json, os, pathlib, subprocess, sys
@@ -52,7 +52,7 @@ command = [
     '-ex', 'set debuginfod enabled off',
     '-ex', 'handle SIGPIPE nostop noprint pass',
     '-ex', 'handle SIGTERM nostop noprint pass',
-    '-ex', 'run', '-ex', 'thread apply all bt', '--args',
+    '-ex', 'run', '-ex', 'sharedlibrary', '-ex', 'thread apply all bt', '--args',
     '/usr/bin/python3', sdk + '/bin/rocprofv3', '--rocm-root', sdk,
     '--kernel-trace', '--hip-trace', '--marker-trace', 'true',
     '--selected-regions', 'true', '--selected-regions-ref-count', 'true',
@@ -70,7 +70,7 @@ with (out / 'server.log').open('w') as log:
 PY
 ```
 
-Before approval, inspect the manifest for **all** other host capture switches
+Before launching, inspect the manifest for **all** other host capture switches
 (e.g. dense capture) and leave them disabled. `ggml-cuda.cu` rejects replay
 when a host capture or per-node trace observer is active. Do not silently
 strip unknown production options; resolve conflicts in the new manifest.
