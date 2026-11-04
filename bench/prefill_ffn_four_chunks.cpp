@@ -1,4 +1,4 @@
-// Current GGML bulk FFN: four independent512 owners vs packed2048, no kernel tuning.
+// Current GGML bulk FFN: four independent owners vs one packed batch.
 #include "ggml.h"
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
@@ -21,7 +21,12 @@
             std::abort();                                                                          \
         }                                                                                          \
     } while (0)
-constexpr int D = 5120, H = 2304, E = 384, R = 6, S = 4, T = 512, N = S * T;
+#ifndef DS41_PREFILL_MEMBER_ROWS
+#define DS41_PREFILL_MEMBER_ROWS 512
+#endif
+constexpr int D = 5120, H = 2304, E = 384, R = 6, S = 4;
+constexpr int T = DS41_PREFILL_MEMBER_ROWS, N = S * T;
+static_assert(T == 512 || T == 1024 || T == 2048);
 static ggml_tensor *pack(ggml_context *c, ggml_tensor *const *x) {
     return ggml_concat(c, ggml_concat(c, x[0], x[1], 1), ggml_concat(c, x[2], x[3], 1), 1);
 }
@@ -215,8 +220,8 @@ int main(int argc, char **argv) {
                 char label[128];
                 if (profile) {
                     assert(resume(0) == 0);
-                    snprintf(label, sizeof(label), "prefill_ffn scenario=%d mode=%s", scenario,
-                             mode ? "packed2048" : "split4x512");
+                    snprintf(label, sizeof(label), "prefill_ffn scenario=%d mode=%s%d", scenario,
+                             mode ? "packed" : "split4x", mode ? N : T);
                     assert(push(label) >= 0);
                 }
                 CK(hipEventRecord(a, stream));
@@ -243,13 +248,13 @@ int main(int argc, char **argv) {
         }
         assert(replay_error / std::max(energy, 1e-30) < 1e-10);
         printf("RESULT roster=%s active_split_sum=%d active_union=%d group_min=%d group_max=%d "
-               "split4x512_ms=%.6f packed2048_ms=%.6f speedup=%.4f NMSE=%.12g maxabs=%.12g "
+               "split4x%d_ms=%.6f packed%d_ms=%.6f speedup=%.4f NMSE=%.12g maxabs=%.12g "
                "bitexact=%d split_capture_nodes=%zu combined_capture_nodes=%zu replay_NMSE=%.12g\n",
                scenario == 0   ? "uniform"
                : scenario == 1 ? "common_hot_skew"
                                : "disjoint_stream96",
-               active_split, active, min_count, max_count, times[0][times[0].size() / 2],
-               times[1][times[1].size() / 2],
+               active_split, active, min_count, max_count, T, times[0][times[0].size() / 2],
+               N, times[1][times[1].size() / 2],
                times[0][times[0].size() / 2] / times[1][times[1].size() / 2], nmse, maxabs,
                !memcmp(actual.data(), reference.data(), actual.size() * 4), nodes[0], nodes[1],
                replay_error / std::max(energy, 1e-30));
