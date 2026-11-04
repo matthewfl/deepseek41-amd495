@@ -38,9 +38,12 @@ PagedMtpCohortLaneLayout::PagedMtpCohortLaneLayout(
 }
 PagedMtpCohortJournalLayout::PagedMtpCohortJournalLayout(size_t journal) : journal_bytes(journal) {
     if (!journal || journal % 8) throw std::invalid_argument("cohort journal dimensions");
-    images = align(journal);
-    merged = align(add(images, multiply(12, journal)));
-    bytes = align(add(merged, journal));
+    // The images form an external HIP buffer, whose base requires 128-byte
+    // alignment. Cache-line alignment alone fails for some layer/expert counts.
+    const auto gpu_align=[](size_t n) { return add(n,127)/128*128; };
+    images = gpu_align(journal);
+    merged = gpu_align(add(images, multiply(12, journal)));
+    bytes = gpu_align(add(merged, journal));
 }
 struct DeepSeek4PagedMtpCohort::Impl {
     Options o;

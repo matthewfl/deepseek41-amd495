@@ -121,6 +121,11 @@ struct Fixture {
 };
 }
 int main() {
+    for (size_t bytes : {size_t(64),size_t(82592),size_t(1893760)}) {
+        const PagedMtpCohortJournalLayout layout(bytes);
+        assert(layout.images%128==0 && layout.merged%128==0 && layout.bytes%128==0);
+        assert(layout.merged>=layout.images+12*bytes);
+    }
     DeepSeek4Weights unadmitted;
     assert(unadmitted.admitted_cohort_rows==0 && unadmitted.admitted_cohort_context==0);
     { Fixture f;
