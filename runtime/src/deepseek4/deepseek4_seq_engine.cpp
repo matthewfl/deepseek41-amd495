@@ -14,6 +14,7 @@
 #include "common/pinned_graph_metadata.h"
 #if defined(GGML_USE_HIP)
 #include "adaptive_mixed_registry.h"
+#include "ggml-cuda-eager-replay.h"
 #endif
 
 #include <algorithm>
@@ -975,6 +976,24 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             : inputs.empty() ? "paged-prefill" : "paged-mixed";
         log_deepseek4_step_telemetry(phase, (int)lane_tokens.size(), 1,
             std::chrono::duration<double>(Clock::now() - phase_t0).count(), telemetry);
+#if defined(GGML_USE_HIP)
+        if (adaptive_paged_ && (++timed_steps_ % 32 == 1)) {
+            // These backend snapshots require the numerical owner thread.
+            // Sampling them sparsely proves real replay versus a flag-only
+            // configuration without racing the HTTP metrics reader.
+            ggml_cuda_eager_replay_stats replay{};
+            ggml_cuda_eager_pool_stats pool{};
+            const bool have_replay = ggml_backend_cuda_eager_replay_get_stats(b_.backend_, &replay);
+            const bool have_pool = ggml_backend_cuda_get_eager_pool_stats(b_.backend_, &pool);
+            std::fprintf(stderr, "[ds41-paged-execution] rows=%zu replay_available=%d "
+                "captures=%llu replays=%llu warmups=%llu fallbacks=%llu "
+                "last_fallback=%s pool_available=%d pool_limit=%zu pool_physical=%zu\n",
+                lane_tokens.size(), int(have_replay),
+                (unsigned long long)replay.captures, (unsigned long long)replay.replays,
+                (unsigned long long)replay.warmups, (unsigned long long)replay.fallbacks,
+                replay.last_fallback, int(have_pool), pool.limit, pool.physical_charge);
+        }
+#endif
     }
     return result;
 }

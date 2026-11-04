@@ -167,6 +167,7 @@ public:
     // Slots whose KV holds image rows: token history cannot rebuild them.
     std::vector<uint8_t> slot_has_images_;
     bool adaptive_paged_ = false;
+    uint64_t timed_steps_ = 0; // sparse execution-owner diagnostics, never a metrics-thread backend read
     std::shared_ptr<PinnedGraphMetadata>adaptive_transport_;
     float*adaptive_embeddings_=nullptr,*adaptive_logits_=nullptr;
     int32_t*adaptive_tables_=nullptr;size_t adaptive_logits_capacity_=0;
