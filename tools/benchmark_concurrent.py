@@ -106,9 +106,12 @@ def main():
     parser.add_argument('--deadline', type=float, default=600)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--continue-from', type=Path)
+    parser.add_argument('--continuation-text', help='use this short suffix instead of padding to the target')
     args = parser.parse_args()
     if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 86400:
         parser.error('positive context, output >=2, deadline <=86400 required')
+    if args.continuation_text is not None and not args.continue_from:
+        parser.error('--continuation-text requires --continue-from')
     args.output.mkdir(parents=True, exist_ok=False)
     messages = []
     for i in range(args.streams):
@@ -117,7 +120,18 @@ def main():
                   'precision and request scheduling in detail. Write at least 2000 words of engineering notes.\n')
         if args.continue_from:
             previous = json.loads((args.continue_from / f'stream-{i}.json').read_text())
-            transcript, count = fit_continuation(args.url, previous, args.context_tokens, corpus)
+            if args.continuation_text is None:
+                transcript, count = fit_continuation(args.url, previous, args.context_tokens, corpus)
+            else:
+                transcript = previous['request_messages'] + [
+                    {'role': 'assistant', 'content': previous['generated_text']},
+                    {'role': 'user', 'content': args.continuation_text}]
+                with post(args.url + '/v1/messages/count_tokens',
+                          {'model': 'ds41', 'messages': transcript, 'max_tokens': 1,
+                           'reasoning_effort': 'none'}, 60) as response:
+                    count = int(json.load(response)['input_tokens'])
+                if count < args.context_tokens:
+                    raise ValueError('short continuation is below the requested context')
         else:
             content, count = fit_prompt(args.url, args.context_tokens, corpus, 60)
             transcript = [{'role': 'user', 'content': content}]
