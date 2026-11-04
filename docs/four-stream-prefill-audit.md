@@ -1,0 +1,156 @@
+# Four fresh 128K prefills: source and existing-measurement audit
+
+2026-11-04; CPU/read-only audit of the maintained serving source. No GPU work,
+new benchmark, runtime changes, capacity reduction or precision changes.
+Target: 524,288 fresh input tokens / shared interval from first request start
+to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
+401,408 tokens per slot remain configured.
+
+## Existing evidence and its limits
+
+V6 cold four-stream results have zero cached input and native request prefill
+intervals 1883.3164,1883.3354,1883.3211,1883.3261 seconds. These intervals
+include queueing behind the one bulk stager: do not sum them or multiply an
+individual rate by four as independent execution. Their common completion
+interval gives approximately278.38 aggregate fresh tokens/s; the exact new
+shared-client interval must be extracted from timestamps. Reaching1600 needs
+about5.75x that rate. Source: ds41-benchmarks/four-stream-128k/cohort-target-v6/
+cold/summary.json. V7 is live and is not yet a final result.
+
+The qualified sequential64K suite pooled506.3383 tokens/s, defined as262144
+input tokens divided by summed native prefill seconds. That metric/profile is
+not synchronized four-stream throughput. See docs/performance/
+blockwalk-diverse64k-qualified-evidence.md and docs/qualification-diverse64k.md.
+
+An existing instrumented real64K prefill used4096-row bulk operators, not the
+current512-row stager. Its phase envelope is148.5561s,143.2445s GPU work:
+
+| Category | Seconds | Fraction of wall |
+|---|---:|---:|
+| Bulk expert FFN |58.1419|39.14%|
+| MUL_MAT dense projections |38.1843|25.70%|
+| FLASH_ATTN_EXT |28.5934|19.25%|
+| Exact index scores |3.5334|2.38%|
+| TOP_K |0.9795|0.66%|
+| Hyperconnections |4.9660|3.34%|
+| RMS normalization |3.2899|2.21%|
+| GPU-uncovered interval |5.3116|3.58%|
+
+Uncovered hipMalloc2.358s, hipFree0.555s, Engram reads0.956s and kernel-launch
+API0.098s are overlapping attribution scopes, not additive new savings.
+Source: ~/.cache/ds41-runs/decode17-normal-direct-q3-profile/analysis.json,
+case cold64k_prefill_envelope; prefill-gap-audit-verify17.json. Instrumentation
+and older implementation prohibit treating this as the current cost budget.
+Even deleting all index/selection work would save only about3% of that older
+profile. Attention alone cannot supply a3–6x whole-prefill gain.
+
+## Actual causal work, not full decode work
+
+Model:40layers, width5120, six routed experts, expert intermediate2304,
+raw window128; ratios0,0, eighteen ratio2 layers, twenty ratio1 layers.
+Physical KV sources2,8,14,20. The existing exact dependency cone computes full
+prefix FFN/attention only in layers0..19; layer20 stores KV only outside its
+required suffix. Layers21..39 compute their retained causal suffixes.
+
+Using the actual deepseek4_prefill_plan.h formulas for131071-prefix rows,
+512-row bands and source cutoff20 gives2,651,224 full FFN token-layer
+executions, or20.2274 equivalent full layers, plus128000 KV-only layer20 rows.
+Retained late-layer suffixes range2559 down to255 rows. The dependency cone is
+larger than the final128-row feature window. A final single-token step and
+checkpoint endpoints add separate work.
+
+Useful expert dots therefore average8.590GFLOP per input token, requiring
+13.744TFLOP/s at1600TPS. Uniform main dense roles are roughly half the decode
+13.949GFLOP/token proxy; nonuniform Engram/compressor roles need exact per-layer
+accounting. Attention is roughly1.54GFLOP/token over the20 early full layers,
+plus suffix corrections. The three early ratio2 index scorers average about
+0.805GFLOP/token over a0→128K history, plus late-layer suffix scoring. These
+suggest roughly29TFLOP/s useful main dot arithmetic at1600, not the~60TFLOP/s
+obtained by incorrectly charging all40decode layers. Codec, top-k, softmax,
+activation, HC and transport work remain additional. This is an arithmetic
+requirement, not proof the existing kernels can deliver it.
+
+Main FFN/dense/selected-attention work grows approximately linearly with prompt
+length. Full exact index scanning grows quadratically in total prompt length
+until candidate restrictions intervene; doubling64K→128K roughly quadruples
+that term's total work. Query width amortizes fixed weight/dequant/launch work;
+it does not eliminate arithmetic or independent stream histories.
+
+## Existing attention/indexer implementation
+
+- deepseek4_graph.cpp:2138 builds exact QAT index queries, F32 head weighting,
+  score reduction and top-k;512-row queries exceed the existing256-query F16
+  materialization threshold. Source QAT values are exactly representable F16.
+- ggml-cuda/ds4-indexer.cu:168 already tiles16queries against128history keys,
+  staging a key tile once across16queries. Cross-stream histories remain
+  independent. Larger query batches add tiles; a fourfold key reuse over an
+  already-full tile cannot be assumed.
+- deepseek4_graph.cpp:3189 builds indexed maskless-causal prefill where eligible;
+  shared-index V4.1 selects on every compressed layer despite the profile name
+  `dense`. It does not imply dense131K attention at each layer.
+- ggml-cuda/fattn.cu:2197 streaming D512 WMMA assigns one query/workgroup,
+ 16key rows/tile, two headgroups and16waves under the maintained profile.
+  Shared attention KV is reused across heads; different queries still have
+  independent selected row lists/softmax. Four streams cannot share their KV.
+
+Previously measured attention headgroup/wave variants did not produce>=20%
+whole-operation gains. Existing2/16 took24.74–24.78ms at1023rows and61.33–61.39ms
+at3072rows;2/8 improved the former~10.5% but slightly regressed the latter.
+At4096rows2/16 measured83.56ms and2/8~82.71ms. Sources:
+~/.cache/ds41-runs/attention-prefill-variants/audit.md and results.json;
+attention-prefill-4096/results.json. Synthetic inputs and old backend: screening
+evidence, not current production timing. Do not repeat this as a high-impact
+new tuning proposal. A genuine query-tiled attention kernel would need to
+handle distinct selected lists and causal rows; no ready fourfold win exists.
+
+## Current dispatch/ownership implications
+
+adaptive_prefill_stager.cpp:64 release_chunk fences, destroys graphs borrowing
+journal headers, then releases transport/pinned/key/scratch owners. Each new
+512-row band rebuilds them. step():540 fences after each evaluated layer.
+With four131K inputs there are roughly1024bands. Thus the older3.58% uncovered
+fraction does not establish that current512-row rebuild/dispatch cost is small.
+Graph retention requires stable authenticated journal/input owners and explicit
+epoch refresh; keeping graphs after freeing their borrowed headers is invalid.
+
+DeepSeek4SeqEngine::advance_adaptive_bulk chooses one pending image and runs its
+stager until a checkpoint/completion. Merely round-robin scheduling four
+separate512-row graphs improves fairness, not shared projection/expert reuse.
+A synchronized macro-batch can share dense/FFN over4×512=2048columns, with four
+separate attention/cache/journal domains. It needs typed routing and per-slot
+canonical state; concatenating four prompts into one causal sequence is wrong.
+
+Highest-impact candidates to measure first:
+
+1. Larger proven single-stream bands (1024/2048/4096), or synchronized4×512
+   dense/FFN macro-bands with separate attention cores. Both improve route
+   occupancy and amortize graph/dequant/weight work. Independent uniform routing
+   gives about8expert queries per512-row band versus32per2048-row band; actual
+   roster histograms decide the available reuse and tile utilization.
+2. Stable admitted band owners and graph/arena reuse, retaining correct journal
+   epochs and canonical KV. Target current rebuild costs before investing.
+3. Only if current trace assigns material time to attention/indexer: targeted
+   kernel changes with operation-specific bandwidth and arithmetic evidence.
+
+Current V7 retains7.404GiB immutable drafter weights which do no prefill work.
+A prefill-first profile without the unused drafter could legitimately redirect
+that physical budget to larger proven prefill workspaces, keeping capacity,
+slots, host guard and precision. This is an option requiring user/task policy
+alignment and full metadata admission, not an unrecorded memory credit. Existing
+physical proof covers only128/256/512 bands; no2048/4096 fit claim is established.
+
+## Minimum next profiling, after the live baseline
+
+No new framework is needed. Collect current real512-row bands near early,
+64K and128K positions using existing ds4.layer_range/ggml.dispatch markers and
+kernel tracing. The stager currently passes no DeepSeek4StepTelemetry sink;
+a bounded diagnostic can wire the existing struct through its layer call to
+split graph build, attention, HC, FFN and Engram times. Compare GPU union to
+host wall, separate prefill-only windows, and retain actual row/layer/cone and
+operator-shape metadata. Avoid interpreting asynchronous API time as GPU work.
+
+Then compare only512/2048/4096 representative native attention/indexer operators
+and FFN/dense stages under the same prepared weights and qualified precision.
+Run complete metadata-only owner+kernel sizing before any larger serving band.
+The required outcome is a measured whole-prefill budget <=327.68s, not four
+individual rates summed or a kernel-only speedup multiplied across the model.
