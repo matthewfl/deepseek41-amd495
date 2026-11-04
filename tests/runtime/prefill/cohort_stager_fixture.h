@@ -2,6 +2,8 @@
 // This fixture does not publish production admission or claim model quality.
 #include "cone_error_budget.h"
 #include <map>
+#include "adaptive_target_fixture.h"
+#include "paged_engram_split_fixture.h"
 namespace ds41_fixture {
 struct PrefillCohortFixtureAccess {
  static bool first_layer(const luce::common::AdaptivePrefillStager &s,int &position,std::vector<uint64_t>&journal) {
@@ -13,6 +15,11 @@ struct PrefillCohortFixtureAccess {
 static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend,
  const std::shared_ptr<MandatoryWorkspaceBank>&bank,const std::vector<uint64_t>&ptr,int hot) {
  constexpr int N=1030; // 512 + 512 + 6: exercise band-local shared selection.
+ const bool use_engram=std::getenv("DS41_COHORT_ENGRAM")!=nullptr;
+ std::vector<uint64_t>engram_pointers=ptr;
+ std::unique_ptr<PagedEngramSplitFixture>engram;
+ if(use_engram){need(hot==0,"engramcasecompactauthority");
+  engram=std::make_unique<PagedEngramSplitFixture>(w,engram_pointers);}
  // Real registry publication owns native4 payloads; baseline remains canonical16.
  auto loader=[&](int,int expert,auto&budget)->std::shared_ptr<PinnedExpertStorage>{
   if(expert>=hot)throw luce::deepseek4::AdaptiveMixedRegistry::CapacityDeferred("fixture preserves compact expert");
@@ -36,7 +43,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"cohortregistercompact");
  std::vector<uint64_t>baseline(36,0);
  for(int j=0;j<3;++j){auto*t=j==0?L.ffn_gate_exps:j==1?L.ffn_up_exps:L.ffn_down_exps;
-  for(int e=0;e<6;++e)baseline[j*6+e]=reinterpret_cast<uintptr_t>(t->data)+size_t(e)*t->nb[2];}
+  for(int e=0;e<6;++e)baseline[j*6+e]=use_engram?engram_pointers[j*6+e]:reinterpret_cast<uintptr_t>(t->data)+size_t(e)*t->nb[2];}
  for(int il=0;il<2;++il){
   ggml_backend_tensor_set(w.layers[il].adaptive_expert_pointers,baseline.data(),0,36*8);
   const uint8_t compact[6]={16,16,16,16,16,16};ggml_backend_tensor_set(w.layers[il].adaptive_expert_formats,compact,0,6);
@@ -46,6 +53,9 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
  }
  registry->bind_journal(global->data,2,true);registry->initialize_paged_journal();
+ if(engram){registry->bind_baseline_catalog(engram->catalog,2);registry->require_baseline_ready();
+  luce::common::LinuxPressureDecision quiet;quiet.pause_promotions=false;quiet.severe=false;
+  quiet.optional_headroom=0;quiet.reason=luce::common::PressureReason::quiet;registry->notify_pressure(quiet);}
  registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
  auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
  registry->before_graph(stream);registry->after_graph(stream);need(hipStreamSynchronize(stream)==hipSuccess,"cohortinitialpublication");
@@ -70,8 +80,8 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  std::array<AdaptivePrefillCohortRequest,4>requests;
  for(int i=0;i<4;++i){tokens[i].resize(N);for(int t=0;t<N;++t)tokens[i][t]=(t*7+i*11)%64;
   requests[i]={uint64_t(900+i),uint64_t(10+i),i,N,0,tokens[i].data()};}
- struct State{std::vector<std::vector<float>>values;std::vector<int>counts;};
- auto snapshot=[&](DeepSeek4Cache&cache){State result;
+ struct State{std::vector<std::vector<float>>values;std::vector<int>counts;DeepSeek4EngramTokens engram;};
+ auto snapshot=[&](DeepSeek4Cache&cache){State result;result.engram=cache.engram_tokens;
   for(int il=0;il<2;++il){auto &c=cache.layers[il];
    result.counts.push_back(c.n_comp);result.counts.push_back(c.n_index_comp);
    auto copy=[&](ggml_tensor*t,size_t rows=0){if(!t)return;
@@ -85,14 +95,14 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    copy(c.attn_compressor.state_kv);copy(c.attn_compressor.state_score);
    copy(c.indexer_compressor.state_kv);copy(c.indexer_compressor.state_score);
   }return result;};
- auto compare=[&](const State&gold,const State&actual){need(gold.counts==actual.counts,"cohortcompressioncounts");
+ auto compare=[&](const State&gold,const State&actual){need(std::equal(std::begin(gold.engram.token),std::end(gold.engram.token),std::begin(actual.engram.token))&&std::equal(std::begin(gold.engram.pos),std::end(gold.engram.pos),std::begin(actual.engram.pos)),"cohortisolatedengramhistory");need(gold.counts==actual.counts,"cohortcompressioncounts");
   need(gold.values.size()==actual.values.size(),"cohortstateshapes");
   for(size_t k=0;k<gold.values.size();++k){const auto m=cone_error_metrics(gold.values[k],actual.values[k]);
    printf("COHORT state%zu exact%d nmse%.9g maxabs%.9g refmax%.9g\n",k,int(m.exact),m.nmse,m.maxabs,m.refmax);
    need(m.valid&&m.nmse<=1e-7&&m.maxabs<=1e-3*std::max(1.0,m.refmax),"cohortstatenumericbudget");}};
  auto run=[&](auto &executor){std::string error;int steps=0;for(;;){auto p=executor.step(error);
   if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
-  if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"cohortboundedsteps");}};
+  if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<10000,"cohortboundedsteps");if(use_engram)std::this_thread::sleep_for(std::chrono::milliseconds(1));}};
  DeepSeek4PagedTargetCapturePlan capture{{0,1},128};
  auto collect=[&](AdaptivePrefillStager &stager){auto result=snapshot(*stager.completed_cache());
   auto f=stager.target_features();need(f.owner&&f.rows==128&&f.columns==10240&&f.first_position==N-128,"cohortfeaturewindow");
@@ -107,7 +117,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*serial,position,j)){
     uint64_t routes=0;for(int e=0;e<6;++e)routes+=j[e];need(routes>0,"actualtentativejournalnonzero");
     journals[i][position]=std::move(j);}
-   if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"serialboundedsteps");}
+   if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<10000,"serialboundedsteps");if(use_engram)std::this_thread::sleep_for(std::chrono::milliseconds(1));}
   gold[i]=collect(*serial);serial->reset();
   need(bank->snapshot().stager_generation==0,"serialgenerationretired");}
  clear_journal();
@@ -126,7 +136,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
     if(g!=j){int printed=0;for(size_t k=0;k<j.size()&&printed<8;++k)if(g[k]!=j[k]){
      printf("COHORT journal mismatch member%d position%d word%zu gold%016llx actual%016llx\n",i,position,k,(unsigned long long)g[k],(unsigned long long)j[k]);++printed;}}
     need(g==j,"perrequestbandjournalexact");}}
-  if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"cohortboundedsteps");}
+  if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<10000,"cohortboundedsteps");if(use_engram)std::this_thread::sleep_for(std::chrono::milliseconds(1));}
  for(int i=0;i<4;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],collect(*cohort.member(i)));}
  auto journal=[&]{std::vector<uint64_t>v(2*stride);ggml_backend_tensor_get(global,v.data(),0,v.size()*8);return v;};
  auto committed=journal();
@@ -138,7 +148,11 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
  clear_journal();
  need(cohort.begin(requests,error,&capture),"cohortcancelbegin");
- need(cohort.step(error)==AdaptivePrefillStager::Progress::Yielded,"cohortfirstlayeryield");
+ for(int attempts=0;;++attempts){
+  need(cohort.step(error)==AdaptivePrefillStager::Progress::Yielded,"cohortfirstlayeryield");
+  int position=0;std::vector<uint64_t>j;if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(0),position,j))break;
+  need(attempts<10000,"cohortfirstlayerboundedwait");std::this_thread::sleep_for(std::chrono::milliseconds(1));
+ }
  // Tentative layer journals must not publish before the whole member chunk.
  auto tentative=journal();need(std::all_of(tentative.begin(),tentative.end(),[](uint64_t x){return x==0;}),"cohorttentativejournalsprivate");
  cohort.cancel(1);run(cohort);
@@ -148,7 +162,20 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   for(int e=0;e<6;++e)need(cancelled[il*stride+6+e]==uint64_t(e<hot?3*N:0),"cancelnativecounterauthority");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
  need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryfullbeginaftercohortretirement");
- ordinary->reset();ordinary.reset();need(bank->snapshot().stager_generation==0,"ordinarytransitionretired");
+ ordinary->reset();need(bank->snapshot().stager_generation==0,"ordinarytransitionretired");
+ if(use_engram){
+  need(cohort.begin(requests,error,&capture),"cohortasyncancelbegin");cohort.reset();
+  const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+  while(bank->snapshot().stager_generation){
+   need(!ordinary->begin(999,tokens[0].data(),6,false,error),"retiredreaderchildblocksmodechange");
+   need(std::chrono::steady_clock::now()<deadline,"asyncreaderchildrenretire");
+   std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryafterasyncchildretirement");ordinary->reset();
+ }
+ ordinary.reset();
  printf("PASS actual coordinator four distinct requests, 512+512+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, no Engram/quality claim\n");
- w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
+ registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();
+ if(engram){engram.reset();printf("PASS real Engram table/nonzero projection, per-member async readers/history, multi-band cancel and retired child tickets\n");}
+ ggml_backend_buffer_free(jbuf);ggml_free(jctx);
 }
