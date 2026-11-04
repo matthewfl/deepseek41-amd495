@@ -32,6 +32,7 @@ class AdaptivePrefillStager {
                           ggml_backend_t, int, const DeepSeek4Weights &, int,
                           std::function<void()> = {});
     ~AdaptivePrefillStager();
+    static size_t control_payload_bytes() { return sizeof(AdaptivePrefillStager); }
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
                std::string &error, int checkpoint = 0,
                const DeepSeek4PagedTargetCapturePlan *capture = nullptr);
