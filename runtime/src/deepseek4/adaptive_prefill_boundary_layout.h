@@ -3,6 +3,11 @@
 #include <array>
 #include <stdexcept>
 namespace luce::common {
+inline constexpr size_t adaptive_prefill_packed_metadata_bytes=size_t(32)*1024*1024;
+inline constexpr size_t adaptive_prefill_packed_graph_nodes=65536;
+inline size_t adaptive_prefill_cohort_boundary_metadata_bytes(bool hash) {
+    return size_t(hash?15:10)*ggml_tensor_overhead()+4096;
+}
 // One owner survives serial attention arena reuse. Residuals and CPU carried
 // pre coefficients remain in each member's existing chunk transport.
 struct AdaptivePrefillCohortBoundaryTensors {

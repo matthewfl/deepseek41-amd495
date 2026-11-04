@@ -13072,11 +13072,11 @@ DeepSeek4PrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     auto *journals=ggml_new_tensor_2d(descriptors.get(),GGML_TYPE_I64,stride*w.n_layer,4);
     auto descriptor_owner=std::make_shared<int>(0);
     for(int layer=0;layer<w.n_layer;++layer){
-        const size_t meta=ds4_cached_small_graph_meta_size();
+        const size_t meta=adaptive_prefill_packed_metadata_bytes;
         std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> ctx(
             quality_ggml_init({meta,nullptr,true}),&quality_ggml_free);
         if(!ctx)throw std::bad_alloc();
-        auto *graph=ggml_new_graph_custom(ctx.get(),8192,false);
+        auto *graph=ggml_new_graph_custom(ctx.get(),adaptive_prefill_packed_graph_nodes,false);
         PackedPrefillFfnSegment segments[4];
         for(int i=0;i<4;++i){
             auto &seg=segments[i];seg.input=boundary.member_collapsed[size_t(i)];
@@ -13142,7 +13142,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     // Residual [20480,B] and carried pre coefficients are ALREADY in member
     // transport. Retain only collapsed FFN input and HC split independently.
     std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> boundary(
-        quality_ggml_init({15*ggml_tensor_overhead()+4096,nullptr,true}), &quality_ggml_free);
+        quality_ggml_init({adaptive_prefill_cohort_boundary_metadata_bytes(w.n_hash_layer>0),nullptr,true}), &quality_ggml_free);
     if(!boundary)throw std::bad_alloc();
     const int boundary_rows[4]={512,512,512,512};
     define_adaptive_prefill_cohort_boundary(boundary.get(),w,boundary_rows,request.members);
