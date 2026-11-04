@@ -1463,6 +1463,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 return !s.finished;
             });
         }
+        if (step_result.awaiting_owned_work && step_result.prefills.empty() &&
+            std::all_of(step_result.decode.begin(),step_result.decode.end(),
+                [](const auto &output) { return output.deferred; })) {
+            // Let asynchronous payload owners drain without spinning on the
+            // same pending tokens. Flush/cancellation still run every tick.
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
         using PrefillStatus = SeqEngine::PrefillOutput::Status;
         for (const auto & out : step_result.prefills) {
             if (out.slot < 0 || out.slot >= n_slots) continue;

@@ -302,6 +302,9 @@ public:
         // leave backend state partially advanced, so the caller must retire
         // every live sequence before invoking step() again.
         std::string error;
+        // A cancelled prefill may still own asynchronous payload tickets.
+        // While these drain, explicit deferred decodes preserve their input.
+        bool awaiting_owned_work = false;
 
         bool ok() const { return error.empty(); }
     };
@@ -402,7 +405,7 @@ inline std::string validate_step_result(
     if (slot_count < 1) return "slot count must be positive";
     const bool payload_empty = result.decode.empty() && result.prefills.empty();
     if (!result.error.empty()) {
-        return payload_empty ? std::string{}
+        return payload_empty && !result.awaiting_owned_work ? std::string{}
                              : "fatal result exposes partial payload";
     }
 
@@ -441,8 +444,8 @@ inline std::string validate_step_result(
             if (output.failed || output.token != -1 || !output.error.empty() ||
                 !output.committed_tokens.empty() || output.spec_accepted || output.spec_proposed)
                 return "deferred decode carries mutation payload";
-            if (plan.prefills.empty())
-                return "deferred decode requires selected prefill work";
+            if (plan.prefills.empty() && !result.awaiting_owned_work)
+                return "deferred decode requires prefill or owned background work";
         } else if (output.failed) {
             if (output.token >= 0 || !output.committed_tokens.empty() ||
                 output.error.empty() || output.spec_accepted || output.spec_proposed)

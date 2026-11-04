@@ -64,6 +64,10 @@ int main() {
         rejects([](auto &o){o.spec_proposed=1;});
         result.decode[0]=clean;plan.prefills.clear();result.prefills.clear();
         assert(!validate_step_result(plan,result,2).empty());
+        result.awaiting_owned_work=true;
+        assert(validate_step_result(plan,result,2).empty());
+        result.error="failed";result.decode.clear();
+        assert(!validate_step_result(plan,result,2).empty());
     }
 
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,true));
