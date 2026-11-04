@@ -64,15 +64,17 @@ int main() {
         assert(plan_deepseek4_paged_cache(512, 128, slots, 73728, blocks, layers, paged));
         const auto ar = startup_workspace_plan(0, &paged, layers, 129280, 5120, 512);
         const auto mtp = startup_workspace_plan(0, &paged, layers, 129280, 5120, 512, &g);
+        assert(ar.replay_signature == (8ull << 20));
+        assert(mtp.replay_signature == ar.replay_signature);
         assert(mtp.capacity == ar.capacity + plan.workspace_bytes);
         assert(mtp.shared_mtp_weights == plan.shared_weights);
         assert(mtp.capacity + mtp_startup_reserve(plan) == ar.capacity + plan.total_bytes);
         if (slots == 2)
-            assert(ar.capacity == 17718992896ull);
+            assert(ar.capacity == 17718992896ull + (8ull << 20));
     }
-    assert(startup_workspace_plan(0, nullptr, layers, 129280, 5120, 512).capacity == (16ull << 30));
+    assert(startup_workspace_plan(0, nullptr, layers, 129280, 5120, 512).capacity == (16ull << 30) + (8ull << 20));
     assert(startup_workspace_plan(512, nullptr, layers, 129280, 5120, 512).capacity ==
-           (8ull << 30));
+           (8ull << 30) + (8ull << 20));
     assert(mtp_startup_reserve(true) == (8ull << 30));
     bool unplanned = false;
     try {
