@@ -31,3 +31,21 @@ The actual phase engine fixture now forces a 64-row chunk ceiling, exercising
 multiple chunks against its existing serial token/cache/feature references.
 The latter requires the parent's separately coordinated GPU test; CPU checks
 alone do not establish numerical equivalence.
+
+
+## Prefix checkpoint accounting during the full run
+
+The first V6 long prefix logs `inline-snap ... bytes=432697856`. This is a
+conservative retained-size estimate, not an additional physical allocation.
+`estimate_prefix_store_bytes` in `deepseek4_seq_prefix.cpp` includes canonical
+compressed page payload even when shared. Prefix capture retains full-block
+references through `PagedKvPool::retain_prefix`; at most the last partial block
+is copied into the already allocated paged pool. Retained pages reduce free
+blocks but do not expand the pool's bank allocation.
+
+Each checkpoint separately owns state, one-plane scratch and cloned features.
+The existing twelve-owner budgets cover 64,831,488 bytes for checkpoint
+state/scratch and 94,371,840 bytes for MTP prefix features: about 12.65 MiB per
+checkpoint, not 432 MiB of additional memory. The zero persistent-session quota
+refers to separate nonpaged snapshots. This source audit resolves the apparent
+large checkpoint allocation; it does not establish completed decode throughput.
