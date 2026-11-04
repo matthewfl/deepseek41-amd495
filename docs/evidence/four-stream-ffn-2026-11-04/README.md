@@ -50,3 +50,29 @@ these independent-payload synthetic numbers are not full-model timing claims.
 
 Each q4 trial uses 24 distinct expert IDs: `(trial*19+i)%30` for i=0..23.
 There is no within-batch expert sharing in these measurements.
+
+Dense projection follow-up (headers/source only, no GPU)
+
+`dense-metadata-audit.json` records the actual prepared GGUF used by the current
+four-by-131072 run, avoiding the obsolete Q8 bootstrap file. Every target layer's
+q_a/q_b/kv/output_a/output_b and shared FFN matrices is MXFP8. HC projections are
+F32 [20480,24]; routing is BF16 [5120,384]. Most other BF16 matrices are compressor
+or indexer projections. All MXFP8 nonexpert matrices total ~7.05GB, excluding
+Engram I8 embeddings. Reading those once at200GB/s already costs~35ms/batch;
+this is an optimistic traffic floor, not a measured runtime.
+
+No dtype dispatch cliff explains a50-80ms gap between q2 andq4. In
+`deepseek4_graph.cpp` the paged execution scope sets `mmvq_batch_invariant` from
+`w.hc_staggered_pre`, which V4.1 loader sets true. `mmvf.cu` admits F32/F16/BF16
+products through eight columns under that flag, bypassing BF16's ordinary
+three-column limit. MXFP8 has a dedicated scalar F32-activation/F32-accumulation
+matvec through eight columns; q4's block unroll is already tuned to one.
+
+`f16-lt.cuh` requires native F16 weights, F16 activation, F32 precision/output,
+and at least512 columns. Thus GGML_CUDA_F16_LT_ALGO_INDEX=4 is a prefill/large
+Engram optimization, not an accelerator for these four-row target products.
+`bench/vendor_dense_probe.cpp` can tune rocBLAS BF16 algorithms with CPU sampled
+references, but tests BF16-rounded activations/results and does not reproduce
+this decode path. A new projection benchmark was not justified by a missing
+structural dispatch. Kernel profiling should first establish whether MXFP8 F32
+FMA/decode math or attention dominates the remaining~100ms GPU time.
