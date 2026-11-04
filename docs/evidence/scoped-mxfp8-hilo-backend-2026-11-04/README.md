@@ -54,7 +54,7 @@ less than one second of GPU fixture runtime after compilation. This is not
 bitwise F32 arithmetic; model-level logits/quality validation is required.
 
 Prior real-weight timings (whole input conversion plus engine, same geometries)
-are in `real-mxfp8-mmb-2026-11-04`: q12 warm/cold gains1.369/1.510x q_b,
+from the separate component investigation were: q12 warm/cold gains1.369/1.510x q_b,
 1.230/1.707x output_b,1.312/1.369x shared_down,1.338/1.398x Engram.
 No additional timing tuning was performed for this backend integration.
 
@@ -74,6 +74,12 @@ Actual backend, no full model load (script builds private objects and acquires
 python3 tests/runtime/run_mxfp8_hilo_backend.py --build /home/llm-server/ds41-adaptive-runtime/build/server --payload-dir /home/llm-server/.cache/ds41-runs/real-mxfp8-mmb --output /home/llm-server/.cache/ds41-runs/hilo-backend-maintained
 ```
 
-The older microbenchmark generator now consumes the maintained production
-MXFP8 decoder/residual template, avoiding a second copied engine patch.
-`python3 bench/build_mxfp8_mmb_probe.py 32 hilo grouped` compiles successfully.
+To extract the four fixture payloads directly from the prepared model:
+
+```sh
+python3 tests/runtime/extract_mxfp8_probe_weights.py --model /path/to/prepared/model.gguf --output /path/to/probe-payloads
+```
+
+This copies native bytes and records source tensor names and SHA256 hashes.
+Use that directory as `--payload-dir` above. Extraction reads four matrices,
+not the expert weights; the backend fixture checks their numerical admission.

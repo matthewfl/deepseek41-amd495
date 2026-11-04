@@ -250,6 +250,10 @@ ds41_cpu_test(ds41-expert-promotion-policy tests/runtime/check_expert_promotion_
 ds41_cpu_test(ds41-expert-route-frequency tests/runtime/check_expert_route_frequency.cpp)
 ds41_cpu_test(ds41-draft-block-policy tests/runtime/check_draft_block_policy.cpp)
 
+ds41_cpu_test(ds41-mxfp8-hilo-admission tests/runtime/check_mxfp8_hilo_admission.cpp)
+ds41_cpu_test(ds41-mxfp8-hilo-receipt tests/runtime/check_mxfp8_hilo_receipt.cpp)
+target_link_libraries(ds41-mxfp8-hilo-receipt PRIVATE ggml-base)
+
 ds41_cpu_test(ds41-paged-mtp-memory tests/runtime/check_paged_mtp_memory.cpp)
 target_sources(ds41-paged-mtp-memory PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
 target_compile_definitions(ds41-paged-mtp-memory PRIVATE LUCE_DS4_PLAN_ONLY)
