@@ -38,7 +38,9 @@ def main():
             raise ValueError('seed and diagnostic rounds exceed configured capacity')
         binary = args.binary.resolve()
         config.check_inputs(binary)
-        env = config.environment(dict(os.environ), profile=args.sdk is not None)
+        # SDK selected regions collect kernels without installing per-node
+        # diagnostic callbacks. Those callbacks deliberately disable replay.
+        env = config.environment(dict(os.environ), profile=False)
         fast = ('LUCE_DS41_PAGED_MAP_BUCKETS', 'LUCE_DS41_SHARE_PAGED_MAP_INPUTS',
                 'LUCE_DS41_INDEXER_DIRECT_PAGED_B', 'GGML_CUDA_EAGER_REPLAY')
         if any(env.get(key) != '1' for key in fast):
@@ -54,6 +56,7 @@ def main():
             env['LUCE_DS41_PROFILE_DECODE_ONLY'] = '1'
             command = ['/usr/bin/python3', str(sdk/'bin/rocprofv3'), '--rocm-root', str(sdk),
                        '--kernel-trace', '--hip-trace', '--marker-trace', 'true', '--selected-regions', 'true',
+                       '--selected-regions-ref-count', 'true',
                        '--disable-signal-handlers', 'true', '--output-format', 'csv',
                        '--output-directory', str(output/'profile'), '--output-file', 'synthetic-kv',
                        '--'] + command
@@ -62,7 +65,7 @@ def main():
                    '-ex', 'set debuginfod enabled off',
                    '-ex', 'handle SIGPIPE nostop noprint pass',
                    '-ex', 'handle SIGTERM nostop noprint pass',
-                   '-ex', 'run', '-ex', 'thread apply all bt', '--args'] + command
+                   '-ex', 'run', '-ex', 'sharedlibrary', '-ex', 'thread apply all bt', '--args'] + command
         # The parent retains the lock for the entire SDK/application lifetime.
         with exclusive_gpu():
             output.mkdir(parents=True, exist_ok=False)
