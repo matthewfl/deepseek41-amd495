@@ -209,6 +209,10 @@ public:
     // Optional prefix-checkpoint admission. Unsupported engines remain on
     // cold admission and never receive a plan from the scheduler.
     virtual bool supports_prefix_store() const { return false; }
+    // Snapshot byte estimates may describe logical shared views rather than
+    // new allocations. True only when the KV pool and bounded snapshot state
+    // already participate in physical startup/workspace admission.
+    virtual bool prefix_store_uses_admitted_pool() const { return false; }
     // True when checkpoint id N lives in the backend's snapshot slot N-1
     // (ModelBackend::snapshot_detach/snapshot_adopt reach it), which the
     // disk session cache needs.

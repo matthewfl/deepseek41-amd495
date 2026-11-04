@@ -104,7 +104,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         config_.concurrent_prefix_cache_max_bytes == ServerConfig::kPrefixCacheBudgetAuto) {
         const size_t per = engine.estimate_prefix_store_bytes(engine.max_context());
         if (per > 0) {
-            const size_t bytes = concurrent_prefix_budget(per, n_slots);
+            // Shared paged views do not allocate their logical KV bytes a
+            // second time. The pool and bounded snapshot states were already
+            // physically admitted; a second available-RAM cap can otherwise
+            // evict a conversation despite that reserved capacity.
+            const size_t bytes = engine.prefix_store_uses_admitted_pool()
+                ? auto_concurrent_prefix_budget(per, n_slots, 0)
+                : concurrent_prefix_budget(per, n_slots);
             prefix_cache_.set_max_resident_bytes(bytes);
             std::fprintf(stderr,
                 "[pc] concurrent prefix budget (auto): %zu MiB = %d slots, %zu MiB per "

@@ -16,7 +16,7 @@ static void print_usage(const char *prog) {
                  "  --chunk N          Prefill chunk size (6..8192)\n"
                  "  --max-concurrency N  Active sequences (1..4; qualification pending)\n"
                  "  --draft PATH       Prepared MTP checkpoint (serial only)\n"
-                 "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..4)\n"
+                 "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..8)\n"
                  "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
                  prog);
 }

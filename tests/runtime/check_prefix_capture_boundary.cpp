@@ -33,4 +33,48 @@ int main() {
     PrefixCache forced_cache(2, tokenizer);
     auto forced = forced_cache.reserve_inline_snap(prompt, 0, true, 2, -1, {}, 6);
     assert(forced.active() && forced.target_cut() == 1024);
+    // Four independent conversations hold initial captures concurrently, then
+    // save completion descendants. Logical snapshot bytes can greatly exceed
+    // newly owned bytes when all retained views share an admitted KV pool.
+    auto retained_conversations = [&](size_t budget) {
+        constexpr size_t checkpoint_bytes = 1285403136;
+        PrefixCache concurrent(8, tokenizer);
+        concurrent.set_max_resident_bytes(budget);
+        concurrent.set_prunes_superseded(true);
+        std::vector<std::vector<int32_t>> prompts;
+        std::vector<PrefixCache::InlineReservation> pending;
+        for (int i = 0; i < 4; ++i) {
+            auto tokens = prompt;
+            tokens[2] = 100 + i;
+            prompts.push_back(tokens);
+            pending.push_back(concurrent.reserve_inline_snap(tokens, 0, false, 0, -1,
+                [](int) { return checkpoint_bytes; }, 6));
+            assert(pending.back().active());
+        }
+        for (int i = 0; i < 4; ++i) {
+            assert(pending[i].commit(prompts[i], checkpoint_bytes));
+            auto delivered = prompts[i];
+            delivered.resize(delivered.size() + 128, 0);
+            auto end = concurrent.reserve_inline_snap(delivered, 0, false,
+                int(delivered.size()), -1, [](int) { return checkpoint_bytes; }, 6);
+            if (end.active()) {
+                const int destination = end.slot();
+                assert(end.commit(delivered, checkpoint_bytes));
+                concurrent.prune_superseded_ancestors(destination);
+            }
+            concurrent.take_evicted();
+        }
+        int hits = 0;
+        for (auto tokens : prompts) {
+            tokens.resize(tokens.size() + 160, 0);
+            hits += concurrent.lookup(tokens).second >= 1024;
+        }
+        return hits;
+    };
+    const int constrained = retained_conversations(size_t(6671) << 20);
+    const int admitted_views = retained_conversations(size_t(1285403136) * 9);
+    std::fprintf(stderr, "Four-stream prefix retention: capped=%d/4 admitted_views=%d/4\n",
+                 constrained, admitted_views);
+    assert(constrained < 4 && admitted_views == 4);
+
 }
