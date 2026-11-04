@@ -1,7 +1,7 @@
 # Dense prefill BF16 library screen
 
-Private standalone benchmark source; initially uncompiled/unexecuted while the
-parent's actual server control owns GPU/CPU resources. No production dispatch,
+Private standalone benchmark, subsequently built and tested only after the
+parent released GPU/CPU resources. No production dispatch,
 precision policy, memory admission or default changes.
 
 Current dominant MXFP8 prefill projections already use matrix cores: q>8 routes
@@ -65,3 +65,30 @@ proven2x dense gain. Larger512/2048/4096 shape-selected Lt algorithms are the
 specific major-library hypothesis being screened; no performance result exists
 until the bounded cases execute. A2x improvement of an older25.7% whole-prefill
 dense share would yield only1.147x whole-prefill under that share assumption.
+
+
+## Bounded actual result: reject this replacement
+
+Three cases completed under the shared nonblocking GPU lock. Sixteen candidates
+were screened per case; four alternating final passes used stable explicit
+allocations. Existing rocBLAS wins every measured case:
+
+| Role/N | rocBLAS GEMM ms | Lt GEMM ms | rocBLAS whole ms | Lt whole ms | Whole speedup |
+|---|---:|---:|---:|---:|---:|
+| q_b/512 |1.9701|2.6476|3.1042|3.8125|0.814x|
+| q_b/2048 |7.2538|10.5122|9.4478|11.5528|0.818x|
+| output_b/2048 |8.7873|11.1990|10.1760|12.7352|0.799x|
+
+Full output NMSE against rocBLAS was4.64e-10/4.72e-10/3.38e-9 respectively,
+with1758/7799/6153 numerically different outputs. Max absolute differences were
+0.001953125,0.001953125,0.0078125. The16 converted-operand FP64 sample NMSEs
+were identical between libraries in each case (2.09e-6,3.42e-6,2.80e-6),
+consistent with the shared BF16 result boundary, not bitwise equivalence.
+These are random-data numerical measurements, not model-quality guarantees.
+
+Best screened Lt indices were0,0,10 with zero workspace. This does not cover
+all possible Lt algorithms or all shapes; it provides no reason to replace the
+maintained dispatcher. Stopped after these representative cases; output-A and
+4096 were not run. GPU lock released before the parent's next profiling build.
+Full candidate logs, exact result rows and matching library/source hashes are
+in docs/evidence/prefill-bf16-lt/. No production fallback/precision changed.
