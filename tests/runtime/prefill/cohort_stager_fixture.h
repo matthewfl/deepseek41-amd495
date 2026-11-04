@@ -21,7 +21,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    [&](size_t slot,void*dst,size_t bytes){need(hipMemcpy(dst,reinterpret_cast<const void*>(ptr[slot*6+expert]),bytes,hipMemcpyDeviceToHost)==hipSuccess,"cohortnativeownedcopy");});
  };
  auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,256u<<20,
-  loader,0,false,false);
+  loader,0,false,true);
  const size_t stride=12+sizeof(ds41_sample_tail)/8;
  auto*jctx=ggml_init({5*ggml_tensor_overhead()+4096,nullptr,true});
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,2*stride);
