@@ -25,3 +25,26 @@ After actual measurements, report S128,S64 and their ratio. Concurrent scaling
 will be measured as T4/(4*S128), with user-desired efficiency>=0.60. The separate
 absolute1600aggregateTPSgoal remains unverified and active. Neither a single
 stream rate nor the earlier16K concurrent results establish128K concurrency.
+
+
+## Interpreting the concurrency target
+
+Define E4 = T4/(4*S128), where T4 is aggregate fresh128K throughput and S128
+is isolated fresh128K throughput. A60% efficiency target means T4>=2.4*S128.
+At S128=500TPS this is1200aggregateTPS;1600aggregateTPS is80% efficiency.
+These are target conversions, not measured128K rates.
+
+An idealized model divides single-stream time into shareable cost b and
+per-token cost a. Perfectly sharing b across four streams gives
+T4/S1=(a+b)/(a+b/4), and E4=(a+b)/(4*a+b). Under this model,60% retention
+requires at least77.8% of the original single-stream cost to be shareable;
+80% requires91.7%. This is an illustrative model, not a hardware upper bound:
+batch-dependent kernel efficiency, launch overhead and different expert
+rosters can change the result.
+
+Large prefill batches already amortize weight reads across many tokens within
+one request. Their arithmetic and private KV work still grow with the number
+of requests. Concurrency therefore does not automatically multiply prefill
+throughput the way weight reuse can help bandwidth-bound single-token decode.
+We need the matched context measurements before deciding how much of the gap
+is context growth, runtime configuration, or actual concurrent execution.
