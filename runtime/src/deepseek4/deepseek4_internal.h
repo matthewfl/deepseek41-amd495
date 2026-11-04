@@ -343,6 +343,9 @@ struct DeepSeek4Weights {
     uint32_t admitted_cohort_context = 0;
     uint32_t admitted_cohort_min_context = 0;
     bool admitted_cohort_phase_handoff = false;
+    // Optional derived graphs must leave room for every writable slot window.
+    // This is an admission watermark, not a second bank reservation.
+    uint64_t admitted_paged_feature_headroom = 0;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]
@@ -866,6 +869,9 @@ bool deepseek4_prepare_shared_hc_mirrors(ggml_backend_t backend, const DeepSeek4
 
 // Shared no-payload cache tensor definitions used by startup topology sizing.
 bool deepseek4_define_cache(const DeepSeek4Weights &, int max_ctx, DeepSeek4Cache &);
+
+bool deepseek4_make_room_paged_gathered(const DeepSeek4Weights &, DeepSeek4PagedCache &,
+                                         size_t required_mandatory_slack);
 
 bool create_deepseek4_cache(ggml_backend_t backend,
                              const DeepSeek4Weights & w,

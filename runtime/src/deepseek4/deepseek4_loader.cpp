@@ -2892,7 +2892,10 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 // Both ranges are owned by the same physical round arena.
                 mtp.shared_round_scratch_bytes=target.total-target.embeddings;
                 mtp.shared_target_rollback_bytes=target.embeddings;
-                startup_mtp_bytes=luce::deepseek4::plan_paged_mtp_memory(mtp).shared_weights;
+                const auto permanent_mtp=luce::deepseek4::plan_paged_mtp_memory(mtp);
+                startup_mtp_bytes=permanent_mtp.shared_weights;
+                out.admitted_paged_feature_headroom=luce::deepseek4::workspace_mul(
+                    permanent_mtp.slot_features,mtp.slots);
             }
             workspace = luce::deepseek4::startup_workspace_plan(
                 out.admitted_diagnostic_max_context,
