@@ -3415,6 +3415,33 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         ggml_free(meta_ctx);
         return false;
     }
+    // Bind originals first, then their appended exact norm mirrors. Original
+    // GGUF metadata/payloads remain in meta_ctx for authenticated descriptors.
+    // Physical and metadata-only loading use identical tensor bindings.
+    for (auto &allocation : allocs)
+        bind_deepseek4_model_tensor(out,allocation.tensor,plan.load_ds4_image_bias);
+
+    out.admitted_cohort_mxfp8_hilo = false;
+    out.mxfp8_hilo_receipts.clear();
+    out.mxfp8_hilo_weight_owner = std::make_shared<const unsigned char>(0);
+    for (const auto &a : allocs) {
+        // Only untouched, plain, fully uploaded canonical MXFP8 tensors.
+        if (!a.upload_to_backend || a.norm_source || a.dense_split || a.vmm_layer >= 0 ||
+            a.slice.kind != DS4TensorSlice::None || a.tensor->type != GGML_TYPE_MXFP8 ||
+            a.file_size != ggml_nbytes(a.tensor)) continue;
+        int role = 0;
+        for (const auto &layer : out.layers) {
+            if (a.tensor == layer.attn_q_b) role = GGML_DS41_MXFP8_HILO_Q_B;
+            else if (a.tensor == layer.attn_output_b) role = GGML_DS41_MXFP8_HILO_OUTPUT_B;
+            else if (a.tensor == layer.ffn_down_shexp) role = GGML_DS41_MXFP8_HILO_SHARED_DOWN;
+            else if (a.tensor == layer.engram_wkv) role = GGML_DS41_MXFP8_HILO_ENGRAM;
+        }
+        if (!role) continue;
+        auto receipt = luce::deepseek4::Mxfp8HiloAdmissionReceipt::admit(
+            static_cast<const char *>(mmap.addr) + a.file_offset, a.file_size,
+            a.tensor, out.mxfp8_hilo_weight_owner, role);
+        if (receipt) out.mxfp8_hilo_receipts.push_back(std::move(*receipt));
+    }
     mmap.close_map();
 
     // CPU lookup can retain a read-only file mapping instead of an owned
@@ -3490,11 +3517,6 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                      sliced_bytes_saved / 1073741824.0);
     }
 
-    // Bind originals first, then their appended exact norm mirrors. Original
-    // GGUF metadata/payloads remain in meta_ctx for authenticated descriptors.
-    // Physical and metadata-only loading use identical tensor bindings.
-    for (auto &allocation : allocs)
-        bind_deepseek4_model_tensor(out,allocation.tensor,plan.load_ds4_image_bias);
 
     // Server-prepared models bind promotions to their validated official source.
     // Older explicit imports predate this metadata and retain their original ID.
@@ -3910,6 +3932,10 @@ bool build_deepseek4_moe_hybrid_storage_from_file(
 
 void free_deepseek4_weights(DeepSeek4Weights & w) {
     deepseek4_release_runtime_graphs(w);
+    w.admitted_cohort_mxfp8_hilo = false;
+    w.mxfp8_hilo_receipts.clear();
+    w.mxfp8_hilo_weight_owner.reset();
+
     w.binary_vocab.reset(); // Retire immutable copy before its backend/model source.
     // All graph owners are retired before the model/backend mirror owner.
     std::atomic_store(&w.shared_hc_mirrors,std::shared_ptr<DeepSeek4SharedHcMirrors>{});

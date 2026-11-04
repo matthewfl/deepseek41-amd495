@@ -1056,6 +1056,10 @@ static bool ds4_build_fused_verify_graph(
                     kv_pre = ggml_concat(ctx, kv_pre, rest, 0);
                 }
             }
+            // A scheduled partial/sliced Engram projection is never admitted.
+            if (!kv_pre && engram_kv_parts[(size_t)e].empty())
+                kv_pre = ds4_try_cohort_hilo(ctx, w, L.engram_wkv, keys,
+                    GGML_DS41_MXFP8_HILO_ENGRAM, cohort != nullptr);
             ggml_tensor * updated = deepseek4_build_engram_apply(ctx, h3, keys, L, n_embd, n_hc, w.rms_eps,
                                                                  nullptr, kv_pre);
             if (!updated) return false;
@@ -1093,7 +1097,7 @@ static bool ds4_build_fused_verify_graph(
             ggml_tensor * attn_normed =
                 build_rms_norm(ctx, attn_in, L.attn_norm, w.rms_eps);
             DeepSeek4PreparedProjectedLane batched_proj =
-                build_mla_qkv_projection(ctx, attn_normed, w, L, q, projection_columns);
+                build_mla_qkv_projection(ctx, attn_normed, w, L, q, projection_columns, 0, 0, cohort != nullptr);
             // Monolithic paged serving uses gfx1151. Its ROCmFP4 MMVQ
             // preserves each column's arithmetic through sixteen rows.
             // Only projections are shared: same-slot compressor mutations
@@ -1485,7 +1489,7 @@ if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(contexts,"coh
                 w.rope_yarn_beta_fast, w.rope_yarn_beta_slow, rope.n_ctx_orig);
             attn_out = ggml_reshape_2d(ctx, attn_out, w.head_dim * w.n_head, q);
             attn_out = build_mla_output_projection(
-                ctx, attn_out, w, L, q, /*allow_grouped=*/false, projection_columns);
+                ctx, attn_out, w, L, q, /*allow_grouped=*/false, projection_columns, 0, 0, cohort != nullptr);
         } else {
         // ── Batched speculative attention ──
         // One lane for the batch, or one per token (ds4_fused_attention_lanes):

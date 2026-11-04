@@ -32,6 +32,7 @@
 #include "ggml.h"
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
+#include "deepseek4/mxfp8_hilo_receipt.h"
 
 #include "internal.h"
 #include "cluster/cluster_config.h"
@@ -326,6 +327,14 @@ struct DeepSeek4Weights {
     // Set only by complete wide-graph owner/kernel startup admission. Zero
     // disables cohort execution; no environment override may grant authority.
     uint32_t admitted_cohort_rows = 0;
+    // Default OFF until model-level quality and native/HILO union allocation
+    // proof admission. Merely setting this field is not startup authorization. Receipts
+    // are collected at completed upload; this model-lifetime nonce identifies
+    // the canonical owner and is retired with the roster before device buffers.
+    bool admitted_cohort_mxfp8_hilo = false;
+    std::shared_ptr<const void> mxfp8_hilo_weight_owner;
+    std::vector<luce::deepseek4::Mxfp8HiloAdmissionReceipt> mxfp8_hilo_receipts;
+
     // Numerical cohort ownership may cover a bounded active history while the
     // configured cache remains larger. Beyond this ceiling use qualified AR.
     uint32_t admitted_cohort_context = 0;

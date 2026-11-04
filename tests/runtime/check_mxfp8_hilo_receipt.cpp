@@ -1,4 +1,4 @@
-#include "deepseek4/mxfp8_hilo_receipt.h"
+#include "deepseek4/mxfp8_hilo_projection.h"
 #include <cassert>
 #include <type_traits>
 #include <vector>
@@ -7,7 +7,7 @@ int main() {
     using luce::deepseek4::Mxfp8HiloAdmissionReceipt;
     static_assert(!std::is_default_constructible_v<Mxfp8HiloAdmissionReceipt>);
     static_assert(!std::is_copy_assignable_v<Mxfp8HiloAdmissionReceipt>);
-    auto *ctx = ggml_init({8 * ggml_tensor_overhead(), nullptr, true});
+    auto *ctx = ggml_init({64 * ggml_tensor_overhead(), nullptr, true});
     auto *weight = ggml_new_tensor_2d(ctx, GGML_TYPE_MXFP8, 2304, 5120);
     // Fake opaque device/buffer identities: this is a CPU-only metadata test.
     int device_span = 1, buffer_owner = 2;
@@ -53,6 +53,22 @@ int main() {
     assert(!Mxfp8HiloAdmissionReceipt::admit(payload.data(), payload.size(), weight, ownerless_alias, role));
     payload[8] = 127;
     assert(!Mxfp8HiloAdmissionReceipt::admit(payload.data(), payload.size(), weight, owner, role));
+    // Trusted graph helper tags only the matched q12 role in an explicitly
+    // admitted typed cohort; metadata descriptors alone supply no receipt.
+    std::vector<Mxfp8HiloAdmissionReceipt> roster{*receipt};
+    auto *input = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 2304, 12);
+    using luce::deepseek4::build_admitted_mxfp8_hilo_projection;
+    auto project = [&](bool typed, bool enabled, int requested_role = GGML_DS41_MXFP8_HILO_SHARED_DOWN) {
+        return build_admitted_mxfp8_hilo_projection(ctx, weight, input, requested_role,
+            owner, roster, typed, enabled);
+    };
+    assert(!project(true, false)); assert(!project(false, true));
+    assert(!project(true, true, GGML_DS41_MXFP8_HILO_Q_B));
+    auto *wide = project(true, true); assert(wide && wide->src[0] == weight && wide->src[1] == input);
+    assert(wide->op_params[12] == GGML_DS41_MXFP8_HILO_TAG && wide->op_params[13] == role && wide->ne[1] == 12);
+    input->ne[1] = 8; assert(!project(true, true)); input->ne[1] = 12;
+    assert(!build_admitted_mxfp8_hilo_projection(ctx, weight, input, role, owner, {}, true, true));
+    roster.clear();
     // The immutable receipt retains the owner independently of the caller.
     std::weak_ptr<const int> retained = owner;
     owner.reset(); copied_owner.reset(); alias_owner.reset();

@@ -1,3 +1,4 @@
+#include "mxfp8_hilo_projection.h"
 #include "startup_execution_profile.h"
 #include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
@@ -478,7 +479,7 @@ static ggml_tensor * build_clamped_swiglu(ggml_context * ctx,
 static ggml_tensor * build_shared_ffn(ggml_context * ctx,
                                        ggml_tensor * cur,
                                        const DeepSeek4Weights & w,
-                                       const DeepSeek4Layer & L, int projection_columns = 0);
+                                       const DeepSeek4Layer & L, int projection_columns = 0, bool cohort_hilo = false);
 static ggml_tensor * ds4_build_hash_routed_ffn(
         ggml_context *ctx, const DeepSeek4Weights &w, const DeepSeek4Layer &L,
         ggml_tensor *input, ggml_tensor *ids, int tokens,
@@ -2475,6 +2476,13 @@ static ggml_tensor * ds4_mul_mat_columns(
     return result;
 }
 
+static ggml_tensor *ds4_try_cohort_hilo(ggml_context *ctx, const DeepSeek4Weights &w,
+        ggml_tensor *weight, ggml_tensor *input, int role, bool typed_cohort) {
+    return luce::deepseek4::build_admitted_mxfp8_hilo_projection(ctx, weight, input, role,
+        w.mxfp8_hilo_weight_owner, w.mxfp8_hilo_receipts, typed_cohort,
+        w.admitted_cohort_mxfp8_hilo);
+}
+
 // Q/KV projections and their tail RoPE are independent per token. A paged
 // caller can evaluate them once at width q and hand each lane a column view,
 // avoiding one reread of all three projection weights per active lane.
@@ -2484,7 +2492,7 @@ static DeepSeek4PreparedProjectedLane build_mla_qkv_projection(
         const DeepSeek4Weights & w,
         const DeepSeek4Layer & L,
         int n_tokens, int projection_columns = 0,
-        int head_begin = 0, int head_count = 0) {
+        int head_begin = 0, int head_count = 0, bool cohort_hilo = false) {
     DeepSeek4PreparedProjectedLane out;
     ggml_tensor * qr = ds4_mul_mat_columns(ctx, L.attn_q_a, cur, projection_columns);
     qr = build_rms_norm(ctx, qr, L.attn_q_a_norm, w.rms_eps);
@@ -2499,7 +2507,8 @@ static DeepSeek4PreparedProjectedLane build_mla_qkv_projection(
         ? ggml_view_2d(ctx, L.attn_q_b, L.attn_q_b->ne[0], (int64_t) n_head * w.head_dim,
                        L.attn_q_b->nb[1], (size_t) head_begin * w.head_dim * L.attn_q_b->nb[1])
         : L.attn_q_b;
-    ggml_tensor * q = ds4_mul_mat_columns(ctx, q_b_w, qr, projection_columns);
+    ggml_tensor * q = ds4_try_cohort_hilo(ctx, w, q_b_w, qr, GGML_DS41_MXFP8_HILO_Q_B, cohort_hilo);
+    if (!q) q = ds4_mul_mat_columns(ctx, q_b_w, qr, projection_columns);
     q = ggml_reshape_3d(ctx, q, w.head_dim, n_head, n_tokens);
     // V4 normalizes every query head to unit RMS after wq_b (model.py:
     // q *= rsqrt(mean(q^2) + eps)); V4.1 dropped that step.
@@ -2546,7 +2555,7 @@ static ggml_tensor * build_mla_output_projection(
         const DeepSeek4Layer & L,
         int n_tokens,
         bool allow_grouped, int projection_columns = 0,
-        int head_begin = 0, int head_count = 0) {
+        int head_begin = 0, int head_count = 0, bool cohort_hilo = false) {
 #if defined(DS41_COHORT_GRAPH_FIXTURE)
     if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_set_name(attn_out,"cohort_debug_rotated");for(auto *base=attn_out;base;base=base->view_src)ggml_set_output(base);}
 #endif
@@ -2601,6 +2610,7 @@ static ggml_tensor * build_mla_output_projection(
     attn_low = ggml_cont(ctx, ggml_permute(ctx, attn_low, 0, 2, 1, 3));
     attn_low = ggml_reshape_2d(
         ctx, attn_low, (int64_t) w.n_lora_o * n_groups, n_tokens);
+    if (auto *wide = ds4_try_cohort_hilo(ctx, w, out_b_w, attn_low, GGML_DS41_MXFP8_HILO_OUTPUT_B, cohort_hilo)) return wide;
     return ds4_mul_mat_columns(ctx, out_b_w, attn_low, projection_columns);
 }
 
@@ -5164,10 +5174,11 @@ static ggml_tensor * build_shared_ffn(
         ggml_context * ctx,
         ggml_tensor * cur,
         const DeepSeek4Weights & w,
-        const DeepSeek4Layer & L, int projection_columns) {
+        const DeepSeek4Layer & L, int projection_columns, bool cohort_hilo) {
     ggml_tensor * gate_sh = ds4_mul_mat_columns(ctx, L.ffn_gate_shexp, cur, projection_columns);
     ggml_tensor * up_sh = ds4_mul_mat_columns(ctx, L.ffn_up_shexp, cur, projection_columns);
     ggml_tensor * mid_sh = build_clamped_swiglu(ctx, gate_sh, up_sh, w.swiglu_clamp_exp);
+    if (auto *wide = ds4_try_cohort_hilo(ctx, w, L.ffn_down_shexp, mid_sh, GGML_DS41_MXFP8_HILO_SHARED_DOWN, cohort_hilo)) return wide;
     return ds4_mul_mat_columns(ctx, L.ffn_down_shexp, mid_sh, projection_columns);
 }
 
@@ -5704,7 +5715,7 @@ static ggml_tensor * build_moe_ffn(
     const int n_embd = w.n_embd;
     int n_used = w.n_expert_used;
     const int n_ff_exp = w.n_ff_exp;
-    ggml_tensor * shared_out = build_shared_ffn(ctx, cur, w, L,cohort_binding?4:0);
+    ggml_tensor * shared_out = build_shared_ffn(ctx, cur, w, L,cohort_binding?4:0,cohort_binding != nullptr);
     ggml_tensor * routed_out = nullptr;
 
     if (!selection_bias && layer_idx < w.n_hash_layer && L.ffn_gate_tid2eid) {
@@ -8016,7 +8027,7 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         ggml_tensor * hash_ids,
         int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out,
         const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
-    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0);
+    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0,cohort_binding != nullptr);
     ggml_tensor * logits = ds4_mul_mat_columns(ctx,L.ffn_gate_inp,ffn_normed,cohort_binding?4:0);
     ggml_tensor * probs = ggml_sqrt(ctx, ggml_softplus(ctx, logits));
 
@@ -11659,6 +11670,9 @@ static bool ds4_paged_gathered_step_impl(
             rt->model.hc_layer_weights, rt->model.hc_output_weights)) return false;
     if(cohort) {
         key.push_back(0x434f484f5254LL);
+        key.push_back(w.admitted_cohort_mxfp8_hilo);
+        key.push_back(int64_t(reinterpret_cast<uintptr_t>(w.mxfp8_hilo_weight_owner.get())));
+        key.push_back(int64_t(w.mxfp8_hilo_receipts.size()));
         key.push_back(int64_t(reinterpret_cast<uintptr_t>(cohort->journal_device)));
         for(size_t sequence=0;sequence<cohort->snapshots.manifest.slots;++sequence) {
             const auto &snapshot=cohort->snapshots.slot_snapshots[sequence];
