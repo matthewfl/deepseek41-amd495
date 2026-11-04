@@ -99,6 +99,42 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
     }
     return result;
 }
+ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
+        PreparedModelDescriptors &target, ggml_backend_buffer_type_t buft) {
+    ArKernelPoolWorkingSet result;
+    try {
+        const auto &w = target.weights();
+        const auto &facts = target.verification_inputs();
+        if (!buft || !facts.backend_capabilities || !facts.backend_capabilities->hip_backend ||
+            target.cache().plan.slots != 4 || target.cache().plan.max_ctx != 401408 ||
+            w.n_layer != 40 || w.n_embd != 5120 || w.n_hc != 4 || w.head_dim != 512 ||
+            w.n_expert != 384 || w.n_vocab != 129280 || !w.shared_index_topk ||
+            !w.engram.present() || !facts.capture_layers.empty())
+            throw std::invalid_argument("unsupported four-stream AR kernel profile");
+        DeepSeek4PrefillOwnerRequest request;
+        request.max_context = int(target.cache().plan.max_ctx);
+        request.maximum_chunk_rows = 4096;
+        request.backend_capabilities = facts.backend_capabilities;
+        const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
+        const auto verifier = size_paged_verifier_working_set(target, buft);
+        if (!verifier.supported)
+            throw std::runtime_error("AR verifier scratch: " + verifier.reason);
+        auto kernel = absent_graph_kernel_scratch();
+        for (const auto *part : {&prefill.kernel_scratch, &verifier.kernel_scratch}) {
+            if (!part->complete)
+                throw std::runtime_error("AR kernel scratch: " + part->reason);
+            merge_mtp_evaluation_scratch(kernel, *part, "AR");
+        }
+        result.kernel_pool_bytes = luce::deepseek4::workspace_align(kernel.total_charge, 4096);
+        if (!result.kernel_pool_bytes)
+            throw std::runtime_error("empty AR kernel scratch envelope");
+        result.maximum_prefill_rows = request.maximum_chunk_rows;
+        result.complete = true;
+    } catch (const std::exception &error) {
+        result.reason = error.what();
+    }
+    return result;
+}
 StartupExecutionTiers size_startup_execution_tiers(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
         ggml_backend_buffer_type_t buft) {

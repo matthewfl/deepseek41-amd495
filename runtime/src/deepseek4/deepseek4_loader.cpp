@@ -2934,6 +2934,27 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     (unsigned long long)execution.engram_immutable,
                     (unsigned long long)execution.opaque_platform, (unsigned long long)execution.opaque_replay);
             }
+            if (!mtp_geometry && plan.ds41_paged_workspace && capabilities.hip_backend &&
+                paged_workspace.slots == 4 && paged_workspace.max_ctx == 401408 &&
+                !plan.ds41_checkpoint_catalog.empty()) {
+                PreparedModelDescriptorRequest request;
+                request.slots = paged_workspace.slots;
+                request.max_context = paged_workspace.max_ctx;
+                request.physical_blocks = paged_workspace.physical_blocks;
+                request.backend_capabilities = capabilities;
+                auto target = PreparedModelDescriptors::load(path,
+                    plan.ds41_checkpoint_catalog, request);
+                const auto kernel = size_ar_kernel_pool_working_set(*target, buft);
+                if (!kernel.complete || kernel.kernel_pool_bytes > workspace.execution)
+                    throw std::runtime_error("four-stream AR kernel sizing incomplete: " + kernel.reason);
+                // This is an inner scratch cap, not a reduced execution floor.
+                // Keep the entire existing bank and baseline admission policy.
+                out.admitted_prefill_max_rows = kernel.maximum_prefill_rows;
+                out.admitted_kernel_pool_bytes = kernel.kernel_pool_bytes;
+                std::fprintf(stderr, "[ds41-ar-kernel-plan] pool=%llu prefill_rows=%d execution=%llu\n",
+                    (unsigned long long)kernel.kernel_pool_bytes, kernel.maximum_prefill_rows,
+                    (unsigned long long)workspace.execution);
+            }
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
             std::fprintf(stderr,

@@ -22,6 +22,16 @@ struct StartupExecutionWorkingSet {
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows = 4096);
+// Kernel-only policy inside the existing execution bank. No execution floor,
+// baseline credit, draft artifact, or MTP owner is introduced by this result.
+struct ArKernelPoolWorkingSet {
+    bool complete = false;
+    std::string reason;
+    uint64_t kernel_pool_bytes = 0;
+    int maximum_prefill_rows = 0;
+};
+ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
+    PreparedModelDescriptors &, ggml_backend_buffer_type_t);
 // Ordered largest first; each authenticated producer is sized exactly once.
 using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
 StartupExecutionTiers size_startup_execution_tiers(

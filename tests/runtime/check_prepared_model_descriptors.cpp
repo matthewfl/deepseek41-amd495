@@ -1,3 +1,4 @@
+#include "deepseek4/startup_execution_working_set.h"
 #include "deepseek4/prepared_model_descriptors.h"
 #include "deepseek4/deepseek4_internal.h"
 #include "ggml-cpu.h"
@@ -127,12 +128,25 @@ int main(int argc, char **argv) {
     request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
     request.capture_layers = {0};
     if (argc == 3 || argc == 4) {
-        request.max_context = 73728;
-        request.physical_blocks = 1152;
-        request.capture_layers = {36, 37, 38};
+        const bool four_ar = argc == 4 && std::string(argv[3]) == "--four-ar-kernel-metadata";
+        request.slots = four_ar ? 4 : 2;
+        request.max_context = four_ar ? 401408 : 73728;
+        request.physical_blocks = request.slots * ((request.max_context + 127) / 128);
+        request.capture_layers = four_ar ? std::vector<int>{} : std::vector<int>{36, 37, 38};
         auto owner = PreparedModelDescriptors::load(argv[1], argv[2], request);
         assert(owner->weights().n_layer == 40);
-        if (argc == 4) {
+        if (four_ar) {
+            // Query allocator/device metadata only, with no backend stream or payload.
+            const auto kernel = size_ar_kernel_pool_working_set(*owner, ggml_backend_cuda_buffer_type(0));
+            std::printf("AR kernel: complete=%d reason=%s pool=%llu prefill_rows=%d execution=17179869184\n",
+                kernel.complete, kernel.reason.c_str(), (unsigned long long)kernel.kernel_pool_bytes,
+                kernel.maximum_prefill_rows);
+            assert(kernel.complete && kernel.kernel_pool_bytes > 0 &&
+                kernel.kernel_pool_bytes <= (16ull << 30) && kernel.maximum_prefill_rows == 4096);
+            for (auto *t = ggml_get_first_tensor(owner->weights().ctx); t;
+                 t = ggml_get_next_tensor(owner->weights().ctx, t))
+                assert(!t->data && !t->buffer);
+        } else if (argc == 4) {
             assert(std::string(argv[3]) == "--hip-working-set");
             auto backend = ggml_backend_cuda_init(0);
             assert(backend);
@@ -184,6 +198,9 @@ int main(int argc, char **argv) {
             w, owner->cache(), rows, ggml_backend_cpu_buffer_type(), owner->verification_inputs());
         assert(estimate.arena_bytes > 0 && estimate.adaptive_ffn_nodes == 1);
         assert(estimate.all_temporaries_bytes >= estimate.arena_bytes);
+        const auto ar_unsupported = size_ar_kernel_pool_working_set(*owner, ggml_backend_cpu_buffer_type());
+        assert(!ar_unsupported.complete && !ar_unsupported.kernel_pool_bytes &&
+            !ar_unsupported.reason.empty());
         const auto unsupported = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());
         assert(!unsupported.supported && unsupported.mandatory_bytes == 0 && !unsupported.reason.empty());
         const auto blocks = owner->cache().plan.physical_blocks;
