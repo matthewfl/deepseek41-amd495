@@ -1,7 +1,7 @@
 # Four fresh 128K prefills: source and existing-measurement audit
 
-2026-11-04; CPU/read-only audit of the maintained serving source. No GPU work,
-new benchmark, runtime changes, capacity reduction or precision changes.
+2026-11-04; source audit, completed baseline and bounded component experiments.
+Capacity and model precision remain unchanged.
 Target: 524,288 fresh input tokens / shared interval from first request start
 to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
 401,408 tokens per slot remain configured.
@@ -15,7 +15,8 @@ individual rate by four as independent execution. Their common completion
 interval gives approximately278.38 aggregate fresh tokens/s; the exact new
 shared-client interval must be extracted from timestamps. Reaching1600 needs
 about5.75x that rate. Source: ds41-benchmarks/four-stream-128k/cohort-target-v6/
-cold/summary.json. V7 is live and is not yet a final result.
+cold/summary.json. The completed V7 baseline below supersedes this preliminary
+comparison: 275.904 aggregate fresh tokens/s, requiring a 5.799x improvement.
 
 The qualified sequential64K suite pooled506.3383 tokens/s, defined as262144
 input tokens divided by summed native prefill seconds. That metric/profile is
@@ -132,14 +133,14 @@ Highest-impact candidates to measure first:
 3. Only if current trace assigns material time to attention/indexer: targeted
    kernel changes with operation-specific bandwidth and arithmetic evidence.
 
-Current V7 retains7.404GiB immutable drafter weights which do no prefill work.
+The frozen V7 configuration retains7.404GiB immutable drafter weights which do no prefill work.
 A prefill-first profile without the unused drafter could legitimately redirect
 that physical budget to larger proven prefill workspaces, keeping capacity,
 slots, host guard and precision. This is an option requiring user/task policy
 alignment and full metadata admission, not an unrecorded memory credit. Existing
 physical proof covers only128/256/512 bands; no2048/4096 fit claim is established.
 
-## Minimum next profiling, after the live baseline
+## Minimum next profiling, after the completed baseline
 
 No new framework is needed. Collect current real512-row bands near early,
 64K and128K positions using existing ds4.layer_range/ggml.dispatch markers and
