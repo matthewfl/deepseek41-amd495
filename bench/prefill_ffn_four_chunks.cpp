@@ -13,6 +13,8 @@
 #include <random>
 #include <vector>
 #include <dlfcn.h>
+#include <fstream>
+#include <cstdlib>
 #define CK(x)                                                                                      \
     do {                                                                                           \
         auto status = (x);                                                                         \
@@ -26,6 +28,11 @@
 #endif
 constexpr int D = 5120, H = 2304, E = 384, R = 6, S = 4;
 constexpr int T = DS41_PREFILL_MEMBER_ROWS, N = S * T;
+#ifndef DS41_PREFILL_NATIVE_EXPERTS
+#define DS41_PREFILL_NATIVE_EXPERTS 0
+#endif
+constexpr int Native = DS41_PREFILL_NATIVE_EXPERTS;
+static_assert(Native >= 0 && Native <= E);
 static_assert(T == 512 || T == 1024 || T == 2048);
 static ggml_tensor *pack(ggml_context *c, ggml_tensor *const *x) {
     return ggml_concat(c, ggml_concat(c, x[0], x[1], 1), ggml_concat(c, x[2], x[3], 1), 1);
@@ -115,6 +122,28 @@ int main(int argc, char **argv) {
             }
         }
     }
+    // Read authentic six-address native FP4+scale components, extracted using
+    // official-experts.json spans. Never synthesize native scale bytes here.
+    size_t native_bytes = 0;
+    if constexpr (Native > 0) {
+        const char *directory = std::getenv("DS41_FFN_NATIVE_DIR"); assert(directory);
+        for (int expert=0;expert<Native;++expert) {
+            fmt[expert]=4;
+            for (int slot=0;slot<6;++slot) {
+                const int projection=slot%3,k=projection==2?H:D,m=projection==2?D:H;
+                const size_t bytes=size_t(k)*m/(slot<3?2:32);
+                const auto path=std::string(directory)+"/expert-"+std::to_string(expert)+"-"+std::to_string(slot)+".bin";
+                std::ifstream file(path,std::ios::binary|std::ios::ate);assert(file&&size_t(file.tellg())==bytes);
+                std::vector<uint8_t> data(bytes);file.seekg(0);file.read(reinterpret_cast<char*>(data.data()),bytes);assert(file);
+                void *device=nullptr;CK(hipMalloc(&device,bytes));CK(hipMemcpy(device,data.data(),bytes,hipMemcpyHostToDevice));
+                owners.push_back(device);ptr[slot*E+expert]=uint64_t(device);native_bytes+=bytes;
+            }
+        }
+    }
+    printf("PRECISION native_experts=%d compact_experts=%d native_payload_bytes=%zu source=official-six-address-spans\n",Native,E-Native,native_bytes);
+    std::vector<float> dump_values;
+    const char *dump_path=std::getenv("DS41_FFN_OUTPUT_DUMP");
+    if(dump_path)dump_values.reserve(size_t(3)*N*D);
     ggml_backend_tensor_set(pointers, ptr.data(), 0, ptr.size() * 8);
     ggml_backend_tensor_set(formats, fmt.data(), 0, fmt.size());
     for (int s = 0; s < S; ++s) {
@@ -173,6 +202,8 @@ int main(int argc, char **argv) {
         }
         for (int c : separate)
             active_split += c > 0;
+        int native_routes=0;for(int expert=0;expert<Native;++expert)native_routes+=counts[expert];
+        printf("ROUTING scenario=%d native_routes=%d total_routes=%d\n",scenario,native_routes,N*R);
         // Warm actual operator/pool paths before capture. Packing and scatter are graph nodes.
         for (int n = 0; n < 2; ++n) {
             enqueue(false);
@@ -259,6 +290,7 @@ int main(int argc, char **argv) {
                !memcmp(actual.data(), reference.data(), actual.size() * 4), nodes[0], nodes[1],
                replay_error / std::max(energy, 1e-30));
         fflush(stdout);
+        if(dump_path)dump_values.insert(dump_values.end(),actual.begin(),actual.end());
         for (int mode = 0; mode < 2; ++mode) {
             CK(hipGraphExecDestroy(exec[mode]));
             CK(hipGraphDestroy(graph[mode]));
@@ -266,6 +298,8 @@ int main(int argc, char **argv) {
         CK(hipEventDestroy(a));
         CK(hipEventDestroy(b));
     }
+    if(dump_path){std::ofstream file(dump_path,std::ios::binary);assert(file);file.write(
+        reinterpret_cast<const char*>(dump_values.data()),dump_values.size()*sizeof(float));assert(file);}
     for (void *p : owners)
         CK(hipFree(p));
     ggml_backend_buffer_free(buffer);

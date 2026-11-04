@@ -17,8 +17,13 @@ def main():
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--member-rows', type=int, choices=(512, 1024, 2048), default=512)
     parser.add_argument('--run', action='store_true')
+    parser.add_argument('--native-experts',type=int,default=0)
+    parser.add_argument('--native-payload-dir',type=Path)
+    parser.add_argument('--output-dump',type=Path)
     parser.add_argument('--sdk', type=Path, help='Selected-region SDK profile; diagnostic timings')
     args = parser.parse_args()
+    if not 0<=args.native_experts<=384 or (args.native_experts and not args.native_payload_dir):
+        parser.error('native experts require0..384 and an actual payload directory')
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     library = args.lib_dir.resolve()
@@ -27,6 +32,7 @@ def main():
     compile_command = [
         'hipcc', '-O3', '-UNDEBUG', '-DGGML_USE_HIP',
         f'-DDS41_PREFILL_MEMBER_ROWS={args.member_rows}',
+        f'-DDS41_PREFILL_NATIVE_EXPERTS={args.native_experts}',
         '--offload-arch=gfx1151', '-std=c++20',
         '-Iruntime/deps/llama.cpp/ggml/src',
         '-Iruntime/deps/llama.cpp/ggml/include',
@@ -45,6 +51,8 @@ def main():
         environment = os.environ.copy()
         environment['LD_LIBRARY_PATH'] = ':'.join((str(library), str(hip), '/opt/rocm/lib',
                                                    environment.get('LD_LIBRARY_PATH', '')))
+        if args.native_payload_dir: environment['DS41_FFN_NATIVE_DIR']=str(args.native_payload_dir.resolve())
+        if args.output_dump: environment['DS41_FFN_OUTPUT_DUMP']=str(args.output_dump.resolve())
         command = [str(binary), '--run']
         if args.sdk:
             sdk = args.sdk.resolve()
