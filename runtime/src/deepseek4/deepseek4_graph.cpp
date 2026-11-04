@@ -14,6 +14,7 @@
 #include "deepseek4_verification_sizing.h"
 #include "deepseek4_prefill_sizing.h"
 #include "adaptive_prefill_layout.h"
+#include "packed_prefill_ffn_graph.h"
 #include "adaptive_prefill_policy.h"
 #include "adaptive_paged_policy.h"
 #include "deepseek4_prefill_owners.h"
@@ -7998,24 +7999,15 @@ static ggml_tensor * ds4_hc_split_pre(ggml_context * ctx, ggml_tensor * split, i
     return ggml_view_2d(ctx, split, n_hc, split->ne[1], split->nb[1], 0);
 }
 
-static ggml_tensor * ds4_build_hash_routed_ffn(
-        ggml_context * ctx,
-        const DeepSeek4Weights & w,
-        const DeepSeek4Layer & L,
-        ggml_tensor * ffn_normed,
-        ggml_tensor * hash_ids,
-        int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out,
-        const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
-    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0,cohort_binding != nullptr);
-    ggml_tensor * logits = ds4_mul_mat_columns(ctx,L.ffn_gate_inp,ffn_normed,cohort_binding?4:0);
+static ggml_tensor * ds4_build_hash_routing_weights(
+        ggml_context *ctx, const DeepSeek4Weights &w, const DeepSeek4Layer &L,
+        ggml_tensor *ffn_normed, ggml_tensor *hash_ids, int n_tokens,
+        int projection_columns = 0) {
+    ggml_tensor * logits = ds4_mul_mat_columns(ctx,L.ffn_gate_inp,ffn_normed,projection_columns);
     ggml_tensor * probs = ggml_sqrt(ctx, ggml_softplus(ctx, logits));
 
     const int n_used = (int) hash_ids->ne[0];
     GGML_ASSERT(n_used > 0 && n_used <= w.n_expert_used);
-    const int n_ff_exp = w.n_ff_exp;
-    ggml_tensor * cur_3d = ggml_reshape_3d(
-        ctx, ffn_normed, w.n_embd, 1, n_tokens);
-
     ggml_tensor * probs_3d = ggml_reshape_3d(
         ctx, probs, 1, w.n_expert, n_tokens);
     ggml_tensor * weights = ggml_get_rows(ctx, probs_3d, hash_ids);
@@ -8026,6 +8018,24 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
     if (w.expert_weight_scale != 1.0f) {
         weights = ggml_scale(ctx, weights, w.expert_weight_scale);
     }
+
+    return weights;
+}
+
+static ggml_tensor * ds4_build_hash_routed_ffn(
+        ggml_context * ctx,
+        const DeepSeek4Weights & w,
+        const DeepSeek4Layer & L,
+        ggml_tensor * ffn_normed,
+        ggml_tensor * hash_ids,
+        int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out,
+        const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
+    ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0,cohort_binding != nullptr);
+    const int n_used = int(hash_ids->ne[0]);
+    const int n_ff_exp = w.n_ff_exp;
+    ggml_tensor *cur_3d = ggml_reshape_3d(ctx, ffn_normed, w.n_embd, 1, n_tokens);
+    ggml_tensor *weights = ds4_build_hash_routing_weights(
+        ctx, w, L, ffn_normed, hash_ids, n_tokens, cohort_binding?4:0);
 
     if (routing_out) *routing_out = weights;
 
@@ -8076,6 +8086,47 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
             ctx, routed_out, w.n_embd, n_tokens);
     }
     return ggml_add(ctx, shared_out, routed_out);
+}
+
+PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
+        ggml_context *ctx, ggml_cgraph *graph, const DeepSeek4Weights &w, int layer,
+        const PackedPrefillFfnSegment *segments, size_t count,
+        std::shared_ptr<const void> version_lease) {
+    validate_packed_prefill_segments(segments, count);
+    if (!ctx || !graph || !version_lease || layer < 0 || layer >= w.n_layer ||
+        size_t(layer) >= w.layers.size() || w.n_embd != 5120 ||
+        w.n_expert_used != 6 || ds4_effective_expert_count(w) != 6 || w.moe_hybrid)
+        throw std::invalid_argument("unsupported packed prefill layer/snapshot");
+    const auto &L = w.layers[size_t(layer)];
+    if (!L.adaptive_expert_pointers || !L.adaptive_expert_formats || !L.ffn_norm ||
+        w.n_expert < 6 || w.n_expert > 4096 || L.adaptive_expert_pointers->ne[0] != w.n_expert ||
+        !L.ffn_gate_inp || !L.ffn_gate_shexp || !L.ffn_up_shexp || !L.ffn_down_shexp)
+        throw std::invalid_argument("packed prefill requires canonical adaptive/shared weights");
+    const bool hash = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
+    std::array<PackedPrefillFfnPrepared, 4> prepared{};
+    for (size_t i = 0; i < count; ++i) {
+        if (bool(segments[i].hash_ids) != hash)
+            throw std::invalid_argument("packed prefill hash IDs do not match layer routing");
+        auto &p = prepared[i]; p.segment = segments[i];
+        const int rows = int(segments[i].input->ne[1]);
+        p.normalized = build_rms_norm(ctx, segments[i].input, L.ffn_norm, w.rms_eps);
+        p.normalized = ggml_is_contiguous(p.normalized) ? p.normalized : ggml_cont(ctx, p.normalized);
+        // Keep precisely each segment's established projection geometry.
+        p.shared = build_shared_ffn(ctx, p.normalized, w, L);
+        if (hash) {
+            p.ids = segments[i].hash_ids;
+            p.routing = ds4_build_hash_routing_weights(ctx, w, L, p.normalized, p.ids, rows);
+        } else {
+            auto routing = build_moe_routing(ctx, p.normalized, w, L, rows);
+            p.ids = routing.selected; p.routing = routing.weights;
+        }
+        if (!ggml_is_contiguous(p.ids)) p.ids = ggml_cont(ctx, p.ids);
+        if (!ggml_is_contiguous(p.routing)) p.routing = ggml_cont(ctx, p.routing);
+        if (!ggml_is_contiguous(p.shared)) p.shared = ggml_cont(ctx, p.shared);
+    }
+    return define_packed_prefill_ffn_graph(ctx, graph, prepared.data(), count,
+        L.adaptive_expert_pointers, L.adaptive_expert_formats, w.n_ff_exp,
+        w.swiglu_clamp_exp, std::move(version_lease));
 }
 
 static bool ds4_fused_ensure_fn_mirrors(

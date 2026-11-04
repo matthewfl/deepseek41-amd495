@@ -1,0 +1,123 @@
+#pragma once
+#include "ggml.h"
+#include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+
+namespace luce::common {
+struct DeepSeek4Weights;
+// The owner retains the unnormalized, collapsed post-attention HC boundary,
+// journal and optional token-derived hash IDs until ALL consumers fence.
+// Journal headers are initialized by the coordinator, never by this builder.
+struct PackedPrefillFfnSegment {
+    ggml_tensor *input = nullptr, *hash_ids = nullptr, *journal = nullptr;
+    uint64_t request_hash = 0, first_position = 0;
+    std::shared_ptr<const void> owner;
+};
+struct PackedPrefillFfnPrepared {
+    PackedPrefillFfnSegment segment;
+    ggml_tensor *normalized = nullptr, *ids = nullptr, *routing = nullptr, *shared = nullptr;
+};
+struct PackedPrefillFfnGraph {
+    size_t count = 0;
+    ggml_tensor *producer = nullptr;
+    std::array<ggml_tensor *, 4> outputs{}, completions{}, normalized{}, ids{}, routing{};
+    std::array<PackedPrefillFfnSegment, 4> segments{};
+    // A common preferred-version snapshot is acquired outside the builder.
+    // Retention is not authentication: caller verifies epoch/table bindings.
+    std::shared_ptr<const void> version_lease;
+};
+inline bool packed_prefill_matrix(const ggml_tensor *t, ggml_type type,
+                                  int64_t width, int64_t rows) {
+    return t && t->type == type && t->ne[0] == width && t->ne[1] == rows &&
+        t->ne[2] == 1 && t->ne[3] == 1 && ggml_is_contiguous(t);
+}
+inline void validate_packed_prefill_segments(const PackedPrefillFfnSegment *s, size_t count) {
+    if (!s || count < 1 || count > 4)
+        throw std::invalid_argument("packed prefill requires one to four segments");
+    int64_t total = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const int64_t rows = s[i].input ? s[i].input->ne[1] : 0;
+        if (rows < 6 || rows > 8192 || !packed_prefill_matrix(s[i].input, GGML_TYPE_F32, 5120, rows) ||
+            !s[i].owner || !s[i].request_hash ||
+            s[i].first_position > UINT64_MAX - uint64_t(rows) ||
+            (s[i].hash_ids && !packed_prefill_matrix(s[i].hash_ids, GGML_TYPE_I32, 6, rows)))
+            throw std::invalid_argument("invalid packed prefill boundary or hash IDs");
+        if (!s[i].journal || s[i].journal->type != GGML_TYPE_I64 ||
+            !ggml_is_contiguous(s[i].journal))
+            throw std::invalid_argument("packed prefill requires independent journals");
+        for (size_t j = 0; j < i; ++j) {
+            // Distinct descriptors must not alias the same journal storage.
+            auto *a = s[i].journal, *b = s[j].journal;
+            while (a->view_src) a = a->view_src;
+            while (b->view_src) b = b->view_src;
+            const uintptr_t ap = reinterpret_cast<uintptr_t>(a->data), bp = reinterpret_cast<uintptr_t>(b->data);
+            const bool overlap = ap && bp && (ap <= bp ? bp-ap < ggml_nbytes(a) : ap-bp < ggml_nbytes(b));
+            if (a == b || overlap)
+                throw std::invalid_argument("packed prefill journals alias");
+        }
+        total += rows;
+    }
+    if (total > 16384) throw std::invalid_argument("packed prefill exceeds bulk row limit");
+}
+// Graph-only composition, shared by the production-helper adapter and CPU
+// metadata tests. Preserve each branch's original matrix geometry; only the
+// existing routed bulk operator sees concatenated columns. One segment creates
+// no concat. Output views remain owned by producer until HC-post/capture fence.
+inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
+        ggml_context *ctx, ggml_cgraph *graph, const PackedPrefillFfnPrepared *p,
+        size_t count, ggml_tensor *pointers, ggml_tensor *formats, int intermediate,
+        float clamp, std::shared_ptr<const void> version_lease) {
+    if (!ctx || !graph || !p || !version_lease || count < 1 || count > 4)
+        throw std::invalid_argument("invalid packed prefill graph context/snapshot");
+    std::array<PackedPrefillFfnSegment, 4> segments{};
+    for (size_t i = 0; i < count; ++i) segments[i] = p[i].segment;
+    validate_packed_prefill_segments(segments.data(), count);
+    const int64_t experts = pointers ? pointers->ne[0] : 0;
+    if (experts < 6 || experts > 4096 || !packed_prefill_matrix(pointers, GGML_TYPE_I64, experts, 6) ||
+        !formats || formats->type != GGML_TYPE_I8 || !ggml_is_contiguous(formats) ||
+        ggml_nelements(formats) != experts || intermediate < 256 || intermediate > 8192 ||
+        intermediate % 256 || !std::isfinite(clamp) || clamp <= 0)
+        throw std::invalid_argument("invalid packed prefill expert layout");
+    ggml_tensor *input = nullptr, *ids = nullptr, *routing = nullptr, *shared = nullptr;
+    auto join = [ctx](ggml_tensor *a, ggml_tensor *b) { return a ? ggml_concat(ctx, a, b, 1) : b; };
+    for (size_t i = 0; i < count; ++i) {
+        const int64_t rows = segments[i].input->ne[1];
+        if (!packed_prefill_matrix(p[i].normalized, GGML_TYPE_F32, 5120, rows) ||
+            !packed_prefill_matrix(p[i].ids, GGML_TYPE_I32, 6, rows) ||
+            !packed_prefill_matrix(p[i].routing, GGML_TYPE_F32, 6, rows) ||
+            !packed_prefill_matrix(p[i].shared, GGML_TYPE_F32, 5120, rows) ||
+            ggml_nelements(segments[i].journal) < 2*experts + int64_t(sizeof(ds41_sample_tail)/8))
+            throw std::invalid_argument("invalid prepared packed prefill branch");
+        input = join(input, p[i].normalized); ids = join(ids, p[i].ids);
+        routing = join(routing, p[i].routing); shared = join(shared, p[i].shared);
+    }
+    PackedPrefillFfnGraph result;
+    result.count = count; result.segments = segments; result.version_lease = std::move(version_lease);
+    result.producer = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, clamp);
+    ggml_build_forward_expand(graph, result.producer);
+    size_t offset = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const int64_t rows = segments[i].input->ne[1];
+        result.outputs[i] = count == 1 ? result.producer : ggml_view_2d(ctx, result.producer,
+            5120, rows, result.producer->nb[1], offset * result.producer->nb[1]);
+        result.normalized[i] = p[i].normalized; result.ids[i] = p[i].ids; result.routing[i] = p[i].routing;
+        result.completions[i] = ggml_ds41_prefill_capture(ctx, result.outputs[i],
+            p[i].normalized, p[i].ids, p[i].routing, segments[i].journal, int(experts));
+        ggml_build_forward_expand(graph, result.outputs[i]);
+        ggml_build_forward_expand(graph, result.completions[i]);
+        offset += size_t(rows);
+    }
+    return result;
+}
+// Reuses the same normalization, learned/hash routing and shared-expert helpers
+// as the ordinary single-segment prefill graph. No cache/scheduler mutation,
+// payload allocation, upload, or execution. Caller installs journal headers and
+// proves source/version/owner compatibility before calling and retains result.
+PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
+    ggml_context *, ggml_cgraph *, const DeepSeek4Weights &, int layer,
+    const PackedPrefillFfnSegment *, size_t count, std::shared_ptr<const void> version_lease);
+} // namespace luce::common

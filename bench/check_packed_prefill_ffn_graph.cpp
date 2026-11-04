@@ -1,0 +1,74 @@
+// CPU metadata only: real GGML bulk/capture producers, no backend/device init.
+#include "deepseek4/packed_prefill_ffn_graph.h"
+#include <cassert>
+#include <cstdio>
+#include <functional>
+#include <vector>
+using namespace luce::common;
+static void rejects(const std::function<void()> &f) {
+    bool rejected = false; try { f(); } catch (const std::invalid_argument &) { rejected = true; }
+    assert(rejected);
+}
+int main() {
+    auto *ctx = ggml_init({32*1024*1024, nullptr, true}); assert(ctx);
+    auto owner = std::make_shared<int>(1), version = std::make_shared<int>(2);
+    auto *pointers = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, 384, 6);
+    auto *formats = ggml_new_tensor_1d(ctx, GGML_TYPE_I8, 384);
+    std::array<PackedPrefillFfnPrepared,4> p{};
+    for (int i=0;i<4;++i) {
+        const int rows = 512-i*17;
+        p[i].segment = {ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 5120, rows), nullptr,
+            ggml_new_tensor_1d(ctx, GGML_TYPE_I64, 768+sizeof(ds41_sample_tail)/8),
+            uint64_t(100+i), uint64_t(8192+i*512), owner};
+        p[i].normalized = ggml_rms_norm(ctx, p[i].segment.input, 1e-6f);
+        p[i].ids = ggml_new_tensor_2d(ctx, GGML_TYPE_I32, 6, rows);
+        p[i].routing = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 6, rows);
+        p[i].shared = ggml_scale(ctx, p[i].normalized, .125f);
+    }
+    for (size_t count=1;count<=4;++count) {
+        auto *g=ggml_new_graph_custom(ctx,2048,false);
+        auto r=define_packed_prefill_ffn_graph(ctx,g,p.data(),count,pointers,formats,2304,7.f,version);
+        assert(r.count==count && r.version_lease==version);
+        int bulk=0,capture=0;for(int n=0;n<ggml_graph_n_nodes(g);++n) {
+            auto *node=ggml_graph_node(g,n);
+            bulk+=node->op==GGML_OP_DS41_BULK_FFN;
+            capture+=node->op==GGML_OP_DS41_PREFILL_CAPTURE;
+        }
+        assert(bulk==1 && capture==int(count));
+        size_t offset=0;
+        for(size_t i=0;i<count;++i) {
+            assert(r.segments[i].owner==owner && r.segments[i].request_hash==100+i);
+            assert(r.completions[i]->src[0]==r.outputs[i]);
+            assert(r.completions[i]->src[1]==p[i].normalized);
+            assert(r.completions[i]->src[2]==p[i].ids);
+            assert(r.completions[i]->src[3]==p[i].routing);
+            assert(r.completions[i]->src[4]==p[i].segment.journal);
+            assert(r.outputs[i]->ne[1]==p[i].segment.input->ne[1]);
+            if(count>1)assert(r.outputs[i]->view_src==r.producer &&
+                r.outputs[i]->view_offs==offset*r.producer->nb[1]);
+            offset+=size_t(p[i].segment.input->ne[1]);
+        }
+        assert(r.producer->ne[1]==int64_t(offset));
+        if(count==1)assert(r.producer->src[0]==p[0].normalized && r.outputs[0]==r.producer);
+        printf("PASS segments=%zu rows=%zu one_bulk independent_capture=%d\n",count,offset,capture);
+    }
+    auto attempt=[&]{auto *g=ggml_new_graph_custom(ctx,2048,false);
+        return define_packed_prefill_ffn_graph(ctx,g,p.data(),4,pointers,formats,2304,7.f,version);};
+    auto saved=p[1];
+    p[1].segment.journal=p[0].segment.journal;rejects(attempt);p[1]=saved;
+    p[1].segment.journal=ggml_view_1d(ctx,p[0].segment.journal,ggml_nelements(p[0].segment.journal),0);
+    rejects(attempt);p[1]=saved;
+    p[1].segment.journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,769);rejects(attempt);p[1]=saved;
+    p[1].segment.input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,5);rejects(attempt);p[1]=saved;
+    p[1].segment.hash_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,5,495);rejects(attempt);p[1]=saved;
+    p[1].segment.owner.reset();rejects(attempt);p[1]=saved;
+    p[1].segment.request_hash=0;rejects(attempt);p[1]=saved;
+    p[1].segment.first_position=UINT64_MAX;rejects(attempt);p[1]=saved;
+    p[1].routing=p[0].routing;rejects(attempt);p[1]=saved;
+    std::array<PackedPrefillFfnPrepared,4> too_wide=p;
+    for(auto &v:too_wide)v.segment.input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,8192);
+    rejects([&]{define_packed_prefill_ffn_graph(ctx,ggml_new_graph_custom(ctx,2048,false),too_wide.data(),4,pointers,formats,2304,7.f,version);});
+    auto retained=version;version.reset();rejects(attempt);version=retained;
+    rejects([&]{define_packed_prefill_ffn_graph(ctx,ggml_new_graph_custom(ctx,2048,false),p.data(),0,pointers,formats,2304,7.f,version);});
+    ggml_free(ctx);puts("PASS malformed boundaries, journal isolation, snapshot retention");
+}
