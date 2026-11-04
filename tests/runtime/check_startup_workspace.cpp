@@ -1,3 +1,4 @@
+#include "deepseek4/startup_execution_profile.h"
 #include "deepseek4/startup_workspace_plan.h"
 #include "deepseek4/mtp_memory_admission.h"
 #include <cassert>
@@ -5,6 +6,12 @@
 using namespace luce::common;
 using namespace luce::deepseek4;
 int main() {
+    assert(typed_startup_execution_profile(2,4096));
+    assert(typed_startup_execution_profile(2,73728));
+    assert(typed_startup_execution_profile(4,401408));
+    for (auto [slots, context] : {std::pair{4u,401407u}, {4u,401409u},
+            {2u,401408u}, {3u,401408u}, {1u,401408u}, {4u,73728u}})
+        assert(!typed_startup_execution_profile(slots,context));
     std::vector<DeepSeek4LayerGeometry> layers;
     for (int i = 0; i < 40; ++i) {
         const bool source = i == 2 || i == 8 || i == 14 || i == 20;
@@ -18,6 +25,13 @@ int main() {
     assert(startup_workspace_plan(512, nullptr, layers, 129280, 5120, 512).capacity ==
            (8ull << 30));
     uint32_t blocks = 0;
+    assert(plan_deepseek4_paged_pool_blocks(401408, 4, 0, blocks) && blocks == 12544);
+    DeepSeek4PagedCachePlan four_plan;
+    assert(plan_deepseek4_paged_cache(512, 128, 4, 401408, blocks, layers, four_plan));
+    const auto four = startup_workspace_plan(0, &four_plan, layers, 129280, 5120, 512);
+    assert(four_plan.max_ctx == 401408 && four_plan.slots == 4);
+    assert(four.execution == (16ull << 30));
+    assert(four.paged_persistent > 4ull * 482394112);
     assert(plan_deepseek4_paged_pool_blocks(73728, 2, 0, blocks) && blocks == 1152);
     DeepSeek4PagedCachePlan p;
     assert(plan_deepseek4_paged_cache(512, 128, 2, 73728, blocks, layers, p));

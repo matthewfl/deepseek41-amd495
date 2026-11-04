@@ -1,3 +1,4 @@
+#include "startup_execution_profile.h"
 #include "startup_execution_working_set.h"
 #include "prepared_model_descriptors.h"
 #include "prepared_dspark_descriptors.h"
@@ -28,7 +29,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         if (!facts.backend_capabilities || !facts.backend_capabilities->hip_backend ||
             w.n_layer != 40 || w.n_embd != 5120 || w.n_hc != 4 || w.head_dim != 512 ||
             w.n_expert != 384 || w.n_vocab != 129280 || !w.shared_index_topk ||
-            !w.engram.present() || target.cache().plan.slots != 2 ||
+            !w.engram.present() || !luce::deepseek4::typed_startup_execution_profile(
+                target.cache().plan.slots, target.cache().plan.max_ctx) ||
             facts.capture_layers != draft.capture_layer_ids ||
             facts.capture_layers.size() != size_t(draft.n_target_layers))
             throw std::invalid_argument("unsupported normal startup execution profile");
@@ -39,7 +41,9 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.max_context = int(target.cache().plan.max_ctx);
         // Select among the existing qualified topology families; each tier
         // retains its complete producer-derived ownership allowance.
-        if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048)
+        if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048 &&
+            !(target.cache().plan.slots == 4 && (maximum_prefill_rows == 512 ||
+                maximum_prefill_rows == 256 || maximum_prefill_rows == 128)))
             throw std::invalid_argument("unsupported startup prefill topology tier");
         request.maximum_chunk_rows = maximum_prefill_rows;
         request.backend_capabilities = facts.backend_capabilities;

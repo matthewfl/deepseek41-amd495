@@ -1,3 +1,4 @@
+#include "deepseek4/dspark_startup_metadata.h"
 #include "ggml-cuda.h"
 #include "deepseek4/mtp_graph_working_set.h"
 #include "deepseek4/startup_execution_working_set.h"
@@ -71,18 +72,28 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
-            const bool startup = argc == 5 && std::string(argv[4]) == "--startup-hip";
-            const bool hip = argc == 5 && (std::string(argv[4]) == "--hip" || startup);
-            auto *backend = hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
-            assert(backend);
-            auto *buft = ggml_backend_get_default_buffer_type(backend);
+            const bool four = argc == 5 && std::string(argv[4]) == "--startup-four-metadata";
+            const bool startup = four || (argc == 5 && std::string(argv[4]) == "--startup-hip");
+            const bool hip = !four && argc == 5 && (std::string(argv[4]) == "--hip" || startup);
+            // Device metadata only in four-stream sizing mode: no stream, payload,
+            // HIP graph, or GPU numerical execution is created.
+            auto *backend = four ? nullptr : (hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init());
+            assert(four || backend);
+            auto *buft = four ? ggml_backend_cuda_buffer_type(0) : ggml_backend_get_default_buffer_type(backend);
+            assert(buft);
             PreparedModelDescriptorRequest request;
-            request.slots = 2;
+            request.slots = four ? 4 : 2;
             request.capture_layers = owner->drafter().capture_layer_ids;
-            request.max_context = 73728;
-            request.physical_blocks = 1152;
+            request.max_context = four ? 401408 : 73728;
+            request.physical_blocks = request.slots * ((request.max_context + 127) / 128);
             request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
             auto target = PreparedModelDescriptors::load(argv[3], argv[2], request);
+            if (four) {
+                const auto metadata = inspect_dspark_startup_metadata(argv[1], buft);
+                std::printf("Four-stream immutable MTP bytes=%llu context=%u slots=%u blocks=%u\n",
+                    (unsigned long long)metadata.weight_bytes, request.max_context,
+                    request.slots, request.physical_blocks);
+            }
             const auto estimate =
                 size_mtp_graph_working_set(*owner, target->weights().output, buft, {128, true});
             std::printf(
@@ -139,7 +150,8 @@ int main(int argc, char **argv) {
                 assert(plan.opaque_platform == uint64_t(1) << 30);
                 assert(plan.opaque_replay == uint64_t(256) << 20);
                 uint64_t previous_floor = plan.execution_floor;
-                for (int rows : {3072, 2048}) {
+                for (int rows : (four ? std::vector<int>{3072, 2048, 512, 256, 128} :
+                        std::vector<int>{3072, 2048})) {
                     const auto tier = size_startup_execution_working_set(*target, *owner, buft, rows);
                     assert(tier.complete && tier.reason.empty() && tier.maximum_prefill_rows == rows);
                     assert(tier.execution_floor == tier.kernel_pool_bytes + tier.prefill_native +
@@ -163,7 +175,7 @@ int main(int argc, char **argv) {
                      t = ggml_get_next_tensor(target->weights().ctx, t))
                     assert(!t->data && !t->buffer);
             }
-            ggml_backend_free(backend);
+            if (backend) ggml_backend_free(backend);
         }
         return 0;
     }

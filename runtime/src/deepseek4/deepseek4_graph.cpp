@@ -1,3 +1,4 @@
+#include "startup_execution_profile.h"
 #include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
 #include "ffn_route_capture.h"
@@ -8763,9 +8764,9 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         auto &cache = descriptors.cache();
         const auto &base = descriptors.verification_inputs();
         const size_t context = cache.plan.max_ctx, layers = size_t(w.n_layer);
-        if (!buft || !context || context > 73728 || cache.plan.slots != 2 ||
+        if (!buft || !luce::deepseek4::typed_startup_execution_profile(cache.plan.slots, uint32_t(context)) ||
             !cache.plan.physical_blocks ||
-            uint64_t(cache.plan.physical_blocks) > 2 * ((uint64_t(context) + 127) / 128) ||
+            uint64_t(cache.plan.physical_blocks) > uint64_t(cache.plan.slots) * ((uint64_t(context) + 127) / 128) ||
             !base.adaptive || !base.backend_capabilities || w.fused_verify_f16_kv ||
             !w.n_indexer_top_k || w.n_indexer_top_k > 1024 ||
             (base.engram_key_floats && (base.engram_layer_ids.size() != 2 ||
@@ -8796,7 +8797,7 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         // prepare() reserves exact histories; copied per-layer vectors can
         // double once on padded resize. The 5-row maximum also covers decode.
         for (int concurrent = 0; concurrent != 2; ++concurrent)
-            for (int q = 1; q <= (concurrent ? 2 : 5); ++q) {
+            for (int q = 1; q <= (concurrent ? int(cache.plan.slots) : 5); ++q) {
                 if (context < size_t(q)) continue;
                 std::vector<size_t> starts;
                 const auto include = [&](int64_t p) {
@@ -8861,9 +8862,15 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                             snapshots.stride = paged_mtp_snapshot_align(snapshots.state_bytes);
                             snapshots.prefixes = uint32_t(q - 1);
                             snapshots.bytes = mul(q - 1, snapshots.stride);
-                            snapshots.journal_layers = layers;
-                            snapshots.journal_prefixes = 4;
-                            snapshots.journal_layer_bytes = add(mul(16, w.n_expert), sizeof(ds41_sample_tail));
+                            // Prefix journals exist only when the authenticated
+                            // graph tables include the sample-tail wire layout.
+                            const size_t journal_bytes = add(mul(16, w.n_expert), sizeof(ds41_sample_tail));
+                            if (w.layers.front().adaptive_expert_usage &&
+                                ggml_nbytes(w.layers.front().adaptive_expert_usage) == journal_bytes) {
+                                snapshots.journal_layers = layers;
+                                snapshots.journal_prefixes = 4;
+                                snapshots.journal_layer_bytes = journal_bytes;
+                            }
                             inputs.prefix_snapshots = &snapshots;
                         }
                         // Startup may admit a quiescent exact/bucket comparison.
@@ -12629,8 +12636,9 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // The two-row compressor period and chronological indexed-mask proof are
     // audited here; larger/overlapping compressors require another family.
     const int cap = request.maximum_chunk_rows;
-    if ((cap != 2048 && cap != 3072 && cap != 4096) || request.max_context < cap ||
-        request.max_context > 73728 || request.checkpoint || request.decoders_present ||
+    if ((cap != 2048 && cap != 3072 && cap != 4096 &&
+            !(request.max_context == 401408 && (cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
+        (request.max_context > 73728 && request.max_context != 401408) || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
         !request.backend_capabilities ||
