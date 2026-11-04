@@ -76,3 +76,33 @@ references, but tests BF16-rounded activations/results and does not reproduce
 this decode path. A new projection benchmark was not justified by a missing
 structural dispatch. Kernel profiling should first establish whether MXFP8 F32
 FMA/decode math or attention dominates the remaining~100ms GPU time.
+
+Four-column MXFP8 scheduling benchmark
+
+`bench/mxfp8_four_columns.hip.cpp` copies the production kernel for diagnostic
+scheduling variants only. Compile with the above hipcc options plus
+`-Iruntime/deps/llama.cpp/ggml/src/ggml-cuda`, then run under the same flock and
+60s timeout. All q_a/q_b/output_b four-column outputs were bitwise equal to
+production. Variant0=rows4/K-unroll1 (production),1=rows4/unroll2,
+2=rows4/unroll4,3=rows2/unroll1,4=rows8/unroll1. Raw medians and hashes accompany
+this file. All variants use four independent random activation columns.
+
+The kernel loads codes/scales once per reduction block and decodes weights
+outside its fully unrolled column loop. All four columns reuse those weights.
+K-unroll1 controls reduction blocks, not column reuse. The launch grid has row,
+channel and sample axes, without a token axis for these 2D products.
+
+Larger K unrolls regress: q_b warm0.248ms ->0.406/0.407ms;
+output_b0.217ms ->0.377/0.380ms. Row grouping2/8 is approximately flat or slower.
+The best tiny q_b warm improvement is1.011x with rows2 and disappears under
+128MiB cache pressure (0.3462ms ->0.3466ms). No production change is justified.
+
+Current synthetic-KV SDK trace independently supports this conclusion: 640
+compact gate/up calls equal40layers*16rounds. Summed per-round kernel times
+are MXFP8q4 39.26ms, compact gate/up27.97ms, Q2down23.57ms, native gate/up and
+down9.36ms, streaming attention22.02ms, indexed rows7.39ms and indexer score5.84ms.
+These categories already total~135ms before other kernels and launch overhead.
+The profile scope is eager fallback under SDK host capture with zero KV, not
+normal captured production timing; summed kernel durations are not an additive
+critical-path proof. Trace source:
+`ds41-benchmarks/four-stream-128k/synthetic-profile-v1/profile/synthetic-kv_kernel_trace.csv`.
