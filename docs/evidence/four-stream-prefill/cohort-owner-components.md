@@ -102,3 +102,29 @@ the initial four512-row packed receipt.
 
 Source added while the live SDK control holds the shared lock; compile,
 metadata results and physical baseline fit remain pending that control's end.
+
+
+## Actual metadata receipt
+
+The fresh paired main owner fixture passed under the shared lock after build
+52187 and fixture rebuild50443. See `cohort-owner-512-components.log` and JSON.
+It reports execution floor10,473,164,800 bytes and fixed+execution bank
+15,708,229,632 bytes. With the unchanged8GiB guard, post-weight availability
+must be at least24,298,164,224 bytes (future nonworkspace is separately added).
+The prior SDKv2 full-baseline sample had31,414,222,848 bytes available: a
+historical comparison margin7,116,058,624 bytes. This is not new physical
+admission; a fresh launch still must pass actual readmission.
+
+The packed graph has105 nodes,627,154,944 arena bytes and833,183,744 bytes in
+the conservative all-temporary bound. Serial512 attention dominates the shared
+phase at1,057,656,832 bytes; no2048-row attention arena was charged. The total
+cohort prefill is4,633,595,904 bytes versus ordinary512 full-history prefill
+4,619,415,552 bytes. Actual member and coordinator controls contribute16,384
+and4,096 page-aligned bytes, respectively; packed metadata is32MiB.
+
+The runtime coordinator also permits cancellations and tails, producing1..4
+segments and6..512 rows. This receipt alone covers only four uniform512-row
+packed graphs. Those additional packed shapes require a source-derived bound
+or further metadata qualification before enabling that runtime family. A
+serial fallback must reuse bounded member histories, not create a full-size
+ordinary cache while other cohort histories remain live.
