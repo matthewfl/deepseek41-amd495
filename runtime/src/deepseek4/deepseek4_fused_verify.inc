@@ -255,6 +255,18 @@ static std::vector<MoeStreamedMailbox::Job> ds4_fused_stream_jobs(
     return jobs;
 }
 
+// Ordinary graphs keep the original five-row bound. Wider eligibility is
+// authenticated by builder identity AND the startup-admitted cohort capacity.
+static bool ds4_fused_resident_rows_eligible(const DeepSeek4Weights &w,
+                                           const DeepSeek4FusedDecodeGraph &fg) {
+    if(!fg.inp_embed)return false;
+    const int64_t rows=fg.inp_embed->ne[1];
+    if(rows<1)return false;
+    if(rows<=5)return true;
+    return rows<=12 && fg.typed_paged_cohort_rows==uint32_t(rows) &&
+        w.admitted_cohort_rows>=uint32_t(rows) && w.admitted_cohort_rows<=12;
+}
+
 // One invocation proof can span eager prefix, CPU I/O and captured suffix.
 // It owns no graph storage; the caller retains the original allocated graph.
 struct Ds4FusedResidentScope {
@@ -265,8 +277,8 @@ struct Ds4FusedResidentScope {
     void acquire(const DeepSeek4Weights &w,const DeepSeek4FusedDecodeGraph &fg,
                  ggml_backend_t b,const MoeHybridStorage *hybrid) {
         const char *env=std::getenv("GGML_CUDA_EAGER_REPLAY");
-        if(!env||std::strcmp(env,"1")||fg.sched||hybrid||!fg.inp_embed||
-           fg.inp_embed->ne[1]<1||fg.inp_embed->ne[1]>5||!ggml_backend_is_cuda(b)||!w.adaptive_runtime)return;
+        if(!env||std::strcmp(env,"1")||fg.sched||hybrid||
+           !ds4_fused_resident_rows_eligible(w,fg)||!ggml_backend_is_cuda(b)||!w.adaptive_runtime)return;
         eligible=true;
         const auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(b));
         lease=w.adaptive_runtime->try_resident_graph_lease(stream,[&]{
@@ -653,6 +665,7 @@ static bool ds4_build_fused_verify_graph(
     }
     step_graph_free(fg.sg);
     fg.reset_nodes();
+    fg.typed_paged_cohort_rows=cohort?uint32_t(q):0;
     ex.reset(paged_mode&&bool(w.adaptive_runtime));
     if (cohort && !sizing) {
         auto wrap=[&](unsigned char *address,size_t bytes,const std::shared_ptr<void>& retained) {

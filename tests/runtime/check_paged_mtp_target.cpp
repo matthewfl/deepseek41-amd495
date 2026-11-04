@@ -378,8 +378,97 @@ void compare_cohort_payload(const unsigned char *left,const unsigned char *right
     if(error)std::fprintf(stderr,"cohort payload %s nmse%.9g maxabs%.9g\n",name,nmse,maxabs);
     assert(nmse<=limit);
 }
+void check_cohort_resident_rows_gate() {
+    DeepSeek4Weights w;DeepSeek4FusedDecodeGraph graph;ggml_tensor input{};graph.inp_embed=&input;
+    for(int rows=1;rows<=5;++rows){input.ne[1]=rows;assert(ds4_fused_resident_rows_eligible(w,graph));}
+    w.admitted_cohort_rows=12;
+    for(int rows=6;rows<=13;++rows){input.ne[1]=rows;assert(!ds4_fused_resident_rows_eligible(w,graph));}
+    for(int rows:{8,12}){
+        input.ne[1]=rows;graph.typed_paged_cohort_rows=rows;
+        assert(ds4_fused_resident_rows_eligible(w,graph));
+        w.admitted_cohort_rows=rows-1;assert(!ds4_fused_resident_rows_eligible(w,graph));
+        w.admitted_cohort_rows=0;assert(!ds4_fused_resident_rows_eligible(w,graph));
+        w.admitted_cohort_rows=12;graph.typed_paged_cohort_rows=rows-1;
+        assert(!ds4_fused_resident_rows_eligible(w,graph));
+    }
+    input.ne[1]=13;graph.typed_paged_cohort_rows=13;assert(!ds4_fused_resident_rows_eligible(w,graph));
+    graph.reset_nodes();assert(!graph.typed_paged_cohort_rows&&!ds4_fused_resident_rows_eligible(w,graph));
+    std::fprintf(stderr,"PASS fused resident rows: legacy<=5, authenticated/admitted q8/q12, malformed and reset rejected\n");
+}
+// Paired backend evidence, not a fabricated registry resident lease: this
+// owner owns every payload/context used by the real tagged q8/q12 FFN graph.
+struct CohortFfnReplayOwner {
+    ggml_backend_t backend;
+    std::shared_ptr<MandatoryWorkspaceCudaProvider> provider;
+    ggml_context *ctx=ggml_init({2u<<20,nullptr,true});
+    ggml_backend_buffer_t buffer=nullptr;ggml_cgraph *graph=nullptr;
+    ggml_tensor *input,*ids,*routing,*shared,*pointers,*formats,*journal,*rows,*images,*output;
+    CohortFfnReplayOwner(ggml_backend_t b,const DeepSeek4Weights&w,
+        std::shared_ptr<MandatoryWorkspaceCudaProvider> p,int n):backend(b),provider(std::move(p)) {
+        const auto &layer=w.layers[0];
+        auto *gate=ggml_dup_tensor(ctx,layer.ffn_gate_exps),*up=ggml_dup_tensor(ctx,layer.ffn_up_exps),*down=ggml_dup_tensor(ctx,layer.ffn_down_exps);
+        input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,n);ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,6,n);
+        routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,6,n);shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,n);
+        pointers=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,6,6);formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,6);
+        const size_t words=12+sizeof(ds41_sample_tail)/8;
+        journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words);rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,n);
+        images=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,words,n);
+        output=ggml_ds41_adaptive_ffn_cohort(ctx,input,ids,routing,pointers,formats,shared,2304,10.f,journal,rows,images,0,n);
+        graph=ggml_new_graph_custom(ctx,128,false);ggml_build_forward_expand(graph,output);
+        buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);assert(buffer);
+        ggml_backend_tensor_copy(layer.ffn_gate_exps,gate);ggml_backend_tensor_copy(layer.ffn_up_exps,up);ggml_backend_tensor_copy(layer.ffn_down_exps,down);
+        std::vector<uint64_t> table(36,0);for(int j=0;j<3;++j){auto *plane=j==0?gate:j==1?up:down;
+            for(int e=0;e<6;++e)table[j*6+e]=reinterpret_cast<uintptr_t>(plane->data)+e*plane->nb[2];}
+        ggml_backend_tensor_set(pointers,table.data(),0,table.size()*8);
+        std::array<uint8_t,6> format;format.fill(16);ggml_backend_tensor_set(formats,format.data(),0,6);
+        std::vector<float>x(5120*n),sh(x.size()),rw(6*n,1.f/6);std::vector<int32_t> selected(6*n);
+        std::vector<ds41_sample_row> identities(n);
+        for(int t=0;t<n;++t){identities[t]={uint64_t(700+t/3),uint64_t(1030+t%3),1,1};
+            for(int e=0;e<6;++e)selected[t*6+e]=e;
+            for(int d=0;d<5120;++d){x[t*5120+d]=float((d*13+t*7)%41-20)*.001f;sh[t*5120+d]=float((d+t)%17)*.002f;}}
+        ggml_backend_tensor_set(input,x.data(),0,x.size()*4);ggml_backend_tensor_set(shared,sh.data(),0,sh.size()*4);
+        ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);ggml_backend_tensor_set(routing,rw.data(),0,rw.size()*4);
+        ggml_backend_tensor_set(rows,identities.data(),0,identities.size()*sizeof(ds41_sample_row));
+        assert(ggml_backend_supports_op(backend,output));
+    }
+    void reset_journal(){std::vector<uint64_t> values(ggml_nelements(journal));auto *tail=reinterpret_cast<ds41_sample_tail*>(values.data()+12);
+        tail->magic=DS41_SAMPLE_MAGIC;tail->enabled=1;tail->cadence=1;tail->epoch=7;
+        ggml_backend_tensor_set(journal,values.data(),0,values.size()*8);}
+    ~CohortFfnReplayOwner(){ggml_backend_synchronize(backend);
+        ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(ctx),ggml_get_mem_size(ctx));
+        ggml_backend_buffer_free(buffer);ggml_free(ctx);}
+};
+void check_cohort_ffn_replay(ggml_backend_t backend,const DeepSeek4Weights&w,ds41_fixture::AdaptiveFixture &adaptive) {
+    setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
+    auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(adaptive.provider,32u<<20);
+    assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
+    for(int n:{8,12}){
+        auto owner=std::make_shared<CohortFfnReplayOwner>(backend,w,adaptive.provider,n);
+        std::vector<float> expected(5120*n),actual(expected.size());std::vector<uint64_t> images(ggml_nelements(owner->images)),replayed(images.size());
+        ScopedCudaGraphOverrides overrides(true);
+        setenv("GGML_CUDA_EAGER_REPLAY","0",1);owner->reset_journal();
+        assert(ggml_backend_graph_compute(backend,owner->graph)==GGML_STATUS_SUCCESS);
+        ggml_backend_tensor_get(owner->output,expected.data(),0,expected.size()*4);ggml_backend_tensor_get(owner->images,images.data(),0,images.size()*8);
+        ggml_cuda_eager_replay_stats before{},after{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&before));
+        setenv("GGML_CUDA_EAGER_REPLAY","1",1);
+        for(int round=0;round<6;++round){owner->reset_journal();
+            assert(ggml_backend_cuda_eager_replay_begin(backend,owner->graph,std::static_pointer_cast<const void>(owner)));
+            assert(ggml_backend_graph_compute(backend,owner->graph)==GGML_STATUS_SUCCESS);ggml_backend_cuda_eager_replay_end(backend);
+            ggml_backend_tensor_get(owner->output,actual.data(),0,actual.size()*4);ggml_backend_tensor_get(owner->images,replayed.data(),0,replayed.size()*8);
+            assert(actual==expected&&replayed==images);}
+        assert(ggml_backend_cuda_eager_replay_get_stats(backend,&after));
+        std::fprintf(stderr,"COHORT_BACKEND_REPLAY q%d captures=%llu replays=%llu fallbacks=%llu exact_output_allN_journal=1\n",n,
+            (unsigned long long)(after.captures-before.captures),(unsigned long long)(after.replays-before.replays),(unsigned long long)(after.fallbacks-before.fallbacks));
+        assert(after.captures>before.captures&&after.replays>=before.replays+4&&after.fallbacks==before.fallbacks);
+        ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(owner->ctx),ggml_get_mem_size(owner->ctx));
+    }
+    setenv("GGML_CUDA_EAGER_REPLAY","0",1);
+}
 void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
                         ds41_fixture::AdaptiveFixture &adaptive) {
+    check_cohort_resident_rows_gate();
+    weights.admitted_cohort_rows=12;
+    if(std::getenv("DS41_COHORT_REPLAY_TEST"))check_cohort_ffn_replay(backend,weights,adaptive);
     const bool capture_boundaries=std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES");
     weights.compress_ratios={1,2};for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
     const auto allocate=[&](size_t bytes){
@@ -522,6 +611,7 @@ void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
         DeepSeek4VerificationSizingInputs sizing;sizing.backend_capabilities=luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend));
         sizing.adaptive=true;sizing.bucket_history=false;sizing.hash_routing_loaded={false,false};sizing.capture_layers=captures;sizing.cohort=&input;
         const auto metadata=ds4_build_metadata_verification(weights,candidate,prepared,ggml_backend_get_default_buffer_type(backend),sizing);
+        assert(metadata->graph.typed_paged_cohort_rows==n);
         const auto &estimate=metadata->sizing.result;
         if(!estimate.kernel_scratch.complete){auto *node=metadata->graph.sg.gf->nodes[estimate.kernel_scratch.first_unsupported_node];
             std::fprintf(stderr,"cohort unsupported op=%s a=%s[%lld,%lld,%lld] b=%s[%lld,%lld,%lld]\n",ggml_op_name(node->op),ggml_type_name(node->src[0]->type),(long long)node->src[0]->ne[0],(long long)node->src[0]->ne[1],(long long)node->src[0]->ne[2],ggml_type_name(node->src[1]->type),(long long)node->src[1]->ne[0],(long long)node->src[1]->ne[1],(long long)node->src[1]->ne[2]);}
@@ -722,7 +812,7 @@ int main() {
     }
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30,
-            (split||shared_decode)?size_t(256)<<20:0);
+            (split||shared_decode||std::getenv("DS41_COHORT_REPLAY_TEST"))?size_t(256)<<20:0);
         if(cohort_test)check_cohort_graph(backend,weights,adaptive);
         else if(synthetic_seed)check_synthetic_seed(backend,weights,adaptive);
         else if(shared_decode)check_shared_decode(backend,weights,adaptive);

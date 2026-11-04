@@ -7264,6 +7264,8 @@ struct DeepSeek4FusedDecodeGraph {
     uint64_t last_use = 0;
     StepGraph sg;
     ggml_tensor * inp_embed = nullptr;
+    // Set only by the validated typed cohort builder; no transaction lease is retained.
+    uint32_t typed_paged_cohort_rows = 0;
     ggml_tensor * i32_bundle = nullptr;
     ggml_tensor * i64_bundle = nullptr;
     ggml_tensor * mask_bundle = nullptr;   // additive score mask (0 / -1e30), may be null
@@ -7290,6 +7292,7 @@ struct DeepSeek4FusedDecodeGraph {
 
     void reset_nodes() {
         inp_embed = nullptr;
+        typed_paged_cohort_rows = 0;
         i32_bundle = nullptr;
         i64_bundle = nullptr;
         mask_bundle = nullptr;
