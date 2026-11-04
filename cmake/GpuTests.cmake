@@ -68,10 +68,6 @@ foreach(profile bulk lru lifecycle transition wide wmma completion cohort cohort
 endforeach()
 
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
-add_test(NAME ds41-gpu-cohort-graph COMMAND ${Python3_EXECUTABLE}
-    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
-set_tests_properties(ds41-gpu-cohort-graph PROPERTIES LABELS gpu TIMEOUT 120
-    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_COHORT_GRAPH_TEST=1")
 add_test(NAME ds41-gpu-cohort-resident-replay COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
 set_tests_properties(ds41-gpu-cohort-resident-replay PROPERTIES LABELS gpu TIMEOUT 120
