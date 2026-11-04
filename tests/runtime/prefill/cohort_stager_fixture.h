@@ -68,20 +68,24 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  auto run=[&](auto &executor){std::string error;int steps=0;for(;;){auto p=executor.step(error);
   if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
   if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"cohortboundedsteps");}};
+ DeepSeek4PagedTargetCapturePlan capture{{0,1},128};
+ auto collect=[&](AdaptivePrefillStager &stager){auto result=snapshot(*stager.completed_cache());
+  auto f=stager.target_features();need(f.owner&&f.rows==128&&f.columns==10240&&f.first_position==N-128,"cohortfeaturewindow");
+  result.values.emplace_back(f.data,f.data+f.rows*f.columns);return result;};
  std::array<State,4>gold;
  std::array<std::map<int,std::vector<uint64_t>>,4>journals;
  auto metadata=registry->owner_metadata_pool();std::string error;
  for(int i=0;i<4;++i){auto serial=AdaptivePrefillStager::create(metadata,bank,backend,0,w,131072);
-  need(serial->begin(requests[i].request_hash,tokens[i].data(),N,false,error),"cohortserialbegin");
+  need(serial->begin(requests[i].request_hash,tokens[i].data(),N,false,error,0,&capture),"cohortserialbegin");
   for(int steps=0;;++steps){auto p=serial->step(false,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
    int position=0;std::vector<uint64_t>j;
    if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*serial,position,j))journals[i][position]=std::move(j);
    if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"serialboundedsteps");}
-  gold[i]=snapshot(*serial->completed_cache());serial->reset();
+  gold[i]=collect(*serial);serial->reset();
   need(bank->snapshot().stager_generation==0,"serialgenerationretired");}
  ggml_backend_buffer_clear(jbuf,0);
  AdaptivePrefillCohortCoordinator cohort(metadata,bank,backend,0,w);
- need(cohort.begin(requests,error),"cohortactualbegin");
+ need(cohort.begin(requests,error,&capture),"cohortactualbegin");
  auto ordinary=AdaptivePrefillStager::create(metadata,bank,backend,0,w,401408);
  need(ordinary->waiting_for_retired_payloads(),"ordinaryexcludedbycohortgeneration");
  for(int steps=0;;++steps){auto p=cohort.step(error);
@@ -90,7 +94,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(i),position,j))
     need(journals[i].at(position)==j,"perrequestbandjournalexact");}
   if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"cohortboundedsteps");}
- for(int i=0;i<4;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],snapshot(*cohort.member(i)->completed_cache()));}
+ for(int i=0;i<4;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],collect(*cohort.member(i)));}
  auto journal=[&]{std::vector<uint64_t>v(2*stride);ggml_backend_tensor_get(global,v.data(),0,v.size()*8);return v;};
  auto committed=journal();
  for(int il=0;il<2;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=committed[il*stride+e];
@@ -99,12 +103,12 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(tail->counter==4*N,"cohortrequestrowpublication");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
  ggml_backend_buffer_clear(jbuf,0);
- need(cohort.begin(requests,error),"cohortcancelbegin");
+ need(cohort.begin(requests,error,&capture),"cohortcancelbegin");
  need(cohort.step(error)==AdaptivePrefillStager::Progress::Yielded,"cohortfirstlayeryield");
  // Tentative layer journals must not publish before the whole member chunk.
  auto tentative=journal();need(std::all_of(tentative.begin(),tentative.end(),[](uint64_t x){return x==0;}),"cohorttentativejournalsprivate");
  cohort.cancel(1);run(cohort);
- for(int i:{0,2,3})compare(gold[i],snapshot(*cohort.member(i)->completed_cache()));
+ for(int i:{0,2,3})compare(gold[i],collect(*cohort.member(i)));
  auto cancelled=journal();for(int il=0;il<2;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=cancelled[il*stride+e];
   need(routes==uint64_t(3*N*6),"cancelledmemberneverpublished");}
  cohort.reset();ordinary.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
