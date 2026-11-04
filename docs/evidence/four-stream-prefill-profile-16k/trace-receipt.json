@@ -1,0 +1,25 @@
+{
+  "raw_run": "/home/llm-server/ds41-benchmarks/prefill1600/ar-chunk512-profile-v2",
+  "trace_files": {
+    "prefill16k4_agent_info.csv": {
+      "bytes": 1338,
+      "sha256": "ebf348dad8f4a886fe5e432ee0cfbf84f65dcab2321d19c4ff660a59b1de33d8"
+    },
+    "prefill16k4_hip_api_trace.csv": {
+      "bytes": 487656557,
+      "sha256": "16395b945a3a5578b39f9fe2bd01b3cef0728308f79f082315f30649a582a3b4"
+    },
+    "prefill16k4_kernel_trace.csv": {
+      "bytes": 261551185,
+      "sha256": "9abfe891409eadbbf65f878e082660288a9883f05e25d6856856867c6e3099b6"
+    }
+  },
+  "loaded_runtime_paths": [
+    "/home/llm-server/ds41-benchmarks/prefill1600/ar-chunk512-profile-v2/runtime/libggml-base.so.0",
+    "/home/llm-server/ds41-benchmarks/prefill1600/ar-chunk512-profile-v2/runtime/libggml-cpu.so.0",
+    "/home/llm-server/ds41-benchmarks/prefill1600/ar-chunk512-profile-v2/runtime/libggml-hip.so.0",
+    "/home/llm-server/ds41-benchmarks/prefill1600/ar-chunk512-profile-v2/runtime/libggml.so.0",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+    "/opt/rocm/lib/libhsa-runtime64.so.1.18.0"
+  ]
+}
