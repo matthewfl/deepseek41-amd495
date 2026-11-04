@@ -2,7 +2,8 @@
 
 2026-11-04, source-only design; no build/GPU/admission changes. Scope is
 same-layer combined FFN for four independent causal128K prefixes, retaining
-401408 capacity and four slots. This is not a1600TPS performance claim.
+401408 capacity and four slots. All APIs below are PROPOSED, not implemented
+in this commit. This is not a1600TPS performance claim.
 
 ## Existing multi-sequence pass: useful structure, incompatible execution
 
@@ -75,10 +76,12 @@ For each model layer:
    independent packed storage before reusing shared attention scratch. Keep
    its canonical residual, HC join coefficients and carried pre independently
    alive. This preserves independent attention and shares no unrelated KV.
-4. Normalize/route and run ONE existing bulk FFN over packed active rows. Hash
+4. Initially preserve per-member normalization, routing and shared-FFN branch
+   shapes, then run ONE existing bulk routed FFN over packed active rows. Hash
    routes use concatenated actual token IDs in the exact same segment order;
-   learned routing keeps the same six routes/weights. This shares dense shared
-   FFN and expert work, but does not yet share attention's dense projections.
+   learned routing keeps the same six routes/weights. This shares routed expert
+   work. Shared-FFN and attention dense projections remain per-member initially;
+   further shape changes need separate numerical qualification.
 5. Scatter output views into each member's existing staggered HC-post join.
    Capture each requested target feature interval from the resulting member
    residual exactly as the current stager does. Fence before publishing/yield.
@@ -166,3 +169,31 @@ handoff proof. No complete new admission exists yet.
 - Short real4×16K baseline vs coordinator, then four fresh128K qualification
   with the shared first-request→last-first-token metric. Kernel reuse alone
   cannot establish1600TPS.
+
+
+## Implementation order and performance gate
+
+Proposed ownership split, with no engine activation in the first stages:
+
+1. FFN agent: standalone actual packed FFN producer and per-segment capture
+   roots, no scheduler/cache/backend changes. Preserve per-member norm/router/
+   shared branches. Tiny fixture checks outputs and complete independent
+   journals against serial calls; expose the same producer for metadata.
+2. Graph agent: concrete four-history/cache-view physical layout and ownership
+   bounds; identify whether native paged history can be consumed without a
+   duplicate full-capacity contiguous cache. No assumed logical-byte credit.
+3. Stager owner: extract the existing layer-to-FFN and FFN-to-layer boundaries,
+   preserving single-stream output/owners, then add a single multi-member
+   coordinator using those helpers. Keep ordinary serving selection unchanged.
+4. Compose actual cache+graph+capture+Engram owner/kernel proof, then small
+   engine cohort/cancel/slot-generation fixtures. Enable only an authenticated
+   admitted row/history envelope with correct fallback outside it.
+5. Compare actual four-stream16K control, then fresh128K shared-wall benchmark.
+
+The parent reports approximately3.2x in its bounded packed-FFN experiment.
+That is motivation for stage1, not a whole-prefill forecast. Applying3.2x only
+to the older measured39.14% FFN wall share yields an optimistic whole-step
+speedup of1/(0.6086+0.3914/3.2)=1.37x, before packing, protocol and ownership
+costs. Current band sizes/rosters differ, so even that is a sensitivity example,
+not a current prediction. The remaining dense/attention/host work must be
+measured on the new control before attributing progress toward1600TPS.
