@@ -1,0 +1,54 @@
+{
+  "schema": "ds41-four-stream-workspace-metadata-v1",
+  "context_capacity": 401408,
+  "concurrency": 4,
+  "physical_blocks": 12544,
+  "precision": "unchanged native target and official draft",
+  "method": "Authenticated GGUF descriptors and HIP allocator/device metadata only; no backend stream, payload allocation, or numerical graph execution",
+  "mtp_immutable_bytes": 7949975552,
+  "mtp_graph_bytes": 344330844,
+  "mtp_graph_kernel_bytes": 170999808,
+  "execution_bank_bytes": 17179869184,
+  "tiers": [
+    {
+      "prefill_rows": 4096,
+      "execution_floor_bytes": 84381192192,
+      "kernel_pool_bytes": 995655680
+    },
+    {
+      "prefill_rows": 3072,
+      "execution_floor_bytes": 65305030656,
+      "kernel_pool_bytes": 740225024
+    },
+    {
+      "prefill_rows": 2048,
+      "execution_floor_bytes": 46256545792,
+      "kernel_pool_bytes": 493596672
+    },
+    {
+      "prefill_rows": 512,
+      "execution_floor_bytes": 17943351296,
+      "kernel_pool_bytes": 347713536
+    },
+    {
+      "prefill_rows": 256,
+      "execution_floor_bytes": 14254358528,
+      "kernel_pool_bytes": 347713536
+    },
+    {
+      "prefill_rows": 128,
+      "execution_floor_bytes": 12335108096,
+      "kernel_pool_bytes": 339181568
+    }
+  ],
+  "environment": {
+    "LUCE_DS41_CAPTURE_SAMPLES": "1",
+    "LUCE_DS41_MONOLITHIC_PREFILL_FLASH": "1",
+    "LUCE_DS4_PREFILL_F16_KV_ALL": "1"
+  },
+  "limitations": [
+    "These measurements do not authorize reduced admission in production.",
+    "MAP_BUCKETS and DIRECT_PAGED_B were not enabled for this MTP sizing run.",
+    "Fresh physical/cgroup admission and GPU correctness/peak-memory validation remain required."
+  ]
+}
