@@ -46,7 +46,9 @@
     "engram.log": "1b782ed6018be0d5a794cd557862b21b89938931424278a48580a4cbb5346bb9",
     "cone.log": "9985fa7fe241ae6542d983b20b6ea95b833b366506e2b2a2cb9a5290f7813c22",
     "2048-mixed.log": "c2bc7240af5c803d6b2a0f2371564594abc54056af47fb5166ae08835d37b65e",
-    "2048-cpu.log": "7a13019d6858fcc5bf66a6211cfb3fe893a5d321da0e56ae3872eb461e50854f"
+    "2048-cpu.log": "7a13019d6858fcc5bf66a6211cfb3fe893a5d321da0e56ae3872eb461e50854f",
+    "2048-cone.log": "4a6c38b8c529385428c2e6c5dbc809c9bfd4bbfd3365632868e55acb0e66da6b",
+    "2048-engram.log": "8d35b1d613ed5b1378cd14a72090ecffd05169c9dfe9ad82dd4f0c065b9c4d15"
   },
   "engram_run": {
     "source_commit": "bedfdc3",
@@ -145,5 +147,67 @@
       "Synthetic2layer numericalfixture; noEngram/cone inthisparticularrun",
       "CPUprofilepredicates accept512/1024/2048 and rejectunqualifiedsizes; notmetadataadmissionproof"
     ]
-  }
+  },
+  "profile2048_causal": {
+    "source_commit": "0b20b82",
+    "environment": {
+      "DS41_COHORT_FIXTURE": "1",
+      "DS41_COHORT_ROWS": "2048",
+      "DS41_COHORT_CONE": "1",
+      "LUCE_DS41_MONOLITHIC_PREFILL_FLASH": "1"
+    },
+    "arguments": [
+      "2",
+      "0"
+    ],
+    "result": "PASS; all compared cache/features exact; per-request first-layer journals exact",
+    "executed_ffn_rows_per_member": [
+      4102,
+      2054,
+      390,
+      262
+    ],
+    "coverage": [
+      "ActualKV-only first2048 rows atcutlayer1",
+      "Croppedlate-layer tasks andzero-work phases",
+      "Cancelledmember nevercommits tentativechunk; survivors equalserial",
+      "Ordinary401408 mode exclusion/retirement"
+    ]
+  },
+  "profile2048_engram": {
+    "source_commit": "0b20b82",
+    "environment": {
+      "DS41_COHORT_FIXTURE": "1",
+      "DS41_COHORT_ROWS": "2048",
+      "DS41_COHORT_ENGRAM": "1",
+      "LUCE_DS4_ENGRAM_DEVICE": "1"
+    },
+    "arguments": [
+      "2",
+      "0"
+    ],
+    "result": "PASS; all compared cache/features/history exact; per-request first-layer journals exact",
+    "coverage": [
+      "Actual tinytable/catalog andnonzero Engramprojection",
+      "Four independent async readers across2048+2048+6 bands",
+      "Cancelone member afteractualfirstlayer; three survivors matchserial",
+      "Immediatecancelall andgenerationexclusion untilanyremaining async childtickets retire"
+    ],
+    "limitation": "No forcedI/Odelay: test checks everyobserved pendinggeneration butdoesnotassert a pendinggeneration mustbeobserved"
+  },
+  "parent_metadata2048": {
+    "owner": "root agent",
+    "separate_from_numerical_qualification": true,
+    "proof_log": "/home/llm-server/ds41-benchmarks/prefill1600/cohort2048-admission/proof.log",
+    "floor_bytes": 14853398528,
+    "bank_and_fixed_bytes": 20088463360,
+    "with_8GiB_host_guard_bytes": 28678397952,
+    "proof_log_sha256": "241e7a786597651ff13aa7415e93178cb826c70ee1b506a487a149440e5f8248"
+  },
+  "combined_limitations": [
+    "Synthetic model component correctness, not full-model quality or performance",
+    "Real mixed authority, real Engram and causal cone are separate cases; no combined mixed+Engram+causal case",
+    "Ordinary production fallback remains512; serial2048 oracle is explicitly an isolated fixture-domain setting",
+    "Production capacity401408 and4slots remain unchanged; cohort historyoptimization only covers131072"
+  ]
 }
