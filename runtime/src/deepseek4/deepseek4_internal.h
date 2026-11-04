@@ -870,7 +870,7 @@ bool deepseek4_define_cache(const DeepSeek4Weights &, int max_ctx, DeepSeek4Cach
 bool create_deepseek4_cache(ggml_backend_t backend,
                              const DeepSeek4Weights & w,
                              int max_ctx,
-                             DeepSeek4Cache & out);
+                             DeepSeek4Cache & out, int selection_columns = 0);
 
 // Per-layer cache geometry implied by the weights (struct and rules in
 // deepseek4_paged_cache.h). Single source of truth for create_deepseek4_cache(),

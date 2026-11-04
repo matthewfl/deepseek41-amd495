@@ -22,6 +22,10 @@ inline const char *ds41_stager_profile_error(const AdaptivePrefillProfile &p) no
         return "adaptive staged prefill initially supports local text-only monolithic execution";
     return nullptr;
 }
+inline bool ds41_stager_selection_slice_valid(int columns, int ceiling, int first, int count) {
+    return columns > 0 && columns <= ceiling && first >= 0 && count >= 0 &&
+        first <= columns && count <= columns-first;
+}
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.
 inline int ds41_stager_chunk_rows(int position, int prefix, int checkpoint,

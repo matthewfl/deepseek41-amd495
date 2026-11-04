@@ -164,7 +164,7 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_, size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
         cache_live_ = true;
-        if (!create_deepseek4_cache(backend_, w_, max_context_, cache_))
+        if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, w_.admitted_prefill_max_rows))
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
         request_hash_ = hash;
@@ -255,6 +255,8 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         ggml_backend_synchronize(backend_);
         band_ = {};
         band_.device_initial_hc_valid = true;
+        if (rows_ > w_.admitted_prefill_max_rows)
+            throw std::runtime_error("stager selection exceeds admitted band ceiling");
         band_.selection_columns = rows_;
         band_.device_residual = residual_;
         band_.retire_peer_graphs = retire_peer_graphs_;
@@ -514,6 +516,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         bool ok = true;
         if (slice.count) {
             band_.device_output_written = &written;
+            if (!ds41_stager_selection_slice_valid(band_.selection_columns,
+                    w_.admitted_prefill_max_rows, offset, slice.count))
+                throw std::runtime_error("stager selection slice exceeds admitted band");
             band_.selection_first = offset;
             band_.pinned_staggered_pre = hc_pre_ + size_t(offset)*4;
             band_.pinned_staggered_pre_count = size_t(slice.count)*4;

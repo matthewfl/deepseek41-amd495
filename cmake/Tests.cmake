@@ -332,3 +332,7 @@ target_link_libraries(ds41-paged-indexer-mask PRIVATE ggml-cpu)
 
 ds41_cpu_test(ds41-requant-draft-test tests/runtime/check_requant_draft.cpp)
 target_link_libraries(ds41-requant-draft-test PRIVATE ggml-base)
+
+# Persistent constructor owner, independent of query/chunk topology.
+ds41_cpu_test(ds41-prefill-selection-owner tests/runtime/check_prefill_selection_owner.cpp)
+target_link_libraries(ds41-prefill-selection-owner PRIVATE ggml-base ggml-cpu)

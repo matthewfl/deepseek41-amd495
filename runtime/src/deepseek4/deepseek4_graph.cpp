@@ -15794,8 +15794,8 @@ bool deepseek4_define_cache(const DeepSeek4Weights &w, int max_ctx, DeepSeek4Cac
 bool create_deepseek4_cache(ggml_backend_t backend,
                              const DeepSeek4Weights & w,
                              int max_ctx,
-                             DeepSeek4Cache & out) {
-    if (out.ctx || out.buf || out.layer_range_cache) return false;
+                             DeepSeek4Cache & out, int selection_columns) {
+    if (out.ctx || out.buf || out.layer_range_cache || selection_columns < 0) return false;
     std::optional<ScopedPinnedGgmlEnvironment> pinned_context_environment;
     if(w.adaptive_runtime)pinned_context_environment.emplace(backend,w.adaptive_runtime->owner_metadata_pool());
     if(!luce::deepseek4::diagnostic_cache_context_allowed(w.admitted_diagnostic_max_context,max_ctx)) {
@@ -15814,13 +15814,13 @@ bool create_deepseek4_cache(ggml_backend_t backend,
 
     ggml_backend_buffer_clear(out.buf, 0);
     size_t total_bytes = ggml_backend_buffer_get_size(out.buf);
-    // A shared top-k selection (V4.1) is carried across a prompt's layer-major
-    // pass in a device store with a column per prompt token: size it for the
-    // whole context now, so the load-time fit check counts it.
+    // Legacy layer-major callers retain a column per context token. The
+    // adaptive stager explicitly supplies its bounded band width: shared
+    // index selections live across layers within that band, not across bands.
     if (w.shared_index_topk) {
         if (!out.layer_range_cache) out.layer_range_cache = new DeepSeek4LayerRangeCache();
         Ds4IndexSelectionStore & store = out.layer_range_cache->index_selection;
-        if (!store.ensure(backend, w, max_ctx)) {
+        if (!store.ensure(backend, w, selection_columns ? selection_columns : max_ctx)) {
             std::fprintf(stderr, "[deepseek4] index selection store allocation failed (ctx=%d)\n", max_ctx);
             return false;
         }

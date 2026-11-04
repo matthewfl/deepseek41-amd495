@@ -732,6 +732,9 @@ int main() {
     std::vector<uint64_t> pointers;
     Access::initialize(backend, gpu, pointers);
     Access::weights(backend).admitted_cohort_phase_handoff=selected=="phase";
+    // Force several bands and nonzero slice offsets through shared index
+    // source/follower layers while retaining exact serial references.
+    if(selected=="phase")Access::weights(backend).admitted_prefill_max_rows=64;
     if (bulk_only) {
         // A valid causal cone has a real late decoder after its last KV source.
         auto &weights = Access::weights(backend);
