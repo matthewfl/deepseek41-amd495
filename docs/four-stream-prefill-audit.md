@@ -171,9 +171,9 @@ contexts are iteration screens, not substitutes for the four full-context gate.
 Seven timing/accounting tests pass, including cache rejection and shared-clock
 aggregation without requiring any decode interval.
 
-The V7 sequential512-row run is being retained as the initial prefill baseline.
-Its outer driver was intentionally terminated before cached replay; the active
-cold benchmark and native server continue. No additional decode campaign is
+The V7 sequential 512-row run is the initial prefill baseline.
+Its outer driver was intentionally terminated before cached replay; the cold
+benchmark has completed and the native server has been stopped. No additional decode campaign is
 planned. Subsequent first experiments use the existing kernels with larger
 admitted bands, potentially without loading the unused MTP drafter. This is a
 configuration experiment, not removal of MTP support. Wider sequential bands
@@ -193,3 +193,74 @@ demand waits and process swap. Configuration was401,408 capacity, four slots,
 512-row chunks, MTP loaded, balanced power mode. The server was stopped after
 the cold run; the scheduled cached-decode phase was intentionally skipped when
 the user changed the goal. See [baseline receipt](evidence/four-stream-prefill/sequential512-baseline.json).
+## Bounded diagnostic decision: use actual16K×4, not seeded decode
+
+A source feasibility pass found no public seed/resume API for the actual
+AdaptivePrefillStager. `begin` always resets its private state, acquires the
+stager permit, allocates a fresh contiguous cache, sets position0, copies the
+full prefix tokens, and starts its first band. Its cache is exposed only after
+a checkpoint/completion. The paged synthetic-decode seed is a different cache
+and lifetime domain. Changing just position/counters would not establish shared
+index-selection, partial compressor, raw chronology, Engram token history,
+feature endpoints or journal provenance. A200-line benchmark using that
+shortcut would not profile the actual stager. No such benchmark was added.
+
+Choose the existing actual short control instead, after the V7 baseline and
+explicit GPU release. Keep the serving config at401408×4 and admitted512bands.
+Use a fresh request/cache domain, or require the harness to reject any restored
+prefix. Once normal readiness/full-baseline admission passes, invoke:
+
+```
+python3 tools/benchmark_concurrent.py --url http://127.0.0.1:8142 \
+  --streams 4 --context-tokens 16384 --output-tokens 1 --prefill-only \
+  --workload diverse --deadline 900 --output /tmp/ds41-prefill16k4-profile/client
+```
+
+This performs65536 actual fresh prompt tokens and includes the real
+stager ownership, per-layer journals, Engram reader, dependency cone and final
+first-token path. It does not establish128K history performance or1600TPS.
+Use the matching unprofiled16K control to quantify instrumentation overhead.
+
+Wrap the same maintained immutable server command/environment in the existing
+SDK, keeping the runtime library snapshot first in LD_LIBRARY_PATH. Example
+SDK prefix (application command and lifetime remain owned by the normal
+launcher):
+
+```
+/usr/bin/python3 /home/llm-server/.cache/ds41-sdk-attach-7.14/bin/rocprofv3 \
+  --rocm-root /home/llm-server/.cache/ds41-sdk-attach-7.14 \
+  --kernel-trace --hip-trace --disable-signal-handlers true \
+  --output-format csv --output-directory /tmp/ds41-prefill16k4-profile/sdk \
+  --output-file prefill16k4 -- <same-immutable-server-command>
+```
+
+Set `LUCE_DS4_ROCTX=0` and `LUCE_DS41_PROFILE_DECODE_ONLY=0`; derive the other
+environment values with `ServerConfig.environment(...,profile=False)` or the
+validated frozen recipe. Do not use the launcher's `--profile`. Do not pass SDK
+`--selected-regions true`: the existing application's selected-region calls
+cover only decode beginning at>=65536, so a16K prefill would produce no selected
+trace. Trace startup as well, then clip offline to the harness's monotonic
+first-request→last-first-token interval. Retain full trace/manifest for audit.
+Terminate only the diagnostic server through its owning launcher after clients
+finish; hold the existing exclusive GPU lease over its full lifetime.
+
+The reason to disable application ROCTX is concrete:
+deepseek4_roctx.cpp configured_callbacks installs ggml CUDA per-node callbacks;
+ggml-cuda.cu:8348 treats those installed callbacks as replay-ineligible. SDK
+kernel/HIP tracing alone does not install those callbacks. SDK tracing can still
+perturb timing, so neither profiled throughput nor callback-free configuration
+proves replay occurred; preserve actual replay counters before/after.
+
+Without per-node markers, classify kernels by their source names: bulk routed
+FFN, dense BLAS/MMQ and dequantization, D512 attention, index-score and top-k,
+HC/norm/copy. Use GPU interval union rather than sums of API/kernel durations
+for utilization, and group host gaps/allocations separately. Dense-vs-Engram
+projection attribution is less exact without op metadata and must be labeled
+accordingly. Existing StepTelemetry is an optional later bounded diagnostic,
+not part of this first no-source-change control.
+
+For history scaling after the control, either profile a real long fresh run or
+add a separately reviewed authenticated stager history import API. The short
+control cannot distinguish128K scorer cost. Likewise2048bands require a complete
+physical metadata proof; changing config.chunk while admitted ceiling remains
+512 does not cause the stager to execute2048rows.
