@@ -7,6 +7,7 @@
 #include <cstring>
 #if defined(GGML_USE_HIP)
 #include "ds41-mixed-kernels/native/ds41_batched_mixed_ffn.cuh"
+#include "ds41-mixed-kernels/native/ds41_grouped_ffn.cuh"
 #include "ds41-sample-capture.cuh"
 
 static __global__ void ds41_sum_weighted_routes(const float * routes,const float * shared,const float * weights,
@@ -95,11 +96,22 @@ void ggml_cuda_op_ds41_adaptive_ffn(ggml_backend_cuda_context & ctx,ggml_tensor 
         offset=(offset+255)/256*256;
         auto*expanded=reinterpret_cast<float*>(base+offset);offset+=size_t(total)*dim*4;
         auto*contrib=reinterpret_cast<float*>(base+offset);offset+=size_t(total)*dim*4;
+        const bool grouped=cohort && tokens>=8 && tokens<=12 &&
+            ggml_cuda_info().devices[ctx.device].cc==GGML_CUDA_CC_OFFSET_AMD+0x1151;
+        ds41_grouped_ffn::Triple *groups=nullptr;int *fallback=nullptr;
+        if(grouped) {
+            offset=(offset+255)/256*256;
+            groups=reinterpret_cast<ds41_grouped_ffn::Triple*>(base+offset);
+            offset+=GGML_DS41_FFN_COHORT_MAX_GROUPS*sizeof(*groups);
+            fallback=reinterpret_cast<int*>(base+offset);
+            offset+=GGML_DS41_FFN_COHORT_MAX_ROUTES*sizeof(*fallback);
+        }
         GGML_ASSERT(offset<=ggml_nbytes(dst->src[5]));
         auto stream=ctx.stream();
         ds41_expand_token_routes<<<(total*dim+255)/256,256,0,stream>>>(static_cast<const float*>(dst->src[0]->data),expanded,dim,routes,tokens);
         CUDA_CHECK(cudaGetLastError());
-        CUDA_CHECK((cohort?ds41_mixed::launch_batched_wide:ds41_mixed::launch_batched)(static_cast<const uint64_t*>(dst->src[3]->data),static_cast<const uint8_t*>(dst->src[4]->data),static_cast<const int32_t*>(dst->src[1]->data),expanded,static_cast<const float*>(dst->src[2]->data),contrib,workspace,dim,inter,total,experts,dim,limit,stream));
+        if(grouped) CUDA_CHECK(ds41_grouped_ffn::launch(static_cast<const uint64_t*>(dst->src[3]->data),static_cast<const uint8_t*>(dst->src[4]->data),static_cast<const int32_t*>(dst->src[1]->data),expanded,static_cast<const float*>(dst->src[2]->data),contrib,workspace,groups,fallback,dim,inter,total,experts,limit,stream));
+        else CUDA_CHECK((cohort?ds41_mixed::launch_batched_wide:ds41_mixed::launch_batched)(static_cast<const uint64_t*>(dst->src[3]->data),static_cast<const uint8_t*>(dst->src[4]->data),static_cast<const int32_t*>(dst->src[1]->data),expanded,static_cast<const float*>(dst->src[2]->data),contrib,workspace,dim,inter,total,experts,dim,limit,stream));
         ds41_sum_batched_routes<<<(dim*tokens+255)/256,256,0,stream>>>(contrib,static_cast<const float*>(dst->src[6]->data),static_cast<const float*>(dst->src[2]->data),static_cast<float*>(dst->data),dim,routes,tokens);
         CUDA_CHECK(cudaGetLastError());
         if(dst->src[8]) {

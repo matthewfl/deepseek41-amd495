@@ -1,0 +1,9 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-paged-journal] capture_threads=1024 prefix_images=1
+PASS tagged q=8 actualoperator bitexactq1/split ALLN_journal_CPUoracle identities cadence1+3 capture_replay2 exact_guards malformed_and_oldscratch_rejected pool_complete_zero invalid_route_exact scratch=5122800 aligned_alloc_delta=1024
+PASS tagged q=9 actualoperator bitexactq1/split ALLN_journal_CPUoracle identities cadence1+3 capture_replay2 exact_guards malformed_and_oldscratch_rejected pool_complete_zero invalid_route_exact scratch=5763056 aligned_alloc_delta=1024
+PASS tagged q=10 actualoperator bitexactq1/split ALLN_journal_CPUoracle identities cadence1+3 capture_replay2 exact_guards malformed_and_oldscratch_rejected pool_complete_zero invalid_route_exact scratch=6403312 aligned_alloc_delta=1024
+PASS tagged q=11 actualoperator bitexactq1/split ALLN_journal_CPUoracle identities cadence1+3 capture_replay2 exact_guards malformed_and_oldscratch_rejected pool_complete_zero invalid_route_exact scratch=7043568 aligned_alloc_delta=1024
+PASS tagged q=12 actualoperator bitexactq1/split ALLN_journal_CPUoracle identities cadence1+3 capture_replay2 exact_guards malformed_and_oldscratch_rejected pool_complete_zero invalid_route_exact scratch=7683824 aligned_alloc_delta=1024

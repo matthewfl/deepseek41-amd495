@@ -1,0 +1,18 @@
+HIST scenario=0 q=8 widths=2222 kind=0 experts=384 count1=0 count2=24 count3=0
+RESULT scenario=0 q=8 kind=compact experts=384 count1=0 count2=24 count3=0 baseline_ms=2.923400 fixed_three_ms=2.376881 speedup=1.230 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
+HIST scenario=1 q=9 widths=3222 kind=0 experts=384 count1=0 count2=18 count3=6
+RESULT scenario=1 q=9 kind=compact experts=384 count1=0 count2=18 count3=6 baseline_ms=3.418681 fixed_three_ms=2.648160 speedup=1.291 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
+HIST scenario=2 q=10 widths=3322 kind=0 experts=384 count1=0 count2=12 count3=12
+RESULT scenario=2 q=10 kind=compact experts=384 count1=0 count2=12 count3=12 baseline_ms=3.749121 fixed_three_ms=2.815720 speedup=1.331 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
+HIST scenario=3 q=11 widths=3332 kind=0 experts=384 count1=0 count2=6 count3=18
+RESULT scenario=3 q=11 kind=compact experts=384 count1=0 count2=6 count3=18 baseline_ms=4.116761 fixed_three_ms=2.957601 speedup=1.392 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
+HIST scenario=4 q=12 widths=3333 kind=0 experts=384 count1=0 count2=0 count3=24
+RESULT scenario=4 q=12 kind=compact experts=384 count1=0 count2=0 count3=24 baseline_ms=4.492640 fixed_three_ms=3.038800 speedup=1.478 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
+HIST scenario=5 q=8 widths=2222 kind=1 experts=384 count1=0 count2=24 count3=0
+RESULT scenario=5 q=8 kind=mixed experts=384 count1=0 count2=24 count3=0 baseline_ms=3.216240 fixed_three_ms=2.681200 speedup=1.200 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=256573440
+HIST scenario=6 q=12 widths=3333 kind=1 experts=384 count1=0 count2=0 count3=24
+RESULT scenario=6 q=12 kind=mixed experts=384 count1=0 count2=0 count3=24 baseline_ms=4.785640 fixed_three_ms=3.520280 speedup=1.359 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=256573440
+HIST scenario=7 q=12 widths=3333 kind=2 experts=384 count1=32 count2=8 count3=8
+RESULT scenario=7 q=12 kind=mixed experts=384 count1=32 count2=8 count3=8 baseline_ms=5.034400 fixed_three_ms=4.444720 speedup=1.133 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=495452160
+HIST scenario=8 q=12 widths=3333 kind=3 experts=384 count1=0 count2=0 count3=24
+RESULT scenario=8 q=12 kind=native experts=384 count1=0 count2=0 count3=24 baseline_ms=9.406600 fixed_three_ms=9.378000 speedup=1.003 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=451215360

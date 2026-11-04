@@ -337,3 +337,6 @@ target_link_libraries(ds41-requant-draft-test PRIVATE ggml-base)
 # Persistent constructor owner, independent of query/chunk topology.
 ds41_cpu_test(ds41-prefill-selection-owner tests/runtime/check_prefill_selection_owner.cpp)
 target_link_libraries(ds41-prefill-selection-owner PRIVATE ggml-base ggml-cpu)
+
+# Exact typed-cohort FFN grouping uses declared src5 storage only.
+ds41_cpu_test(ds41-grouped_ffn_scratch tests/runtime/check_grouped_ffn_scratch.cpp)
