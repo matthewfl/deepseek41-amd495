@@ -175,6 +175,12 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
                 MandatoryWorkspaceBank::StagerPhysical|MandatoryWorkspaceBank::DecodePhysical);
             if(!bank->ready_for_staging())
                 throw std::runtime_error(bank->staging_block_reason());
+            // The admitted ceiling is a memory bound, not a replacement for
+            // the user's --chunk limit. Smaller chunks remain within the
+            // already admitted workspace and are needed at long contexts.
+            if (b_.cfg_.chunk > 0)
+                b_.w_.admitted_prefill_max_rows = std::min(
+                    b_.w_.admitted_prefill_max_rows, b_.cfg_.chunk);
             adaptive_stager_ = AdaptivePrefillStager::create(
                 b_.w_.adaptive_runtime->owner_metadata_pool(), std::move(bank), b_.backend_,
                 b_.cfg_.device.gpu, b_.w_, max_ctx,

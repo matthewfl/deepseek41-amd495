@@ -21,16 +21,18 @@ server metrics, Linux memory pressure and swap counters. Request identities must
 be distinct and each response must contain usage and terminate successfully.
 This is a capacity and performance screen, not a general answer-quality test.
 
-A short 1,024-token smoke test precedes context growth. The initial procedure attempted bounded growth in 32,768-token increments.
-That procedure was stopped after discovering that restored prefixes force large
-new suffixes through token-wise gathered execution. The user then allowed a long
-fresh prefill, so the current procedure submits four 400,000-token prompts directly.
-A short-suffix continued run follows the cold batch to examine decode overlap. Each completed assistant turn
-becomes part of its own continuation. Every stage reports cached prefix tokens
-separately from newly computed prompt tokens. These are growing-context results,
-not measurements of four cold 400K prefills. Every stage requests 128 output
-tokens; shorter responses must be disclosed rather than treated as full-length
-throughput samples. A failing stage stops the sequence.
+The current full-capacity test submits four fresh 400,000-token prompts,
+requesting 128 output tokens each. A short-suffix continued run follows the cold
+batch to examine decode overlap. Each completed assistant turn becomes part of
+its own continuation. The client reports cached prefix tokens separately from
+newly computed prompt tokens. Shorter responses must be disclosed rather than
+treated as full-length throughput samples.
+
+The preliminary 1,024-token smoke and bounded 32K/64K experiments are reported
+separately below. The staged growth procedure was stopped after discovering that
+restored prefixes force large new suffixes through token-wise gathered execution.
+The user then allowed a long fresh prefill instead of the previous ten-minute
+benchmark limit. No suffix-prefill optimization was introduced.
 
 The client records per-stream native prefill/decode times, time to first token,
 and wall time. Aggregate output divided by the whole batch wall time includes
@@ -110,5 +112,16 @@ workspace, MTP memory-plan, full four-by-400K slot bookkeeping and 24 launcher
 configuration tests pass. The bookkeeping test populates distinct logical rows
 and commits a decode step for each stream; it does not execute model kernels.
 
-The fresh four-by-400K model run is queued behind startup. These results do not
-yet establish the requested 400K four-stream inference capacity.
+The fresh four-by-400K run with 8,192-row chunks failed at position 303,104:
+a temporary graph reservation plus a further 669,413,376-byte allocation exceeded
+the 22,406,545,408-byte mandatory workspace bank. The first request returned
+`prefill_failed: std::bad_alloc` after 701.2 seconds, with no output. The remaining
+identical attempts were stopped. Available RAM and swap were not the failure:
+the bank enforced its admitted execution budget, with zero expert demand waits
+and zero process swap recorded.
+
+The adaptive stager was also ignoring the configured `--chunk` limit and using
+its admitted 8,192-row ceiling. It now takes the smaller of those bounds. A
+retry uses `server.chunk = 2048`, reducing temporary workspace rather than
+increasing the bank or changing kernels. That fresh four-by-400K retry is queued
+behind startup. The final 400K capacity and throughput remain unverified.
