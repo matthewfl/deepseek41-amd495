@@ -5,6 +5,8 @@ from pathlib import Path
 import argparse
 import json
 import os
+import re
+import statistics
 import subprocess
 
 from gpu_lock import exclusive_gpu
@@ -75,6 +77,20 @@ def main():
                 result = subprocess.run(command, env=env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
             manifest['returncode'] = result.returncode
             (output/'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
+            if result.returncode == 0:
+                rounds = [dict(re.findall(r'(\w+)=([^ ]+)', line))
+                          for line in (output/'diagnostic.log').read_text().splitlines()
+                          if line.startswith('synthetic_kv_round phase=measured')]
+                if len(rounds) != args.rounds:
+                    raise ValueError('diagnostic exited without the requested measured-round records')
+                summary = {'scope': manifest['scope'], 'measured_rounds': len(rounds),
+                           'mean_wall_ms': statistics.mean(float(row['wall_ms']) for row in rounds),
+                           'mean_compute_ms': statistics.mean(int(row['compute_us'])/1000 for row in rounds),
+                           'captures': int(rounds[-1]['captures']), 'replays': int(rounds[-1]['replays']),
+                           'fallbacks': int(rounds[-1]['fallbacks']),
+                           'last_fallback': rounds[-1]['last_fallback']}
+                (output/'summary.json').write_text(json.dumps(summary, indent=2)+'\n')
+                print(json.dumps(summary, indent=2))
             return result.returncode
     except (ValueError, OSError, ImportError) as error:
         parser.exit(2, f'synthetic decode: {error}\n')

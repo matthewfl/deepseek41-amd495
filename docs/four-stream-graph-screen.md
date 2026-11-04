@@ -131,3 +131,16 @@ scope and command. These timings are not synthetic serving TPS and are not
 comparable to a model-produced prompt's routing, state, token distribution or
 acceptance rate. Without `--sdk`, the same harness provides uninstrumented
 diagnostic timings with the same synthetic-history limitation.
+
+The first SDK run loaded the real model and completed eight warmup plus sixteen
+measured four-row rounds without prompt prefill. It recorded 71,168 kernel
+dispatches in the selected measured regions. Mean diagnostic wall time was
+201.383 ms per four-row round, including 184.108 ms in the compute boundary.
+All 768 expected direct-paged indexer launches executed over 24 rounds. SDK
+profiling deliberately selected `host_diagnostic_capture` eager execution
+(24 fallbacks, zero captures/replays); this trace cannot measure live replay
+throughput. The artifact is
+`/home/llm-server/ds41-benchmarks/four-stream-128k/synthetic-profile-v1`.
+[Compact results](evidence/four-stream-graph/synthetic-profile-summary.json)
+retain the component means, counters and trace-row count; full kernel, HIP and
+marker traces stay in the benchmark artifact rather than the source tree.
