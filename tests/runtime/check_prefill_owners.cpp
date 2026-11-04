@@ -3,6 +3,9 @@
 #include "deepseek4/prepared_model_descriptors.h"
 #include "prefill/random_target_fixture.h"
 #include "ggml-cpu.h"
+#include "deepseek4/paged_verifier_working_set.h"
+#include "deepseek4/mtp_kernel_scratch_accumulator.h"
+#include "deepseek4/startup_workspace_plan.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -62,6 +65,48 @@ static void check_selection_step_owner() {
     ggml_backend_free(backend);
 }
 int main(int argc, char **argv) {
+    if(argc==5&&std::string(argv[3])=="--four-ar-envelope") {
+        setvbuf(stdout,nullptr,_IONBF,0);
+        const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096);
+        PreparedModelDescriptorRequest descriptor;descriptor.slots=4;descriptor.max_context=401408;
+        descriptor.physical_blocks=4*(401408/128);
+        descriptor.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+        auto owner=PreparedModelDescriptors::load(argv[1],argv[2],descriptor);
+        DeepSeek4PrefillOwnerRequest request;request.max_context=401408;request.maximum_chunk_rows=cap;
+        request.backend_capabilities=descriptor.backend_capabilities;
+        // Device allocator/architecture metadata only: no backend init, stream,
+        // tensor payload allocation, weights or numerical GPU execution.
+        auto *buft=ggml_backend_cuda_buffer_type(0);
+        std::printf("AR_ENVELOPE_BEGIN context=401408 slots=4 chunk=%d capture_layers=0\n",cap);
+        const auto e=deepseek4_size_prefill_owner_envelope(owner->weights(),buft,request);
+        std::printf("AR_ENVELOPE context=%d slots=4 chunk=%d cases=%zu native=%zu host=%zu metadata=%zu shared_hc_native=%zu shared_hc_host=%zu shared_hc_metadata=%zu cache_selection=%zu transport=%zu attention_ffn=%zu retained_ffn=%zu hc_pre=%zu hc_post=%zu engram=%zu kernel=%zu kernel_complete=%d reason=%s\n",
+            e.maximum_context,e.maximum_chunk_rows,e.topology_cases,e.native_bytes,e.host_bytes,e.metadata_bytes,
+            e.shared_hc_native_bytes,e.shared_hc_host_bytes,e.shared_hc_metadata_bytes,e.cache_and_selection_bytes,
+            e.native_transport_bytes,e.shared_attention_ffn_bytes,e.retained_small_ffn_bytes,e.hc_pre_bytes,e.hc_post_bytes,
+            e.engram_apply_bytes,e.kernel_scratch.total_charge,e.kernel_scratch.complete,e.kernel_scratch.reason.c_str());
+        const auto verifier=size_paged_verifier_working_set(*owner,buft);
+        assert(verifier.supported&&verifier.kernel_scratch.complete&&e.kernel_scratch.complete);
+        auto kernel=e.kernel_scratch;merge_mtp_evaluation_scratch(kernel,verifier.kernel_scratch,"AR");
+        const auto page=[](size_t n){return (n+4095)/4096*4096;};
+        const auto &w=owner->weights();DeepSeek4EngramHasher hasher;std::string error;assert(hasher.init(w,&error));
+        const size_t shared=page(e.shared_hc_native_bytes)+page(e.shared_hc_host_bytes)+page(e.shared_hc_metadata_bytes);
+        const size_t fallback=verifier.mandatory_bytes-page(verifier.kernel_scratch.total_charge);
+        const size_t execution=page(e.native_bytes)+page(e.host_bytes)+page(e.metadata_bytes)+shared+fallback+
+            page(kernel.total_charge)+page(hasher.immutable_storage_bytes())+(size_t(1)<<30)+(size_t(256)<<20);
+        std::vector<DeepSeek4LayerGeometry> geometry;for(int layer=0;layer<w.n_layer;++layer)geometry.push_back(deepseek4_layer_geometry(w,layer));
+        const auto startup=luce::deepseek4::startup_workspace_plan(0,&owner->cache().plan,geometry,w.n_vocab,w.n_embd,sizeof(DeepSeek4EngramTokens));
+        std::printf("AR_LEDGER chunk=%d prefill_components=%zu fallback_nonpool=%zu fallback_total=%zu fallback_pool=%zu shared_pool=%zu engram_immutable=%zu platform=%zu replay_opaque=%zu execution_sum=%zu legacy_execution=%llu canonical_paged=%llu checkpoints=%llu transport=%llu signature=%llu fixed=%llu legacy_bank=%llu fits_legacy_execution=%d\n",
+            cap,page(e.native_bytes)+page(e.host_bytes)+page(e.metadata_bytes)+shared,fallback,verifier.mandatory_bytes,
+            page(verifier.kernel_scratch.total_charge),page(kernel.total_charge),page(hasher.immutable_storage_bytes()),
+            size_t(1)<<30,size_t(256)<<20,execution,(unsigned long long)startup.execution,
+            (unsigned long long)startup.paged_persistent,(unsigned long long)startup.checkpoint_state,
+            (unsigned long long)startup.transport,(unsigned long long)startup.replay_signature,
+            (unsigned long long)luce::deepseek4::startup_workspace_fixed_bytes(startup),(unsigned long long)startup.capacity,int(execution<=startup.execution));
+        for(auto *t=ggml_get_first_tensor(owner->weights().ctx);t;t=ggml_get_next_tensor(owner->weights().ctx,t))
+            assert(!t->data&&!t->buffer);
+        return 0;
+    }
+
     setvbuf(stdout, nullptr, _IONBF, 0);
     check_selection_step_owner();
     setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH", "1", 1);
