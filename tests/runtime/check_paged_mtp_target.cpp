@@ -365,7 +365,8 @@ void check_adapter(ggml_backend_t backend, DeepSeek4Weights & weights,
 void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
                          ds41_fixture::AdaptiveFixture &adaptive) {
     constexpr int q=4, context=1152, stride=context/128;
-    weights.n_indexer_top_k=2;
+    const bool independent_test=std::getenv("DS41_INDEPENDENT_ATTENTION_TEST");
+    weights.n_indexer_top_k=independent_test?512:2;
     weights.compress_ratios={2,2};
     for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
     const int32_t slots[]{0,1,2,3}, tokens[]{4,5,6,7};
@@ -378,13 +379,15 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
         ggml_cuda_workspace_kind::HostGraphBuffer);
     auto output=PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),
         q*weights.n_vocab*sizeof(float),std::move(ticket));
-    struct Result {std::vector<float> logits;std::vector<unsigned char> state;size_t gather=0,graphs=0;};
-    auto run=[&](bool shared,bool buckets,bool accelerated=false) {
+    struct Result {std::vector<float> logits;std::vector<unsigned char> state;size_t gather=0,graphs=0,typed=0;};
+    auto run=[&](bool shared,bool buckets,bool accelerated=false,bool mixed_short=false) {
         setenv("LUCE_DS41_SHARE_PAGED_MAP_INPUTS",shared?"1":"0",1);
         setenv("LUCE_DS41_PAGED_MAP_BUCKETS",buckets?"1":"0",1);
         setenv("LUCE_DS41_INDEXER_DIRECT_PAGED_B",accelerated?"1":"0",1);
         setenv("GGML_CUDA_EAGER_REPLAY",accelerated?"1":"0",1);
         setenv("GGML_CUDA_EAGER_POOL_ARENA",accelerated?"1":"0",1);
+        if(accelerated&&independent_test)unsetenv("LUCE_DS41_INDEPENDENT_PAGED_ATTENTION");
+        else setenv("LUCE_DS41_INDEPENDENT_PAGED_ATTENTION","0",1);
         ggml_cuda_eager_replay_stats before{},after{};
         assert(ggml_backend_cuda_eager_replay_get_stats(backend,&before));
         const auto direct_before=ggml_backend_cuda_get_indexer_direct_paged_launch_count();
@@ -395,6 +398,7 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
             int64_t positions[q];ds41_sample_row rows[q];
             const uint8_t want[]{1,1,1,1};
             for(int t=0;t<q;++t){positions[t]=1030+round+t*2;
+                if(mixed_short&&t==3)positions[t]=13+round;
                 rows[t]={uint64_t(100+t),uint64_t(positions[t]),1,1};}
             std::vector<float> unused;std::vector<int32_t> argmax;
             assert(deepseek4_paged_gathered_step(backend,0,weights,cache,embedding.data(),tokens,
@@ -408,6 +412,12 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
             if(runtime->model.fused_verify_graph_cache.slots[i].built()){
                 ++result.graphs;
                 result.gather=std::max(result.gather,size_t(runtime->model.fused_verify_graph_cache.extra[i].paged_gather_n));
+                int combined=0;
+                const auto *graph=runtime->model.fused_verify_graph_cache.slots[i].sg.gf;
+                for(int node=0;node<graph->n_nodes;++node)
+                    combined+=std::strcmp(graph->nodes[node]->name,"ds41_independent_mapped_attention")==0;
+                assert(combined==(accelerated&&independent_test&&!mixed_short?weights.n_layer:0));
+                result.typed+=size_t(combined);
             }
         for(const auto &layer:cache.layers)
             for(auto *plane:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv,
@@ -439,8 +449,13 @@ void check_shared_decode(ggml_backend_t backend, DeepSeek4Weights &weights,
     assert(shared.state==reference.state&&bucketed.state==reference.state&&fast.state==reference.state);
     assert(shared.gather*2==reference.gather);
     assert(bucketed.graphs==2&&reference.graphs>bucketed.graphs);
-    std::fprintf(stderr,"PASS four-slot ordinary maps exact state/logits gather=%zu->%zu graphs=%zu->%zu\n",
-        reference.gather,shared.gather,reference.graphs,bucketed.graphs);
+    if(independent_test){
+        const auto old_mixed=run(false,false,false,true),new_mixed=run(true,true,true,true);
+        compare(new_mixed.logits,old_mixed.logits,"four-slot short-peer fallback");
+        assert(new_mixed.state==old_mixed.state&&new_mixed.typed==0);
+    }
+    std::fprintf(stderr,"PASS four-slot ordinary maps exact state/logits gather=%zu->%zu graphs=%zu->%zu independent_typed_nodes=%zu\n",
+        reference.gather,shared.gather,reference.graphs,bucketed.graphs,fast.typed);
 }
 void check_synthetic_seed(ggml_backend_t backend,DeepSeek4Weights &weights,
                           ds41_fixture::AdaptiveFixture &adaptive) {
@@ -497,6 +512,10 @@ void check_synthetic_seed(ggml_backend_t backend,DeepSeek4Weights &weights,
     std::fprintf(stderr,"PASS synthetic seed exact q4/fourq1 logits/state, exclusive pool pages, valid Engram history, active-cache refusal, drained release\n");
 }
 int main() {
+    if(std::getenv("DS41_INDEPENDENT_ATTENTION_TEST")){
+        setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS","1",1);
+        setenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS","5",1);
+    }
     if (std::getenv("DS41_PAGED_MAP_BUCKET_TEST"))
         setenv("LUCE_DS41_PAGED_MAP_BUCKETS", "1", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
@@ -510,7 +529,7 @@ int main() {
     ds41_fixture::initialize_random_target(weights, backend, long_position ? 128 : 2, 0, pointers);
     weights.layers[1] = weights.layers[0];
     weights.n_indexer_top_k = 512; // all compressed rows; indexed semantics tested separately.
-    const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST");
+    const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST")||std::getenv("DS41_INDEPENDENT_ATTENTION_TEST");
     const bool synthetic_seed=std::getenv("DS41_SYNTHETIC_SEED_TEST");
     if (!long_position&&!shared_decode&&!synthetic_seed)
         for (int accepted : {0, 1, 3}) check(backend, weights, accepted);

@@ -2562,6 +2562,9 @@ extern "C" {
     // Indexed MLA over a paged F16 compressed cache. K/V hold only the
     // small F32 raw/current segment; row_map maps logical compressed rows to
     // canonical physical rows. Selection and mask indices remain logical.
+    // Independent q4 form: K/V are contiguous [512,128,4], row_map is
+    // [compressed_capacity,4], and each query uses its own raw span/map/mask.
+    // This private form requires the qualified HIP WMMA split5 schedule.
     // Only the D=512 indexed split-KV implementation consumes this contract.
     GGML_API void ggml_flash_attn_ext_set_ds4_paged_kv(
             struct ggml_tensor * a,

@@ -22,6 +22,9 @@ ds41_gpu_fixture(ds41-gpu-native-replacement-registry tests/runtime/check_native
 ds41_gpu_fixture(ds41-gpu-admitted-arena tests/runtime/check_admitted_arena.cu)
 ds41_gpu_fixture(ds41-gpu-grouped-arena tests/runtime/check_grouped_arena.cu)
 ds41_gpu_fixture(ds41-gpu-eager-replay tests/runtime/check_eager_replay.cu)
+ds41_gpu_fixture(ds41-gpu-independent-attention-replay tests/runtime/check_independent_attention_replay.cu)
+target_compile_definitions(ds41-gpu-independent-attention-replay PRIVATE
+    $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
 ds41_gpu_fixture(ds41-gpu-engram-graph-split tests/runtime/check_engram_graph_split.cu)
 # common.cuh contains backend-private conditional class layouts. Match the
 # separately compiled backend rather than relying on public link definitions.
@@ -65,6 +68,10 @@ foreach(profile bulk lru lifecycle transition wide wmma completion)
 endforeach()
 
 ds41_gpu_fixture(ds41-gpu-paged-mtp-target tests/runtime/check_paged_mtp_target.cpp)
+add_test(NAME ds41-gpu-independent-paged-attention COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
+set_tests_properties(ds41-gpu-independent-paged-attention PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_INDEPENDENT_ATTENTION_TEST=1")
 add_test(NAME ds41-gpu-synthetic-paged-seed COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-target>")
 set_tests_properties(ds41-gpu-synthetic-paged-seed PROPERTIES LABELS gpu TIMEOUT 60

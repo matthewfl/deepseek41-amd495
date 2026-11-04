@@ -5882,7 +5882,10 @@ void ggml_flash_attn_ext_set_ds4_paged_kv(
     GGML_ASSERT(compressed && compressed->type == GGML_TYPE_F16);
     GGML_ASSERT(compressed->ne[0] == 512 && compressed->ne[2] == 1 && compressed->ne[3] == 1);
     GGML_ASSERT(row_map && row_map->type == GGML_TYPE_I32);
-    GGML_ASSERT(row_map->ne[0] > 0 && ggml_nrows(row_map) == 1);
+    const bool independent = a->src[0]->ne[1] == 4 && row_map->ne[1] == 4 &&
+        row_map->ne[2] == 1 && row_map->ne[3] == 1 &&
+        a->src[1]->ne[1] == 128 && a->src[1]->ne[2] == 4 && a->src[1]->ne[3] == 1;
+    GGML_ASSERT(row_map->ne[0] > 0 && (ggml_nrows(row_map) == 1 || independent));
     GGML_ASSERT(ggml_is_contiguous(compressed) && ggml_is_contiguous(row_map));
     a->src[7] = compressed;
     a->src[9] = row_map;

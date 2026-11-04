@@ -3200,6 +3200,22 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
     const ggml_tensor * compressed_row_map = dst->src[9] && dst->src[9]->type == GGML_TYPE_I32
         ? dst->src[9] : nullptr;
     const bool paged_kv = compressed_row_map != nullptr;
+    const bool independent_paged = paged_kv && Q && K && Q->ne[1] == 4 &&
+        compressed_row_map->ne[1] == 4 && compressed_row_map->ne[2] == 1 &&
+        compressed_row_map->ne[3] == 1 && K->ne[1] == 128 && K->ne[2] == 4 &&
+        ggml_is_contiguous(K);
+    if (independent_paged) {
+        const char *groups = getenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS");
+        const char *waves = getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
+        if (!mask || mask->type != GGML_TYPE_F16 || Q->ne[2] != 64 ||
+            !indexer_topk || indexer_topk->ne[0] != 512 ||
+            !ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_TOPK") ||
+            !ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") ||
+            ds4_stream_wmma_split_count() != 5 || !groups || strcmp(groups,"1") ||
+            (waves && strcmp(waves,"16")) ||
+            !ds4_fa_wmma_device(ggml_cuda_info().devices[ggml_cuda_get_device()].cc))
+            return false;
+    }
     const bool ratio4_causal = indexer_topk && !mask;
     const bool kv_f32 = K && V && K->type == GGML_TYPE_F32 &&
                         V->type == GGML_TYPE_F32;
@@ -3217,7 +3233,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
         dst->type != GGML_TYPE_F32 ||
         Q->ne[0] != 512 || K->ne[0] != 512 || V->ne[0] != 512 ||
         K->ne[1] != V->ne[1] ||
-        K->ne[2] != 1 || V->ne[2] != 1 ||
+        (K->ne[2] != 1 && !independent_paged) || V->ne[2] != K->ne[2] ||
         Q->ne[3] != 1 || K->ne[3] != 1 || V->ne[3] != 1 ||
         dst->ne[0] != 512 || dst->ne[1] != Q->ne[2] ||
         dst->ne[2] != Q->ne[1] || dst->ne[3] != 1 ||
@@ -3233,7 +3249,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32_supported(const ggml_tensor * dst)
          !ggml_is_contiguous(kv_compressed) ||
          compressed_row_map->type != GGML_TYPE_I32 ||
          compressed_row_map->ne[0] <= 0 || compressed_row_map->ne[0] > INT_MAX ||
-         ggml_nrows(compressed_row_map) != 1 || !ggml_is_contiguous(compressed_row_map))) {
+         (ggml_nrows(compressed_row_map) != 1 && !independent_paged) || !ggml_is_contiguous(compressed_row_map))) {
         return false;
     }
     if (segmented_kv &&
@@ -3418,6 +3434,9 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
     const ggml_tensor * compressed_row_map = dst->src[9] && dst->src[9]->type == GGML_TYPE_I32
         ? dst->src[9] : nullptr;
     const bool paged_kv = compressed_row_map != nullptr;
+    const bool independent_paged = paged_kv && compressed_row_map->ne[1] == 4;
+    const size_t raw_stride_token = independent_paged ? K->nb[2] / sizeof(float) : 0;
+    const size_t map_stride_token = independent_paged ? compressed_row_map->nb[1] / sizeof(int) : 0;
     const bool ratio4_causal = indexer_topk && !mask;
     const bool kv_f32 = K->type == GGML_TYPE_F32;
     const bool kv_f16 = K->type == GGML_TYPE_F16;
@@ -3957,7 +3976,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                                 paged_wmma ? (const float *) K->data : nullptr,
                                 paged_wmma ? (const half *) kv_compressed->data : nullptr,
                                 paged_wmma ? (const int *) compressed_row_map->data : nullptr,
-                                raw_rows);
+                                raw_rows, raw_stride_token, map_stride_token);
                                 ds4_flash_attn_d512_indexed_split_stage2_kernel<nsplit>
                                     <<<dim3(n_tokens, n_heads), 256, 0, stream>>>(
                                         (float *) dst->data, partial, n_tokens, n_heads,
@@ -3987,7 +4006,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                                 paged_wmma ? (const float *) K->data : nullptr,
                                 paged_wmma ? (const half *) kv_compressed->data : nullptr,
                                 paged_wmma ? (const int *) compressed_row_map->data : nullptr,
-                                raw_rows);
+                                raw_rows, raw_stride_token, map_stride_token);
                     };
                     const char * waves_env = getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
                     if (waves_env && strcmp(waves_env, "8") == 0)

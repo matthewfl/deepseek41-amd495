@@ -1,0 +1,161 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-paged-journal] capture_threads=1024 prefix_images=1
+[ds41-vocab] exact_lanes=3
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios1/2 retained0 cancel0 verify_ms73.886 commit_ms0.193 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios1/2 retained1 cancel0 verify_ms12.187 commit_ms0.136 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios1/2 retained3 cancel0 verify_ms12.147 commit_ms0.017 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q3 ratios1/2 retained0 cancel1 verify_ms12.146 commit_ms0.176 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q1 ratios1/2 retained1 cancel0 verify_ms7.386 commit_ms0.014 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q1 ratios1/2 retained1 cancel0 verify_ms7.199 commit_ms0.017 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q2 ratios1/2 retained2 cancel0 verify_ms9.585 commit_ms0.018 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q2 ratios1/2 retained1 cancel0 verify_ms9.260 commit_ms0.092 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q4 ratios1/2 retained4 cancel0 verify_ms13.994 commit_ms0.022 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q4 ratios1/2 retained1 cancel0 verify_ms14.378 commit_ms0.163 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+[ds41-vocab] exact_lanes=256
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q5 ratios1/2 retained5 cancel0 verify_ms18.086 commit_ms0.023 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)
+COMPARE 64K target qN vs independent q1 logits nmse 0 maxabs 0
+COMPARE 64K target qN vs independent q1 features nmse 0 maxabs 0
+COMPARE 64K accepted replay logits nmse 0 maxabs 0
+COMPARE 64K continuation after decision nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+COMPARE 64K reused bucket continuation nmse 0 maxabs 0
+PASS synthetic64K position65535 q5 ratios1/2 retained1 cancel0 verify_ms18.076 commit_ms0.215 cache_bytes252690432 scratch_bytes2015232 rollback_bytes1364480 (component only, no prompt prefill)

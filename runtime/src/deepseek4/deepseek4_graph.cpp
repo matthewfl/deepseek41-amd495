@@ -4150,6 +4150,57 @@ static ggml_tensor * build_mla_paged_consecutive_attention(
     return ggml_reshape_2d(ctx, out, w.head_dim * w.n_head, count);
 }
 
+// Private A/B kill switch only; the validated independent form is the default
+// whenever the existing qualified paged WMMA schedule and geometry apply.
+static bool ds4_independent_paged_attention_enabled() {
+    const char *diagnostic=std::getenv("LUCE_DS41_INDEPENDENT_PAGED_ATTENTION");
+    const char *groups=std::getenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS");
+    const char *splits=std::getenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS");
+    const char *waves=std::getenv("GGML_CUDA_MLA_STREAM_WMMA_WAVES");
+    return (!diagnostic||std::strcmp(diagnostic,"0")) && groups&&!std::strcmp(groups,"1") &&
+        splits&&!std::strcmp(splits,"5") && (!waves||!std::strcmp(waves,"16")) &&
+        ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK")&&ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
+}
+
+static ggml_tensor *build_mla_paged_independent_attention(ggml_context *ctx,
+        const DeepSeek4Weights &w,ggml_tensor *raw_stage,const std::vector<ggml_tensor*> &lanes) {
+    if(lanes.size()!=4||!raw_stage||raw_stage->ne[0]!=512||raw_stage->ne[1]!=4*128||
+       !ggml_is_contiguous(raw_stage))return nullptr;
+    auto *first=lanes.front(),*last=lanes.back();
+    if(!first||!last||!first->src[9]||!last->src[7])return nullptr;
+    auto *first_map=first->src[9],*map_owner=first_map->view_src;
+    const int64_t compressed=first_map->ne[0];
+    if(!map_owner||compressed<=512)return nullptr;
+    auto *cache_owner=last->src[7]->view_src?last->src[7]->view_src:last->src[7];
+    ggml_tensor *queries=nullptr,*selected=nullptr,*masks=nullptr;
+    for(size_t t=0;t<4;++t){
+        auto *op=lanes[t];
+        if(!op||op->op!=GGML_OP_FLASH_ATTN_EXT||!op->src[0]||!op->src[3]||
+           !op->src[5]||!op->src[7]||!op->src[9]||op->src[5]->ne[0]!=512||
+           op->src[3]->type!=GGML_TYPE_F16||op->src[3]->ne[0]!=128+compressed||
+           op->src[9]->ne[0]!=compressed||op->src[9]->view_src!=map_owner||
+           op->src[9]->view_offs!=first_map->view_offs+t*size_t(compressed)*sizeof(int32_t)||
+           (op->src[7]->view_src?op->src[7]->view_src:op->src[7])!=cache_owner||
+           op->src[7]->view_offs!=last->src[7]->view_offs||
+           !ggml_are_same_shape(op->src[7],last->src[7]))return nullptr;
+        queries=queries?ggml_concat(ctx,queries,op->src[0],1):op->src[0];
+        selected=selected?ggml_concat(ctx,selected,op->src[5],1):op->src[5];
+        masks=masks?ggml_concat(ctx,masks,op->src[3],1):op->src[3];
+    }
+    auto *raw=ggml_reshape_3d(ctx,raw_stage,512,128,4);
+    auto *maps=ggml_view_2d(ctx,map_owner,compressed,4,size_t(compressed)*sizeof(int32_t),first_map->view_offs);
+    auto *out=ggml_flash_attn_ext(ctx,queries,raw,raw,masks,1.f/std::sqrt(float(w.head_dim)),0,0);
+    std::memcpy(out->op_params,first->op_params,sizeof(out->op_params));
+    if(first->src[4])ggml_flash_attn_ext_add_sinks(out,first->src[4]);
+    ggml_flash_attn_ext_set_ds4_sparse(out,128,128,-512,32);
+    ggml_flash_attn_ext_set_ds4_indexer_topk(out,selected);
+    // The final source aliases the same canonical cache and retains the
+    // ordered compressor writes. Physical maps and raw spans stay per query.
+    ggml_flash_attn_ext_set_ds4_paged_kv(out,last->src[7],maps);
+    ggml_set_name(out,"ds41_independent_mapped_attention");
+    return ggml_reshape_2d(ctx,out,w.head_dim*w.n_head,4);
+}
+
 // Attention of every single-token lane of a tokenwise verify layer in one
 // split-KV flash op, after each lane ran build_mla_attention_lane_core with a
 // DeepSeek4LaneDeferral (its cache updates and row selection, no raw write).
@@ -11583,6 +11634,7 @@ bool deepseek4_paged_gathered_step(
     const char * wmma_splits = std::getenv("GGML_CUDA_MLA_STREAM_WMMA_SPLITS");
     const int split_count = wmma_splits ? std::atoi(wmma_splits) : 1;
     key.push_back(split_count == 4 || split_count == 5 ? split_count : 1);
+    key.push_back(ds4_independent_paged_attention_enabled());
     vc.counter++;
     DeepSeek4FusedDecodeGraph * fg = nullptr;
     Ds4FusedVerifyCache::Extra * ex = nullptr;

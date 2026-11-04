@@ -1135,6 +1135,15 @@ static bool ds4_build_fused_verify_graph(
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_TOPK") &&
                 ds4_env_flag("GGML_CUDA_MLA_STREAM_WMMA");
             const auto &first_rows = layer_rows(size_t(il))[0];
+            bool independent_mapped = independent && q==4 && !hybrid && !prefix_snapshots &&
+                backend_capabilities.hip_backend && w.n_head==64 && w.n_swa==128 &&
+                w.n_indexer_top_k==512 && ds4_independent_paged_attention_enabled();
+            for(int t=0;t<q&&independent_mapped;++t){
+                const auto &row=layer_rows(size_t(il))[size_t(t)];
+                independent_mapped=row.slot>=0&&direct_paged_lane(row)&&
+                    row.compressed_map_includes_current&&row.raw_history.size()==127&&
+                    row.compressed_history.size()==first_rows.compressed_history.size();
+            }
             for (int t = 0; t < q && consecutive_mapped; ++t) {
                 const auto &rows = layer_rows(size_t(il))[size_t(t)];
                 consecutive_mapped = rows.slot >= 0 && rows.slot == first_rows.slot &&
@@ -1245,6 +1254,7 @@ static bool ds4_build_fused_verify_graph(
                         w.head_dim, w.n_swa, mapped_raw_union->nb[1], size_t(t) * mapped_raw_union->nb[1]);
                     lane.deferred_paged_flash = &mapped_flash[size_t(t)];
                 }
+                if(independent_mapped)lane.deferred_paged_flash=&mapped_flash[size_t(t)];
                 lane.raw_history = raw_history; lane.n_raw_history = (int) rows.raw_history.size();
                 lane.comp_history = comp_history;
                 lane.paged_comp_rows = direct_paged ? px.comp_gather : nullptr;
@@ -1318,7 +1328,7 @@ static bool ds4_build_fused_verify_graph(
                             ? INT32_MIN : iab[0].values[0]);
                     return false;
                 }
-                if (consecutive_mapped) {
+                if (consecutive_mapped || independent_mapped) {
                     auto *flash = mapped_flash[size_t(t)];
                     if (!flash || !flash->src[0] || !flash->src[5]) return false;
                     // Keep each lane's query/indexer read in its original
@@ -1328,11 +1338,11 @@ static bool ds4_build_fused_verify_graph(
                 }
                 // Complete the chronological read before a later prompt row
                 // mutates this slot's raw ring or compressor state.
-                if (!consecutive_mapped) ggml_build_forward_expand(gf, lane_context);
+                if (!consecutive_mapped && !independent_mapped) ggml_build_forward_expand(gf, lane_context);
                 ggml_tensor * destination = ggml_view_2d(
                     ctx, contexts, w.head_dim * w.n_head, 1, contexts->nb[1],
                     (size_t) t * contexts->nb[1]);
-                if (!consecutive_mapped)
+                if (!consecutive_mapped && !independent_mapped)
                     ggml_build_forward_expand(gf, ggml_cpy(ctx, lane_context, destination));
                 if (prefix_snapshots && t < q-1) {
                     // These ordered graph nodes sit after every state write/rotation
@@ -1371,6 +1381,11 @@ static bool ds4_build_fused_verify_graph(
                 auto *combined = build_mla_paged_consecutive_attention(ctx, w, mapped_raw_union, mapped_flash);
                 if (!combined) return false;
                 ggml_build_forward_expand(gf, ggml_cpy(ctx, combined, contexts));
+            }
+            if(independent_mapped){
+                auto *combined=build_mla_paged_independent_attention(ctx,w,raw_stage,mapped_flash);
+                if(!combined)return false;
+                ggml_build_forward_expand(gf,ggml_cpy(ctx,combined,contexts));
             }
             const auto rope = ds4_rope_params(w, ratio);
             attn_out = build_tail_rope_3d(

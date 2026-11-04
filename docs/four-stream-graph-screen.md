@@ -177,3 +177,39 @@ python3 tools/check_independent_paged_attention.py \
 
 The helper compiles with the existing native HIP flags and libraries without
 rebuilding them, then obtains the shared GPU lock for the screen.
+
+
+## Qualified production q4 graph integration
+
+The ordinary gathered graph now selects independent-slot attention by default
+when four distinct admitted slots have 127 raw-history rows, top-512 selection,
+equal compressed-map bucket capacity, a shared canonical compressed cache and
+consecutive private map planes. Each lane retains its own query, raw history,
+selection, visibility mask and map. Compression writes and indexer reads retain
+the original graph order. The typed HIP contract requires 64 heads, WMMA,
+head-group one and split five. Same-slot MTP and every ineligible shape keep
+the previous path. `LUCE_DS41_INDEPENDENT_PAGED_ATTENTION=0` is an internal A/B
+kill switch; no additional launch setting enables the qualified path.
+
+The maintained `ds41-gpu-independent-paged-attention` target test exercises the
+actual graph builder over eight rounds, fragmented maps and unequal positions.
+It finds four named typed attention nodes across two cached parity graphs and
+compares logits and all raw/compressed/index/compressor state bit-exactly with
+the q1 fallback. A short-history peer proves eligibility falls back exactly.
+[Graph evidence](evidence/four-stream-graph/independent-attention-graph.txt)
+records the result. This small whole-model fixture correctly refuses replay
+without a resident model lease; its counters are not capture evidence.
+
+The separate `ds41-gpu-independent-attention-replay` fixture owns all of its
+small tensor buffers, admits its scratch arena and supplies the corresponding
+resident owner. Its actual typed HIP graph captures once and replays four
+times with zero fallbacks while changing queries, maps, masks and top-k inputs.
+All six outputs match four q1 oracle operations bit-exactly. It also rejects a
+malformed map layout and disabled WMMA support.
+[Replay evidence](evidence/four-stream-graph/independent-attention-replay.txt)
+records three captured HIP nodes. The existing same-slot synthetic 64K q1–q5,
+ratio-one/two retained/cancel/continuation suite remains exact with this backend
+([regression evidence](evidence/four-stream-graph/independent-attention-same-slot-regression.txt)).
+These tiny tests qualify graph selection, isolation, state and replay, rather
+than whole-model performance; the component timing above remains the available
+speed measurement.
