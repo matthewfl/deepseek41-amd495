@@ -127,11 +127,11 @@ StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
         result.verifier=std::max(result.verifier,wide.mandatory_bytes-pool);
         result.kernel_pool_bytes=std::max(result.kernel_pool_bytes,pool);
         result.execution_floor=workspace_add(fixed,workspace_add(result.verifier,result.kernel_pool_bytes));
-        const auto prefill_phase=workspace_add(result.prefill_native,
-            workspace_add(result.prefill_host,result.prefill_metadata));
-        result.phase_exclusive_saved=std::min(prefill_phase,result.verifier);
+        result.phase_exclusive_saved=std::min(result.prefill_native,result.verifier);
         // The engine retires the complete gathered runtime before bulk work,
         // and the complete prefill runtime before resuming gathered execution.
+        // All prefill HOST/METADATA charges remain summed even after their
+        // owners retire: worker stacks/allocator residuals receive no credit.
         // Canonical KV, features, HC mirrors, draft and opaque owners remain
         // separate charges. A pending async stager child blocks the handoff.
         result.execution_floor-=result.phase_exclusive_saved;
