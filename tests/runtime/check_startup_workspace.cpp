@@ -21,9 +21,9 @@ int main() {
                                                              512, 128, 128, source, source));
     }
     const auto serial = startup_workspace_plan(0, nullptr, layers, 129280, 5120, 512);
-    assert(serial.capacity == (16ull << 30));
+    assert(serial.capacity == (16ull << 30)+(8ull<<20));
     assert(startup_workspace_plan(512, nullptr, layers, 129280, 5120, 512).capacity ==
-           (8ull << 30));
+           (8ull << 30)+(8ull<<20));
     uint32_t blocks = 0;
     assert(plan_deepseek4_paged_pool_blocks(401408, 4, 0, blocks) && blocks == 12544);
     DeepSeek4PagedCachePlan four_plan;
@@ -36,6 +36,7 @@ int main() {
     DeepSeek4PagedCachePlan p;
     assert(plan_deepseek4_paged_cache(512, 128, 2, 73728, blocks, layers, p));
     const auto concurrent = startup_workspace_plan(0, &p, layers, 129280, 5120, 512);
+    assert(serial.replay_signature==(8u<<20)&&concurrent.replay_signature==serial.replay_signature);
     assert(concurrent.paged_persistent == 482394112);
     assert(concurrent.checkpoint_state ==
            workspace_align(5242880 + 24576 + 512 + 131072, 4096) * (DEEPSEEK4_MAX_PREFIX_CHECKPOINTS + 2));

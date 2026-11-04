@@ -874,16 +874,22 @@ struct ggml_cuda_eager_replay_state {
     struct Entry {
         cudaGraph_t graph=nullptr;
         cudaGraphExec_t exec=nullptr;
-        std::vector<uint8_t,ggml_cuda_workspace_allocator<uint8_t>> signature;
+        std::pmr::vector<uint8_t> signature;
         uint64_t generation=0,last_use=0;
         size_t captured_nodes=0;
-        explicit Entry(int device):signature(ggml_cuda_workspace_allocator<uint8_t>(&ggml_cuda_workspace_devices[device])){}
+        explicit Entry(std::pmr::memory_resource *resource):signature(resource?resource:std::pmr::null_memory_resource()){}
+        void rebind(std::pmr::memory_resource *resource) {
+            GGML_ASSERT(signature.empty()&&!signature.capacity());
+            signature.~vector();new(&signature)std::pmr::vector<uint8_t>(resource?resource:std::pmr::null_memory_resource());
+        }
     };
     std::shared_ptr<ggml_cuda_workspace_provider> provider;
     std::array<Entry,cache_entries> entries;
     uint64_t counter=0;
     ggml_cuda_eager_replay_state(int device,std::shared_ptr<ggml_cuda_workspace_provider> p)
-        :provider(std::move(p)),entries{Entry(device),Entry(device),Entry(device),Entry(device),Entry(device),Entry(device)}{}
+        :provider(std::move(p)),entries{Entry(provider->eager_replay_signature_resource()),Entry(provider->eager_replay_signature_resource()),
+            Entry(provider->eager_replay_signature_resource()),Entry(provider->eager_replay_signature_resource()),
+            Entry(provider->eager_replay_signature_resource()),Entry(provider->eager_replay_signature_resource())}{GGML_UNUSED(device);}
     void fallback(const char *reason) {++stats.fallbacks;stats.last_fallback=reason;}
     void release_unused_opaque() {
         for(const auto &entry:entries)if(entry.exec)return;
@@ -8219,8 +8225,8 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
         }
         state.clear_entry(*selected,ggml_cuda_eager_replay_state::Eviction::lru);state.stats.last_eviction="signature_or_generation";
         try {
-            // The pinned metadata pool can be tighter than the signature cap.
-            // Retire optional LRU metadata and retry, never grow that pool.
+            // The fixed signature slab can be fragmented by other variants.
+            // Retire optional LRU slices and retry, never grow the slab.
             for(;;) {
                 try {selected->signature.reserve(required);break;}
                 catch(const std::bad_alloc &) {
@@ -8331,8 +8337,11 @@ bool ggml_backend_cuda_eager_replay_begin(ggml_backend_t backend,ggml_cgraph *gr
         }
         auto &state=*ctx->eager_replay;
         if(state.provider!=provider && !state.armed_graph) {
-            state.clear(ggml_cuda_eager_replay_state::Eviction::provider);state.provider=std::move(provider);state.stats.last_eviction="provider_changed";
+            state.clear(ggml_cuda_eager_replay_state::Eviction::provider);
+            for(auto &entry:state.entries)entry.rebind(provider->eager_replay_signature_resource());
+            state.provider=std::move(provider);state.stats.last_eviction="provider_changed";
         }
+        if(!state.provider->eager_replay_signature_resource()) {state.fallback("signature_arena_admission");return false;}
         if(state.armed_graph || state.in_compute) {state.fallback("nested_scope");return false;}
         if(!resident_lease) {state.fallback("missing_resident_lease");return false;}
         const char *capture=std::getenv("LUCE_DS41_INDEXER_CAPTURE_DIR");

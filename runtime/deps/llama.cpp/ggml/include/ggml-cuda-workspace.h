@@ -53,6 +53,8 @@ public:
     virtual ~ggml_cuda_workspace_provider() = default;
     virtual std::shared_ptr<void> metadata_owner()const{return {};}
     virtual std::pmr::memory_resource*metadata_resource()const{return nullptr;}
+    // Separately admitted fixed payload, never general control PMR storage.
+    virtual std::pmr::memory_resource *eager_replay_signature_resource() const { return nullptr; }
     // Optional subdivision of an ALREADY reserved opaque runtime allowance.
     // Not a physical-memory measurement or a new bank charge. One live permit
     // owns the conservative GraphExec allowance through executable destruction.

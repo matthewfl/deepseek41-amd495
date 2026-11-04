@@ -11372,6 +11372,31 @@ bool deepseek4_evict_paged_gathered_graphs(DeepSeek4PagedCache &cache) {
     return true;
 }
 
+bool deepseek4_make_room_paged_gathered(const DeepSeek4Weights &w,DeepSeek4PagedCache &cache,
+                                       size_t required_mandatory_slack) {
+#if defined(LUCE_BACKEND_HIP)
+    if(!w.adaptive_runtime)return true;
+    auto bank=std::atomic_load(&w.adaptive_runtime->maintenance_state()->workspace);
+    if(!bank)return false;
+    const size_t required=std::max(required_mandatory_slack,size_t(w.admitted_paged_feature_headroom));
+    const auto enough=[&]{auto s=bank->snapshot();return s.used<=s.capacity&&required<=s.capacity-s.used;};
+    if(enough())return true;
+    auto *rt=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+    if(!rt){auto s=bank->snapshot();return s.used<=s.capacity&&required_mandatory_slack<=s.capacity-s.used;}
+    if(rt->engram_seed)rt->engram_seed->cancel();
+    auto &model=rt->model;
+    ds4_fused_cache_admit_bank(model.fused_verify_graph_cache,model.fused_verify_graph_cache.slots.size(),model.backend,nullptr,bank,required);
+    if(!enough())ds4_fused_cache_admit_bank(model.fused_capture_graph_cache,model.fused_capture_graph_cache.slots.size(),model.backend,nullptr,bank,required);
+    if(!enough()) {if(model.backend)ggml_backend_synchronize(model.backend);model.fused_decode_graph_cache.evict_graphs();}
+    // The watermark is an optional-cache target, not a second mandatory
+    // reservation. After exhausting optional owners, honor the actual request.
+    const auto state=bank->snapshot();
+    return state.used<=state.capacity&&required_mandatory_slack<=state.capacity-state.used;
+#else
+    (void)w;(void)cache;(void)required_mandatory_slack;return true;
+#endif
+}
+
 // Owner-only admission boundary. Peer graph arenas are reproducible; paged
 // KV/compressor/Engram/slot state remains owned by the untouched paged cache.
 static void ds4_retire_peer_graphs(ggml_backend_t backend, const DeepSeek4LayerMajorBand *band,
@@ -11688,7 +11713,9 @@ static bool ds4_paged_gathered_step_impl(
 #if defined(LUCE_BACKEND_HIP)
         if (w.adaptive_runtime) {
             auto bank = std::atomic_load(&w.adaptive_runtime->maintenance_state()->workspace);
-            ds4_fused_cache_admit_bank(vc, slot_limit, backend, fg, bank, required);
+            const size_t future=size_t(w.admitted_paged_feature_headroom);
+            if(required>SIZE_MAX-future)throw std::bad_alloc();
+            ds4_fused_cache_admit_bank(vc, slot_limit, backend, fg, bank, required+future);
         }
 #else
         (void)required;

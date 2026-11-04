@@ -101,6 +101,7 @@ ds41_cpu_test(ds41-sample-handoff tests/runtime/check_sample_handoff.cpp)
 ds41_cpu_test(ds41-http-framing tests/runtime/check_http_framing.cpp)
 
 ds41_cpu_test(ds41-worker-boundary tests/runtime/check_worker_boundary.cpp)
+ds41_cpu_test(ds41-fixed-signature-resource tests/runtime/check_fixed_signature_resource.cpp)
 
 foreach(test IN ITEMS idle_workspace execution_admission pinned_owner_pool expert_demand memory_pressure hot_policy policy_decay focus_policy focus_replacement
         expert_quantizer

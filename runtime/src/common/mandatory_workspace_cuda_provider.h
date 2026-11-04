@@ -1,5 +1,8 @@
 #pragma once
 #include "mandatory_workspace_bank.h"
+#include "pinned_graph_metadata.h"
+#include "fixed_signature_resource.h"
+#include "ggml-cuda/eager-replay-limits.h"
 #include "ggml-cuda-workspace.h"
 #include <algorithm>
 #include <cstdio>
@@ -157,6 +160,8 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     Bank::Ticket opaque_;
     const size_t ordinary_opaque_bytes_, replay_opaque_bytes_;
     std::shared_ptr<PinnedOwnerPool> metadata_pool_;
+    std::shared_ptr<PinnedGraphMetadata> replay_signature_payload_;
+    std::shared_ptr<FixedSignatureResource> replay_signature_resource_;
     mutable std::mutex replay_mutex_;
     bool replay_opaque_live_=false;
     struct ReplayOpaquePermit {
@@ -212,6 +217,26 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
         opaque_ = bank_->try_reserve_opaque(opaque_bytes + replay_bytes);
         if (!opaque_)
             throw std::bad_alloc();
+        // Only a full backend capture quota can authorize GraphExec creation.
+        // Smaller opaque-accounting fixtures do not materialize a signature slab.
+        if(replay_bytes>=ggml_cuda_eager_opaque_admission_bytes) try {
+            if(!metadata_pool_)throw std::invalid_argument("replay signature slab requires admitted metadata owner");
+            const size_t bytes=ggml_cuda_eager_max_signature_bytes;
+            auto ticket=reserve(bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+            if(!ticket)throw std::bad_alloc();
+            replay_signature_payload_=PinnedGraphMetadata::create(metadata_pool_,bytes,std::move(ticket));
+            replay_signature_resource_=pinned_shared_owner<FixedSignatureResource>(metadata_pool_,
+                replay_signature_payload_->data(),replay_signature_payload_->size());
+        } catch(...) {
+            replay_signature_resource_.reset();replay_signature_payload_.reset();
+            bank_->retire_opaque_after_context_destroy(std::move(opaque_));throw;
+        }
+    }
+    std::pmr::memory_resource *eager_replay_signature_resource()const override {
+        return replay_signature_resource_.get();
+    }
+    size_t eager_replay_signature_bytes()const noexcept {
+        return replay_signature_payload_?replay_signature_payload_->size():0;
     }
     std::shared_ptr<void> metadata_owner() const override { return metadata_pool_; }
     std::pmr::memory_resource *metadata_resource() const override {
@@ -295,7 +320,8 @@ class MandatoryWorkspaceCudaProvider final : public ggml_cuda_workspace_provider
     void context_destroyed() noexcept {
         try {
             std::lock_guard<std::mutex> lock(replay_mutex_);
-            if(replay_opaque_live_) {bank_->poison();return;}
+            if(replay_opaque_live_ || (replay_signature_resource_&&!replay_signature_resource_->empty())) {bank_->poison();return;}
+            replay_signature_resource_.reset();replay_signature_payload_.reset();
             if (opaque_)
                 bank_->retire_opaque_after_context_destroy(std::move(opaque_));
         } catch (...) {

@@ -21,6 +21,9 @@ struct StartupWorkspacePlan {
     uint64_t transport = 0;
     uint64_t capacity = 0;
     uint64_t mtp_workspace = 0, shared_mtp_weights = 0;
+    // Fixed physical signature slab in every configured replay provider,
+    // including generic AR/diagnostic profiles without a derived MTP floor.
+    uint64_t replay_signature = 0;
 };
 
 inline uint64_t workspace_add(uint64_t a, uint64_t b) {
@@ -52,7 +55,8 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
     StartupWorkspacePlan out;
     out.execution = diagnostic_workspace_bytes(diagnostic_context);
     out.execution_floor = out.preferred_execution = out.execution;
-    out.capacity = out.execution;
+    out.replay_signature = uint64_t(8)<<20;
+    out.capacity = workspace_add(out.execution,out.replay_signature);
     if (!paged) {
         if (mtp)
             throw std::invalid_argument("paged MTP needs paged target workspace");
@@ -103,7 +107,7 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
         workspace_mul(workspace_add(workspace_add(vocabulary, embedding), table_stride), 5 * 4),
         4096);
     out.capacity = workspace_add(
-        out.execution,
+        workspace_add(out.execution,out.replay_signature),
         workspace_add(out.paged_persistent, workspace_add(out.checkpoint_state, out.transport)));
     if (mtp) {
         if (mtp->slots != paged->slots)
@@ -120,7 +124,7 @@ startup_workspace_plan(int diagnostic_context, const luce::common::DeepSeek4Page
 // payloads, snapshots, transport and MTP working owners remain fixed.
 inline uint64_t startup_workspace_fixed_bytes(const StartupWorkspacePlan &plan) {
     return workspace_add(workspace_add(plan.paged_persistent, plan.checkpoint_state),
-                         workspace_add(plan.transport, plan.mtp_workspace));
+                         workspace_add(plan.replay_signature,workspace_add(plan.transport, plan.mtp_workspace)));
 }
 
 struct DerivedExecutionWorkspace {

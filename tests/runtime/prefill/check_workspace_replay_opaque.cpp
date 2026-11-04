@@ -37,5 +37,18 @@ int main(){
  auto strict=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,bank,1024,pool,256);
  assert(!strict->validate_opaque_residual(1025));assert(bank->snapshot().poisoned);
  strict->context_destroyed();assert(bank->snapshot().used==0);
+ // The real capture quota gets one physical8MiB signature slab. Both the
+ // full-capacity boundary and failed construction retire exactly once.
+ const size_t replay=size_t(256)<<20,signature=size_t(8)<<20;
+ auto slab_bank=MandatoryWorkspaceBank::create_pinned(pool,1024+replay+signature);
+ auto slab=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,slab_bank,1024,pool,replay);
+ assert(slab->eager_replay_signature_bytes()==signature);
+ assert(slab_bank->snapshot().physical==signature&&slab_bank->snapshot().used==1024+replay+signature);
+ auto *resource=slab->eager_replay_signature_resource();assert(resource);
+ void *all=resource->allocate(signature,1);resource->deallocate(all,signature,1);
+ slab->context_destroyed();assert(slab_bank->snapshot().used==0&&!slab_bank->snapshot().poisoned);
+ auto denied_bank=MandatoryWorkspaceBank::create_pinned(pool,1024+replay+signature-4096);
+ try{auto denied=pinned_shared_owner<MandatoryWorkspaceCudaProvider>(pool,denied_bank,1024,pool,replay);assert(false);}catch(const std::bad_alloc&){}
+ assert(denied_bank->snapshot().used==0&&!denied_bank->snapshot().poisoned);
  puts("PASS disjoint replay/ordinary quotas, atomic admission, overflow, single permit, no extra credit");
 }
