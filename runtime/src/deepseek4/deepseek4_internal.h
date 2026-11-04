@@ -325,6 +325,9 @@ struct DeepSeek4Weights {
     // Set only by complete wide-graph owner/kernel startup admission. Zero
     // disables cohort execution; no environment override may grant authority.
     uint32_t admitted_cohort_rows = 0;
+    // Numerical cohort ownership may cover a bounded active history while the
+    // configured cache remains larger. Beyond this ceiling use qualified AR.
+    uint32_t admitted_cohort_context = 0;
 
     // Global tensors
     ggml_tensor * tok_embd       = nullptr;  // [n_embd, n_vocab]
