@@ -55,17 +55,18 @@ struct Domain {
     ggml_backend_t gpu;
     std::unique_ptr<DeepSeek4SeqEngine> engine;
     std::vector<std::unique_ptr<Request>> requests;
-    std::array<uint64_t, 2> generations{};
+    std::array<uint64_t, 4> generations{};
     PrefixStoreRef checkpoint{1, 3};
     bool checkpoint_saved = false;
     int sampling_top_k = 0;
     bool bulk = false, observed_bulk_round = false;
+    int stream_count = 2;
     bool exercise_wide_verify = false;
     uint32_t verified_widths = 0;
-    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false)
+    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false, int stream_count = 2)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
-          sampling_top_k(top_k), bulk(use_bulk) {
-        assert(create_deepseek4_paged_cache(gpu, weights, 2, 512, 8, cache));
+          sampling_top_k(top_k), bulk(use_bulk), stream_count(stream_count) {
+        assert(create_deepseek4_paged_cache(gpu, weights, stream_count, 512, 8, cache));
         engine = std::make_unique<DeepSeek4SeqEngine>(backend, *cache.pool, 512, 4);
         if (bulk) {
             checkpoint.tokens = 128;
@@ -194,7 +195,7 @@ struct Domain {
         if (!result.ok()) std::fprintf(stderr, "ENGINE ERROR %s\n", result.error.c_str());
         assert(result.ok());
         observed_bulk_round |= bulk && Access::bulk_round_live(*engine);
-        const auto error = validate_step_result(plan, result, 2);
+        const auto error = validate_step_result(plan, result, stream_count);
         if (!error.empty()) std::fprintf(stderr, "PROTOCOL ERROR %s\n", error.c_str());
         assert(error.empty());
         auto request_for = [&](int slot) -> Request & {
@@ -238,6 +239,53 @@ struct Domain {
         adaptive.probe_arena();
     }
 };
+// Exercise the production scheduler/prepare/verify/complete bridge with four
+// tiny streams. Component admission is deliberately fixture-sized; this is
+// lifecycle correctness, never a full-model memory or throughput claim.
+void check_joint_cohort(DeepSeek4Backend &backend,
+                        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu,
+                        bool reject) {
+    auto &weights=Access::weights(backend);
+    weights.admitted_cohort_rows=12;
+    weights.admitted_cohort_min_context=4;
+    weights.admitted_cohort_context=10; // force live sessions across the AR fallback boundary
+    Domain domain(backend,adaptive,gpu,0,false,4);
+    std::array<Request *,4> requests{};
+    for (int i=0;i<4;++i) requests[i]=&domain.add(i,false,false,12+i);
+    int rounds=0;
+    while (true) {
+        domain.advance(true,true); // interleave q1 authority and widths2/3
+        bool live=false;
+        for (auto *request:requests) {
+            if (request->active && request->outcome.tokens.size()==size_t(request->limit))
+                domain.retire(*request);
+            live|=request->active;
+        }
+        if (!live) break;
+        assert(++rounds<64);
+    }
+    uint64_t accepted=0,proposed=0;
+    for (auto *request:requests) {
+        assert(request->outcome.tokens.size()==size_t(request->limit));
+        assert(request->outcome.position==int(request->prompt.size())+request->limit-1);
+        accepted+=request->outcome.accepted;proposed+=request->outcome.proposed;
+    }
+    assert(proposed>0);
+    assert(reject?accepted==0:accepted>0);
+    const void *scratch=Access::cohort_scratch_identity(*domain.engine);
+    assert(scratch);
+    // All streams were retired. Cached graphs still refer to the admitted
+    // buffer bank, so a second request wave must reuse its exact owner.
+    auto &again=domain.add(0,false,false,6);
+    while (again.outcome.tokens.size()<size_t(again.limit)) domain.advance(true,false);
+    assert(Access::cohort_scratch_identity(*domain.engine)==scratch);
+    domain.retire(again);
+    weights.admitted_cohort_rows=0;
+    weights.admitted_cohort_min_context=0;
+    weights.admitted_cohort_context=0;
+    std::fprintf(stderr,"PASS production joint cohort four streams mixed widths/authority/drain/context fallback reject%d accepted%llu proposed%llu\n",
+        reject,(unsigned long long)accepted,(unsigned long long)proposed);
+}
 void check_completion_reuse(DeepSeek4Backend &backend,
                             ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
     Domain domain(backend, adaptive, gpu, 0);
@@ -545,7 +593,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion");
+    assert(selected == "baseline" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort");
     const bool wmma_only = selected == "wmma";
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -577,7 +625,7 @@ int main() {
     DeepSeek4BackendConfig config;
     config.device.gpu = 0;
     config.paged_attention = true;
-    config.max_concurrency = 2;
+    config.max_concurrency = selected == "cohort" ? 4 : 2;
     config.max_ctx = 512;
     DeepSeek4Backend backend(config);
     auto gpu = ggml_backend_cuda_init(0);
@@ -612,7 +660,8 @@ int main() {
             if (lifecycle_only && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);
+            if (selected == "cohort") check_joint_cohort(backend, adaptive, gpu, reject);
+            else if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);
             else if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);
             else if (!bulk_only) {
             if (!reject) check_gathered_retirement(backend, adaptive, gpu);

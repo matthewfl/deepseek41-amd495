@@ -108,6 +108,9 @@ public:
     bool mtp_configured() const;
     MtpSlot &ensure_mtp_slot(const StepInput &input, bool cohort);
     DecodeOutput step_mtp(const StepInput & input);
+    bool cohort_mtp_configured() const;
+    bool cohort_mtp_eligible(const std::vector<StepInput> &inputs) const;
+    std::vector<DecodeOutput> step_mtp_cohort(const std::vector<StepInput> &inputs);
     bool set_block(int slot, int logical, int32_t physical);
     void release_adaptive_activity_if_idle();
     std::array<DeepSeek4PagedTargetFeatures, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_features_{};
@@ -161,6 +164,8 @@ public:
     SeqSlotManager slots_;
     std::array<std::unique_ptr<MtpSlot>, DEEPSEEK4_MAX_PAGED_SEQUENCES> mtp_slots_{};
     std::shared_ptr<PinnedGraphMetadata> mtp_round_scratch_;
+    struct MtpCohortScratch;
+    std::unique_ptr<MtpCohortScratch> mtp_cohort_scratch_;
     PagedKvOffload offload_;
     uint32_t stride_ = 0;
     std::vector<int32_t> host_tables_;

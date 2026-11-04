@@ -36,6 +36,9 @@ struct PagedEngineFixtureAccess {
             [&b] { luce::common::deepseek4_evict_paged_gathered_graphs(b.paged_cache_); });
         engine.adaptive_bulk_prefill_ = true;
     }
+    static const void *cohort_scratch_identity(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.mtp_cohort_scratch_.get();
+    }
     static bool bulk_round_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.adaptive_stager_slot_ >= 0;
     }

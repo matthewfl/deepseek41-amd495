@@ -7,6 +7,9 @@
 #include "deepseek4_paged_dspark_target.h"
 #include "deepseek4_paged_target.h"
 #include "deepseek4_paged_mtp_cohort.h"
+#include "deepseek4_paged_mtp.h"
+#include "paged_mtp_cohort_graph_inputs.h"
+#include "deepseek4_roctx.h"
 #include "common/thinking_budget.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_paged_policy.h"
@@ -140,6 +143,180 @@ SeqEngine::DecodeOutput DeepSeek4SeqEngine::step_mtp(const StepInput &input) {
     return output;
 }
 
+struct DeepSeek4SeqEngine::MtpCohortScratch {
+    std::array<std::shared_ptr<PinnedGraphMetadata>,4> rollback;
+    std::shared_ptr<PinnedGraphMetadata> lanes, journal;
+};
+
+bool DeepSeek4SeqEngine::cohort_mtp_configured() const {
+    return mtp_configured() && slots_.slot_count()==4 &&
+        b_.w_.admitted_cohort_rows>=12 && b_.w_.admitted_cohort_context>0;
+}
+bool DeepSeek4SeqEngine::cohort_mtp_eligible(const std::vector<StepInput> &inputs) const {
+    if (!cohort_mtp_configured() || inputs.empty() || inputs.size()>4) return false;
+    for (const auto &input:inputs) {
+        if (input.slot<0 || input.slot>=slots_.slot_count() || input.max_new_tokens<1) return false;
+        const int position=slots_.slot(input.slot).cur_pos;
+        const int width=input.allow_speculation?std::min(3,input.max_new_tokens):1;
+        if (position<0 || uint64_t(position)<b_.w_.admitted_cohort_min_context ||
+            uint64_t(position)+width>b_.w_.admitted_cohort_context) return false;
+    }
+    return true;
+}
+
+std::vector<SeqEngine::DecodeOutput> DeepSeek4SeqEngine::step_mtp_cohort(
+        const std::vector<StepInput> &inputs) {
+    using Clock=std::chrono::steady_clock;
+    const auto started=Clock::now();
+    if (!cohort_mtp_eligible(inputs)) throw std::logic_error("unadmitted DeepSeek4 MTP cohort");
+    const DeepSeek4ProfilerRegion profile(slots_.slot(inputs.front().slot).cur_pos);
+    const DeepSeek4RoctxRange range("ds41.mtp.cohort",
+        {InferencePhase::Batched,int(inputs.size()),0,b_.w_.n_layer,b_.cfg_.device.gpu});
+    const auto capture=paged_target_capture_plan();
+    const size_t columns=capture.layer_ids.size()*size_t(b_.w_.n_embd);
+    auto runtime=b_.w_.adaptive_runtime;
+    const auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(b_.backend_));
+    const auto journal_bytes=runtime->owner_freeze_journal_bytes();
+    if (capture.layer_ids.empty() || !journal_bytes || b_.w_.n_layer<1 ||
+        journal_bytes%size_t(b_.w_.n_layer)) throw std::logic_error("cohort capture/journal geometry");
+    const PagedMtpCohortLaneLayout lane_layout(b_.w_.n_embd,b_.w_.n_vocab,columns,stride_);
+    const PagedMtpCohortJournalLayout journal_layout(journal_bytes);
+    std::shared_ptr<DeepSeek4PagedMtpCohort> cohort;
+    try {
+        if (!mtp_cohort_scratch_) {
+            auto scratch=std::make_unique<MtpCohortScratch>();
+            const auto pool=runtime->owner_metadata_pool();
+            for (auto &arena:scratch->rollback) arena=allocate_paged_feature_owner(b_.backend_,pool,
+                DeepSeek4PagedMtpRollback::required_bytes(b_.paged_cache_,3));
+            scratch->lanes=allocate_paged_feature_owner(b_.backend_,pool,lane_layout.bytes);
+            scratch->journal=allocate_paged_feature_owner(b_.backend_,pool,journal_layout.bytes);
+            mtp_cohort_scratch_=std::move(scratch);
+        }
+        const auto arena=[](const std::shared_ptr<PinnedGraphMetadata> &owner) {
+            return PagedMtpCohortArena{owner->data(),owner->mapped_device_data(),owner->size(),owner};
+        };
+        DeepSeek4PagedMtpCohort::Options options;
+        options.backend=b_.backend_;options.cache=&b_.paged_cache_;options.slots=&slots_;
+        options.embedding=b_.w_.n_embd;options.vocabulary=b_.w_.n_vocab;options.feature_columns=columns;
+        options.embed=[this](const int32_t *tokens,int count,float *out) {return b_.w_.embedder.embed(tokens,count,out);};
+        for (size_t i=0;i<4;++i) options.rollback_arenas[i]=arena(mtp_cohort_scratch_->rollback[i]);
+        options.lane_arena=arena(mtp_cohort_scratch_->lanes);
+        options.journal_arena=arena(mtp_cohort_scratch_->journal);
+        options.journal_bytes=journal_bytes;
+        options.begin_observations=[runtime,stream](const auto &manifest,void *backup,size_t bytes,std::shared_ptr<void> owner) {
+            return runtime->begin_paged_cohort(stream,manifest,std::move(owner),backup,bytes);
+        };
+        auto journal_owner=mtp_cohort_scratch_->journal;
+        options.commit_observations=[runtime,stream,journal_owner,journal_layout,journal_bytes](const auto &manifest,const auto &prefixes) {
+            auto *base=static_cast<unsigned char *>(journal_owner->data());
+            return runtime->commit_paged_cohort_journal(stream,manifest,prefixes.data(),manifest.slots,
+                reinterpret_cast<uint64_t *>(base+journal_layout.images),journal_bytes*manifest.rows,
+                reinterpret_cast<uint64_t *>(base+journal_layout.merged),journal_bytes,journal_owner);
+        };
+        options.discard_observations=[] {}; // The owning lease restores its backup after the KV fence.
+        options.poison=[runtime] {runtime->poison_inference();};
+        cohort=std::make_shared<DeepSeek4PagedMtpCohort>(std::move(options));
+        std::array<PagedMtpCohortSlot,4> members{};
+        std::array<std::vector<int32_t>,4> proposals;
+        std::array<uint8_t,12> want_logits{};
+        bool full_logits=false;
+        size_t total_rows=0;
+        for (size_t i=0;i<inputs.size();++i) {
+            const auto &input=inputs[i];
+            if (!input.allow_speculation) mtp_slots_.at(size_t(input.slot)).reset();
+            auto &state=ensure_mtp_slot(input,true);
+            if (state.pending!=input.token || !state.session->can_step())
+                throw std::logic_error("cohort pending token/session mismatch");
+            DSparkTargetProposal proposal;
+            if (!state.session->prepare(std::min(3,input.max_new_tokens),input.allow_speculation,proposal))
+                throw std::runtime_error("cohort proposal failed");
+            const auto &slot=slots_.slot(input.slot);
+            if (proposal.position!=slot.cur_pos || proposal.tokens.empty() || proposal.tokens.size()>3)
+                throw std::logic_error("cohort proposal interval mismatch");
+            members[i]={input.slot,slot.handle.generation,adaptive_request_hash_.at(size_t(input.slot)),
+                uint64_t(proposal.position),uint32_t(proposal.tokens.size())};
+            std::fill_n(want_logits.begin()+total_rows,proposal.tokens.size(),uint8_t(proposal.want_full_logits));
+            total_rows+=proposal.tokens.size();full_logits|=proposal.want_full_logits;
+            proposals[i]=std::move(proposal.tokens);
+        }
+        const auto manifest=PagedMtpCohortRows::make(members.data(),inputs.size(),slots_.max_context());
+        if (!cohort->begin(manifest,proposals)) throw std::runtime_error("cohort reservation failed");
+        for (const auto &input:inputs)
+            if (!mtp_slots_.at(size_t(input.slot))->cohort_target->bind(cohort))
+                throw std::runtime_error("cohort request binding failed");
+        DeepSeek4PagedCohortGraphInputs graph;
+        graph.snapshots=cohort->state_snapshots();graph.active_transaction=cohort->observation_lease();
+        graph.journal_owner=journal_owner;
+        graph.journal_host=reinterpret_cast<unsigned char *>(cohort->journal_images());
+        graph.journal_device=static_cast<unsigned char *>(journal_owner->mapped_device_data())+journal_layout.images;
+        graph.journal_bytes=journal_bytes*manifest.rows;graph.journal_layer_bytes=journal_bytes/size_t(b_.w_.n_layer);
+        std::vector<float> unused;std::vector<int32_t> argmax;
+        DeepSeek4StepTelemetry telemetry;
+        if (!deepseek4_paged_cohort_step(b_.backend_,b_.cfg_.device.gpu,b_.w_,b_.paged_cache_,
+            cohort->embeddings(),cohort->tokens(),cohort->positions(),cohort->slots(),uint32_t(cohort->rows()),
+            cohort->block_tables(),stride_,false,want_logits.data(),unused,argmax,nullptr,nullptr,&telemetry,
+            cohort->verification_logits(),size_t(12)*b_.w_.n_vocab,&capture.layer_ids,
+            cohort->verification_features(),size_t(12)*columns,graph) ||
+            !cohort->publish_evaluated(argmax.data(),argmax.size(),full_logits))
+            throw std::runtime_error("cohort target evaluation failed");
+        std::vector<DecodeOutput> outputs;
+        outputs.reserve(inputs.size());
+        std::vector<DSparkTargetSessionRound> rounds;
+        rounds.reserve(inputs.size());
+        for (const auto &input:inputs) {
+            auto &state=*mtp_slots_.at(size_t(input.slot));
+            auto round=state.session->complete();
+            if (!round.progress.ok || round.emitted_tokens.empty() || round.emitted_tokens.size()>size_t(input.max_new_tokens))
+                throw std::runtime_error("cohort acceptance failed");
+            rounds.push_back(std::move(round));
+        }
+        if (!cohort->finalize() || cohort->poisoned()) throw std::runtime_error("cohort publication failed");
+        for (size_t i=0;i<inputs.size();++i) {
+            const auto &input=inputs[i];const auto &round=rounds[i];
+            auto &state=*mtp_slots_.at(size_t(input.slot));
+            state.pending=round.pending_token;
+            target_features_.at(size_t(input.slot))=state.session->feature_tail();
+            PagedKvSequenceSnapshot snapshot;
+            if (pool_.sequence(slots_.slot(input.slot).handle,snapshot)!=PagedKvStatus::Ok)
+                throw std::logic_error("cohort lost committed page table");
+            std::fill_n(host_tables_.data()+size_t(input.slot)*stride_,stride_,-1);
+            for (size_t block=0;block<snapshot.block_table.size();++block)
+                if (!set_block(input.slot,int(block),int32_t(snapshot.block_table[block])))
+                    throw std::logic_error("cohort committed table exceeds stride");
+            DecodeOutput output;output.slot=input.slot;output.token=round.emitted_tokens.back();
+            output.committed_tokens.assign(round.emitted_tokens.begin(),round.emitted_tokens.end()-1);
+            output.spec_accepted=round.accepted;output.spec_proposed=round.proposed;
+            outputs.push_back(std::move(output));
+        }
+        const char *timing=std::getenv("LUCE_DS4_TIMING");
+        if (timing && *timing && std::strcmp(timing,"0")) {
+            log_deepseek4_step_telemetry("paged-mtp-cohort",int(manifest.rows),1,
+                std::chrono::duration<double>(Clock::now()-started).count(),telemetry);
+            size_t emitted=0,accepted=0,proposed=0;
+            for (const auto &round:rounds) {
+                emitted+=round.emitted_tokens.size();accepted+=round.accepted;proposed+=round.proposed;
+            }
+            std::fprintf(stderr,"[ds41-mtp-cohort] streams=%zu verify_rows=%zu emitted=%zu proposed=%zu accepted=%zu wall_ms=%.3f\n",
+                inputs.size(),manifest.rows,emitted,proposed,accepted,
+                std::chrono::duration<double,std::milli>(Clock::now()-started).count());
+            if (++timed_steps_%32==1) {
+                ggml_cuda_eager_replay_stats replay{};
+                const bool available=ggml_backend_cuda_eager_replay_get_stats(b_.backend_,&replay);
+                std::fprintf(stderr,"[ds41-mtp-cohort-execution] replay_available=%d captures=%llu replays=%llu fallbacks=%llu last_fallback=%s\n",
+                    int(available),(unsigned long long)replay.captures,(unsigned long long)replay.replays,
+                    (unsigned long long)replay.fallbacks,replay.last_fallback);
+            }
+        }
+        return outputs;
+    } catch (...) {
+        if (cohort) cohort->cancel();
+        // complete() may already have advanced request-local CPU state. Retire
+        // every affected session; no failed cohort returns scheduler outputs.
+        for (const auto &input:inputs) mtp_slots_.at(size_t(input.slot)).reset();
+        throw;
+    }
+}
+
 DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         DeepSeek4Backend & backend, PagedKvPool & pool, int max_ctx,
         uint32_t table_stride)
@@ -229,6 +406,9 @@ void DeepSeek4SeqEngine::release_adaptive_activity_if_idle() {
     adaptive_activity_.release_if_idle(active,[this]{
         ggml_backend_synchronize(b_.backend_);
         mtp_round_scratch_.reset();
+        // Cached cohort graphs retain slices of this one admitted owner bank.
+        // Reuse it across idle periods rather than allocating a second bank
+        // while those graph references still keep the first one pinned.
     });
 }
 size_t DeepSeek4SeqEngine::kv_offload_capacity() const {
@@ -725,7 +905,18 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
 
     // One bounded burst per selected slot, then the ordinary AR/prefill cohort
     // advances. No session drains a whole generation inside this iteration.
-    if (mtp_configured()) {
+    if (cohort_mtp_configured()) {
+        if (cohort_mtp_eligible(plan.decode)) {
+            try { result.decode=step_mtp_cohort(plan.decode); }
+            catch (const std::exception &error) { return fail_step(error.what()); }
+            remaining_inputs.clear();
+        } else {
+            // Larger histories keep the configured 400K capacity through the
+            // existing AR path, outside the narrower joint-verifier proof.
+            for (const auto &input:plan.decode) mtp_slots_.at(size_t(input.slot)).reset();
+        }
+    }
+    if (mtp_configured() && !cohort_mtp_configured()) {
         remaining_inputs.clear();
         for (const auto & input : plan.decode) {
             if (!input.allow_speculation) {
@@ -1015,12 +1206,14 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
 
 bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
     std::fill(reserve_growth_.begin(), reserve_growth_.end(), 0);
+    const bool joint=cohort_mtp_eligible(plan.decode);
+    const int maximum_speculative_width=cohort_mtp_configured()?(joint?3:1):5;
     for (const auto & input : plan.decode) {
         if (input.slot < 0 || input.slot >= slots_.slot_count() ||
             input.max_new_tokens < 1 || reserve_growth_[(size_t)input.slot] ||
             slots_.slot(input.slot).cur_pos >= slots_.max_context()) return false;
         reserve_growth_[(size_t)input.slot] = mtp_configured() && input.allow_speculation
-            ? std::min({5, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
+            ? std::min({maximum_speculative_width, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
     }
     if(slots_.reserve_decode(reserve_growth_))return true;
     if(!prefix_store_.empty()){
