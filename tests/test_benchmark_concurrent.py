@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from benchmark_concurrent import summarize_cohort
+from benchmark_concurrent import summarize_cohort, summarize_prefill
 
 
 class CohortTimingTests(unittest.TestCase):
@@ -44,6 +44,39 @@ class CohortTimingTests(unittest.TestCase):
         sample['decode_s'] = 0
         with self.assertRaises(ValueError):
             summarize_cohort([sample], 101)
+
+
+class PrefillTimingTests(unittest.TestCase):
+    def sample(self, start, first, cached=0):
+        return dict(request_started_monotonic=start, time_to_first_token_s=first,
+                    actual_prompt_tokens=1000, cached_prefix_tokens=cached,
+                    prefilled_tokens=1000-cached, committed_output_tokens=1)
+
+    def test_one_shared_wall_includes_queueing_and_needs_no_decode(self):
+        samples = [self.sample(100+i/2, 10-i/2) for i in range(4)]
+        r = summarize_prefill(samples, 1000, True)
+        self.assertEqual(r['prefill_shared_wall_s'], 10)
+        self.assertEqual(r['aggregate_fresh_prefill_tokens_per_s'], 400)
+        self.assertEqual(r['prefill_fresh_tokens'], 4000)
+        self.assertTrue(r['all_prompts_fresh'])
+
+    def test_cached_tokens_cannot_qualify_fresh_prefill(self):
+        sample = self.sample(100, 10, 900)
+        with self.assertRaisesRegex(ValueError, 'restored cached'):
+            summarize_prefill([sample], 1000, True)
+        r = summarize_prefill([sample])
+        self.assertEqual(r['aggregate_fresh_prefill_tokens_per_s'], 10)
+        self.assertFalse(r['all_prompts_fresh'])
+
+    def test_incomplete_or_incorrect_accounting_is_rejected(self):
+        sample = self.sample(100, 10)
+        sample['prefilled_tokens'] = 999
+        with self.assertRaises(ValueError):
+            summarize_prefill([sample], 1000, True)
+        sample = self.sample(100, 10)
+        sample['committed_output_tokens'] = 0
+        with self.assertRaises(ValueError):
+            summarize_prefill([sample], 1000, True)
 
 
 if __name__ == '__main__':

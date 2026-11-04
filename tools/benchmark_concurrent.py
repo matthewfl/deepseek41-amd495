@@ -121,12 +121,45 @@ def summarize_cohort(results, requested_outputs):
     }
 
 
+def summarize_prefill(results, minimum_context=0, require_fresh=False):
+    """Fresh prompt work over one shared request-to-last-first-token window."""
+    if not results:
+        raise ValueError('prefill requires completed requests')
+    for result in results:
+        finite_numbers(result)
+        if result.get('error') or result.get('committed_output_tokens', 0) < 1:
+            raise ValueError('prefill request did not produce its first token')
+        actual = result['actual_prompt_tokens']
+        cached = result['cached_prefix_tokens']
+        fresh = result['prefilled_tokens']
+        if actual < minimum_context or cached < 0 or fresh < 0 or cached + fresh != actual:
+            raise ValueError('incorrect or incomplete prefill token accounting')
+        if require_fresh and cached:
+            raise ValueError('fresh prefill benchmark restored cached prompt tokens')
+        if result['time_to_first_token_s'] <= 0:
+            raise ValueError('prefill has no positive first-token interval')
+    started = min(r['request_started_monotonic'] for r in results)
+    completed = max(r['request_started_monotonic'] + r['time_to_first_token_s'] for r in results)
+    window = completed - started
+    fresh = sum(r['prefilled_tokens'] for r in results)
+    return {
+        'prefill_clock_scope': 'earliest_request_start_to_latest_first_token_includes_queueing',
+        'prefill_shared_wall_s': window,
+        'prefill_fresh_tokens': fresh,
+        'prefill_cached_tokens': sum(r['cached_prefix_tokens'] for r in results),
+        'aggregate_fresh_prefill_tokens_per_s': fresh / window,
+        'all_prompts_fresh': all(r['cached_prefix_tokens'] == 0 for r in results),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8142')
     parser.add_argument('--streams', type=int, default=4, choices=range(1, 5))
     parser.add_argument('--context-tokens', type=int, default=400000)
     parser.add_argument('--output-tokens', type=int, default=128)
+    parser.add_argument('--prefill-only', action='store_true',
+                        help='require fresh prompts, emit one token and measure shared prefill wall time')
     parser.add_argument('--deadline', type=float, default=600)
     parser.add_argument('--output', type=Path, required=True)
     source = parser.add_mutually_exclusive_group()
@@ -137,8 +170,12 @@ def main():
                         help='diverse uses the four fixed systems/code/science/practical corpora')
     parser.add_argument('--continuation-text', help='use this short suffix instead of padding to the target')
     args = parser.parse_args()
-    if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 86400:
-        parser.error('positive context, output >=2, deadline <=86400 required')
+    if args.prefill_only:
+        args.output_tokens = 1
+    if args.context_tokens < 1 or args.output_tokens < (1 if args.prefill_only else 2) or not 0 < args.deadline <= 86400:
+        parser.error('positive context, output >=2 (or --prefill-only), deadline <=86400 required')
+    if args.prefill_only and (args.continue_from or args.replay_prompts_from):
+        parser.error('--prefill-only requires fresh prompts, not continuation or replay')
     if args.continuation_text is not None and not args.continue_from:
         parser.error('--continuation-text requires --continue-from')
     args.output.mkdir(parents=True, exist_ok=False)
@@ -184,6 +221,7 @@ def main():
         (args.output / f'prompt-{i}.json').write_text(json.dumps({'tokens': count, 'messages': messages[-1]}))
     report = {'context_tokens': args.context_tokens, 'streams': args.streams,
               'output_tokens': args.output_tokens, 'deadline_s': args.deadline,
+              'prefill_only': args.prefill_only,
               'workload': args.workload, 'replayed_prompts': bool(args.replay_prompts_from),
               'accepted': False}
     try:
@@ -201,7 +239,9 @@ def main():
         report['peak_active_requests'] = max((s['metrics'].get('server', {}).get('active_requests', 0) for s in samples), default=0)
         report['saw_all_decoding'] = any(s['metrics'].get('server', {}).get('active_requests', 0) >= args.streams
             and str(s['metrics'].get('server', {}).get('phase', '')).lower() == 'decode' for s in samples)
-        report.update(summarize_cohort(results, args.output_tokens))
+        report.update(summarize_prefill(results, args.context_tokens, args.prefill_only))
+        if not args.prefill_only:
+            report.update(summarize_cohort(results, args.output_tokens))
         report['accepted'] = report['peak_active_requests'] >= args.streams
     except Exception as error:
         report['error'] = f'{type(error).__name__}: {error}'

@@ -154,3 +154,31 @@ and FFN/dense stages under the same prepared weights and qualified precision.
 Run complete metadata-only owner+kernel sizing before any larger serving band.
 The required outcome is a measured whole-prefill budget <=327.68s, not four
 individual rates summed or a kernel-only speedup multiplied across the model.
+
+## Active acceptance target and measurement
+
+The active goal is at least 1,600 aggregate fresh-prefill tokens/s with four
+concurrent prompts up to 131,072 tokens each. Keep the configured 401,408-token
+capacity and four serving slots. Four full prompts contain 524,288 fresh tokens,
+so their shared prefill window must be no longer than 327.68 seconds.
+
+`tools/benchmark_concurrent.py --prefill-only --streams 4 --context-tokens 131072
+--workload diverse --deadline 3600 --output /path/to/new-run` requests one output
+token per stream and reports fresh tokens over earliest request start to latest
+first token. Queueing and scheduling remain included. Cached-prefix reuse cannot
+qualify; use a fresh server/cache and retain exact prompt artifacts. Smaller
+contexts are iteration screens, not substitutes for the four full-context gate.
+Seven timing/accounting tests pass, including cache rejection and shared-clock
+aggregation without requiring any decode interval.
+
+The V7 sequential512-row run is being retained as the initial prefill baseline.
+Its outer driver was intentionally terminated before cached replay; the active
+cold benchmark and native server continue. No additional decode campaign is
+planned. Subsequent first experiments use the existing kernels with larger
+admitted bands, potentially without loading the unused MTP drafter. This is a
+configuration experiment, not removal of MTP support. Wider sequential bands
+measure available kernel throughput; they do not by themselves fix the current
+whole-prompt scheduling limitation. A structured multi-stream prefill path must
+retain separate sequence state, causal masks, journals and request ownership.
+
+Send `~/notify-matthew.sh` only after the complete 1,600 TPS goal is verified.
