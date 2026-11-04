@@ -69,3 +69,51 @@ would need batched target verification and enough physically admitted memory;
 the existing per-session serial MTP loop is not four-stream batching. No reduced
 context limit, fewer active streams, lower target precision, disabled adaptation,
 or fabricated cache is accepted as a substitute for the requested result.
+
+## First full-model result: target not met
+
+The exact target-path changes and admitted replay ran successfully with capacity
+still401,408 and four slots. Four different131,072-token prompts each completed
+128 outputs. A synchronized replay of those same prompts then restored131,071
+cached tokens and computed one fresh token per stream, returning256 outputs each.
+Its result was **23.034 aggregate sustained tokens/s**, about **5.76 per stream**.
+There were255 native four-row rounds and44 sampled four-active decode states.
+The required gain is still **1.737 times**; this does not achieve40tokens/s.
+[Compact measurement receipt](evidence/four-stream-128k/first-ar.json).
+
+| Current synchronized four-row round | Mean time |
+| --- | ---: |
+| GPU graph execution |163.27ms |
+| Input/Engram setup |7.52ms |
+| Graph preparation |2.36ms |
+| Readback |0.11ms |
+| Shared output-window equivalent |173.66ms |
+| Required at40aggregate tokens/s |100ms |
+
+Engram wait is inside setup, not an additional row to add to the total. Timings
+come from native round instrumentation; they do not yet divide GPU execution
+into individual kernels. The next profile must explain that163ms. A practical
+first budget is roughly88ms GPU work plus12ms host/I/O, requiring a substantial
+GPU reduction rather than another small dispatch improvement.
+
+The real conversation continuation also passed, at18.065aggregate tokens/s over
+the whole shared window. Three streams restored131,199tokens and computed25fresh
+tokens; the fourth restored the older131,071-token checkpoint and computed157.
+It joined decode later. This is a valid serving observation but includes staggered
+suffix processing, so the synchronized replay above isolates four-ready-stream
+throughput. No incomplete or short response was omitted from either cohort.
+
+No replay fallback, expert demand wait or process swap was recorded. Actual
+captures/replays and direct-paged dispatch increased. The isolated FFN alternatives
+were slower, with the current path near its payload bandwidth floor; those
+microbenchmarks are [documented separately](evidence/four-stream-ffn-2026-11-04/README.md)
+and are not substituted for a component attribution of this serving run.
+
+The installedSDK lacked its attach helper. A temporary local overlay supplied
+the matching [official7.14helper](https://github.com/ROCm/rocm-systems/blob/therock-7.14/projects/rocprofiler-sdk/source/bin/rocprof-attach.py),
+but attachment then explicitly refused because this server was not started with
+attachment support enabled. No live SDK injection succeeded. Temporary per-process
+ptrace permission was restored; global ptrace policy was never changed. A bounded
+synthetic-history diagnostic is being prepared to profile actual model kernels
+without recomputing four long prompts. Its results will remain diagnostic, not
+HTTP throughput qualification.

@@ -1,0 +1,96 @@
+{
+  "scope": "first synchronized four-stream 128k AR trial, target not met",
+  "goal_met": false,
+  "required_aggregate_tokens_per_s": 40,
+  "measured_aggregate_tokens_per_s": 23.03400683923213,
+  "required_speedup": 1.7365628255293795,
+  "measured_per_stream_tokens_per_s": [
+    5.7608111222060066,
+    5.759249806895742,
+    5.761800393158145,
+    5.760004336944442
+  ],
+  "native_four_row_rounds": 255,
+  "component_timings": {
+    "full_build": {
+      "mean_ms": 2.3596078431372547,
+      "median_ms": 2.3
+    },
+    "full_set": {
+      "mean_ms": 7.516862745098039,
+      "median_ms": 2.0
+    },
+    "full_compute": {
+      "mean_ms": 163.2729411764706,
+      "median_ms": 163.1
+    },
+    "full_read": {
+      "mean_ms": 0.11372549019607844,
+      "median_ms": 0.1
+    },
+    "engram_read": {
+      "mean_ms": 7.091372549019608,
+      "median_ms": 0.6
+    },
+    "engram_wait": {
+      "mean_ms": 6.551764705882353,
+      "median_ms": 0.0
+    }
+  },
+  "four_active_decode_samples": 44,
+  "four_active_decode_span_s": 43.131886864997796,
+  "context_capacity": 401408,
+  "streams": 4,
+  "post_prefill_outputs": 1020,
+  "decode_window_s": 44.28235205099918,
+  "streams_summary": [
+    {
+      "response_id": "chatcmpl_00000000000000b8",
+      "actual_prompt_tokens": 131072,
+      "cached_prefix_tokens": 131071,
+      "prefilled_tokens": 1,
+      "committed_output_tokens": 256,
+      "decode_s": 44.2646,
+      "time_to_first_token_s": 0.23326117300166516
+    },
+    {
+      "response_id": "chatcmpl_00000000000000b6",
+      "actual_prompt_tokens": 131072,
+      "cached_prefix_tokens": 131071,
+      "prefilled_tokens": 1,
+      "committed_output_tokens": 256,
+      "decode_s": 44.2766,
+      "time_to_first_token_s": 0.2332668230010313
+    },
+    {
+      "response_id": "chatcmpl_00000000000000b7",
+      "actual_prompt_tokens": 131072,
+      "cached_prefix_tokens": 131071,
+      "prefilled_tokens": 1,
+      "committed_output_tokens": 256,
+      "decode_s": 44.257,
+      "time_to_first_token_s": 0.2331829330069013
+    },
+    {
+      "response_id": "chatcmpl_00000000000000b5",
+      "actual_prompt_tokens": 131072,
+      "cached_prefix_tokens": 131071,
+      "prefilled_tokens": 1,
+      "committed_output_tokens": 256,
+      "decode_s": 44.2708,
+      "time_to_first_token_s": 0.2332523129953188
+    }
+  ],
+  "source_commit": "66cee8599252418c68ff8c99f529a33a6b3810d9",
+  "binary_sha256": "cd23919e40052d3bad88618a24e674536f0c57e2ff8416a11ade28c9fc87f434",
+  "power_profile": "balanced",
+  "mtp": false,
+  "raw_artifacts_on_test_host": "/home/llm-server/ds41-benchmarks/four-stream-128k/fast-target-v1",
+  "raw_stream_sha256": {
+    "stream-3.json": "368c23c2e93b6afaa4d73287542991c3d2a8f8698fe2255d31a20ac9af57d1c9",
+    "stream-1.json": "4e56b27fa9bd8c3c7847b133dbf64943c98bd88cb4ccd83fb544602b89551e7f",
+    "stream-0.json": "c1771357aa13d790e523f29435c71b2197fd64bb787d92aa6b51540ec00984c9",
+    "stream-2.json": "ff286356f22e287ed3c532052ae3e2620919e06edecd5c78e83c3710b9efbe6f"
+  },
+  "continued_conversation_cohort_aggregate_tokens_per_s": 18.064986866755454
+}
