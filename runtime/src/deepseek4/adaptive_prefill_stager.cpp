@@ -103,6 +103,7 @@ void AdaptivePrefillStager::reset() noexcept {
     feature_counts_.clear();
     feature_rows_ = feature_columns_ = 0;
     feature_first_ = 0;
+    generation_.reset();
     permit_.reset();
     complete_ = false;
     checkpoint_ready_=false;checkpoint_=0;
@@ -112,6 +113,12 @@ void AdaptivePrefillStager::reset() noexcept {
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
                                   const DeepSeek4PagedTargetCapturePlan *capture) {
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {});
+}
+bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
+        int prefix, bool decoders, std::string &error, int checkpoint,
+        const DeepSeek4PagedTargetCapturePlan *capture,
+        std::shared_ptr<AdaptivePrefillGeneration> generation) {
     reset();
     try {
         const auto enabled = [](const char *key) {
@@ -149,11 +156,17 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
         // Validate the admitted ceiling before acquiring physical ownership.
         (void)ds41_stager_chunk_rows(0, prefix, checkpoint, decoders,
                                      w_.admitted_prefill_max_rows);
-        if (!bank_->ready_for_staging())
-            throw std::runtime_error(bank_->staging_block_reason());
-        permit_ = bank_->try_begin_stager();
-        if (!permit_)
-            throw std::runtime_error("another prefill stager owns physical payloads");
+        if (generation) {
+            if (generation->bank != bank_ || !generation->permit)
+                throw std::invalid_argument("prefill member generation belongs to another bank");
+            generation_ = std::move(generation);
+        } else {
+            if (!bank_->ready_for_staging())
+                throw std::runtime_error(bank_->staging_block_reason());
+            permit_ = bank_->try_begin_stager();
+            if (!permit_)
+                throw std::runtime_error("another prefill stager owns physical payloads");
+        }
         if (retire_peer_graphs_) {
             // The serialized owner is switching from gathered execution to a
             // fresh bulk cache. Retire only reproducible peer arenas before
@@ -161,7 +174,7 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
             retire_peer_graphs_();
         }
         tokens_ =
-            AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_, size_t(prefix) * 4);
+            AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(), size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
         cache_live_ = true;
         if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, w_.admitted_prefill_max_rows))
@@ -216,7 +229,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         const size_t journal_bytes = layout.journal_bytes;
         const size_t epoch_bytes = layout.epoch_bytes;
         const size_t range_bytes = layout.range_bytes;
-        cpu_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_,
+        cpu_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(),
                                                     layout.cpu_payload_bytes);
         auto *raw = static_cast<unsigned char *>(cpu_->data());
         embedding_ = reinterpret_cast<float *>(raw);
@@ -228,7 +241,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         cpu_status_ = reinterpret_cast<int *>(reinterpret_cast<unsigned char *>(cpu_ranges_) + range_bytes);
         // Header memory is private pinned payload, not an untracked ggml arena.
         tensor_meta_ = AdaptivePrefillPinnedStorage::create(
-            metadata_, bank_, permit_, layout.tensor_metadata_bytes);
+            metadata_, bank_, permit(), layout.tensor_metadata_bytes);
         ctx_ = pinned_ggml_init({tensor_meta_->charged_bytes(), tensor_meta_->data(), true},
                                 metadata_, tensor_meta_);
         if (!ctx_)
@@ -275,13 +288,13 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
             const size_t key_floats = w_.engram_runtime->key_floats();
             if (!key_floats || key_floats > std::numeric_limits<size_t>::max() / size_t(rows_) / 4)
                 throw std::bad_alloc();
-            engram_keys_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_,
+            engram_keys_ = AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(),
                                                                 size_t(rows_) * key_floats * 4);
             const int layers = w_.engram_runtime->n_layers(),
                       cols = w_.engram_runtime->hasher().cols();
             const size_t bytes = DeepSeek4EngramReadScratch::required_bytes(64, layers, cols);
             auto scratch_payload =
-                AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit_, bytes);
+                AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(), bytes);
             engram_scratch_ = pinned_shared_owner<DeepSeek4EngramReadScratch>(
                 metadata_, scratch_payload, scratch_payload->data(),
                 scratch_payload->charged_bytes(), 64, layers, cols);

@@ -5,6 +5,18 @@
 #include "deepseek4_paged_target_features.h"
 namespace luce::common {
 class PinnedGraphMetadata;
+class AdaptivePrefillCohortCoordinator;
+// Exactly one bank generation. Subordinate member payloads share its lifetime;
+// none can independently admit or end a second stager generation.
+struct AdaptivePrefillGeneration {
+    std::shared_ptr<MandatoryWorkspaceBank> bank;
+    MandatoryWorkspaceBank::Ticket permit;
+    AdaptivePrefillGeneration(std::shared_ptr<MandatoryWorkspaceBank> owner,
+                               MandatoryWorkspaceBank::Ticket ticket)
+        : bank(std::move(owner)), permit(std::move(ticket)) {
+        if (!bank || !permit) throw std::invalid_argument("invalid prefill generation");
+    }
+};
 // ONE owner-thread prefill executor. A successful step runs exactly one layer
 // of one bounded chunk, then fences before yielding to admitted decoders.
 class AdaptivePrefillStager {
@@ -30,10 +42,18 @@ class AdaptivePrefillStager {
     DeepSeek4PagedTargetFeatureWindow take_completed_feature_window();
     void reset() noexcept;
     bool waiting_for_retired_payloads() const {
-        return !permit_ && bank_->snapshot().stager_generation != 0;
+        return !generation_ && !permit_ && bank_->snapshot().stager_generation != 0;
     }
 
   private:
+    friend class AdaptivePrefillCohortCoordinator;
+    bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
+        const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>);
+    const MandatoryWorkspaceBank::Ticket &permit() const {
+        if (generation_) return generation_->permit;
+        if (!permit_) throw std::logic_error("prefill member has no generation");
+        return permit_;
+    }
     // Owner-only callback must fence actual graph borrowers before freeing;
     // a graph-only no-op must not fence or retire immutable model mirrors.
     std::function<void()> retire_peer_graphs_;
@@ -50,6 +70,7 @@ class AdaptivePrefillStager {
     std::shared_ptr<PinnedOwnerPool> metadata_;
     std::shared_ptr<MandatoryWorkspaceBank> bank_;
     MandatoryWorkspaceBank::Ticket permit_;
+    std::shared_ptr<AdaptivePrefillGeneration> generation_;
     ggml_backend_t backend_;
     int device_;
     const DeepSeek4Weights &w_;
