@@ -32,7 +32,7 @@ inline ggml_tensor *build_metadata_mxfp8_hilo_projection(ggml_context *ctx,
         input->data || input->buffer || weight->type!=GGML_TYPE_MXFP8 ||
         input->type!=GGML_TYPE_F32 || !ggml_is_contiguous(weight) || weight->view_src ||
         !ggml_is_contiguous(input) || input->view_offs%16 || weight->ne[2]!=1 || weight->ne[3]!=1 ||
-        input->ne[0]!=weight->ne[0] || input->ne[1]!=12 || input->ne[2]!=1 || input->ne[3]!=1 ||
+        input->ne[0]!=weight->ne[0] || !ggml_ds41_mxfp8_hilo_rows(input->ne[1]) || input->ne[2]!=1 || input->ne[3]!=1 ||
         !ggml_ds41_mxfp8_hilo_shape(role,weight->ne[0],weight->ne[1]))return nullptr;
     auto *result=ggml_mul_mat(ctx,weight,input);
     ggml_set_op_params_i32(result,GGML_DS41_MXFP8_HILO_PARAM,GGML_DS41_MXFP8_HILO_TAG);

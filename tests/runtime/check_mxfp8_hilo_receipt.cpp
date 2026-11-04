@@ -53,7 +53,7 @@ int main() {
     assert(!Mxfp8HiloAdmissionReceipt::admit(payload.data(), payload.size(), weight, ownerless_alias, role));
     payload[8] = 127;
     assert(!Mxfp8HiloAdmissionReceipt::admit(payload.data(), payload.size(), weight, owner, role));
-    // Trusted graph helper tags only the matched q12 role in an explicitly
+    // Trusted graph helper tags only the matched q8–12 role in an explicitly
     // admitted typed cohort; metadata descriptors alone supply no receipt.
     std::vector<Mxfp8HiloAdmissionReceipt> roster{*receipt};
     auto *input = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 2304, 12);
@@ -66,7 +66,11 @@ int main() {
     assert(!project(true, true, GGML_DS41_MXFP8_HILO_Q_B));
     auto *wide = project(true, true); assert(wide && wide->src[0] == weight && wide->src[1] == input);
     assert(wide->op_params[12] == GGML_DS41_MXFP8_HILO_TAG && wide->op_params[13] == role && wide->ne[1] == 12);
-    input->ne[1] = 8; assert(!project(true, true)); input->ne[1] = 12;
+    for(int rows=1;rows<=13;++rows) {
+        input->ne[1]=rows;
+        assert(bool(project(true,true))==(rows>=9&&rows<=12));
+    }
+    input->ne[1]=12;
     assert(!build_admitted_mxfp8_hilo_projection(ctx, weight, input, role, owner, {}, true, true));
     roster.clear();
     // The immutable receipt retains the owner independently of the caller.

@@ -45,8 +45,9 @@ with lock.open('a') as lease:
     fcntl.flock(lease, fcntl.LOCK_EX)
     for name, role, k, m in (('attn_q_b', 1, 1280, 32768), ('attn_output_b', 2, 8192, 5120),
                              ('ffn_down_shexp', 3, 2304, 5120), ('engram_kv', 4, 6144, 25600)):
-        result = subprocess.run([str(out / 'check-backend'), str(a.payload_dir.resolve() / (name + '.bin')),
-                                 str(role), str(k), str(m)], capture_output=True, text=True, timeout=20)
-        (out / (name + '.log')).write_text(result.stdout + result.stderr)
-        print(result.stdout + result.stderr, flush=True)
-        result.check_returncode()
+        for rows in range(8,13):
+            result = subprocess.run([str(out / 'check-backend'), str(a.payload_dir.resolve() / (name + '.bin')),
+                                 str(role), str(k), str(m), str(rows)], capture_output=True, text=True, timeout=20)
+            (out / (name + f'-q{rows}.log')).write_text(result.stdout + result.stderr)
+            print(result.stdout + result.stderr, flush=True)
+            result.check_returncode()

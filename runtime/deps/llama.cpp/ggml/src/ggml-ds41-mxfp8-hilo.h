@@ -7,6 +7,10 @@
 #define GGML_DS41_MXFP8_HILO_ROLE_PARAM 13
 #define GGML_DS41_MXFP8_HILO_TAG 0x48494c4f
 #define GGML_DS41_MXFP8_HILO_ROWS 12
+#define GGML_DS41_MXFP8_HILO_MIN_ROWS 8
+static inline int ggml_ds41_mxfp8_hilo_rows(int64_t rows) {
+    return rows >= GGML_DS41_MXFP8_HILO_MIN_ROWS && rows <= GGML_DS41_MXFP8_HILO_ROWS;
+}
 enum ggml_ds41_mxfp8_hilo_role {
     GGML_DS41_MXFP8_HILO_Q_B = 1,
     GGML_DS41_MXFP8_HILO_OUTPUT_B = 2,
@@ -23,6 +27,6 @@ static inline int ggml_ds41_mxfp8_hilo_shape(int role, int64_t k, int64_t m) {
     }
 }
 static inline size_t ggml_ds41_mxfp8_hilo_scratch_bytes(int role, int64_t k, int64_t m, int64_t rows) {
-    return rows == GGML_DS41_MXFP8_HILO_ROWS && ggml_ds41_mxfp8_hilo_shape(role, k, m)
-        ? (size_t)k * GGML_DS41_MXFP8_HILO_ROWS * 2 * sizeof(uint16_t) : 0;
+    return ggml_ds41_mxfp8_hilo_rows(rows) && ggml_ds41_mxfp8_hilo_shape(role, k, m)
+        ? (size_t)k * (size_t)rows * 2 * sizeof(uint16_t) : 0;
 }

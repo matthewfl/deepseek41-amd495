@@ -13,16 +13,16 @@ Mxfp8HiloAllocationProfile prove_mxfp8_hilo_allocation_profile(
         size_t index=0;
         for(const auto shape:{std::array<int64_t,3>{1,1280,32768},{2,8192,5120},{3,2304,5120},{4,6144,25600}}) {
             auto &proof=result.roles[index++];proof.role=int(shape[0]);
-            auto build=[&](bool hilo,int columns) {
+            auto build=[&](bool hilo,int columns,int rows=12) {
                 std::unique_ptr<ggml_context,decltype(&ggml_free)> ctx(
                     ggml_init({size_t(2)<<20,nullptr,true}),ggml_free);
                 if(!ctx)throw std::bad_alloc();
                 auto *weight=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_MXFP8,shape[1],shape[2]);
-                auto *input=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_F32,shape[1],12);
+                auto *input=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_F32,shape[1],rows);
                 auto *output=hilo?build_metadata_mxfp8_hilo_projection(ctx.get(),weight,input,proof.role,policy):
                     luce::common::build_column_projection(ctx.get(),weight,input,columns);
                 if(!output || output->type!=GGML_TYPE_F32 || output->ne[0]!=shape[2] ||
-                    output->ne[1]!=12 || !ggml_is_contiguous(output))
+                    output->ne[1]!=rows || !ggml_is_contiguous(output))
                     throw std::runtime_error("projection replacement output contract");
                 size_t bytes=0,nodes=0;
                 for(auto *tensor=ggml_get_first_tensor(ctx.get());tensor;tensor=ggml_get_next_tensor(ctx.get(),tensor)) {
@@ -39,9 +39,9 @@ Mxfp8HiloAllocationProfile prove_mxfp8_hilo_allocation_profile(
             // Every actual column policy is either unpartitioned or a sum of
             // disjoint output parts plus nonnegative concat allocations. Prove
             // both the minimal unpartitioned case and the current8+4 producer.
-            for(int columns:{0,4,8,12,16}) {
-                const auto alternative=build(false,columns);
-                if(alternative.first<hilo.first || alternative.second<hilo.second)
+            for(int rows=8;rows<=12;++rows)for(int columns:{0,4,8,12,16}) {
+                const auto alternative=build(false,columns,rows),replacement=build(true,0,rows);
+                if(alternative.first<replacement.first || alternative.second<replacement.second)
                     throw std::runtime_error("HILO projection increases native allocation/node bound");
             }
             proof.native_bytes=native.first;proof.native_nodes=native.second;

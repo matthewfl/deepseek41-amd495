@@ -8,8 +8,8 @@ __global__ void ds41_hilo_split(const float *x, uint16_t *hi, uint16_t *lo, int 
     if (i < count) { hi[i] = q4x_f2bf(x[i]); lo[i] = q4x_f2bf(x[i] - q4x_bf2f(hi[i])); }
 }
 __global__ __launch_bounds__(MMB_NT, 2) void ds41_hilo_dense(
-        const uint8_t *w, const uint16_t *hi, const uint16_t *lo, float *y, int M, int K) {
-    constexpr int BM = 64, BN = 32, N = GGML_DS41_MXFP8_HILO_ROWS;
+        const uint8_t *w, const uint16_t *hi, const uint16_t *lo, float *y, int M, int K, int N) {
+    constexpr int BM = 64, BN = 32;
     __shared__ __align__(16) uint16_t As[BM * MMB_LDS_STRIDE];
     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE], BsLo[BN * MMB_LDS_STRIDE];
     const int m0 = blockIdx.x * BM;
@@ -29,7 +29,7 @@ bool ggml_cuda_ds41_mxfp8_hilo_supported(const ggml_tensor *dst, int device) {
         (w->buffer && w->buffer->buft != ggml_backend_cuda_buffer_type(device)) ||
         w->ne[2] != 1 || w->ne[3] != 1 || x->ne[2] != 1 || x->ne[3] != 1 ||
         dst->ne[2] != 1 || dst->ne[3] != 1 || x->ne[0] != w->ne[0] ||
-        x->ne[1] != GGML_DS41_MXFP8_HILO_ROWS || dst->ne[0] != w->ne[1] || dst->ne[1] != x->ne[1] ||
+        !ggml_ds41_mxfp8_hilo_rows(x->ne[1]) || dst->ne[0] != w->ne[1] || dst->ne[1] != x->ne[1] ||
         !ggml_is_contiguous(w) || !ggml_is_contiguous(x) || !ggml_is_contiguous(dst) ||
         w->view_offs % 8 || x->view_offs % 16 || dst->view_offs % 16) return false;
     return ggml_ds41_mxfp8_hilo_shape(dst->op_params[GGML_DS41_MXFP8_HILO_ROLE_PARAM], w->ne[0], w->ne[1]);
@@ -38,10 +38,10 @@ void ggml_cuda_ds41_mxfp8_hilo(ggml_backend_cuda_context &ctx, ggml_tensor *dst)
     GGML_ASSERT(ggml_cuda_ds41_mxfp8_hilo_supported(dst, ctx.device));
     const auto *w = dst->src[0], *x = dst->src[1];
     GGML_ASSERT(w->data && x->data && dst->data);
-    const int K = int(w->ne[0]), M = int(w->ne[1]), count = K * GGML_DS41_MXFP8_HILO_ROWS;
+    const int K = int(w->ne[0]), M = int(w->ne[1]), N = int(x->ne[1]), count = K * N;
     ggml_cuda_pool_alloc<uint16_t> input(ctx.pool(), size_t(count) * 2);
     auto *hi = input.get(), *lo = hi + count;
     ds41_hilo_split<<<(count + 255) / 256, 256, 0, ctx.stream()>>>((const float *)x->data, hi, lo, count);
-    ds41_hilo_dense<<<(M + 63) / 64, MMB_NT, 0, ctx.stream()>>>((const uint8_t *)w->data, hi, lo, (float *)dst->data, M, K);
+    ds41_hilo_dense<<<(M + 63) / 64, MMB_NT, 0, ctx.stream()>>>((const uint8_t *)w->data, hi, lo, (float *)dst->data, M, K, N);
     CUDA_CHECK(cudaGetLastError());
 }

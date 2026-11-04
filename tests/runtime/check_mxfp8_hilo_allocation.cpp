@@ -7,20 +7,20 @@
 using namespace luce::deepseek4;
 namespace {
 const std::array<std::array<int64_t,3>,4> shapes{{{1,1280,32768},{2,8192,5120},{3,2304,5120},{4,6144,25600}}};
-std::pair<size_t,size_t> measure(unsigned mask,int columns) {
+std::pair<size_t,size_t> measure(unsigned mask,int columns,int rows) {
     std::unique_ptr<ggml_context,decltype(&ggml_free)> ctx(ggml_init({size_t(2)<<20,nullptr,true}),ggml_free);
     auto *buft=ggml_backend_cpu_buffer_type();
     size_t bytes=0,nodes=0;
     for(size_t role=0;role<4;++role) {
         const auto shape=shapes[role];
         auto *weight=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_MXFP8,shape[1],shape[2]);
-        auto *input=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_F32,shape[1],12);
+        auto *input=ggml_new_tensor_2d(ctx.get(),GGML_TYPE_F32,shape[1],rows);
         auto *before=ggml_get_next_tensor(ctx.get(),input);
         assert(!before);
         auto *output=(mask&(1u<<role))?build_metadata_mxfp8_hilo_projection(ctx.get(),weight,input,int(shape[0]),
                 Mxfp8HiloSizingPolicy::native_and_hilo_allocation_union):
             luce::common::build_column_projection(ctx.get(),weight,input,columns);
-        assert(output && output->ne[0]==shape[2] && output->ne[1]==12 && ggml_is_contiguous(output));
+        assert(output && output->ne[0]==shape[2] && output->ne[1]==rows && ggml_is_contiguous(output));
         for(auto *tensor=ggml_get_next_tensor(ctx.get(),input);tensor;tensor=ggml_get_next_tensor(ctx.get(),tensor)) {
             ++nodes;
             if(!tensor->view_src)bytes+=ggml_backend_buft_get_alloc_size(buft,tensor);
@@ -41,13 +41,16 @@ int main() {
         std::printf("role=%d native_bytes=%zu hilo_bytes=%zu native_nodes=%zu hilo_nodes=%zu raw=%zu cold=%zu\n",
             role.role,role.native_bytes,role.hilo_bytes,role.native_nodes,role.hilo_nodes,role.raw_pool_request,role.pool_charge);
     }
-    for(int columns:{0,4,8,12,16}) {
-        const auto native=measure(0,columns);
+    for(int rows=8;rows<=12;++rows)for(int columns:{0,4,8,12,16}) {
+        const auto native=measure(0,columns,rows);
         for(unsigned mask=0;mask<16;++mask) {
-            const auto mixed=measure(mask,columns);
+            const auto mixed=measure(mask,columns,rows);
             assert(mixed.first<=native.first && mixed.second<=native.second);
         }
     }
+    for(int rows=1;rows<=13;++rows)for(const auto shape:shapes)
+        assert(ggml_ds41_mxfp8_hilo_scratch_bytes(shape[0],shape[1],shape[2],rows)==
+            (rows>=8&&rows<=12?size_t(shape[1])*rows*4:0));
     auto native=luce::common::absent_graph_kernel_scratch();
     native.transient_charge=4096;native.retained_charge=8192;native.total_charge=12288;
     auto combined=mxfp8_hilo_allocation_union_scratch(native);
@@ -73,5 +76,5 @@ int main() {
     assert(!build_metadata_mxfp8_hilo_projection(allocated,weight,input,2,policy));
     ggml_free(allocated);
     ggml_free(ctx);
-    std::puts("PASS four-role metadata alternatives, all16 partial mixes, native partition policies, complete pool union; no numerical receipts or GPU");
+    std::puts("PASS20shape metadata alternatives, all16 partial mixes, native partition policies, complete pool union; no numerical receipts or GPU");
 }

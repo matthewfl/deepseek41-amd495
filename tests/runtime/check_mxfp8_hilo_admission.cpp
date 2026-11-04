@@ -28,6 +28,8 @@ int main() {
         assert(mxfp8_hilo_payload_admissible(block.data(), block.size()) == expected);
     }
     assert(ggml_ds41_mxfp8_hilo_scratch_bytes(2, 8192, 5120, 12) == 393216);
-    assert(!ggml_ds41_mxfp8_hilo_scratch_bytes(2, 8192, 5120, 8));
+    assert(ggml_ds41_mxfp8_hilo_scratch_bytes(2, 8192, 5120, 8)==262144);
+    assert(!ggml_ds41_mxfp8_hilo_scratch_bytes(2, 8192, 5120, 7));
+    assert(!ggml_ds41_mxfp8_hilo_scratch_bytes(2, 8192, 5120, 13));
     assert(!ggml_ds41_mxfp8_hilo_scratch_bytes(1, 8192, 5120, 12));
 }
