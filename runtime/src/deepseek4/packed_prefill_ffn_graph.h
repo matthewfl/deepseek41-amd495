@@ -51,12 +51,31 @@ inline void validate_packed_prefill_segments(const PackedPrefillFfnSegment *s, s
             throw std::invalid_argument("packed prefill requires independent journals");
         for (size_t j = 0; j < i; ++j) {
             // Distinct descriptors must not alias the same journal storage.
-            auto *a = s[i].journal, *b = s[j].journal;
-            while (a->view_src) a = a->view_src;
-            while (b->view_src) b = b->view_src;
-            const uintptr_t ap = reinterpret_cast<uintptr_t>(a->data), bp = reinterpret_cast<uintptr_t>(b->data);
-            const bool overlap = ap && bp && (ap <= bp ? bp-ap < ggml_nbytes(a) : ap-bp < ggml_nbytes(b));
-            if (a == b || overlap)
+            const auto range = [](const ggml_tensor *t) {
+                struct Range { const ggml_tensor *root; size_t offset, bytes; uintptr_t address; };
+                Range r{t, 0, ggml_nbytes(t), 0};
+                while (r.root->view_src) {
+                    if (r.root->view_offs > SIZE_MAX - r.offset)
+                        throw std::invalid_argument("packed prefill journal view overflow");
+                    r.offset += r.root->view_offs;
+                    r.root = r.root->view_src;
+                }
+                if (r.offset > ggml_nbytes(r.root) || r.bytes > ggml_nbytes(r.root)-r.offset)
+                    throw std::invalid_argument("packed prefill journal exceeds source span");
+                if (r.root->data) {
+                    const uintptr_t base = reinterpret_cast<uintptr_t>(r.root->data);
+                    if (r.offset > UINTPTR_MAX-base || r.bytes > UINTPTR_MAX-base-r.offset)
+                        throw std::invalid_argument("packed prefill journal address overflow");
+                    r.address = base + r.offset;
+                }
+                return r;
+            };
+            const auto a = range(s[i].journal), b = range(s[j].journal);
+            const auto overlaps = [](size_t x, size_t nx, size_t y, size_t ny) {
+                return x <= y ? y-x < nx : x-y < ny;
+            };
+            if ((a.root == b.root && overlaps(a.offset,a.bytes,b.offset,b.bytes)) ||
+                (a.address && b.address && overlaps(a.address,a.bytes,b.address,b.bytes)))
                 throw std::invalid_argument("packed prefill journals alias");
         }
         total += rows;

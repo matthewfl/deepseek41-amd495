@@ -68,6 +68,16 @@ int main() {
     std::array<PackedPrefillFfnPrepared,4> too_wide=p;
     for(auto &v:too_wide)v.segment.input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,8192);
     rejects([&]{define_packed_prefill_ffn_graph(ctx,ggml_new_graph_custom(ctx,2048,false),too_wide.data(),4,pointers,formats,2304,7.f,version);});
+    // Distinct slices in one admitted slab are legal; overlap is not.
+    auto journals=p;
+    const int64_t words=ggml_nelements(p[0].segment.journal);
+    auto *slab=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,4*words);
+    for(int i=0;i<4;++i)p[i].segment.journal=ggml_view_1d(ctx,slab,words,size_t(i*words)*8);
+    auto sibling=attempt();assert(sibling.count==4);
+    auto *parent=ggml_view_1d(ctx,slab,2*words,size_t(words)*8);
+    p[1].segment.journal=ggml_view_1d(ctx,parent,words,0);attempt();
+    p[1].segment.journal=ggml_view_1d(ctx,parent,words,size_t(words-1)*8);rejects(attempt);
+    p=journals;
     auto retained=version;version.reset();rejects(attempt);version=retained;
     rejects([&]{define_packed_prefill_ffn_graph(ctx,ggml_new_graph_custom(ctx,2048,false),p.data(),0,pointers,formats,2304,7.f,version);});
     ggml_free(ctx);puts("PASS malformed boundaries, journal isolation, snapshot retention");
