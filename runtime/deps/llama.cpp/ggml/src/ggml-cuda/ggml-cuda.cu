@@ -7735,6 +7735,24 @@ static ggml_cuda_pool_fragment ggml_cuda_size_matrix_pool(const ggml_tensor *dst
         out.reason = "float routed matrix not qualified";
         return out;
     }
+    // The typed cohort HC mix is a thin, plain F16 matrix. Its existing
+    // gfx1151 MMVF route precedes MMF/MMB/BLAS and allocates no pool storage.
+    // Qualify only that geometry and the live dispatcher decision: disabling
+    // narrow-F16 admission must not silently certify a BLAS fallback. F16_LT
+    // cannot intercept this F32 activation (it requires F16 and >=512 columns).
+    if (dst->op == GGML_OP_MUL_MAT && GGML_CUDA_CC_IS_RDNA3_5(cc) &&
+        a->type == GGML_TYPE_F16 && a->ne[0] == 20480 && a->ne[1] == 24 &&
+        a->ne[2] == 1 && a->ne[3] == 1 && b->type == GGML_TYPE_F32 &&
+        b->ne[1] <= 8 && b->ne[2] == 1 && b->ne[3] == 1 &&
+        dst->ne[0] == 24 && dst->ne[1] == b->ne[1] &&
+        dst->ne[2] == 1 && dst->ne[3] == 1 &&
+        !ggml_mul_mat_is_grouped_src(dst) &&
+        ggml_is_contiguous(a) && ggml_is_contiguous(b) && ggml_is_contiguous(dst) &&
+        ggml_cuda_should_use_mmvf(a->type, cc, a->ne, a->nb, b->ne[1])) {
+        out.supported = true;
+        out.reason = nullptr;
+        return out;
+    }
     if ((a->type != GGML_TYPE_F32 && a->type != GGML_TYPE_BF16) ||
         b->type != GGML_TYPE_F32 || !ggml_is_contiguous(a)) {
         out.reason = "unqualified dense matrix branch";
