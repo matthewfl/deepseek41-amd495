@@ -42,6 +42,14 @@ class CohortTimingTests(unittest.TestCase):
         self.assertEqual(len(r['pairing_errors']), 1)
         self.assertEqual(r['trailing_unpaired_timing_line'], 4)
 
+    def test_width_groups_preserve_yield_and_pool_round_time(self):
+        first = cohort(rows=8, emitted=4).replace('wall_ms=200', 'wall_ms=100')
+        second = cohort().replace('wall_ms=200', 'wall_ms=300')
+        r = analyze([timing(8), first, timing(), second])
+        self.assertEqual(r['native_emitted_per_round_wall_second'], 30)
+        self.assertEqual(r['by_width']['8']['mean_wall_ms'], 100)
+        self.assertEqual(r['by_width']['12']['required_mean_round_ms_at_target'], 200)
+
 
 if __name__ == '__main__':
     unittest.main()

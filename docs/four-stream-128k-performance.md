@@ -470,3 +470,17 @@ A v7 executable and four loader-verified project libraries were frozen under
 `cohort-target-v7/runtime`, with 401,408 context capacity and four slots.
 The initial preparation receipt explicitly records that the server has not
 yet started; launch and benchmark artifacts determine its eventual outcome.
+
+### Private staged-drafter CPU checkpoint
+
+Private commit `b8ba5ea` (on prototype `8570ebe`, not merged or admitted)
+passes the actual session staging APIs against an inline fixed-transformer
+producer. Root independently reran `run_dspark_staged_cpu.py` with the current
+main build: native B2 greedy, native B2 sampled and checkpoint-five/effective-B2
+greedy cases all pass. Four requests across four rounds cover q2/q3 width
+decisions, rejection, feature/commit history, permutation, cancellation and
+RNG equality; sampled coverage confirms actual RNG advancement. Transformer
+and target numerical outputs are injected, and journal callbacks are not
+physical GPU journals. This establishes CPU transaction behavior only.
+Batched GPU numerics still require retesting after the isolated stream-order
+and native-column-dispatch corrections; no batched drafter is active in V7.

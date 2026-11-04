@@ -71,6 +71,17 @@ def analyze(lines, streams=4, target_tps=40.0):
         'paired_host_mean_ms': {key: mean(key) for key in FIELDS},
         'wall_minus_target_step_mean_ms': mean('wall_ms') - mean('step'),
     })
+    result['by_width'] = {}
+    for width in sorted({int(row['verify_rows']) for row in rows}):
+        group = [row for row in rows if row['verify_rows'] == width]
+        yield_mean = statistics.mean(row['emitted'] for row in group)
+        result['by_width'][str(width)] = {
+            'rounds': len(group), 'mean_emitted_per_round': yield_mean,
+            'mean_wall_ms': statistics.mean(row['wall_ms'] for row in group),
+            'required_mean_round_ms_at_target': yield_mean * 1000 / target_tps,
+            'paired_host_mean_ms': {
+                key: statistics.mean(row[key] for row in group) for key in FIELDS},
+        }
     return result
 
 

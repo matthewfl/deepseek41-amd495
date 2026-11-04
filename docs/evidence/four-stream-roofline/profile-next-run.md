@@ -183,5 +183,5 @@ python3 tools/analyze_cohort_timing.py /path/to/server.log \
 The tool checks target-token/verified-row pairing, excludes partial batches,
 reports unmatched intervals and groups widths. Its native round rate uses
 **emitted** tokens, never verified rows. It is not the shared-clock HTTP rate
-and does not turn `full_compute` into GPU kernel time. Four parser/attribution
+and does not turn `full_compute` into GPU kernel time. Five parser/attribution
 checks pass, and all29 historical V6 rounds reproduce the saved host means.
