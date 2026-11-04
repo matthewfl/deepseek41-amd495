@@ -90,6 +90,15 @@ if(DS41_BUILD_BENCHMARKS)
         message(FATAL_ERROR "GPU benchmark builds require DS41_BUILD_SERVER")
     endif()
     # Metadata-only prepared-model topology screen; never initializes a GPU.
+    add_executable(ds41-bench-cohort-graph-nodes bench/cohort_graph_nodes.cpp)
+    set_target_properties(ds41-bench-cohort-graph-nodes PROPERTIES CXX_STANDARD 17)
+    target_compile_options(ds41-bench-cohort-graph-nodes PRIVATE -UNDEBUG)
+    target_compile_definitions(ds41-bench-cohort-graph-nodes PRIVATE
+        $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
+    target_include_directories(ds41-bench-cohort-graph-nodes BEFORE PRIVATE runtime/hip_compat)
+    target_include_directories(ds41-bench-cohort-graph-nodes PRIVATE runtime/src runtime/src/common
+        runtime/src/deepseek4 runtime/deps/llama.cpp/ggml/src)
+    target_link_libraries(ds41-bench-cohort-graph-nodes PRIVATE luce_common ggml-cpu hip::host)
     add_executable(ds41-bench-four-stream-graph-nodes bench/four_stream_graph_nodes.cpp)
     set_target_properties(ds41-bench-four-stream-graph-nodes PROPERTIES CXX_STANDARD 17)
     target_compile_options(ds41-bench-four-stream-graph-nodes PRIVATE -UNDEBUG)

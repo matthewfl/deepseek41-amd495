@@ -1,4 +1,5 @@
 #include "paged_mtp_cohort_working_set.h"
+#include "ggml-cuda/eager-replay-limits.h"
 #include "prepared_model_descriptors.h"
 #include "deepseek4_internal.h"
 #include "deepseek4_paged_prefix.h"
@@ -88,6 +89,11 @@ PagedMtpCohortWorkingSet size_paged_mtp_cohort_working_set(
             for(bool buckets:{false,true}) {
                 inputs.mapped_buckets=buckets;
                 const auto estimate=deepseek4_size_paged_verification(w,cache,rows,buft,inputs);
+                // This qualified cohort family is intended for eager replay.
+                // Check every topology during the existing envelope, before
+                // granting row admission. Ordinary full-capacity AR is separate.
+                if(!ggml_cuda_eager_topology_nodes_supported(estimate.graph_nodes))
+                    throw std::runtime_error("cohort exceeds bounded replay topology nodes");
                 if(!estimate.kernel_scratch.complete)
                     throw std::runtime_error("cohort kernel scratch: "+estimate.kernel_scratch.reason);
                 merge_mtp_evaluation_scratch(result.kernel_scratch,estimate.kernel_scratch,"cohort");

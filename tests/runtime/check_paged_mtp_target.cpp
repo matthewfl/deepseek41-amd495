@@ -9,6 +9,7 @@
 #include "prefill/random_dspark_fixture.h"
 #include "prefill/adaptive_target_fixture.h"
 #include "../../bench/synthetic_paged_seed.h"
+#include "ggml-cuda/eager-replay-limits.h"
 #include <cassert>
 #include <cstdio>
 using namespace luce::common;
@@ -400,11 +401,11 @@ void check_cohort_resident_rows_gate() {
 struct CohortFfnReplayOwner {
     ggml_backend_t backend;
     std::shared_ptr<MandatoryWorkspaceCudaProvider> provider;
-    ggml_context *ctx=ggml_init({2u<<20,nullptr,true});
+    ggml_context *ctx=ggml_init({32u<<20,nullptr,true});
     ggml_backend_buffer_t buffer=nullptr;ggml_cgraph *graph=nullptr;
     ggml_tensor *input,*ids,*routing,*shared,*pointers,*formats,*journal,*rows,*images,*output;
     CohortFfnReplayOwner(ggml_backend_t b,const DeepSeek4Weights&w,
-        std::shared_ptr<MandatoryWorkspaceCudaProvider> p,int n):backend(b),provider(std::move(p)) {
+        std::shared_ptr<MandatoryWorkspaceCudaProvider> p,int n,int view_nodes=0):backend(b),provider(std::move(p)) {
         const auto &layer=w.layers[0];
         auto *gate=ggml_dup_tensor(ctx,layer.ffn_gate_exps),*up=ggml_dup_tensor(ctx,layer.ffn_up_exps),*down=ggml_dup_tensor(ctx,layer.ffn_down_exps);
         input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,n);ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,6,n);
@@ -413,8 +414,10 @@ struct CohortFfnReplayOwner {
         const size_t words=12+sizeof(ds41_sample_tail)/8;
         journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words);rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,n);
         images=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,words,n);
-        output=ggml_ds41_adaptive_ffn_cohort(ctx,input,ids,routing,pointers,formats,shared,2304,10.f,journal,rows,images,0,n);
-        graph=ggml_new_graph_custom(ctx,128,false);ggml_build_forward_expand(graph,output);
+        auto *viewed=input;
+        for(int i=0;i<view_nodes;++i)viewed=ggml_view_2d(ctx,viewed,5120,n,input->nb[1],0);
+        output=ggml_ds41_adaptive_ffn_cohort(ctx,viewed,ids,routing,pointers,formats,shared,2304,10.f,journal,rows,images,0,n);
+        graph=ggml_new_graph_custom(ctx,65536,false);ggml_build_forward_expand(graph,output);
         buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);assert(buffer);
         ggml_backend_tensor_copy(layer.ffn_gate_exps,gate);ggml_backend_tensor_copy(layer.ffn_up_exps,up);ggml_backend_tensor_copy(layer.ffn_down_exps,down);
         std::vector<uint64_t> table(36,0);for(int j=0;j<3;++j){auto *plane=j==0?gate:j==1?up:down;
@@ -442,8 +445,18 @@ void check_cohort_ffn_replay(ggml_backend_t backend,const DeepSeek4Weights&w,ds4
     setenv("GGML_CUDA_EAGER_POOL_ARENA","1",1);
     auto budget=std::make_shared<ggml_cuda_eager_pool_budget>(adaptive.provider,32u<<20);
     assert(ggml_backend_cuda_set_eager_pool_budget(backend,budget));
-    for(int n:{8,12}){
-        auto owner=std::make_shared<CohortFfnReplayOwner>(backend,w,adaptive.provider,n);
+    const bool wide_topology=std::getenv("DS41_COHORT_REPLAY_TOPOLOGY_TEST");
+    static_assert(ggml_cuda_eager_topology_nodes_supported(32768));
+    static_assert(!ggml_cuda_eager_topology_nodes_supported(32769));
+    static_assert(ggml_cuda_eager_captured_nodes_fit(32768,0));
+    static_assert(ggml_cuda_eager_captured_nodes_fit(8,32760));
+    static_assert(!ggml_cuda_eager_captured_nodes_fit(9,32760));
+    for(int test=0;test<(wide_topology?4:2);++test){
+        const int n=test==0?8:12;
+        const int views=!wide_topology?0:test==0?9000:test==1?19490:test==2?32767:32768;
+        const bool reject=wide_topology&&test==3;
+        auto owner=std::make_shared<CohortFfnReplayOwner>(backend,w,adaptive.provider,n,views);
+        assert(owner->graph->n_nodes==views+1);
         std::vector<float> expected(5120*n),actual(expected.size());std::vector<uint64_t> images(ggml_nelements(owner->images)),replayed(images.size());
         ScopedCudaGraphOverrides overrides(true);
         setenv("GGML_CUDA_EAGER_REPLAY","0",1);owner->reset_journal();
@@ -451,15 +464,22 @@ void check_cohort_ffn_replay(ggml_backend_t backend,const DeepSeek4Weights&w,ds4
         ggml_backend_tensor_get(owner->output,expected.data(),0,expected.size()*4);ggml_backend_tensor_get(owner->images,images.data(),0,images.size()*8);
         ggml_cuda_eager_replay_stats before{},after{};assert(ggml_backend_cuda_eager_replay_get_stats(backend,&before));
         setenv("GGML_CUDA_EAGER_REPLAY","1",1);
-        for(int round=0;round<6;++round){owner->reset_journal();
+        for(int round=0;round<(reject?1:6);++round){owner->reset_journal();
             assert(ggml_backend_cuda_eager_replay_begin(backend,owner->graph,std::static_pointer_cast<const void>(owner)));
             assert(ggml_backend_graph_compute(backend,owner->graph)==GGML_STATUS_SUCCESS);ggml_backend_cuda_eager_replay_end(backend);
             ggml_backend_tensor_get(owner->output,actual.data(),0,actual.size()*4);ggml_backend_tensor_get(owner->images,replayed.data(),0,replayed.size()*8);
             assert(actual==expected&&replayed==images);}
         assert(ggml_backend_cuda_eager_replay_get_stats(backend,&after));
-        std::fprintf(stderr,"COHORT_BACKEND_REPLAY q%d captures=%llu replays=%llu fallbacks=%llu exact_output_allN_journal=1\n",n,
-            (unsigned long long)(after.captures-before.captures),(unsigned long long)(after.replays-before.replays),(unsigned long long)(after.fallbacks-before.fallbacks));
-        assert(after.captures>before.captures&&after.replays>=before.replays+4&&after.fallbacks==before.fallbacks);
+        std::fprintf(stderr,"COHORT_BACKEND_REPLAY q%d topology_nodes=%d captures=%llu replays=%llu fallbacks=%llu exact_output_allN_journal=1 signature_peak=%llu hip_peak=%llu last_fallback=%s\n",n,owner->graph->n_nodes,
+            (unsigned long long)(after.captures-before.captures),(unsigned long long)(after.replays-before.replays),(unsigned long long)(after.fallbacks-before.fallbacks),(unsigned long long)after.signature_capacity_peak,
+            (unsigned long long)after.hip_nodes_peak,after.last_fallback);
+        if(reject){
+            assert(after.captures==before.captures&&after.replays==before.replays&&after.fallbacks==before.fallbacks+1);
+            assert(!std::strcmp(after.last_fallback,"unsupported_graph_or_arena"));
+            std::vector<uint64_t> journal(ggml_nelements(owner->journal));ggml_backend_tensor_get(owner->journal,journal.data(),0,journal.size()*8);
+            assert(reinterpret_cast<const ds41_sample_tail*>(journal.data()+12)->counter==uint64_t(n));
+        } else assert(after.captures>before.captures&&after.replays>=before.replays+4&&after.fallbacks==before.fallbacks);
+        assert(after.hip_nodes_current<=ggml_cuda_eager_max_total_hip_nodes&&after.signature_capacity_current<=ggml_cuda_eager_max_signature_bytes);
         ggml_backend_cuda_graph_invalidate_range(backend,ggml_get_mem_buffer(owner->ctx),ggml_get_mem_size(owner->ctx));
     }
     setenv("GGML_CUDA_EAGER_REPLAY","0",1);

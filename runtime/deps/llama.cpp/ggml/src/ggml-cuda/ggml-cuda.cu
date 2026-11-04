@@ -812,10 +812,11 @@ static void ggml_cuda_pool_release_physical(ggml_cuda_workspace_records &records
 
 // buffer pool for cuda (legacy)
 #if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+#include "eager-replay-limits.h"
 struct ggml_cuda_eager_replay_state {
-    static constexpr size_t max_nodes=8192, max_signature=size_t(8)<<20;
-    static constexpr size_t opaque_admission=size_t(256)<<20;
-    static constexpr size_t cache_entries=6, max_total_nodes=32768;
+    static constexpr size_t max_signature=ggml_cuda_eager_max_signature_bytes;
+    static constexpr size_t opaque_admission=ggml_cuda_eager_opaque_admission_bytes;
+    static constexpr size_t cache_entries=6;
     struct AtomicStats {
         std::atomic<uint64_t> captures{0},replays{0},warmups{0},evictions{0},key_misses{0},fallbacks{0},scope_eligible{0},graph_nodes{0};
         std::atomic<uint64_t> hip_nodes_last{0};
@@ -8119,7 +8120,7 @@ template<class Emit> static bool ggml_cuda_eager_signature(
     return true;
 }
 static bool ggml_cuda_eager_graph_supported(ggml_backend_cuda_context &ctx,ggml_cgraph &graph) {
-    if(graph.n_nodes<1 || size_t(graph.n_nodes)>ggml_cuda_eager_replay_state::max_nodes ||
+    if(!ggml_cuda_eager_topology_nodes_supported(size_t(graph.n_nodes)) ||
        ctx.curr_stream_no!=0 || !ctx.stream_context().concurrent_events.empty())return false;
     for(int i=0;i<graph.n_nodes;++i) {
         const auto *n=graph.nodes[i];
@@ -8298,8 +8299,7 @@ static bool ggml_cuda_eager_replay_evaluate(ggml_backend_cuda_context &ctx,
     for(const auto &other:state.entries)if(&other!=&entry)other_nodes+=other.captured_nodes;
     const auto node_query=cudaGraphGetNodes(captured,nullptr,&nodes);
     if(node_query==cudaSuccess) {state.stats.hip_nodes_last=nodes;state.stats.hip_nodes_max=std::max(state.stats.hip_nodes_max.load(),uint64_t(nodes));}
-    if(node_query!=cudaSuccess || nodes>state.max_nodes ||
-       nodes>state.max_total_nodes-other_nodes) {
+    if(node_query!=cudaSuccess || !ggml_cuda_eager_captured_nodes_fit(nodes,other_nodes)) {
         CUDA_CHECK(cudaGraphDestroy(captured));state.release_unused_opaque();state.fallback("captured_node_limit");return false;
     }
     cudaGraphExec_t exec=nullptr;

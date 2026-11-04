@@ -1,0 +1,15 @@
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+signature_pointer_and_block_upper_bound=3023949 signature_cap=8388608 topology_cap=32768 eligible_nodes=1
+CPU_METADATA_ONLY layers=40 rows=8 width=2 start=139262 mapped_buckets=1 capture_layers=0 graph_nodes=12676 metadata=33554432 arena=382263232 kernel_complete=0 reason=requires aligned local HIP buffer type
+signature_pointer_and_block_upper_bound=3023949 signature_cap=8388608 topology_cap=32768 eligible_nodes=1
+CPU_METADATA_ONLY layers=40 rows=8 width=2 start=139261 mapped_buckets=1 capture_layers=0 graph_nodes=12676 metadata=33554432 arena=382263232 kernel_complete=0 reason=requires aligned local HIP buffer type
+signature_pointer_and_block_upper_bound=4473577 signature_cap=8388608 topology_cap=32768 eligible_nodes=1
+CPU_METADATA_ONLY layers=40 rows=12 width=3 start=139260 mapped_buckets=1 capture_layers=0 graph_nodes=19119 metadata=33554432 arena=572036352 kernel_complete=0 reason=requires aligned local HIP buffer type
+signature_pointer_and_block_upper_bound=4553725 signature_cap=8388608 topology_cap=32768 eligible_nodes=1
+CPU_METADATA_ONLY layers=40 rows=12 width=3 start=139261 mapped_buckets=1 capture_layers=0 graph_nodes=19491 metadata=33554432 arena=572036352 kernel_complete=0 reason=requires aligned local HIP buffer type
