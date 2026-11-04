@@ -15659,7 +15659,7 @@ void deepseek4_retire_adaptive_prefill_layer_graphs(
         const AdaptivePrefillLayerBoundary *b) {
     const auto *band = cache.layer_major_band;
     auto *runtime = cache.layer_range_cache;
-    if (!runtime || runtime->backend != backend || runtime->owner_weights != &w ||
+    if (!w.adaptive_runtime || !runtime || runtime->backend != backend || runtime->owner_weights != &w ||
         !band || !band->mandatory_bank || !band->mandatory_bank->ready_for_staging() ||
         !band->mandatory_bank->snapshot().stager_generation || !band->device_only_boundary ||
         band->pipeline || !band->preferred_version_lease || !band->tentative_epoch_valid ||
