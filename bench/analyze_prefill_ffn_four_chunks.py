@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attribute selected-region SDK kernels for the all-compact bulk FFN fixture."""
+"""Attribute selected-region SDK kernels for the compact or mixed bulk FFN fixture."""
 import argparse
 import csv
 from collections import defaultdict
@@ -18,9 +18,9 @@ assert len(markers) == 6, 'Expected one selected split/packed region per three r
 def family(name):
     for text, result in [('mmb_routed_glu_kernel', 'compact_GU'),
                          ('mmb_routed_kernel', 'compact_down'),
-                         ('native_gate_up', 'native_GU_inactive'),
-                         ('native_project', 'native_down_inactive'),
-                         ('native_hidden', 'native_hidden_mask'),
+                         ('native_gate_up', 'native_GU'),
+                         ('native_project', 'native_down'),
+                         ('native_hidden', 'native_hidden_FP8'),
                          ('bulk_input', 'input_BF16_FP8'),
                          ('mm_ids_helper', 'grouping'),
                          ('build_desc', 'grouping'),
