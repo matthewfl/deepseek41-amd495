@@ -127,5 +127,70 @@ increasing the bank or changing kernels. The first stream of that retry has comp
 returned all 128 requested output tokens: 1,014.774 seconds prefill (394.176
 prompt tokens/s) and 24.039 seconds decode (5.325 output tokens/s). Its prompt
 accounting reports 400,000 newly computed tokens and zero cached tokens. The
-other three streams remain in progress; full four-stream capacity and concurrent
-decode throughput are not yet qualified.
+other three requests were stopped after a fast cache-policy test showed that
+the automatic quota would retain only three of the four long conversations.
+
+The native prefix policy now distinguishes logical shared-pool views from
+checkpoints that allocate new full-context payloads. The adaptive DS4.1 engine's
+KV pool and bounded snapshot state already participate in physical admission;
+its logical retention quota therefore covers the configured conversations
+without applying a second available-RAM fraction. Other engines retain their
+previous memory cap. A model-free fixture using the real prefix-cache policy
+reproduced three retained conversations under the old quota and all four under
+the admitted-view quota. Five focused CPU tests, including native CLI and memory
+planning, pass.
+
+The final four-stream cold run is restarting with both the 2,048-row cap and the
+shared-view quota fix. Full four-stream capacity and concurrent decode throughput
+are not yet qualified.
+
+## Repeating the capacity test
+
+Use a local configuration pointing to your existing checkpoint and adaptive
+state directory. Set the following fields; keep the other normal setup settings:
+
+```toml
+[model]
+mtp = false
+checkpoint = "/path/to/DeepSeek-V4.1-Flash-1017"
+
+[server]
+context = 401408
+chunk = 2048
+threads = 32
+concurrency = 4
+```
+
+Launch with `scripts/serve.sh --config /path/to/local.toml`. This is a manual
+launch. The launcher provisions eight checkpoint slots; the native scheduler
+sizes their logical retention quota while the allocator continues to enforce the
+physically admitted KV and workspace bounds.
+
+Submit the cold batch after the server is ready:
+
+```sh
+python3 tools/benchmark_concurrent.py --streams 4 \
+  --context-tokens 400000 --output-tokens 128 --deadline 43200 \
+  --output /path/to/results/cold-400k
+```
+
+The long deadline permits startup-independent cold prefill; it is a safety
+bound, not an expectation that a stalled run should be left for twelve hours.
+Monitor the server log and metrics for progress and errors. All four prompts
+have distinct private markers and are independently sized by the server tokenizer.
+
+After the cold batch passes, retain the same running process and submit short
+continuations:
+
+```sh
+python3 tools/benchmark_concurrent.py --streams 4 \
+  --context-tokens 400000 --output-tokens 256 --deadline 1800 \
+  --continue-from /path/to/results/cold-400k \
+  --continuation-text 'Continue these engineering notes in detail for at least 2000 words.' \
+  --output /path/to/results/continued-400k
+```
+
+Check actual context/output counts, cached prefix hits and the
+`saw_all_decoding` witness in the reports. Admission of four requests alone is
+insufficient evidence of four active decoders. The client batch wall-time rate
+includes any remaining suffix prefill and scheduling delays.
