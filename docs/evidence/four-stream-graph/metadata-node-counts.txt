@@ -1,0 +1,20 @@
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+context=131072 position=131068 rows=4 layers=40 graph_nodes=7220 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6089056 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=131072 position=131069 rows=4 layers=40 graph_nodes=7592 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6221536 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=131072 position=131070 rows=4 layers=40 graph_nodes=7220 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6089056 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=131072 position=131071 rows=4 layers=40 graph_nodes=7592 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6221536 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+context=401408 position=131068 rows=4 layers=40 graph_nodes=7220 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6089056 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=401408 position=131069 rows=4 layers=40 graph_nodes=7592 adaptive_ffn_nodes=40 arena=256509248 metadata_used=6221536 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=401408 position=401406 rows=4 layers=40 graph_nodes=7220 adaptive_ffn_nodes=40 arena=381945152 metadata_used=6089056 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type
+context=401408 position=401407 rows=4 layers=40 graph_nodes=7592 adaptive_ffn_nodes=40 arena=381945152 metadata_used=6221536 scratch=0 scratch_complete=0 reason=requires aligned local HIP buffer type

@@ -55,3 +55,33 @@ baseline catalog, so it must report `missing_resident_lease` and refuse replay.
 This explicitly checks the production ownership guard; it does not qualify
 four-stream whole-model capture/replay. That requires an admitted resident VMM
 baseline and observed capture/replay counters in the serving workload.
+
+## Metadata node counts at full model geometry
+
+The optional `ds41-bench-four-stream-graph-nodes` harness authenticates the
+prepared target metadata against the checkpoint catalog, describes four distinct
+slots and calls `deepseek4_size_paged_verification`. It initializes no GPU and
+reads no weight or Engram payload. Exact-target fast flags and mapped buckets
+are enabled. At configured contexts 131,072 and 401,408, both near 131K and at
+the final context positions, the 40-layer graph contains **7,220 nodes in the
+non-emitting phase and 7,592 in the emitting phase**. There are 40 typed adaptive
+FFN nodes. [Raw metadata output](evidence/four-stream-graph/metadata-node-counts.txt)
+includes every sampled position.
+
+These are ggml metadata nodes, below the existing 8,192-node eligibility bound;
+they are not HIP captured-node counts. One ggml operation can submit several
+HIP operations. The public sizing path retains the full-logit output topology,
+whereas q4 binary-greedy serving builds four separate vocabulary operators;
+the measured graph is therefore not an exact captured serving graph inventory.
+Static weight mirrors and shared input owners can also change production
+topology. The CPU-buffer arena estimates are 256,509,248 bytes at 131K and
+381,945,152 bytes at the end of 401K. They are not HIP arena or scratch admission
+proofs: the estimator explicitly reports incomplete kernel scratch because it
+requires a local aligned HIP buffer type. No replay bounds are changed.
+
+Build this optional harness with `DS41_BUILD_BENCHMARKS=ON`, then run:
+
+```sh
+build/server/ds41-bench-four-stream-graph-nodes \
+  /path/to/prepared-target/model.gguf /path/to/state/checkpoint.sqlite
+```
