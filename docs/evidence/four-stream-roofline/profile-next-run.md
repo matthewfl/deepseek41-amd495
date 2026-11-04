@@ -153,3 +153,19 @@ not reveal rejected verifier work or per-round expert multiplicity.
 The backend translation unit passed its production compiler's syntax check.
 This change is absent from frozen V7; live validation requires a subsequent
 build and run. Do not expect these fields in V7 artifacts.
+
+## Diagnose topology churn before changing the executor
+
+The gathered key includes `compressed_emitted` (`deepseek4_graph.cpp` around
+11646). That is a real dependency: non-emitting rows return before compressor
+pooling, normalization, RoPE and canonical-cache publication (around 1622).
+Removing the bit from the key is unsafe. A parity-independent graph would need
+always-computed candidates and explicitly conditional device publication,
+fixed bucketed masks/maps and the same chronological selection/state ordering.
+Existing `SET_ROWS` does not define an invalid index as a no-op.
+
+Before building that larger change, inspect actual warm replay rates, key
+misses/warmups, reason-specific evictions, captured HIP-node and signature
+occupancy, and bank-driven graph retirement. Six signature entries do not
+prove six retained executables fit. Distinguish shape/parity churn from memory
+admission failure; neither fixed q3 nor a cache-key edit alone guarantees replay.
