@@ -144,3 +144,36 @@ throughput. The artifact is
 [Compact results](evidence/four-stream-graph/synthetic-profile-summary.json)
 retain the component means, counters and trace-row count; full kernel, HIP and
 marker traces stay in the benchmark artifact rather than the source tree.
+
+## Independent-slot attention kernel prototype
+
+The mapped WMMA kernel now accepts optional per-query raw-KV and compressed-map
+strides. Their defaults are zero, preserving every existing shared-history
+call. No production graph selects independent maps in this prototype commit.
+The private-kernel screen compares four q1 pipelines with one q4 pipeline,
+including selected-row sorting and visibility bounds, split5 WMMA attention,
+and the final split reduction. Head grouping remains one, matching the measured
+serving configuration; query reduction and row ordering are unchanged.
+
+All four queries use distinct fragmented physical page maps, distinct raw
+histories, per-query compressed visibility and independently shuffled top-512
+selections. The screen requires bit-exact q1/q4 outputs, rejects an intentionally
+wrong common-map shortcut, perturbs one slot to verify isolation, and checks
+that every input remains unchanged. It covers 64K/128K contexts and compression
+ratios one/two. Timings use twenty GPU-event samples after warmup, both with warm
+data and a 64 MiB read/write eviction pass before each timed sample. The eviction
+pass is excluded from the event interval.
+
+[Maintained screen results](evidence/four-stream-graph/independent-attention-prototype.txt)
+show approximately 2.0–2.1× improvement with warm inputs and 2.2–2.3× after the
+eviction pass. This is a model-free read-only attention component measurement;
+it does not qualify a production graph's cache mutation or replay lifecycle,
+and does not establish whole-model throughput.
+
+```sh
+python3 tools/check_independent_paged_attention.py \
+  --reference-build build/server --output /tmp/new-independent-attention-screen
+```
+
+The helper compiles with the existing native HIP flags and libraries without
+rebuilding them, then obtains the shared GPU lock for the screen.

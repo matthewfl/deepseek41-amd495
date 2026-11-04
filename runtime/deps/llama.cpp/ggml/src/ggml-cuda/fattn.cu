@@ -2218,7 +2218,9 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
         const float * paged_raw = nullptr,
         const half  * paged_compressed = nullptr,
         const int   * compressed_row_map = nullptr,
-        int           raw_rows = 0) {
+        int           raw_rows = 0,
+        size_t        paged_raw_stride_token = 0,
+        size_t        compressed_map_stride_token = 0) {
     constexpr int D = 512;
     constexpr int WAVE = 32;
     constexpr int HEADS = 16;
@@ -2238,6 +2240,11 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
     const int wave = (int) threadIdx.y;
     const int tid = wave * WAVE + lane;
     if (token >= n_tokens || head_begin + TOTAL_HEADS > n_heads) return;
+    // Explicit independent-lane addressing. Zero strides retain the shared
+    // chronological history used by existing decode/MTP calls. The diagnostic
+    // prototype supplies disjoint raw spans and one physical-row map per query.
+    if (paged_raw) paged_raw += size_t(token) * paged_raw_stride_token;
+    if (compressed_row_map) compressed_row_map += size_t(token) * compressed_map_stride_token;
 
     __shared__ __align__(16) half staged_rows_major[KEYS * D];
     __shared__ float partial_scores[NWAVES * KEYS * HEADS];
