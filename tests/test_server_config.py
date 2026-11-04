@@ -180,6 +180,22 @@ class ServerConfigTests(unittest.TestCase):
         self.assertEqual(config.environment({})['LUCE_DS41_BATCHED_VOCAB'], '1')
         self.assertEqual(config.environment({})['LUCE_DS4_SPEC_Q'], '3')
 
+    def test_four_stream_ar_keeps_large_capacity_and_exact_target_kernels(self):
+        config = self.load('[model]\ncheckpoint="weights"\nmtp=false\n'
+                           '[server]\ncontext=401408\nchunk=2048\nconcurrency=4\n')
+        env = config.environment({'LUCE_DS4_SPEC_Q': '5', 'GGML_CUDA_EAGER_REPLAY': '0'})
+        self.assertEqual(config.context, 401408)
+        self.assertEqual(config.concurrency, 4)
+        for key in ('LUCE_DS41_PAGED_MAP_BUCKETS', 'LUCE_DS41_SHARE_PAGED_MAP_INPUTS',
+                    'LUCE_DS41_INDEXER_DIRECT_PAGED_B', 'LUCE_DS41_STATIC_NORM_MIRRORS',
+                    'GGML_CUDA_EAGER_REPLAY', 'LUCE_DS41_BATCHED_VOCAB'):
+            self.assertEqual(env[key], '1', key)
+        for key in ('LUCE_DS4_SPEC_Q', 'LUCE_DS41_DRAFT_BLOCK_SIZE',
+                    'LUCE_DS4_ADAPTIVE_WIDTH'):
+            self.assertNotIn(key, env)
+        self.assertEqual(env['LUCE_DS41_INDEXER_BINARY_CANDIDATES'], '0')
+        self.assertNotIn('LUCE_DS41_MTP_HOST_MAPPED', env)
+
     def test_paged_preset_preserves_other_serving_modes(self):
         config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n[server]\nconcurrency=2\n')
         for changed in (replace(config, mtp=False), replace(config, concurrency=1),

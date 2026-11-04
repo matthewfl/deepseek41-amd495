@@ -167,27 +167,34 @@ class ServerConfig:
                        LUCE_DS4_CONFIDENCE_WIDTH="0",
                        LUCE_DS41_DSPARK_REFERENCE_LINEAR="1",
                        LUCE_DS41_DSPARK_INPUT_RMS="0")
-        # The bounded strict paged profile applies only to the configuration
-        # measured together. Other serving modes retain their existing policy.
-        if (self.mtp and self.concurrency == 2
-                and self.speculation_min_probability_ratio == 1
-                and self.indexer_lookup == "exact"):
+        strict_mtp = (self.mtp and self.concurrency == 2
+                      and self.speculation_min_probability_ratio == 1
+                      and self.indexer_lookup == "exact")
+        batched_ar = (not self.mtp and self.concurrency == 4
+                      and self.indexer_lookup == "exact")
+        if strict_mtp or batched_ar:
+            # Target execution is independent of draft policy. The same exact
+            # paged kernels and guarded resident replay support a four-row AR
+            # cohort; omitting them because MTP is off defeats stream batching.
+            # Numerical owners and scratch/replay admission remain native checks.
             env.update(
-                LUCE_DS4_SPEC_Q="3", LUCE_DS4_ADAPTIVE_WIDTH="1",
-                LUCE_DS4_CONFIDENCE_WIDTH="1", LUCE_DS41_DRAFT_BLOCK_SIZE="2",
                 LUCE_DS41_PAGED_MAP_BUCKETS="1", LUCE_DS41_SHARE_PAGED_MAP_INPUTS="1",
-                LUCE_DS41_ENGRAM_SEED_READ_AHEAD="1",
-                LUCE_DS41_RESERVE_NATIVE_REPLACEMENT="0",
-                LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY="0",
                 LUCE_DS41_INDEXER_DIRECT_PAGED_B="1",
                 GGML_CUDA_MLA_STREAM_WMMA_SPLITS="5",
                 GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS="1",
-                LUCE_DS41_DRAFT_VOCAB_CANDIDATES="1024",
                 GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
                 LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
-                LUCE_DS41_DSPARK_REFERENCE_QAT="0",
-                LUCE_DS41_STATIC_NORM_MIRRORS="1",
-                LUCE_DS41_BATCHED_VOCAB="1")
+                LUCE_DS41_STATIC_NORM_MIRRORS="1", LUCE_DS41_BATCHED_VOCAB="1")
+        if strict_mtp:
+            # Preserve the separately qualified proposal/acceptance policy.
+            env.update(
+                LUCE_DS4_SPEC_Q="3", LUCE_DS4_ADAPTIVE_WIDTH="1",
+                LUCE_DS4_CONFIDENCE_WIDTH="1", LUCE_DS41_DRAFT_BLOCK_SIZE="2",
+                LUCE_DS41_ENGRAM_SEED_READ_AHEAD="1",
+                LUCE_DS41_RESERVE_NATIVE_REPLACEMENT="0",
+                LUCE_DS41_NORMALIZE_ROUTE_FREQUENCY="0",
+                LUCE_DS41_DRAFT_VOCAB_CANDIDATES="1024",
+                LUCE_DS41_DSPARK_REFERENCE_QAT="0")
         env["OMP_NUM_THREADS"] = str(self.threads)
         env["LUCE_DS41_EXPERT_SIDECARS"] = str(self.state / "experts")
         # Server-owned provenance for payload-free startup planning.

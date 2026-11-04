@@ -1,0 +1,42 @@
+import sys
+from pathlib import Path
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from benchmark_concurrent import summarize_cohort
+
+
+class CohortTimingTests(unittest.TestCase):
+    def sample(self, first, finish, native):
+        return dict(request_started_monotonic=100.0, request_finished_monotonic=finish,
+                    time_to_first_token_s=first, committed_output_tokens=101,
+                    decode_s=native, decode_sample_complete=True)
+
+    def test_overlapping_streams_use_shared_window(self):
+        samples = [self.sample(2, 112, 10), self.sample(4, 114, 10),
+                   self.sample(3, 113, 10), self.sample(2, 112, 10)]
+        result = summarize_cohort(samples, 101)
+        self.assertAlmostEqual(result['aggregate_post_prefill_decode_tokens_per_s'], 400/12)
+        self.assertEqual(result['per_stream_post_prefill_decode_tokens_per_s'], [10]*4)
+        self.assertEqual(result['client_batch_wall_s'], 14)
+        self.assertEqual(result['post_prefill_output_tokens'], 400)
+
+    def test_short_output_cannot_qualify_full_sample(self):
+        sample = self.sample(2, 112, 10)
+        sample['committed_output_tokens'] = 64
+        with self.assertRaisesRegex(ValueError, 'complete requested output'):
+            summarize_cohort([sample], 101)
+
+    def test_missing_output_is_not_a_valid_rate(self):
+        sample = self.sample(2, 112, 10)
+        sample['decode_sample_complete'] = False
+        with self.assertRaises(ValueError):
+            summarize_cohort([sample], 101)
+        sample['decode_sample_complete'] = True
+        sample['decode_s'] = 0
+        with self.assertRaises(ValueError):
+            summarize_cohort([sample], 101)
+
+
+if __name__ == '__main__':
+    unittest.main()

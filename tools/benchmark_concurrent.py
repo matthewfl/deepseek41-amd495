@@ -9,6 +9,7 @@ import time
 from urllib.request import urlopen
 from benchmark import fit_prompt, post
 from qualify_concurrency import _request_worker, validate_runtime_result, finite_numbers
+from qualification_suite import DIVERSE_64K, fit_exact_suite_prompt
 
 
 def fit_continuation(url, previous, target, corpus):
@@ -97,6 +98,27 @@ def validate_growing(result, target):
         raise ValueError('incorrect prompt accounting')
 
 
+def summarize_cohort(results, requested_outputs):
+    """One shared clock window; never add overlapping per-stream intervals."""
+    if not results or any(not r.get('decode_sample_complete') or
+                          r.get('committed_output_tokens') != requested_outputs for r in results):
+        raise ValueError('cohort requires the complete requested output budget from every stream')
+    starts = [r['request_started_monotonic'] for r in results]
+    finishes = [r['request_finished_monotonic'] for r in results]
+    firsts = [start + r['time_to_first_token_s'] for start, r in zip(starts, results)]
+    window = max(finishes) - min(firsts)
+    if window <= 0 or any(r['decode_s'] <= 0 for r in results):
+        raise ValueError('cohort has no positive decode interval')
+    return {
+        'client_batch_wall_s': max(finishes) - min(starts),
+        'aggregate_output_per_batch_wall_s': sum(r['committed_output_tokens'] for r in results) / (max(finishes)-min(starts)),
+        'post_prefill_output_tokens': sum(r['committed_output_tokens']-1 for r in results),
+        'cohort_post_first_output_window_s': window,
+        'aggregate_post_prefill_decode_tokens_per_s': sum(r['committed_output_tokens']-1 for r in results) / window,
+        'per_stream_post_prefill_decode_tokens_per_s': [(r['committed_output_tokens']-1)/r['decode_s'] for r in results],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8142')
@@ -106,6 +128,8 @@ def main():
     parser.add_argument('--deadline', type=float, default=600)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--continue-from', type=Path)
+    parser.add_argument('--workload', choices=('engineering', 'diverse'), default='engineering',
+                        help='diverse uses the four fixed systems/code/science/practical corpora')
     parser.add_argument('--continuation-text', help='use this short suffix instead of padding to the target')
     args = parser.parse_args()
     if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 86400:
@@ -133,12 +157,20 @@ def main():
                 if count < args.context_tokens:
                     raise ValueError('short continuation is below the requested context')
         else:
-            content, count = fit_prompt(args.url, args.context_tokens, corpus, 60)
+            if args.workload == 'diverse':
+                category, topic, task = DIVERSE_64K[i]
+                marker = f'Independent private marker STREAM_{i}. '
+                task += f' Include your private marker STREAM_{i} and develop at least 2000 words.'
+                content, count = fit_exact_suite_prompt(args.url, marker + topic, task,
+                                                       timeout=60, target=args.context_tokens)
+            else:
+                content, count = fit_prompt(args.url, args.context_tokens, corpus, 60)
             transcript = [{'role': 'user', 'content': content}]
         messages.append(transcript)
         (args.output / f'prompt-{i}.json').write_text(json.dumps({'tokens': count, 'messages': messages[-1]}))
     report = {'context_tokens': args.context_tokens, 'streams': args.streams,
-              'output_tokens': args.output_tokens, 'deadline_s': args.deadline, 'accepted': False}
+              'output_tokens': args.output_tokens, 'deadline_s': args.deadline,
+              'workload': args.workload, 'accepted': False}
     try:
         results, samples = run(args.url, messages, args.output_tokens, args.context_tokens, args.deadline, args.output)
         report['results'] = results
@@ -154,11 +186,8 @@ def main():
         report['peak_active_requests'] = max((s['metrics'].get('server', {}).get('active_requests', 0) for s in samples), default=0)
         report['saw_all_decoding'] = any(s['metrics'].get('server', {}).get('active_requests', 0) >= args.streams
             and str(s['metrics'].get('server', {}).get('phase', '')).lower() == 'decode' for s in samples)
+        report.update(summarize_cohort(results, args.output_tokens))
         report['accepted'] = report['peak_active_requests'] >= args.streams
-        starts = [r['request_started_monotonic'] for r in results]
-        finishes = [r['request_finished_monotonic'] for r in results]
-        report['client_batch_wall_s'] = max(finishes)-min(starts)
-        report['aggregate_output_per_batch_wall_s'] = sum(r['committed_output_tokens'] for r in results)/report['client_batch_wall_s']
     except Exception as error:
         report['error'] = f'{type(error).__name__}: {error}'
     (args.output / 'summary.json').write_text(json.dumps(report, indent=2)+'\n')
