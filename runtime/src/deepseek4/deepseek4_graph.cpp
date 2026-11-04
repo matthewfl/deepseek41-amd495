@@ -1,3 +1,4 @@
+#include "adaptive_prefill_boundary_layout.h"
 #include "mxfp8_hilo_projection.h"
 #include "column_projection.h"
 #include "startup_execution_profile.h"
@@ -12845,8 +12846,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // audited here; larger/overlapping compressors require another family.
     const int cap = request.maximum_chunk_rows;
     if ((cap != 2048 && cap != 3072 && cap != 4096 &&
-            !(request.max_context == 401408 && (cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
-        (request.max_context > 73728 && request.max_context != 401408) || request.checkpoint || request.decoders_present ||
+            !((request.max_context == 401408 || request.max_context == 131072) && (cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
+        (request.max_context > 73728 && request.max_context != 401408 && request.max_context != 131072) || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
         !request.backend_capabilities ||
@@ -12928,6 +12929,9 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     inputs.selection_first = request.maximum_chunk_rows - rows;
                     const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
                         layer, position, rows, buft, inputs);
+                    result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
+                    result.ordinary_ffn_bytes = std::max(result.ordinary_ffn_bytes, phase.ffn.all_temporaries_bytes);
+                    result.engram_only_bytes = std::max(result.engram_only_bytes, phase.engram.all_temporaries_bytes);
                     result.shared_attention_ffn_bytes = std::max(
                         result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
                     metadata = std::max(metadata, pinned(phase.attention.metadata_bytes));
@@ -13021,6 +13025,11 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
         ggml_backend_buft_get_alloc_size(buft, selection), alignment - 1) / alignment * alignment;
     add(result.shared_attention_ffn_bytes, selection_bytes);
     add(result.shared_attention_ffn_bytes, selection_bytes);
+    add(result.attention_only_bytes, selection_bytes);
+    add(result.attention_only_bytes, selection_bytes);
+    result.attention_only_bytes = pinned(result.attention_only_bytes);
+    result.ordinary_ffn_bytes = pinned(result.ordinary_ffn_bytes);
+    result.engram_only_bytes = pinned(result.engram_only_bytes);
     result.native_transport_bytes = pinned(result.native_transport_bytes);
     result.shared_attention_ffn_bytes = pinned(result.shared_attention_ffn_bytes);
     result.hc_pre_bytes = pinned(result.hc_pre_bytes);
@@ -13034,6 +13043,73 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     result.kernel_scratch.total_charge = prefill_owner_sum(
         result.kernel_scratch.transient_charge, result.kernel_scratch.retained_charge);
     return result;
+}
+
+
+DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillCohortOwnerRequest &request) {
+    if (request.configured_context != 401408 || request.history_ceiling != 131072 ||
+        request.members != 4 || request.member_rows != 512)
+        throw std::invalid_argument("unsupported bounded prefill cohort family");
+    DeepSeek4PrefillOwnerRequest member;
+    member.max_context = request.history_ceiling;
+    member.maximum_chunk_rows = request.member_rows;
+    member.backend_capabilities = request.backend_capabilities;
+    const auto one = deepseek4_size_prefill_owner_envelope(w, buft, member);
+    const long page_query = ::sysconf(_SC_PAGESIZE);
+    if (page_query <= 0) throw std::runtime_error("unknown cohort owner page size");
+    const auto page = [p=size_t(page_query)](size_t n) {
+        return n ? prefill_owner_sum(n, p-1)/p*p : 0;
+    };
+    const auto times = [](size_t n, size_t count) { return paged_feature_product(n,count); };
+    DeepSeek4PrefillCohortOwnerEnvelope out;
+    out.configured_context=request.configured_context;
+    out.history_ceiling=request.history_ceiling;
+    out.total_rows=request.members*request.member_rows;
+    out.histories_and_selections=times(one.cache_and_selection_bytes,request.members);
+    out.member_transport=times(one.native_transport_bytes,request.members);
+    // Residual [20480,B] and carried pre coefficients are ALREADY in member
+    // transport. Retain only collapsed FFN input and HC split independently.
+    std::unique_ptr<ggml_context, decltype(&quality_ggml_free)> boundary(
+        quality_ggml_init({10*ggml_tensor_overhead()+4096,nullptr,true}), &quality_ggml_free);
+    if(!boundary)throw std::bad_alloc();
+    const int boundary_rows[4]={512,512,512,512};
+    define_adaptive_prefill_cohort_boundary(boundary.get(),w,boundary_rows,request.members);
+    out.retained_collapsed_and_split=page(ggml_backend_alloc_ctx_tensors_from_buft_size(boundary.get(),buft));
+    out.serial_attention=one.attention_only_bytes;
+    out.packed_ffn=request.packed_ffn ? page(request.packed_ffn->all_temporaries_bytes) : 0;
+    // Engram may borrow the attention owner in the serial producer; retaining
+    // its original combined bound avoids claiming unproved overlap savings.
+    out.shared_phase=std::max({out.serial_attention,out.packed_ffn,one.engram_only_bytes});
+    out.native_bytes=out.histories_and_selections;
+    for(size_t n:{out.member_transport,out.retained_collapsed_and_split,out.shared_phase,
+                  one.retained_small_ffn_bytes,one.hc_pre_bytes,one.hc_post_bytes})
+        out.native_bytes=prefill_owner_sum(out.native_bytes,n);
+    // Conservative four-member pinned controls/keys/readers: sharing the
+    // reader may reduce this later, but no unimplemented sharing is credited.
+    out.host_bytes=times(one.host_bytes,request.members);
+    out.metadata_bytes=prefill_owner_sum(times(one.metadata_bytes,request.members),
+        page(ggml_get_mem_size(boundary.get())));
+    if(request.packed_ffn)
+        out.metadata_bytes=prefill_owner_sum(out.metadata_bytes,page(request.packed_ffn->metadata_bytes));
+    out.shared_hc_native_bytes=one.shared_hc_native_bytes;
+    out.shared_hc_host_bytes=one.shared_hc_host_bytes;
+    out.shared_hc_metadata_bytes=one.shared_hc_metadata_bytes;
+    out.kernel_scratch=one.kernel_scratch;
+    if(!request.packed_ffn) out.reason="missing actual packed FFN producer receipt";
+    else {
+        const auto &p=request.packed_ffn->kernel_scratch;
+        out.kernel_scratch.transient_charge=std::max(out.kernel_scratch.transient_charge,p.transient_charge);
+        out.kernel_scratch.retained_charge=std::max(out.kernel_scratch.retained_charge,p.retained_charge);
+        out.kernel_scratch.largest_request=std::max(out.kernel_scratch.largest_request,p.largest_request);
+        out.kernel_scratch.complete=out.kernel_scratch.complete&&p.complete;
+        out.kernel_scratch.total_charge=prefill_owner_sum(out.kernel_scratch.transient_charge,
+                                                        out.kernel_scratch.retained_charge);
+        out.complete=out.kernel_scratch.complete;
+        if(!out.complete)out.reason="incomplete cohort kernel scratch receipt";
+    }
+    return out;
 }
 
 bool deepseek4_step_layer_range(

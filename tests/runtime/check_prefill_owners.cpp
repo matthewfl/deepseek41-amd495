@@ -65,10 +65,29 @@ static void check_selection_step_owner() {
     store.free();
     ggml_backend_free(backend);
 }
+static void check_cohort_boundary_layout() {
+    DeepSeek4Weights w;w.n_embd=5120;w.n_hc=4;
+    auto *ctx=ggml_init({64*ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
+    const int rows[4]={512,7,1,128};
+    const auto b=define_adaptive_prefill_cohort_boundary(ctx,w,rows,4);
+    assert(b.total_rows==648&&b.members==4);
+    size_t first=0;
+    for(int i=0;i<4;++i){
+        assert(b.member_collapsed[size_t(i)]->view_src==b.collapsed);
+        assert(b.member_collapsed[size_t(i)]->view_offs==first*b.collapsed->nb[1]);
+        assert(b.member_split[size_t(i)]->view_offs==first*b.split->nb[1]);
+        assert(b.member_split[size_t(i)]->ne[1]==rows[i]);first+=size_t(rows[i]);
+    }
+    bool rejected=false;const int invalid[4]={512,512,0,512};
+    try{(void)define_adaptive_prefill_cohort_boundary(ctx,w,invalid,4);}
+    catch(const std::invalid_argument&){rejected=true;}
+    assert(rejected);ggml_free(ctx);
+}
 int main(int argc, char **argv) {
-    if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission")) {
+    check_cohort_boundary_layout();
+    if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission"||std::string(argv[3])=="--four-cohort-envelope")) {
         setvbuf(stdout,nullptr,_IONBF,0);
-        const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096);
+        const int cap=std::stoi(argv[4]);assert(cap==2048||cap==4096||(std::string(argv[3])=="--four-cohort-envelope"&&cap==512));
         PreparedModelDescriptorRequest descriptor;descriptor.slots=4;descriptor.max_context=401408;
         descriptor.physical_blocks=4*(401408/128);
         descriptor.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
@@ -78,6 +97,25 @@ int main(int argc, char **argv) {
         // Device allocator/architecture metadata only: no backend init, stream,
         // tensor payload allocation, weights or numerical GPU execution.
         auto *buft=ggml_backend_cuda_buffer_type(0);
+        if(std::string(argv[3])=="--four-cohort-envelope") {
+            DeepSeek4PrefillCohortOwnerRequest cohort;
+            cohort.backend_capabilities=descriptor.backend_capabilities;
+            const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
+            assert(!e.complete&&e.reason=="missing actual packed FFN producer receipt");
+            assert(e.configured_context==401408&&e.history_ceiling==131072&&e.total_rows==2048);
+            assert(e.histories_and_selections==2118877184ULL);
+            assert(e.retained_collapsed_and_split==42139648ULL);
+            std::printf("COHORT_OWNER_COMPONENTS complete=%d configured=%d history=%d total_rows=%d histories_selections=%zu member_transport=%zu retained_boundary=%zu serial_attention=%zu packed_ffn=%zu shared_phase=%zu native=%zu host=%zu metadata=%zu kernel=%zu reason=%s\n",
+                e.complete,e.configured_context,e.history_ceiling,e.total_rows,
+                e.histories_and_selections,e.member_transport,e.retained_collapsed_and_split,
+                e.serial_attention,e.packed_ffn,e.shared_phase,e.native_bytes,e.host_bytes,
+                e.metadata_bytes,e.kernel_scratch.total_charge,e.reason.c_str());
+            cohort.history_ceiling=401408;
+            bool rejected=false;
+            try{(void)deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);}
+            catch(const std::invalid_argument&){rejected=true;}
+            assert(rejected);return 0;
+        }
         if(std::string(argv[3])=="--four-ar-admission") {
             const auto proof=size_startup_ar_execution_working_set(*owner,buft,cap);
             std::printf("AR_ADMISSION_PRODUCER complete=%d requested=%d rows=%d floor=%llu pool=%llu reason=%s\n",

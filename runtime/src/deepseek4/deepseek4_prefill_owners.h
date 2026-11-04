@@ -2,6 +2,7 @@
 #include "deepseek4_prefill_sizing.h"
 #include "deepseek4_paged_target_features.h"
 #include <vector>
+#include <string>
 
 namespace luce::common {
 struct DeepSeek4PrefillOwnerRequest {
@@ -66,6 +67,7 @@ struct DeepSeek4PrefillOwnerEnvelope {
     size_t topology_cases = 0;
     size_t cache_and_selection_bytes = 0, native_transport_bytes = 0;
     size_t shared_attention_ffn_bytes = 0, retained_small_ffn_bytes = 0;
+    size_t attention_only_bytes = 0, ordinary_ffn_bytes = 0, engram_only_bytes = 0;
     size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
     // Shared model mirrors: report separately, admit once across executors.
@@ -76,4 +78,32 @@ struct DeepSeek4PrefillOwnerEnvelope {
 DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillOwnerRequest &);
+// Diagnostic ownership only: no runtime coordinator or startup admission.
+// One physical stager permit, four private bounded histories. Configured paged
+// capacity remains unchanged; larger fresh prefixes use the ordinary stager.
+struct DeepSeek4PrefillCohortOwnerRequest {
+    int configured_context = 401408, history_ceiling = 131072;
+    int members = 4, member_rows = 512;
+    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
+    // Actual packed producer receipt; absent means explicitly incomplete.
+    std::optional<DeepSeek4PrefillPhaseEstimate> packed_ffn;
+};
+struct DeepSeek4PrefillCohortOwnerEnvelope {
+    bool complete = false;
+    std::string reason;
+    int configured_context = 0, history_ceiling = 0, total_rows = 0;
+    size_t histories_and_selections = 0, member_transport = 0;
+    size_t retained_collapsed_and_split = 0;
+    size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
+    size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
+    size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
+    size_t shared_hc_metadata_bytes = 0;
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
+    // This peak requires every attention invocation fenced before reusing its
+    // arena, and every member HC-post finished before packed-FFN arena reuse.
+    bool requires_fenced_phase_reuse = true;
+};
+DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t,
+    const DeepSeek4PrefillCohortOwnerRequest &);
 } // namespace luce::common
