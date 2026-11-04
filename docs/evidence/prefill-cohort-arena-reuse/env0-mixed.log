@@ -1,0 +1,139 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot3
+[New Thread 0x7fffa21ff6c0 (LWP 208581) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 208582) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 208583) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 208583) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[New Thread 0x7ffe739ff6c0 (LWP 208584) (id 5)]
+[New Thread 0x7ffe71fff6c0 (LWP 208585) (id 6)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->853.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->14.2 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->853.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->14.2 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->853.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->14.2 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->853.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->14.2 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45507812
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax4.0546875
+COHORT state6 exact1 nmse0 maxabs0 refmax4.40625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.79915428
+COHORT state9 exact1 nmse0 maxabs0 refmax4.71383905
+COHORT state10 exact1 nmse0 maxabs0 refmax5.10208321
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact1 nmse0 maxabs0 refmax4.140625
+COHORT state6 exact1 nmse0 maxabs0 refmax4.5
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.710392
+COHORT state9 exact1 nmse0 maxabs0 refmax4.62095737
+COHORT state10 exact1 nmse0 maxabs0 refmax5.13616562
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45507812
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax4.2421875
+COHORT state6 exact1 nmse0 maxabs0 refmax4.40625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.3713944
+COHORT state9 exact1 nmse0 maxabs0 refmax4.3348074
+COHORT state10 exact1 nmse0 maxabs0 refmax5.10398579
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax4.0703125
+COHORT state6 exact1 nmse0 maxabs0 refmax4.47265625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.42257071
+COHORT state9 exact1 nmse0 maxabs0 refmax4.0780859
+COHORT state10 exact1 nmse0 maxabs0 refmax5.15706062
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->843.9 MiB across 1 chunk(s)
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45507812
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax4.0546875
+COHORT state6 exact1 nmse0 maxabs0 refmax4.40625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.79915428
+COHORT state9 exact1 nmse0 maxabs0 refmax4.71383905
+COHORT state10 exact1 nmse0 maxabs0 refmax5.10208321
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45507812
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax4.2421875
+COHORT state6 exact1 nmse0 maxabs0 refmax4.40625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.3713944
+COHORT state9 exact1 nmse0 maxabs0 refmax4.3348074
+COHORT state10 exact1 nmse0 maxabs0 refmax5.10398579
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax4.0703125
+COHORT state6 exact1 nmse0 maxabs0 refmax4.47265625
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.42257071
+COHORT state9 exact1 nmse0 maxabs0 refmax4.0780859
+COHORT state10 exact1 nmse0 maxabs0 refmax5.15706062
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+PASS actual coordinator four distinct requests, 2048+2048+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, separate Engram mode, no fullmodelquality claim
+[Thread 0x7ffe71fff6c0 (LWP 208585) (id 6) exited]
+[Thread 0x7ffe739ff6c0 (LWP 208584) (id 5) exited]
+[Thread 0x7fffa19fe6c0 (LWP 208582) (id 3) exited]
+[Thread 0x7fffa21ff6c0 (LWP 208581) (id 2) exited]
+[Inferior 1 (process 208577) exited normally]
