@@ -116,11 +116,35 @@
     "LUCE_MIX_WMMA_BN": "128",
     "LUCE_ROCMFP2_WMMA_PREFILL": "1"
   },
+  "exclusive_phase": {
+    "actual_fixture": {
+      "coverage": "Warm decoder before a second bulk request; no gathered runtime during prefill; exact per-deferred-step KV/features/RNG; final output/cache/features/sample payloads versus serial references.",
+      "full_model": false,
+      "name": "ds41-gpu-paged-mtp-engine-phase",
+      "result": "PASS",
+      "seconds": 4.68
+    },
+    "always_retained_prefill_host": 254607360,
+    "always_retained_prefill_metadata": 146247680,
+    "canonical_state": "Paged KV/compressor state, prefix checkpoints, target feature tails and sessions remain owned. Deferred rows do not alter KV, RNG, output history or feature tails.",
+    "enabled_profile": "authenticated four-slot401408 cohort startup only",
+    "execution_floor_before_handoff": 11202691072,
+    "formula": "floor_before_handoff - min(prefill_native, active_target_graph_non_kernel)",
+    "native_prefill_bundle": 4236910592,
+    "retired_target_bundle": 4191576064,
+    "runtime_protocol": [
+      "Before the first bulk slice: fence, delete complete gathered runtime (graphs, uploads, history/control owners), trim unused host heap.",
+      "While any bulk prefix or cancelled stager child remains: return explicit deferred decode rows; advance bounded asynchronous prefill slices.",
+      "After import/reset and all stager children retire: fence, retire model GraphWorkspaceStore and static prefill arenas, trim unused heap, then resume gathered execution."
+    ],
+    "saved_bytes": 4191576064,
+    "tradeoff": "Existing decoders wait while queued bulk prefixes complete; cancellation remains serviced between bounded asynchronous slices. Small gathered prefills and all other serving profiles retain their existing behavior."
+  },
   "execution": {
     "active_target_graph_non_kernel": 4191576064,
     "draft_graphs": 350609408,
     "engram_immutable": 520192,
-    "floor": 11202691072,
+    "floor": 7011115008,
     "kernel_pool": 364777472,
     "opaque_platform": 1073741824,
     "opaque_replay": 268435456,
@@ -159,7 +183,8 @@
   "limits": [
     "Band authority requires minimum position gate as well as maximum end gate; outside the band the engine uses AR with complete full-capacity capture coverage.",
     "Physical loader and materialized readmission must independently retain all non-execution owners and the host guard.",
-    "The initial wide receipt and separate AR capture receipt compose by maximum active target ownership and complete kernel pool; no second identical wide sweep is needed."
+    "The initial wide receipt and separate AR capture receipt compose by maximum active target ownership and complete kernel pool; no second identical wide sweep is needed.",
+    "The reduced phase floor requires the explicit engine phase-handoff policy; it is invalid for overlapping bulk-prefill and gathered-decode owners. All prefill host/metadata allowances, opaque1GiB+256MiB, canonical KV, draft and8GiB host guard remain charged."
   ],
   "method": "Authenticated prepared descriptors and actual graph builders, HIP device/allocator metadata only; no GPU stream, lock, allocation, or numerical execution.",
   "physical_owners": {
@@ -178,14 +203,14 @@
     "total_charge": 97128448
   },
   "physical_startup": {
-    "execution_reclaim_after_owner_growth": 5917040640,
+    "execution_reclaim_after_owner_growth": 10108616704,
     "full_baseline": 152882380800,
     "immutable_draft": 7949975552,
     "minimum_layer": 3822059520,
     "net_owner_growth": 60137472,
-    "workspace_and_immutable_draft": 24788361216,
+    "workspace_and_immutable_draft": 20596785152,
     "workspace_fixed": 5635694592,
-    "workspace_with_execution": 16838385664
+    "workspace_with_execution": 12646809600
   },
   "prefill_tiers": [
     {
@@ -193,6 +218,8 @@
       "cohort_execution_floor": 10990915584,
       "complete": true,
       "kernel_pool": 339181568,
+      "phase_exclusive_saved": 4084850688,
+      "phase_execution_floor": 6906064896,
       "rows": 128
     },
     {
@@ -201,6 +228,8 @@
       "complete": true,
       "elapsed_seconds": 38.57761664099962,
       "kernel_pool": 347713536,
+      "phase_exclusive_saved": 4116869120,
+      "phase_execution_floor": 6920376320,
       "rows": 256
     },
     {
@@ -209,11 +238,15 @@
       "complete": true,
       "elapsed_seconds": 36.36834280699986,
       "kernel_pool": 364777472,
+      "phase_exclusive_saved": 4191576064,
+      "phase_execution_floor": 7011115008,
       "rows": 512
     }
   ],
   "qualification": {
     "GPU_execution_performed": false,
+    "GPU_fixture_execution_performed": true,
+    "GPU_full_model_execution_performed": false,
     "descriptor_bounds_complete": true,
     "live_physical_admission_required": true,
     "precision_changed": false,
