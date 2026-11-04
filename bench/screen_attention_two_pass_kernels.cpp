@@ -9,9 +9,18 @@ __device__ int selected_row(int token,int ordinal,const int*b,const int*ids,cons
  if(ordinal<raw)return v[0]+ordinal;
  return ordinal<raw+counts[token]?ids[size_t(token)*512+ordinal-raw]:-1;
 }
+// Exact maintained F32 rotation then F16 boundary, once per input element.
+__global__ void pack_q(half*out,const float*q,int tokens,const float*coeff,bool rope){
+ size_t pair=size_t(blockIdx.x)*blockDim.x+threadIdx.x;
+ if(pair>=size_t(tokens)*H*D/2)return;
+ size_t i=pair*2;int dim=i%D,token=(i/D)%tokens;float a=q[i],b=q[i+1];
+ if(rope&&dim>=448){size_t j=size_t(token)*64+dim-448;ds4_apply_inverse_rope_pair(a,b,coeff[j],coeff[j+1],a,b);}
+ reinterpret_cast<half2*>(out)[pair]=__floats2half2_rn(a,b);
+}
 // Each wave computes all512 dimensions for16heads: no cross-wave score sum.
+template<bool PACKED=false>
 __global__ void qk(float*scores,const float*q,const half*kv,const int*b,const int*ids,
- const int*counts,int tokens,int nkv,float scale,const float*coeff,bool rope){
+ const int*counts,int tokens,int nkv,float scale,const float*coeff,bool rope,const half*packed=nullptr){
  const int token=blockIdx.y,base=blockIdx.x*16,tid=threadIdx.y*32+threadIdx.x,wave=threadIdx.y;
  __shared__ __align__(16) half keys[16*LD];
  for(int i=tid;i<16*D;i+=128){int r=selected_row(token,base+i/D,b,ids,counts);
@@ -25,9 +34,12 @@ __global__ void qk(float*scores,const float*q,const half*kv,const int*b,const in
   itile k,query;load_generic(k,reinterpret_cast<const half2*>(keys)+slice*8,LD/2);
 #pragma unroll
   for(int e=0;e<itile::ne;++e){int head=wave*16+itile::get_i(e),dim=slice*16+2*itile::get_j(e);
-   const float*qh=q+size_t(head)*tokens*D+size_t(token)*D;float a=qh[dim],c=qh[dim+1];
-   if(rope&&dim>=448){size_t j=size_t(token)*64+dim-448;ds4_apply_inverse_rope_pair(a,c,coeff[j],coeff[j+1],a,c);}
-   query.x[e]=__floats2half2_rn(a,c);
+   if constexpr(PACKED){query.x[e]=reinterpret_cast<const half2*>(packed+size_t(head)*tokens*D+size_t(token)*D)[dim/2];}
+   else {
+    const float*qh=q+size_t(head)*tokens*D+size_t(token)*D;float a=qh[dim],c=qh[dim+1];
+    if(rope&&dim>=448){size_t j=size_t(token)*64+dim-448;ds4_apply_inverse_rope_pair(a,c,coeff[j],coeff[j+1],a,c);}
+    query.x[e]=__floats2half2_rn(a,c);
+   }
   }
   mma(acc,k,query);
  }

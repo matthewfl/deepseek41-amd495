@@ -22,6 +22,7 @@ int main(){
  checked(hipSetDevice(0));
  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
  for(int queries:{512,2048})for(int history:{65536,131072}){
+  if(std::getenv("DS41_ATTENTION_ONE_CASE")&&(queries!=2048||history!=131072))continue;
   constexpr int D=512,H=64,keep=512;
   int raw=queries+127,nkv=raw+history;
   std::vector<float>q(size_t(queries)*H*D),sinks(H),coeff(size_t(queries)*64);
@@ -43,13 +44,16 @@ int main(){
   dq.set(q);ds.set(sinks);dc.set(coeff);dk.set(kv);db.set(bounds);di.set(ids);dn.set(counts);
   Device<float> scores(size_t(queries)*H*640),denom(size_t(queries)*H);
   Device<half> probabilities(size_t(queries)*H*640);
+  Device<half> packed_q(q.size());
+  const bool pack=std::getenv("DS41_ATTENTION_PACK_Q");
   bool rope_enabled=true;
+  auto pack_query=[&](){two_pass::pack_q<<<(q.size()/2+255)/256,256>>>(packed_q.p,dq.p,queries,dc.p,rope_enabled);};
   auto run=[&](bool padded){
    ds4_inverse_rope_params rope{};rope.enabled=int(rope_enabled);rope.forward_q_enabled=int(rope_enabled);
    if(padded)ds4_flash_attn_d512_streaming_wmma_kernel<2,true,true,16,1,8>
     <<<dim3(queries,2),dim3(32,16)>>>(out8.p,dq.p,D,size_t(queries)*D,dk.p,nullptr,ds.p,queries,H,nkv,1.f/std::sqrt(float(D)),db.p,di.p,dn.p,keep,rope,dc.p,dc.p);
    else {
-    two_pass::qk<<<dim3(40,queries),dim3(32,4)>>>(scores.p,dq.p,dk.p,db.p,di.p,dn.p,queries,nkv,1.f/std::sqrt(float(D)),dc.p,rope_enabled);
+    if(pack){pack_query();two_pass::qk<true><<<dim3(40,queries),dim3(32,4)>>>(scores.p,dq.p,dk.p,db.p,di.p,dn.p,queries,nkv,1.f/std::sqrt(float(D)),dc.p,rope_enabled,packed_q.p);}else two_pass::qk<<<dim3(40,queries),dim3(32,4)>>>(scores.p,dq.p,dk.p,db.p,di.p,dn.p,queries,nkv,1.f/std::sqrt(float(D)),dc.p,rope_enabled);
     two_pass::softmax<<<queries*H,256>>>(probabilities.p,denom.p,scores.p,ds.p);
     two_pass::pv<<<queries,dim3(32,16)>>>(out0.p,probabilities.p,denom.p,dk.p,db.p,di.p,dn.p,nkv,dc.p,rope_enabled);
    }
@@ -79,6 +83,17 @@ int main(){
   for(int rep=0;rep<6;++rep)for(int order=0;order<2;++order){bool padded=bool(order^(rep&1));
    evict_attention<<<1024,256>>>(eviction.p,eviction.n);checked(hipEventRecord(begin));run(padded);checked(hipEventRecord(end));checked(hipEventSynchronize(end));float elapsed;checked(hipEventElapsedTime(&elapsed,begin,end));ms[padded]+=elapsed/6.;}
   checked(hipEventDestroy(begin));checked(hipEventDestroy(end));
+  // Attribution only: warm resident inputs, no eviction between stages.
+  // This is separate from the paired whole-pipeline measurement above.
+  auto stage=[&](int which){
+   if(which==0){if(pack){two_pass::qk<true><<<dim3(40,queries),dim3(32,4)>>>(scores.p,dq.p,dk.p,db.p,di.p,dn.p,queries,nkv,1.f/std::sqrt(float(D)),dc.p,rope_enabled,packed_q.p);}else two_pass::qk<<<dim3(40,queries),dim3(32,4)>>>(scores.p,dq.p,dk.p,db.p,di.p,dn.p,queries,nkv,1.f/std::sqrt(float(D)),dc.p,rope_enabled);}
+   if(which==3)pack_query();
+   if(which==1)two_pass::softmax<<<queries*H,256>>>(probabilities.p,denom.p,scores.p,ds.p);
+   if(which==2)two_pass::pv<<<queries,dim3(32,16)>>>(out0.p,probabilities.p,denom.p,dk.p,db.p,di.p,dn.p,nkv,dc.p,rope_enabled);
+  };
+  checked(hipEventCreate(&begin));checked(hipEventCreate(&end));
+  for(int which=0;which<(pack?4:3);++which){stage(which);checked(hipEventRecord(begin));for(int r=0;r<3;++r)stage(which);checked(hipEventRecord(end));checked(hipEventSynchronize(end));float elapsed;checked(hipEventElapsedTime(&elapsed,begin,end));std::printf("STAGE q=%d history=%d stage=%d mean_ms=%.6f\n",queries,history,which,elapsed/3);}
+  checked(hipEventDestroy(begin));checked(hipEventDestroy(end));
   // Also cover empty/partial final16-key stages and the disabled RoPE
   // branches without changing the geometry used for the timings above.
   const int selected_sizes[8]={0,1,7,16,31,127,511,512};
@@ -88,7 +103,7 @@ int main(){
   run(false);run(true);checked(hipDeviceSynchronize());
   const auto partial0=out0.get(),partial8=out8.get();
   assess(partial0,partial8,"no_rope_partial");
-  const size_t scratch=size_t(queries)*H*(640*(sizeof(float)+sizeof(half))+sizeof(float));
-  std::printf("ATTENTION_TWO_PASS q=%d history=%d heads=64 raw=128 selected=512 finite=1 scratch_bytes=%zu pipeline_ms=%.6f padded_ms=%.6f speedup=%.4f\n",queries,history,scratch,ms[0],ms[1],ms[1]/ms[0]);std::fflush(stdout);
+  const size_t scratch=size_t(queries)*H*(640*(sizeof(float)+sizeof(half))+sizeof(float))+(pack?q.size()*sizeof(half):0);
+  std::printf("ATTENTION_TWO_PASS q=%d history=%d heads=64 raw=128 selected=512 finite=1 pack_q=%d scratch_bytes=%zu pipeline_ms=%.6f padded_ms=%.6f speedup=%.4f\n",queries,history,int(pack),scratch,ms[0],ms[1],ms[1]/ms[0]);std::fflush(stdout);
  }
 }
