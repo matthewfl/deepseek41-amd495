@@ -5,7 +5,10 @@
 #include "prefill/adaptive_target_fixture.h"
 #include "deepseek4/deepseek4_paged_prefix.h"
 #include "deepseek4/adaptive_paged_policy.h"
+#include "deepseek4/paged_target_feature_layout.h"
+#include "prefill/paged_engram_split_fixture.h"
 #include "ggml-cuda.h"
+#include "ggml-cuda-eager-replay.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -68,10 +71,10 @@ struct Domain {
     uint32_t verified_widths = 0;
     bool audit_cohort_stats = false;
     size_t sampled_verify_rows = 0, greedy_verify_rows = 0, mixed_rounds = 0;
-    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false, int stream_count = 2)
+    Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false, int stream_count = 2,int physical_blocks=8)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
           sampling_top_k(top_k), bulk(use_bulk), stream_count(stream_count) {
-        assert(create_deepseek4_paged_cache(gpu, weights, stream_count, 512, 8, cache));
+        assert(create_deepseek4_paged_cache(gpu, weights, stream_count, 512, physical_blocks, cache));
         engine = std::make_unique<DeepSeek4SeqEngine>(backend, *cache.pool, 512, 4);
         if (bulk) {
             checkpoint.tokens = 128;
@@ -328,6 +331,77 @@ void check_joint_cohort(DeepSeek4Backend &backend,
     weights.admitted_cohort_context=0;
     std::fprintf(stderr,"PASS production joint cohort four streams mixed widths/authority/drain/context fallback reject%d accepted%llu proposed%llu\n",
         reject,(unsigned long long)accepted,(unsigned long long)proposed);
+}
+void check_cache_pressure_restore(DeepSeek4Backend &backend,
+        ds41_fixture::AdaptiveFixture &adaptive,ggml_backend_t gpu) {
+    auto &w=Access::weights(backend);w.admitted_cohort_rows=12;
+    w.admitted_cohort_min_context=4;w.admitted_cohort_context=510;
+    Domain domain(backend,adaptive,gpu,0,false,4,16);
+    const auto layout=paged_target_feature_layout(Access::feature_capture_plan(*domain.engine),w.n_layer,w.n_embd,w.n_hc,w.n_swa);
+    w.admitted_paged_feature_headroom=layout.window_bytes*4;
+    std::array<Request*,4> cold{};std::array<PrefixStoreRef,8> checkpoints{};
+    std::array<std::vector<int32_t>,4> prompts;
+    std::array<std::vector<unsigned char>,4> checkpoint_state;
+    std::array<std::vector<float>,4> checkpoint_features;
+    for(int slot=0;slot<4;++slot){
+        checkpoints[slot]={uint64_t(slot+1),128};domain.checkpoint=checkpoints[slot];
+        cold[slot]=&domain.add(slot,false,true,30+slot,129);prompts[slot]=cold[slot]->prompt;
+    }
+    int rounds=0;
+    for(;;){
+        domain.advance(true,false);bool live=false;
+        for(int slot=0;slot<4;++slot){auto &request=*cold[slot];
+            if(request.active&&domain.sequence(request).kv_seq_len==128){
+                checkpoint_state[slot]=domain.snapshot(request);
+                const auto tail=domain.engine->target_feature_tail(request.slot);
+                checkpoint_features[slot].assign(tail.data,tail.data+tail.rows*tail.columns);
+            }
+            if(request.active&&request.outcome.tokens.size()==size_t(request.limit)){
+                auto delivered=request.prompt;delivered.insert(delivered.end(),request.outcome.tokens.begin(),request.outcome.tokens.end());
+                const int consumed=domain.engine->completion_prefix_tokens(request.slot,delivered);assert(consumed>128);
+                checkpoints[4+slot]={uint64_t(5+slot),consumed};
+                const auto saved=domain.engine->capture_completion_prefix(request.slot,{uint64_t(202+slot),checkpoints[4+slot]});
+                assert(saved.status==PrefixStoreEvent::Status::saved);domain.retire(request);
+            }
+            live|=request.active;
+        }
+        auto state=adaptive.bank->snapshot();assert(state.used<=state.capacity&&state.physical<=state.used);
+        if(!live)break;assert(++rounds<220);
+    }
+    assert(Access::prefix_count(*domain.engine)==8);
+    const auto before=adaptive.bank->snapshot();
+    std::array<Request*,4> restored{};
+    for(int slot=0;slot<4;++slot){domain.checkpoint=checkpoints[slot];
+        restored[slot]=&domain.add(slot,true,false,15+slot,0,&prompts[slot]);
+        assert(domain.sequence(*restored[slot]).kv_seq_len==128);
+        assert(!checkpoint_state[slot].empty()&&domain.snapshot(*restored[slot])==checkpoint_state[slot]);
+        const auto restored_tail=domain.engine->target_feature_tail(restored[slot]->slot);
+        assert(std::vector<float>(restored_tail.data,restored_tail.data+restored_tail.rows*restored_tail.columns)==checkpoint_features[slot]);
+        const auto tail=domain.engine->target_feature_tail(restored[slot]->slot);
+        assert(tail.owner&&tail.rows==128&&tail.columns==layout.columns);
+    }
+    assert(Access::prefix_count(*domain.engine)==8);
+    size_t executed=0;
+    for(;;){domain.advance(true,true);bool live=false;
+        for(auto *request:restored){if(request->active&&request->outcome.tokens.size()==size_t(request->limit))domain.retire(*request);live|=request->active;}
+        const auto state=adaptive.bank->snapshot();assert(state.used<=state.capacity&&state.physical<=state.used&&!state.poisoned);
+        if(!live)break;assert(++executed<64);
+    }
+    for(auto *request:restored){assert(request->outcome.tokens.size()==size_t(request->limit));
+        assert(request->outcome.position==int(request->prompt.size())+request->limit-1);
+        for(float value:request->outcome.features)assert(std::isfinite(value));}
+    assert(Access::prefix_count(*domain.engine)==8);
+    const auto after=adaptive.bank->snapshot();ggml_cuda_eager_replay_stats replay{};
+    assert(ggml_backend_cuda_eager_replay_get_stats(gpu,&replay));
+    // Backend-owned replay is tested separately with an admitted FFN graph.
+    // Synthetic draft context projections are outside its arena proof.
+    assert(std::strcmp(replay.last_fallback,"signature_admission"));
+    assert(replay.signature_capacity_current<=size_t(8)<<20);
+    std::fprintf(stderr,"PASS cache pressure eight_prefix_owners four_restores window_bytes=%zu watermark=%llu cold_rounds=%d restore_rounds=%zu used=%zu->%zu peak=%zu cap=%zu captures=%llu replays=%llu fallbacks=%llu signature_capacity=%llu\n",
+        layout.window_bytes,(unsigned long long)w.admitted_paged_feature_headroom,rounds,executed,before.used,after.used,after.peak,after.capacity,
+        (unsigned long long)replay.captures,(unsigned long long)replay.replays,(unsigned long long)replay.fallbacks,(unsigned long long)replay.signature_capacity_current);
+    for(auto checkpoint:checkpoints)domain.engine->discard_prefix_store(checkpoint);
+    w.admitted_paged_feature_headroom=0;w.admitted_cohort_rows=0;w.admitted_cohort_min_context=0;w.admitted_cohort_context=0;
 }
 void check_sampled_cohort(DeepSeek4Backend &backend,
                           ds41_fixture::AdaptiveFixture &adaptive,ggml_backend_t gpu) {
@@ -692,7 +766,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "baseline" || selected == "phase" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
+    assert(selected == "cache-pressure" || selected == "baseline" || selected == "phase" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
     const bool wmma_only = selected == "wmma";
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -724,13 +798,23 @@ int main() {
     DeepSeek4BackendConfig config;
     config.device.gpu = 0;
     config.paged_attention = true;
-    config.max_concurrency = (selected == "cohort"||selected == "cohort-sampling") ? 4 : 2;
+    config.max_concurrency = (selected == "cohort"||selected == "cohort-sampling"||selected == "cache-pressure") ? 4 : 2;
     config.max_ctx = 512;
     DeepSeek4Backend backend(config);
     auto gpu = ggml_backend_cuda_init(0);
     assert(gpu);
     std::vector<uint64_t> pointers;
     Access::initialize(backend, gpu, pointers);
+    std::unique_ptr<PagedEngramSplitFixture> pressure_engram;
+    if(selected=="cache-pressure") {
+        setenv("GGML_CUDA_EAGER_REPLAY","1",1);setenv("GGML_CUDA_EAGER_POOL_ARENA","0",1);
+        setenv("LUCE_DS4_TIMING","1",1);
+        pressure_engram=std::make_unique<PagedEngramSplitFixture>(Access::weights(backend),pointers);
+        // Retain its real resident catalog and admitted HC tensors; this
+        // engine cache-pressure fixture does not exercise Engram I/O.
+        auto &pw=Access::weights(backend);pw.engram_runtime.reset();pw.engram={};
+        pw.layers[1].engram_wkv=pw.layers[1].engram_q=pw.layers[1].engram_k=nullptr;
+    }
     Access::weights(backend).admitted_cohort_phase_handoff=selected=="phase";
     // Force several bands and nonzero slice offsets through shared index
     // source/follower layers while retaining exact serial references.
@@ -748,7 +832,9 @@ int main() {
         Access::weights(backend).n_indexer_top_k = 96;
     }
     if (!lru_only) {
-        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30, transition_only ? size_t(8) << 30 : size_t(4) << 30);
+        ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30, selected=="cache-pressure"?size_t(2)<<30:transition_only ? size_t(8) << 30 : size_t(4) << 30,
+            selected=="cache-pressure"?size_t(256)<<20:0);
+        if(pressure_engram)pressure_engram->bind(adaptive);
         const auto &layer = Access::weights(backend).layers[0];
         std::array<const void *, 3> bases{layer.ffn_gate_exps->data, layer.ffn_up_exps->data, layer.ffn_down_exps->data};
         for (auto *tensor : {layer.ffn_gate_exps, layer.ffn_up_exps, layer.ffn_down_exps})
@@ -760,10 +846,11 @@ int main() {
             });
         Access::bind_activity(backend);
         for (bool reject : {false, true}) {
-            if (lifecycle_only && reject) break;
+            if ((lifecycle_only||selected=="cache-pressure") && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);
+            if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
+            else if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);
             else if (selected == "cohort") check_joint_cohort(backend, adaptive, gpu, reject);
             else if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);
             else if (lifecycle_only) check_draft_reload(backend, adaptive, gpu);

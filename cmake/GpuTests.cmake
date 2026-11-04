@@ -60,7 +60,7 @@ set_tests_properties(ds41-gpu-paged-dspark-q4-block3-fixed PROPERTIES LABELS gpu
     SKIP_RETURN_CODE 77
     ENVIRONMENT "DS41_DRAFT_BLOCK_VALIDATION=3;DS41_DRAFT_CONFIDENCE_VALIDATION=0;DS41_DRAFT_QCAP_VALIDATION=4")
 ds41_gpu_fixture(ds41-gpu-paged-mtp-engine tests/runtime/check_paged_mtp_engine.cpp)
-foreach(profile bulk lru lifecycle transition wide wmma completion cohort cohort-sampling phase)
+foreach(profile bulk lru lifecycle transition wide wmma completion cohort cohort-sampling cache-pressure phase)
     add_test(NAME ds41-gpu-paged-mtp-engine-${profile} COMMAND ${Python3_EXECUTABLE}
         "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-paged-mtp-engine>")
     set_tests_properties(ds41-gpu-paged-mtp-engine-${profile} PROPERTIES LABELS gpu TIMEOUT 600
