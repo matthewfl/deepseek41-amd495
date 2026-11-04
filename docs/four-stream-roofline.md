@@ -282,6 +282,24 @@ screen is already 95–122 ms, and V6 had 124 ms outside target compute. This
 illustrates how substantial the remaining changes are; it does not demonstrate
 a feasible implementation with the current kernels.
 
+## Follow-up: same-stream raw-history batching is already implemented
+
+Source inspection found the ordinary consecutive q2–q5 path already builds
+one union of 127 old raw rows plus the new query rows, then uses overlapping
+128-row windows while preserving chronological selection. The cohort currently
+misses that eligibility because its global q8–q12 graph contains several slots.
+Extending the existing schedule per slot could reduce raw gathers and attention
+launches without inventing cross-stream history sharing. The current attention
+kernel still assigns queries to separate workgroups, however: this alone does
+not share compressed-KV loads or eliminate query-specific softmax arithmetic.
+
+The relevant existing path is in `deepseek4_fused_verify.inc` around lines
+1220–1486 and `deepseek4_graph.cpp` around line 4105. A cohort extension would
+need the same physical-prefix and causal-visibility guards, chronological index
+selection before later mutations, and a newly checked allocation union. The
+straightforward per-slot extension is a launch/gather candidate, not evidence
+of a twofold KV speedup. Actual q8–q12 profiling remains the priority.
+
 ## Source and evidence anchors
 
 - `runtime/src/deepseek4/column_projection.h`: eight-column native partitioning.
