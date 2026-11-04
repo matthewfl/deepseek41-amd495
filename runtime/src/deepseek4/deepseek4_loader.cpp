@@ -2994,8 +2994,12 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 request.backend_capabilities = capabilities;
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
-                const auto execution=size_startup_ar_execution_working_set(*target,buft,
-                    plan.ds41_requested_prefill_rows);
+                // Both prefill modes use the same generation and retirement
+                // guard. Their producer includes the ordinary full-history path.
+                const auto execution = plan.ds41_requested_prefill_rows == 512
+                    ? size_startup_prefill_cohort_working_set(*target, buft).execution
+                    : size_startup_ar_execution_working_set(*target, buft,
+                                                          plan.ds41_requested_prefill_rows);
                 if(!execution.complete)throw std::runtime_error("four-stream AR ownership sizing incomplete: "+execution.reason);
                 execution_tiers.fill(execution);
                 workspace=luce::deepseek4::with_derived_execution_workspace(workspace,{true,
@@ -3003,7 +3007,16 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         quality.inside_mandatory_bank?quality.workspace_bytes:0)});
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
-                std::fprintf(stderr,"[ds41-ar-execution-plan] policy=conservative-coexistence-v1 requested_rows=%d rows=%d floor=%llu pool=%llu prefill_native=%llu prefill_host=%llu prefill_metadata=%llu shared_hc=%llu fallback=%llu engram=%llu platform=%llu replay=%llu full_capacity=%u slots=%u\n",
+                out.admitted_prefill_cohort_members = execution.prefill_cohort_members;
+                out.admitted_prefill_cohort_history = execution.prefill_cohort_history;
+                out.admitted_prefill_cohort_member_rows = execution.prefill_cohort_member_rows;
+                if (execution.prefill_cohort_members)
+                    std::fprintf(stderr, "[ds41-prefill-cohort-plan] members=%u history=%u member_rows=%u "
+                        "generation_exclusive=1 full_capacity=%u slots=%u\n",
+                        execution.prefill_cohort_members, execution.prefill_cohort_history,
+                        execution.prefill_cohort_member_rows, paged_workspace.max_ctx, paged_workspace.slots);
+                std::fprintf(stderr,"[ds41-ar-execution-plan] policy=%s requested_rows=%d rows=%d floor=%llu pool=%llu prefill_native=%llu prefill_host=%llu prefill_metadata=%llu shared_hc=%llu fallback=%llu engram=%llu platform=%llu replay=%llu full_capacity=%u slots=%u\n",
+                    execution.prefill_cohort_members ? "cohort-generation-exclusive-v1" : "conservative-coexistence-v1",
                     plan.ds41_requested_prefill_rows,execution.maximum_prefill_rows,
                     (unsigned long long)execution.execution_floor,(unsigned long long)execution.kernel_pool_bytes,
                     (unsigned long long)execution.prefill_native,(unsigned long long)execution.prefill_host,

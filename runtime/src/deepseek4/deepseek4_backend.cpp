@@ -1451,10 +1451,15 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
             if(draft)request.capture_layers = draft->drafter().capture_layer_ids;
             auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
             if(!draft) {
-                const auto execution=size_startup_ar_execution_working_set(*target,
-                    ggml_backend_get_default_buffer_type(backend_),cfg_.chunk);
+                const auto buft = ggml_backend_get_default_buffer_type(backend_);
+                const auto execution = w_.admitted_prefill_cohort_members
+                    ? size_startup_prefill_cohort_working_set(*target, buft).execution
+                    : size_startup_ar_execution_working_set(*target, buft, cfg_.chunk);
                 if(!execution.complete||w_.admitted_cohort_rows||
-                    execution.maximum_prefill_rows!=previous_rows)
+                    execution.maximum_prefill_rows!=previous_rows ||
+                    execution.prefill_cohort_members != w_.admitted_prefill_cohort_members ||
+                    execution.prefill_cohort_history != w_.admitted_prefill_cohort_history ||
+                    execution.prefill_cohort_member_rows != w_.admitted_prefill_cohort_member_rows)
                     throw std::runtime_error("physical AR re-admission proof mismatch: "+execution.reason);
                 tiers.fill(execution);
             } else if(w_.admitted_cohort_rows) {
@@ -1513,6 +1518,9 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         w_.admitted_workspace_capacity = capacity;
         w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
         w_.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+        w_.admitted_prefill_cohort_members = execution.prefill_cohort_members;
+        w_.admitted_prefill_cohort_history = execution.prefill_cohort_history;
+        w_.admitted_prefill_cohort_member_rows = execution.prefill_cohort_member_rows;
         return true;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "[ds41-physical-readmission] failed closed: %s\n", error.what());
