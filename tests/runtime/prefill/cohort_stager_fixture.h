@@ -15,13 +15,13 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  constexpr int N=1030; // 512 + 512 + 6: exercise band-local shared selection.
  // Real registry publication owns native4 payloads; baseline remains canonical16.
  auto loader=[&](int,int expert,auto&budget)->std::shared_ptr<PinnedExpertStorage>{
-  if(expert>=hot)return {};
+  if(expert>=hot)throw luce::deepseek4::AdaptiveMixedRegistry::CapacityDeferred("fixture preserves compact expert");
   return PinnedExpertStorage::allocate_and_fill(budget,
    std::array<size_t,6>{5898240,5898240,5898240,368640,368640,368640},
    [&](size_t slot,void*dst,size_t bytes){need(hipMemcpy(dst,reinterpret_cast<const void*>(ptr[slot*6+expert]),bytes,hipMemcpyDeviceToHost)==hipSuccess,"cohortnativeownedcopy");});
  };
  auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,256u<<20,
-  loader,0,false,true);
+  loader,0,false,hot>0);
  const size_t stride=12+sizeof(ds41_sample_tail)/8;
  auto*jctx=ggml_init({5*ggml_tensor_overhead()+4096,nullptr,true});
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,2*stride);
