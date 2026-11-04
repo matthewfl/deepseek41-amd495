@@ -12,11 +12,16 @@
 #include <cstring>
 #include <random>
 #include <vector>
+#include <dlfcn.h>
 #define CK(x) do { auto status=(x);if(status!=hipSuccess){fprintf(stderr,"line%d %s\n",__LINE__,hipGetErrorString(status));std::abort();}}while(0)
 constexpr int D=5120,H=2304,E=384,R=6,S=4,T=512,N=S*T;
 static ggml_tensor *pack(ggml_context*c,ggml_tensor*const*x){return ggml_concat(c,ggml_concat(c,x[0],x[1],1),ggml_concat(c,x[2],x[3],1),1);}
 int main(int argc,char**argv){
- if(argc!=2||strcmp(argv[1],"--run")){fprintf(stderr,"Explicit --run and authorized GPU window required\n");return 2;}
+ const bool profile=argc==3&&!strcmp(argv[2],"--profile");
+ if((argc!=2&&!profile)||strcmp(argv[1],"--run")){fprintf(stderr,"Explicit --run and authorized GPU window required\n");return 2;}
+ using Control=int(*)(uint64_t);using Push=int(*)(const char*);using Pop=int(*)();
+ auto resume=reinterpret_cast<Control>(dlsym(RTLD_DEFAULT,"roctxProfilerResume"));auto pause=reinterpret_cast<Control>(dlsym(RTLD_DEFAULT,"roctxProfilerPause"));auto push=reinterpret_cast<Push>(dlsym(RTLD_DEFAULT,"roctxRangePushA"));auto pop=reinterpret_cast<Pop>(dlsym(RTLD_DEFAULT,"roctxRangePop"));
+ if(profile)assert(resume&&pause&&push&&pop);
  auto backend=ggml_backend_cuda_init(0);assert(backend);ggml_backend_cuda_set_graphs_disabled_override(true);
  auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));assert(stream);
  auto ctx=ggml_init({256*ggml_tensor_overhead()+2*ggml_graph_overhead_custom(128,false),nullptr,true});assert(ctx);
@@ -48,9 +53,10 @@ int main(int argc,char**argv){
  enqueue(true);ggml_backend_synchronize(backend);for(int s=0;s<S;++s)ggml_backend_tensor_get(combined_out[s],actual.data()+s*T*D,0,T*D*4);
  double err=0,energy=0,maxabs=0;for(size_t i=0;i<actual.size();++i){assert(std::isfinite(actual[i])&&std::isfinite(reference[i]));double d=double(actual[i])-reference[i];err+=d*d;energy+=double(reference[i])*reference[i];maxabs=std::max(maxabs,std::abs(d));}const double nmse=err/std::max(energy,1e-30);printf("CHECK scenario=%d NMSE=%.12g maxabs=%.12g\n",scenario,nmse,maxabs);fflush(stdout);assert(nmse<1e-10);
  hipGraph_t graph[2];hipGraphExec_t exec[2];size_t nodes[2];for(int mode=0;mode<2;++mode){CK(hipStreamBeginCapture(stream,hipStreamCaptureModeThreadLocal));enqueue(mode!=0);CK(hipStreamEndCapture(stream,&graph[mode]));CK(hipGraphGetNodes(graph[mode],nullptr,&nodes[mode]));CK(hipGraphInstantiate(&exec[mode],graph[mode],nullptr,nullptr,0));}
- std::vector<float>times[2];hipEvent_t a,b;CK(hipEventCreate(&a));CK(hipEventCreate(&b));for(int rep=0;rep<7;++rep)for(int j=0;j<2;++j){int mode=(rep+j)%2;CK(hipEventRecord(a,stream));CK(hipGraphLaunch(exec[mode],stream));CK(hipEventRecord(b,stream));CK(hipEventSynchronize(b));float ms;CK(hipEventElapsedTime(&ms,a,b));if(rep>=2)times[mode].push_back(ms);}
+ std::vector<float>times[2];hipEvent_t a,b;CK(hipEventCreate(&a));CK(hipEventCreate(&b));for(int rep=0;rep<(profile?1:7);++rep)for(int j=0;j<2;++j){int mode=(rep+j)%2;char label[128];if(profile){assert(resume(0)==0);snprintf(label,sizeof(label),"prefill_ffn scenario=%d mode=%s",scenario,mode?"packed2048":"split4x512");assert(push(label)>=0);}
+ CK(hipEventRecord(a,stream));CK(hipGraphLaunch(exec[mode],stream));CK(hipEventRecord(b,stream));CK(hipEventSynchronize(b));if(profile){assert(pop()>=0);assert(pause(0)==0);}float ms;CK(hipEventElapsedTime(&ms,a,b));if(rep>=(profile?0:2))times[mode].push_back(ms);}
  for(auto&v:times)std::sort(v.begin(),v.end());for(int s=0;s<S;++s)ggml_backend_tensor_get(combined_out[s],actual.data()+s*T*D,0,T*D*4);double replay_error=0;for(size_t i=0;i<actual.size();++i){double d=double(actual[i])-reference[i];replay_error+=d*d;}assert(replay_error/std::max(energy,1e-30)<1e-10);
- printf("RESULT roster=%s active_split_sum=%d active_union=%d group_min=%d group_max=%d split4x512_ms=%.6f packed2048_ms=%.6f speedup=%.4f NMSE=%.12g maxabs=%.12g bitexact=%d split_capture_nodes=%zu combined_capture_nodes=%zu replay_NMSE=%.12g\n",scenario==0?"uniform":scenario==1?"common_hot_skew":"disjoint_stream96",active_split,active,min_count,max_count,times[0][2],times[1][2],times[0][2]/times[1][2],nmse,maxabs,!memcmp(actual.data(),reference.data(),actual.size()*4),nodes[0],nodes[1],replay_error/std::max(energy,1e-30));fflush(stdout);
+ printf("RESULT roster=%s active_split_sum=%d active_union=%d group_min=%d group_max=%d split4x512_ms=%.6f packed2048_ms=%.6f speedup=%.4f NMSE=%.12g maxabs=%.12g bitexact=%d split_capture_nodes=%zu combined_capture_nodes=%zu replay_NMSE=%.12g\n",scenario==0?"uniform":scenario==1?"common_hot_skew":"disjoint_stream96",active_split,active,min_count,max_count,times[0][times[0].size()/2],times[1][times[1].size()/2],times[0][times[0].size()/2]/times[1][times[1].size()/2],nmse,maxabs,!memcmp(actual.data(),reference.data(),actual.size()*4),nodes[0],nodes[1],replay_error/std::max(energy,1e-30));fflush(stdout);
  for(int mode=0;mode<2;++mode){CK(hipGraphExecDestroy(exec[mode]));CK(hipGraphDestroy(graph[mode]));}CK(hipEventDestroy(a));CK(hipEventDestroy(b));
  }
  for(void*p:owners)CK(hipFree(p));ggml_backend_buffer_free(buffer);ggml_free(ctx);ggml_backend_free(backend);
