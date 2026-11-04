@@ -12,7 +12,8 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--build',type=Path,required=True)
 p.add_argument('--baseline-lib',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True)
-p.add_argument('--geometry',choices=['bn32','native-big','native-split'],default='bn32')
+p.add_argument('--prepare-only',action='store_true',help='Write private source only, no compiler/linker or library copies')
+p.add_argument('--geometry',choices=['bn32','native-big','native-split','bn256'],default='bn32')
 a=p.parse_args();build=a.build.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 commands=json.loads((build/'compile_commands.json').read_text())
 entry=next(c for c in commands if c['file'].endswith('/mmb.cu'))
@@ -34,7 +35,7 @@ elif a.geometry=='native-big':
    'const dim3 native_paired_big((inter + 127) / 128, w.big_tiles);\n    ds41_bulk_native_gate_up<128,128,32,64><<<native_paired_big'),
   ('ds41_bulk_native_gate_up<64,16,32><<<small_inter',
    'ds41_bulk_native_gate_up<64,64,16,32><<<small_inter')]
-else:
+elif a.geometry=='native-split':
  old_start=header.index('    ds41_bulk_native_gate_up<128,32,32><<<big_inter')
  old_end=header.index('    ds41_bulk_native_hidden<<<',old_start)
  original=header[old_start:old_end]
@@ -63,12 +64,36 @@ else:
 
 """
  changes=[(original,replacement),('__global__ void ds41_bulk_native_hidden(',activation+'__global__ void ds41_bulk_native_hidden(')]
+else:
+ changes=[('w.small_tiles, 128, 64, threshold','w.small_tiles, 256, 64, 129'),
+  ('const dim3 paired_big((inter + 127) / 128, w.big_tiles);','const dim3 paired_big((inter + 63) / 64, w.big_tiles);'),
+  ('mmb_routed_glu_kernel<128,128,32,64,IQ2,true>','mmb_routed_glu_kernel<64,256,32,64,IQ2,true>'),
+  ('mmb_routed_glu_kernel<64,128,32,32,IQ2,true>','mmb_routed_glu_kernel<64,256,32,64,IQ2,true>'),
+  ('ds41_bulk_native_project<P,128,32,32>','ds41_bulk_native_project<P,256,32,64>'),
+  ('template <int BN, int WTM, int WTN>\n__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up(',
+   'template <int BM, int BN, int WTM, int WTN>\n__global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up('),
+  ('int M, int K, int experts, float limit) {\n    constexpr int BM = 64;',
+   'int M, int K, int experts, float limit) {'),
+  ('ds41_bulk_native_gate_up<128,32,32><<<big_inter',
+   'const dim3 native_big_inter((inter + 31) / 32,w.big_tiles);\n    ds41_bulk_native_gate_up<32,256,16,64><<<native_big_inter'),
+  ('ds41_bulk_native_gate_up<64,16,32><<<small_inter','ds41_bulk_native_gate_up<64,64,16,32><<<small_inter'),
+  ('const dim3 compact_big_dim((dim + 127) / 128, w.big_tiles);','const dim3 compact_big_dim((dim + 63) / 64, w.big_tiles);'),
+  ('mmb_routed_kernel<128,128,32,64,Q2>','mmb_routed_kernel<64,256,32,64,Q2>')]
 for old,new in changes:
  assert header.count(old)==1,(old,header.count(old))
  header=header.replace(old,new)
 variant_header=out/('mmb-ds41-bulk-'+a.geometry+'.cuh');variant_header.write_text(header)
 variant_source=out/('mmb-'+a.geometry+'.cu');text=source.read_text();assert text.count('#include "mmb-ds41-bulk.cuh"')==1
+if a.geometry=='bn256':
+ # Preserve existing paired scheduling for the one new equal-accumulator tile.
+ assert text.count('DS4 && BM==128')==3
+ assert text.count('DS4 && BM == 128')==1
+ text=text.replace('DS4 && BM==128','DS4 && (BM==128 || (BM==64 && BN==256))')
+ text=text.replace('DS4 && BM == 128','DS4 && (BM == 128 || (BM == 64 && BN == 256))')
 variant_source.write_text(text.replace('#include "mmb-ds41-bulk.cuh"','#include "'+str(variant_header)+'"'))
+if a.prepare_only:
+ print('Private source ready:',variant_source)
+ raise SystemExit(0)
 compile=shlex.split(entry['command']);
 required=['-DDS41_MMB_IQ2_PREFETCH','-DDS41_MMB_PAIRED_BM128','-DDS41_MMB_PAIRED_K16_LOOP','-DDS41_MMB_PAIRED_SHORT_A','-DDS41_MMB_Q2_PREFETCH']
 assert all(flag in compile for flag in required), 'Expected all five qualified DS41 flags'
@@ -89,6 +114,9 @@ variant=hiplib/'libggml-hip.so.0.9.11';link[link.index('-o')+1]=str(variant)
 manifest={'scope':'private single geometry, no main mutation or GPU execution','geometry':a.geometry,
  'baseline_source':str(source),'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),
  'header_sha256':hashlib.sha256((cuda/'mmb-ds41-bulk.cuh').read_bytes()).hexdigest(),
+ 'variant_source_sha256':hashlib.sha256(variant_source.read_bytes()).hexdigest(),
+ 'variant_header_sha256':hashlib.sha256(variant_header.read_bytes()).hexdigest(),
+ 'paired_fastpath_extension':a.geometry=='bn256',
  'changes':changes,'compile':compile,'link':link,'cwd':str(build)}
 (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n')
 with (out/'compile.log').open('w') as log:subprocess.run(compile,cwd=entry['directory'],stdout=log,stderr=subprocess.STDOUT,check=True)
