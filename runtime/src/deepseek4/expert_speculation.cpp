@@ -1,6 +1,7 @@
 // Journal transactions isolate rejected speculative observations without
 // retaining a per-sequence or full-model expert precision/residency roster.
 #include "adaptive_mixed_registry.h"
+#include "paged_mtp_cohort_journal.h"
 
 namespace luce::deepseek4 {
 std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
@@ -55,6 +56,39 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
     }
     owner_freeze_ = state.get();
     return std::static_pointer_cast<void>(state);
+}
+
+bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, const uint32_t *retained_prefixes,
+        size_t prefix_count, const uint64_t *images, size_t image_bytes,
+        uint64_t *merged, size_t merged_bytes, std::shared_ptr<void> arena_owner) {
+    owner(stream);
+    require_execution_ready();
+    auto *state = owner_freeze_;
+    if (!state || state->purpose != TransactionPurpose::speculation || state->keep_journal ||
+        state->invalid_forward || state->q1_forwards || state->batch_forwards ||
+        !paged_journal_mode_ || !journal_ || !arena_owner || layers_.empty() ||
+        layers_.begin()->first != 0 || size_t(layers_.rbegin()->first) + 1 != layers_.size() ||
+        journal_stride_ != 2 * size_t(experts_) + sizeof(ds41_sample_tail) / 8 ||
+        journal_count_ != layers_.size() * journal_stride_ ||
+        state->bytes != journal_count_ * sizeof(uint64_t))
+        throw std::logic_error("invalid joint paged observation commit boundary");
+    const auto mask = cohort.retained_mask(retained_prefixes, prefix_count);
+    size_t accepted = 0;
+    for (auto keep : mask) accepted += keep;
+    // The producer wrote mapped-host cumulative images. Retire every GPU
+    // writer before the CPU reads those images or recycles merge scratch.
+    check(hipStreamSynchronize(stream));
+    common::merge_paged_mtp_cohort_journal(cohort, mask,
+        static_cast<const uint64_t *>(state->backup), state->bytes,
+        images, image_bytes, layers_.size(), size_t(experts_), merged, merged_bytes);
+    // Zero retained rows leave the lease uncommitted; releasing it restores
+    // the original journal, exactly as ordinary canceled target work does.
+    if (!accepted) return true;
+    check(hipMemcpyAsync(journal_, merged, state->bytes, hipMemcpyHostToDevice, stream));
+    check(hipStreamSynchronize(stream)); // arena_owner may retire after return.
+    state->batch_forwards = accepted;
+    return commit_owner_freeze_journal(stream, accepted);
 }
 
 const ds41_sample_row *AdaptiveMixedRegistry::verification_rows(int64_t position,size_t count) {

@@ -40,6 +40,8 @@
 #include <sys/syscall.h>
 #include <thread>
 
+namespace luce::common { struct PagedMtpCohortRows; }
+
 namespace luce::deepseek4 {
 class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedRegistry> {
   public:
@@ -940,6 +942,14 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         owner_freeze_->batch_forwards += valid_rows;
         return commit_owner_freeze_journal(stream, valid_rows);
     }
+    // Future joint verification only: one existing speculation lease owns the
+    // whole cohort. All post-row images and merge output must be admitted,
+    // disjoint arena mappings kept alive by arena_owner. Existing <=5-row
+    // staging/commit APIs and their bounds remain unchanged.
+    bool commit_paged_cohort_journal(hipStream_t stream,
+        const common::PagedMtpCohortRows &cohort, const uint32_t *retained_prefixes,
+        size_t prefix_count, const uint64_t *images, size_t image_bytes,
+        uint64_t *merged, size_t merged_bytes, std::shared_ptr<void> arena_owner);
     bool prefill_capture_available() const noexcept {
         return journal_ && journal_stride_ == size_t(2 * experts_) + sizeof(ds41_sample_tail) / 8;
     }
