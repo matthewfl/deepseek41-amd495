@@ -198,3 +198,21 @@ Wider batching therefore needs a measured projection strategy as well as correct
 transactions. No component timing or speculative maximum output count is being
 reported as achieved serving TPS. The latest verified four-stream result remains
 **23.034 aggregate tokens/s**.
+
+
+### First joint-server startup: rejected before a decode result
+
+The joint server completed both allocation proofs, but physical admission under
+that host load held only 140.434 GiB of the 142.383 GiB compact expert baseline.
+Actual readiness reported missing expert groups and demand-load waits. This
+attempt is rejected as a throughput result; no decode TPS is claimed. GDB itself
+held approximately 1.41 GiB of shared-library symbols. The retry uses the same
+saved executable/libraries with shared symbols deferred until a failure, and
+requires full expert residency plus successful physical readmission before
+starting the long prompts. The host guard remains 8 GiB. See the
+[startup receipt](evidence/four-stream-128k/cohort-v1-startup.json).
+
+Cancelling the benchmark parent did not cancel its already-spawned client. That
+client was explicitly terminated; the native server was then stopped because
+its in-progress prefill continued after the HTTP client disconnected. Future
+benchmark cancellation must verify that native work has actually stopped.
