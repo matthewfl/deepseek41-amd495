@@ -300,6 +300,25 @@ selection before later mutations, and a newly checked allocation union. The
 straightforward per-slot extension is a launch/gather candidate, not evidence
 of a twofold KV speedup. Actual q8–q12 profiling remains the priority.
 
+## Follow-up: fixed verifier width as a replay-cache experiment
+
+The existing B2 controller can be tested with fixed q3 using
+`LUCE_DS4_SPEC_Q=3`, `LUCE_DS41_DRAFT_BLOCK_SIZE=2`,
+`LUCE_DS4_ADAPTIVE_WIDTH=0` and `LUCE_DS4_CONFIDENCE_WIDTH=0`, retaining
+all precision, draft/reference and strict target-verification settings. Four
+interior active streams then normally form q12, although output tails and
+forced closing can narrow it. This is a proposed A/B test, not a live V7 change.
+
+V6's 29 four-active rounds verified 297 rows. Always using q12 in those round
+positions would require 348 rows, **17.17% more target rows**, before allowing
+for changed acceptance and round count. The potential benefit is fewer verifier
+shape families competing for the bounded signature/executable cache; the cost
+is verifying a second candidate when the confidence controller would omit it.
+Slot mappings and context buckets can still produce multiple graph families.
+The same B2 transformer is used, but candidate selection and later round seeds
+can differ. Accepted tokens still require target verification. Actual replay
+hits, complete-round latency and committed output yield decide whether it wins.
+
 ## Source and evidence anchors
 
 - `runtime/src/deepseek4/column_projection.h`: eight-column native partitioning.
