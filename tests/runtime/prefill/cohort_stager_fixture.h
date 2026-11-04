@@ -112,6 +112,9 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  need(cohort.begin(requests,error,&capture),"cohortactualbegin");
  auto ordinary=AdaptivePrefillStager::create(metadata,bank,backend,0,w,401408);
  need(ordinary->waiting_for_retired_payloads(),"ordinaryexcludedbycohortgeneration");
+ const auto before_denial=bank->snapshot().used;
+ need(!ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryfullbeginrejectedwhilecohortlive");
+ need(bank->snapshot().used==before_denial,"excludedmodeallocatesnothing");
  for(int steps=0;;++steps){auto p=cohort.step(error);
   if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
   for(int i=0;i<4;++i){int position=0;std::vector<uint64_t>j;
@@ -137,7 +140,9 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  auto cancelled=journal();for(int il=0;il<2;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=cancelled[il*stride+e];
   need(routes==uint64_t(3*N*6),"cancelledmemberneverpublished");
   for(int e=0;e<6;++e)need(cancelled[il*stride+6+e]==uint64_t(e<hot?3*N:0),"cancelnativecounterauthority");}
- cohort.reset();ordinary.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
+ cohort.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
+ need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryfullbeginaftercohortretirement");
+ ordinary->reset();ordinary.reset();need(bank->snapshot().stager_generation==0,"ordinarytransitionretired");
  printf("PASS actual coordinator four distinct requests, 512+512+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, no Engram/quality claim\n");
  w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
 }
