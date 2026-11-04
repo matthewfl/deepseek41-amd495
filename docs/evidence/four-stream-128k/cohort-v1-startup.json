@@ -52,5 +52,6 @@
   },
   "process_swap_bytes": 0,
   "termination": "benchmark child terminated, then native server stopped with SIGTERM; GDB batch exit0 is not inference success",
-  "next_action": "retry same immutable binary/libraries with GDB shared symbols deferred; gate cold prefill on full residency and physical readmission"
+  "next_action": "retry same immutable binary/libraries with GDB shared symbols deferred; gate cold prefill on full residency and physical readmission",
+  "snapshot_limitation": "Only executable was copied: ldd arrow parser used -> instead of =>. Libraries remained in build RUNPATH; snapshot was not immutable. Both attempts rejected; no decode TPS claim."
 }

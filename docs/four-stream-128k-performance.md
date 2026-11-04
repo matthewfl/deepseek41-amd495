@@ -207,7 +207,7 @@ that host load held only 140.434 GiB of the 142.383 GiB compact expert baseline.
 Actual readiness reported missing expert groups and demand-load waits. This
 attempt is rejected as a throughput result; no decode TPS is claimed. GDB itself
 held approximately 1.41 GiB of shared-library symbols. The retry uses the same
-saved executable/libraries with shared symbols deferred until a failure, and
+same executable with shared symbols deferred until a failure, and
 requires full expert residency plus successful physical readmission before
 starting the long prompts. The host guard remains 8 GiB. See the
 [startup receipt](evidence/four-stream-128k/cohort-v1-startup.json).
@@ -216,3 +216,14 @@ Cancelling the benchmark parent did not cancel its already-spawned client. That
 client was explicitly terminated; the native server was then stopped because
 its in-progress prefill continued after the HTTP client disconnected. Future
 benchmark cancellation must verify that native work has actually stopped.
+
+The lighter-debugger retry also failed initial full-residency admission
+(142.212 GiB available expert budget versus 142.383 GiB required), so it was
+stopped before weight upload or long prefill. Workspace phase handoff is being
+implemented rather than repeating host-memory-sensitive launches.
+
+The snapshot harness also had a library-copy defect (`ldd` uses `=>`, while
+the script checked `->`). Only the executable was copied. The two aborted
+attempts therefore do not establish immutable-library provenance. The next
+launch must copy and hash every resolved project library, then verify the
+loader resolves them inside the snapshot before starting the process.
