@@ -60,4 +60,11 @@ bool deepseek4_finish_adaptive_prefill_layer(
     ggml_backend_t, const DeepSeek4Weights &, DeepSeek4Cache &,
     AdaptivePrefillLayerBoundary &, ggml_tensor *ffn_output,
     ggml_tensor *capture_completion, DeepSeek4StepTelemetry * = nullptr);
+// Fence and retire reproducible phase arenas while preserving private KV,
+// selection, runtime control and immutable HC/hash mirrors. A null boundary is
+// accepted only for a qualified KV-only one-layer band whose work is fenced;
+// zero-work members need no retirement. Keep the member band installed.
+void deepseek4_retire_adaptive_prefill_layer_graphs(
+    ggml_backend_t, const DeepSeek4Weights &, DeepSeek4Cache &,
+    const AdaptivePrefillLayerBoundary *boundary);
 } // namespace luce::common

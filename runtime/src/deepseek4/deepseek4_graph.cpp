@@ -15580,6 +15580,38 @@ bool deepseek4_finish_adaptive_prefill_layer(
     return true;
 }
 
+void deepseek4_retire_adaptive_prefill_layer_graphs(
+        ggml_backend_t backend, const DeepSeek4Weights &w, DeepSeek4Cache &cache,
+        const AdaptivePrefillLayerBoundary *b) {
+    const auto *band = cache.layer_major_band;
+    auto *runtime = cache.layer_range_cache;
+    if (!runtime || runtime->backend != backend || runtime->owner_weights != &w ||
+        !band || !band->mandatory_bank || !band->mandatory_bank->ready_for_staging() ||
+        !band->mandatory_bank->snapshot().stager_generation || !band->device_only_boundary ||
+        band->pipeline || !band->preferred_version_lease || !band->tentative_epoch_valid ||
+        !band->tentative_layer_journal || !ds4_backend_is_hip(backend) || w.moe_hybrid || cache.cluster_rt)
+        throw std::invalid_argument("adaptive phase retirement requires an active member band");
+    if (b) {
+        if ((b->state != AdaptivePrefillLayerBoundary::State::Prepared &&
+             b->state != AdaptivePrefillLayerBoundary::State::Finished) ||
+            b->weights != &w || b->cache != &cache || b->backend != backend || !b->owner ||
+            b->version_lease.get() != band->preferred_version_lease.get() ||
+            b->epoch != band->tentative_epoch || b->journal != band->tentative_layer_journal)
+            throw std::invalid_argument("adaptive retirement boundary is not retained");
+    } else if (!band->kv_only_prefix) {
+        throw std::invalid_argument("boundary-free retirement requires KV-only member work");
+    }
+    Ds4ModelWorkspaceScope workspace(w,cache);
+    ggml_backend_synchronize(backend);
+    // Existing retirement frees attention/HC/FFN arenas and metadata, but not
+    // the layer-range object, index selection, HC mirrors, hash tables or KV.
+    deepseek4_release_retry_scratch(cache,nullptr);
+    // The independent Engram runner may own an allocator or stale arena-borrow
+    // metadata. It is reproducible; immutable table/weight/key owners are not.
+    runtime->engram_apply.release();
+    GGML_ASSERT(cache.layer_range_cache == runtime);
+}
+
 // ─── Cache management ───────────────────────────────────────────────────
 
 // Borrowed leaves/captures cannot outlive the canonical residual owner. This
