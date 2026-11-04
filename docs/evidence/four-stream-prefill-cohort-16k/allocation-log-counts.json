@@ -1,0 +1,6 @@
+{
+  "graphbuffer_locked_mapping_messages": 881,
+  "scratch_grow_messages": 700,
+  "scratch_release_messages": 1504,
+  "scope": "counts over complete startup, benchmark, idle, shutdown log; not an attribution of elapsed time"
+}
