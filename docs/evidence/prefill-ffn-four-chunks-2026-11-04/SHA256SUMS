@@ -1,0 +1,12 @@
+6b491d084e630e803f4ea85b150effaff34c47710ed62a0c4f1d645f9f7fceb6  docs/evidence/prefill-ffn-four-chunks-2026-11-04/README.md
+ef158e51fa625970e2dec02ca4ff62448578ccdf7038e63e4f5b710faf240580  docs/evidence/prefill-ffn-four-chunks-2026-11-04/excluded-invalid-roster.log
+e54e28f9b9e4f3ac48c8177a213d44cf7976b64934054040e2eb815a44a1c104  docs/evidence/prefill-ffn-four-chunks-2026-11-04/kernel-trace.csv
+7920fbb99093d521423eb09bd78613f87fc17ded54e6912b4f049a35d9421585  docs/evidence/prefill-ffn-four-chunks-2026-11-04/libraries.json
+24ebba868068491f210458289e8e2191ae410b67143506e0b9ee46a6b2df938c  docs/evidence/prefill-ffn-four-chunks-2026-11-04/marker-trace.csv
+2475b6ac833a6ad2dbe3d967228978104fbed8560476760d23e685a22a6cb49c  docs/evidence/prefill-ffn-four-chunks-2026-11-04/results.log
+42550dde568451da6cec654cf9db9f3b2a1759e9da433c42bcb86b794aaff0e4  docs/evidence/prefill-ffn-four-chunks-2026-11-04/sdk-command.json
+752d6de31c7c0a361f3844912ccd1820a0b98e8966b5f29255f75a7582a7cb6a  docs/evidence/prefill-ffn-four-chunks-2026-11-04/sdk-results.log
+d1c59be2bac8375c5e193119d445680faf4cc789de5ad96558c70ef0aa26279f  docs/evidence/prefill-ffn-four-chunks-2026-11-04/stage-summary.json
+d88f2c56cb4d24d1ec02e54dc6d648da4a3d5eb0a065cabdc29611ef579626af  bench/prefill_ffn_four_chunks.cpp
+fdb3db193facba10d5b9c5efb109b2d620f37671e40dbb1f8960189bf77f8401  bench/run_prefill_ffn_four_chunks.py
+355e484ce286cc009cbb0249d4bbb30276e7a5457c77693003d17014b646cfc1  bench/analyze_prefill_ffn_four_chunks.py
