@@ -324,6 +324,12 @@ struct DeepSeek4Weights {
     uint64_t admitted_future_nonworkspace_bytes = 0;
     // Internal startup-plan ceiling; never an independent user memory knob.
     int admitted_prefill_max_rows = 8192;
+    // Separate authority for synchronized fresh-prefill execution. Only a
+    // complete owner/kernel proof and physical readmission may populate these.
+    // A zero member count disables it; the serial row ceiling grants no authority.
+    uint32_t admitted_prefill_cohort_members = 0;
+    uint32_t admitted_prefill_cohort_history = 0;
+    uint32_t admitted_prefill_cohort_member_rows = 0;
     // Set only by complete wide-graph owner/kernel startup admission. Zero
     // disables cohort execution; no environment override may grant authority.
     uint32_t admitted_cohort_rows = 0;
