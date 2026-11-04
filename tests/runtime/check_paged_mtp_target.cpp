@@ -468,7 +468,12 @@ void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
                         ds41_fixture::AdaptiveFixture &adaptive) {
     check_cohort_resident_rows_gate();
     weights.admitted_cohort_rows=12;
-    if(std::getenv("DS41_COHORT_REPLAY_TEST"))check_cohort_ffn_replay(backend,weights,adaptive);
+    if(std::getenv("DS41_COHORT_REPLAY_TEST")) {
+        check_cohort_ffn_replay(backend,weights,adaptive);
+        // This selector owns a deliberately small replay arena. The full
+        // numerical graph profiles run separately with their original pool.
+        return;
+    }
     const bool capture_boundaries=std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES");
     weights.compress_ratios={1,2};for(auto &layer:weights.layers)layer.attn_compressor_ape=nullptr;
     const auto allocate=[&](size_t bytes){
