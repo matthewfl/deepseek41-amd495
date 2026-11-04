@@ -1,0 +1,16 @@
+{
+  "status": "failed_before_readiness_no_inference",
+  "raw_directory": "/home/llm-server/ds41-benchmarks/prefill1600/single-context-baseline-v1",
+  "available_bytes": 28567662592,
+  "fixed_bytes": 5235064832,
+  "execution_floor_bytes": 14853398528,
+  "host_guard_bytes": 8589934592,
+  "required_bytes": 28678397952,
+  "shortfall_bytes": 110735360,
+  "configured_context": 401408,
+  "configured_slots": 4,
+  "requested_chunk": 2048,
+  "effective_isolated_chunk": 512,
+  "full_baseline_ready_at_decision": true,
+  "next_action": "unchanged frozen runtime and guard, configure512 future-cohort width; isolated active chunk remains512; measure128K then64K"
+}
