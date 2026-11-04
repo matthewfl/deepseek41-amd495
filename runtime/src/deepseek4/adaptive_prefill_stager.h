@@ -2,6 +2,7 @@
 #include <functional>
 #include "deepseek4_internal.h"
 #include "adaptive_prefill_storage.h"
+#include "adaptive_prefill_layer_boundary.h"
 #include "deepseek4_paged_target_features.h"
 namespace luce::common {
 class PinnedGraphMetadata;
@@ -49,6 +50,14 @@ class AdaptivePrefillStager {
     friend class AdaptivePrefillCohortCoordinator;
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>);
+    Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
+        std::shared_ptr<const void> = {}, uint64_t = 0);
+    bool finish_cohort_layer(AdaptivePrefillLayerBoundary &, ggml_tensor *, ggml_tensor *, std::string &);
+    Progress advance_finished_layer(bool, std::string &);
+    Progress advance_layer(bool, int, int, bool, std::string &);
+    bool layer_prepared_ = false, layer_finished_ = false, layer_written_ = false;
+    int prepared_first_ = 0, prepared_rows_ = 0;
+    bool prepared_kv_only_ = false;
     const MandatoryWorkspaceBank::Ticket &permit() const {
         if (generation_) return generation_->permit;
         if (!permit_) throw std::logic_error("prefill member has no generation");

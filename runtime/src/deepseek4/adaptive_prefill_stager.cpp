@@ -75,6 +75,7 @@ void AdaptivePrefillStager::release_chunk() noexcept {
     if (cache_live_)
         deepseek4_release_cache_graphs(cache_);
     band_ = {};
+    layer_prepared_ = layer_finished_ = false;
     if (buffer_)
         ggml_backend_buffer_free(buffer_);
     buffer_ = nullptr;
@@ -339,7 +340,7 @@ DeepSeek4PagedTargetFeatureWindow AdaptivePrefillStager::take_completed_feature_
     feature_owner_.reset();
     return result;
 }
-void AdaptivePrefillStager::capture_layer_features(int layer, int first, int count, bool kv_only) {
+void AdaptivePrefillStager::capture_layer_features(int layer, int first, int count, bool kv_only, std::string &error) {
     if (!feature_owner_)
         return;
     const auto found =
@@ -454,6 +455,11 @@ void AdaptivePrefillStager::start_engram_read(int first_layer) {
     }
 }
 AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::string &error) {
+    if (layer_prepared_) throw std::logic_error("serial step cannot consume a cohort boundary");
+    return step_impl(decoders, error, nullptr);
+}
+AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, std::string &error,
+        AdaptivePrefillLayerBoundary *boundary, std::shared_ptr<const void> version_lease, uint64_t epoch) {
 #if !defined(LUCE_BACKEND_HIP)
     error = "adaptive stager requires HIP";
     return Progress::Failed;
@@ -502,8 +508,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         // evict on an asynchronous-I/O-only yield above or a pruned layer.
         if (decoders && slice.count && retire_peer_graphs_) retire_peer_graphs_();
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
-        runtime->prepare_model_admission(stream);
-        auto snapshot = runtime->prefill_layer_snapshot(layer_, stream);
+        if (!version_lease) runtime->prepare_model_admission(stream);
+        auto snapshot = version_lease ? luce::deepseek4::AdaptiveMixedRegistry::PrefillLayerSnapshot{version_lease,epoch}
+                                      : runtime->prefill_layer_snapshot(layer_, stream);
         auto *counts = cpu_journal_ + size_t(layer_) * stride_;
         std::memset(counts, 0, stride_ * 8);
         auto *tail = reinterpret_cast<ds41_sample_tail *>(counts + 2 * w_.n_expert);
@@ -524,11 +531,11 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         band_.tentative_epoch = snapshot.epoch;
         band_.tentative_epoch_valid = true;
         cache_.engram_tokens = engram_before_;
-        bool written = false;
+        layer_written_ = false;
         std::vector<float> unused; // Device-only slices must never allocate this payload.
         bool ok = true;
         if (slice.count) {
-            band_.device_output_written = &written;
+            band_.device_output_written = &layer_written_;
             if (!ds41_stager_selection_slice_valid(band_.selection_columns,
                     w_.admitted_prefill_max_rows, offset, slice.count))
                 throw std::runtime_error("stager selection slice exceeds admitted band");
@@ -545,21 +552,64 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
             } floor{cache_.layers[size_t(layer_)].swa_floor,
                     cache_.layers[size_t(layer_)].swa_floor};
             if (cone.first) floor.floor = cone.first;
-            ok = deepseek4_step_layer_range(
-                backend_, device_, w_, cache_, unused,
-                layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
-                slice.count, slice.first, layer_, layer_ + 1, nullptr,
-                static_cast<const int32_t *>(tokens_->data()) + slice.first);
+            if (boundary && !kv_only) {
+                boundary->request_hash = request_hash_;
+                boundary->layer = layer_;
+                boundary->position = slice.first;
+                boundary->rows = slice.count;
+                boundary->journal = layer_journals_[layer_];
+                boundary->version_lease = snapshot.lease;
+                ok = deepseek4_prepare_adaptive_prefill_layer(backend_, device_, w_, cache_,
+                    layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
+                    static_cast<const int32_t *>(tokens_->data()) + slice.first, *boundary);
+            } else {
+                ok = deepseek4_step_layer_range(
+                    backend_, device_, w_, cache_, unused,
+                    layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
+                    slice.count, slice.first, layer_, layer_ + 1, nullptr,
+                    static_cast<const int32_t *>(tokens_->data()) + slice.first);
+            }
             ggml_backend_synchronize(backend_);
-            cache_.layer_major_band = nullptr;
-            band_.device_output_written = nullptr;
-            band_.kv_only_prefix = false;
+            if (boundary && ok)
+                deepseek4_retire_adaptive_prefill_layer_graphs(backend_, w_, cache_, kv_only ? nullptr : boundary);
+            if (!(boundary && !kv_only && ok)) {
+                cache_.layer_major_band = nullptr;
+                band_.device_output_written = nullptr;
+                band_.kv_only_prefix = false;
+            }
+        }
+        if (boundary && !kv_only && slice.count && ok) {
+            layer_prepared_ = true;
+            layer_finished_ = false;
+            prepared_first_ = slice.first;
+            prepared_rows_ = slice.count;
+            prepared_kv_only_ = kv_only;
+            return Progress::Yielded;
         }
         band_.preferred_version_lease.reset();
-        if (!ok || (slice.count && !kv_only && !written) || !unused.empty())
+        if (!ok || (slice.count && !kv_only && !layer_written_) || !unused.empty())
             throw std::runtime_error(
                 "adaptive prefill layer did not preserve device-only canonical state");
-        capture_layer_features(layer_, slice.first, slice.count, kv_only);
+        return advance_layer(decoders, slice.first, slice.count, kv_only, error);
+    } catch (const std::exception &e) {
+        error = e.what();
+        ggml_backend_synchronize(backend_);
+        cache_.layer_major_band = nullptr;
+        band_.device_output_written = nullptr;
+        band_.preferred_version_lease.reset();
+        return Progress::Failed;
+    }
+#endif
+}
+
+AdaptivePrefillStager::Progress AdaptivePrefillStager::advance_layer(bool decoders,
+        int first, int count, bool kv_only, std::string &error) {
+#if !defined(LUCE_BACKEND_HIP)
+    throw std::logic_error("adaptive stager requires HIP");
+#else
+    auto runtime = w_.adaptive_runtime;
+    auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
+        capture_layer_features(layer_, first, count, kv_only);
         if (reader_layer_ == layer_) {
             // The previous apply's GPU fence completed; the one physical key
             // buffer can now be reused by the next background layer reader.
@@ -593,14 +643,31 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
         if (!start_chunk(decoders, error))
             return Progress::Failed;
         return Progress::Yielded;
-    } catch (const std::exception &e) {
-        error = e.what();
-        ggml_backend_synchronize(backend_);
+#endif
+}
+bool AdaptivePrefillStager::finish_cohort_layer(AdaptivePrefillLayerBoundary &boundary,
+        ggml_tensor *output, ggml_tensor *completion, std::string &error) {
+    try {
+        if (!layer_prepared_ || layer_finished_)
+            throw std::logic_error("no unjoined cohort layer");
+        if (!deepseek4_finish_adaptive_prefill_layer(backend_, w_, cache_, boundary, output, completion) ||
+            !layer_written_)
+            throw std::runtime_error("cohort HC post did not publish canonical residual");
+        deepseek4_retire_adaptive_prefill_layer_graphs(backend_, w_, cache_, &boundary);
+        layer_finished_ = true;
+        return true;
+    } catch (const std::exception &e) { error=e.what(); return false; }
+}
+AdaptivePrefillStager::Progress AdaptivePrefillStager::advance_finished_layer(
+        bool decoders, std::string &error) {
+    try {
+        if (!layer_prepared_ || !layer_finished_)
+            throw std::logic_error("cohort cannot advance before every HC join fences");
         cache_.layer_major_band = nullptr;
         band_.device_output_written = nullptr;
         band_.preferred_version_lease.reset();
-        return Progress::Failed;
-    }
-#endif
+        layer_prepared_ = layer_finished_ = false;
+        return advance_layer(decoders, prepared_first_, prepared_rows_, prepared_kv_only_, error);
+    } catch (const std::exception &e) { error=e.what(); return Progress::Failed; }
 }
 } // namespace luce::common
