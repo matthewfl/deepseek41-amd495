@@ -6,7 +6,7 @@ namespace ds41_fixture {
 struct PrefillCohortFixtureAccess {
  static bool first_layer(const luce::common::AdaptivePrefillStager &s,int &position,std::vector<uint64_t>&journal) {
   if(s.layer_!=1 || !s.cpu_journal_)return false;position=s.position_;
-  journal.assign(s.cpu_journal_,s.cpu_journal_+s.stride_);return true;
+  journal.resize(s.stride_);ggml_backend_tensor_get(s.layer_journals_[0],journal.data(),0,s.stride_*8);return true;
  }
 };
 }
@@ -25,7 +25,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  const size_t stride=12+sizeof(ds41_sample_tail)/8;
  auto*jctx=ggml_init({5*ggml_tensor_overhead()+4096,nullptr,true});
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,2*stride);
- for(int il=0;il<2;++il){w.layers[il].adaptive_expert_pointers=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,36);
+ for(int il=0;il<2;++il){w.layers[il].adaptive_expert_pointers=ggml_new_tensor_2d(jctx,GGML_TYPE_I64,6,6);
   w.layers[il].adaptive_expert_formats=ggml_new_tensor_1d(jctx,GGML_TYPE_I8,6);}
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"cohortglobaljournal");
  ggml_backend_buffer_clear(jbuf,0);
@@ -103,7 +103,9 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(serial->begin(requests[i].request_hash,tokens[i].data(),N,false,error,0,&capture),"cohortserialbegin");
   for(int steps=0;;++steps){auto p=serial->step(false,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
    int position=0;std::vector<uint64_t>j;
-   if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*serial,position,j))journals[i][position]=std::move(j);
+   if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*serial,position,j)){
+    uint64_t routes=0;for(int e=0;e<6;++e)routes+=j[e];need(routes>0,"actualtentativejournalnonzero");
+    journals[i][position]=std::move(j);}
    if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"serialboundedsteps");}
   gold[i]=collect(*serial);serial->reset();
   need(bank->snapshot().stager_generation==0,"serialgenerationretired");}
