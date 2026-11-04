@@ -75,8 +75,8 @@ run did not qualify four-stream serving.
 With MTP disabled, initial admission retains the full 142.383 GiB baseline
 payload, reserves no draft weights, and estimates 180.976 GiB total required
 against 184.353 GiB available. This is an existing configuration option, not a
-new kernel or memory-policy optimization. Whether it actually handles four
-400K conversations still requires the model run below.
+new kernel or memory-policy optimization. The completed cold batch below verifies four full-size requests. Continued
+four-way decode remains a separate qualification step.
 
 ## Results
 
@@ -140,9 +140,31 @@ reproduced three retained conversations under the old quota and all four under
 the admitted-view quota. Five focused CPU tests, including native CLI and memory
 planning, pass.
 
-The final four-stream cold run is restarting with both the 2,048-row cap and the
-shared-view quota fix. Full four-stream capacity and concurrent decode throughput
-are not yet qualified.
+### Completed four-stream cold batch
+
+With the 2,048-row cap and shared-view quota fix, all four requests completed:
+each computed 400,000 fresh prompt tokens, used zero cached tokens and returned
+all 128 requested outputs. The cohort took approximately 69.1 minutes. All eight
+checkpoint slots were retained, with no expert demand loads/waits or process swap.
+
+| Stream | Fresh prompt tokens | Output tokens | Request prefill interval (s) | Sustained decode tokens/s |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 400000 | 128 | 2054.028 | 5.274 |
+| 1 | 400000 | 128 | 3090.795 | 5.278 |
+| 2 | 400000 | 128 | 4129.366 | 7.254 |
+| 3 | 400000 | 128 | 1015.320 | 5.266 |
+
+The request prefill interval includes waiting behind other prompts. Stream 3 ran
+first and prefilling its prompt took 1,015.3 seconds, approximately 394 fresh
+prompt tokens/s. These are sequential cold prefills with overlapping decode,
+not four simultaneous decode measurements. Sustained decode excludes the first
+output token produced by prefill: `(output_tokens - 1) / native_decode_seconds`.
+The API's raw output/decode rate includes that first token and is slightly higher.
+
+The subsequent four-way continuation failed the old numerical-upload bound,
+as described below. A source-fixed process is repeating the cold batch before
+retrying continuation; the earlier cold result alone does not qualify concurrent
+decode at this size.
 
 ## Repeating the capacity test
 
@@ -205,5 +227,5 @@ admission. A fast CPU test covers representative four-stream long-history
 gathers, the exact upper boundary, over-bound rejection and size overflow.
 
 Live debugger attachment was denied by Linux ptrace policy. The original four
-cold results are preserved; a new process under GDB will repeat cold prefill and
-then verify the actual four-stream continued decode with the source fix.
+cold results are preserved; a new process under GDB is repeating cold prefill and
+will then verify the actual four-stream continued decode with the source fix.
