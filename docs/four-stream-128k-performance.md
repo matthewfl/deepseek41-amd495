@@ -313,3 +313,18 @@ baseline readiness, and replays the saved cold prompts for synchronized decode.
 The benchmark now separately reports actual overlap of all decode intervals;
 the driver refuses target qualification without overlap and four active decoders.
 No new TPS or full-model quality result is claimed while this run is starting.
+
+
+V5 reached materialized readiness with all 7,680 compact expert groups resident,
+zero demand waits, and experimental HILO admitted with 122 canonical receipts.
+However, all four first prefill chunks failed: the bank denied a 149,426,176-byte
+graph allocation at 12,508,258,304 used, then a 365,191,168-byte kernel arena at
+12,624,130,048 used, against capacity 12,647,223,296. This is a workspace-accounting
+failure, not a valid throughput measurement. The native process was intentionally
+stopped after preserving metrics and logs.
+
+The producer mismatch is index-selection storage: the real prefill cache allocates
+for the complete context while the metadata envelope accounts for only the
+maximum chunk. A correction must account for the real persistent owner or prove
+and enforce a bounded replacement lifetime; existing capacity/guard and complete
+expert residency must be retained. No runtime capacity reduction is accepted.
