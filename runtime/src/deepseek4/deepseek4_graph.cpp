@@ -12286,6 +12286,110 @@ static size_t ds41_serial_prefill_chunk_size() {
     return bytes;
 }
 
+// One generation owns these three physical allocators. The main allocator is
+// time-shared by attention/Engram and packed FFN; HC inputs can overlap those
+// phases and retain their separately admitted auxiliary allocators.
+class AdaptivePrefillPhaseWorkspace {
+public:
+    std::shared_ptr<const void> generation;
+    std::shared_ptr<MandatoryWorkspaceBank> bank;
+    std::shared_ptr<PinnedOwnerPool> metadata;
+    const DeepSeek4Weights *weights;
+    ggml_backend_t backend;
+    uint64_t generation_id;
+    ggml_gallocr_t main=nullptr,pre=nullptr,post=nullptr;
+    std::vector<BorrowedInputForbiddenSpan> pre_spans;
+    DeepSeek4Cache *active_cache=nullptr;
+    bool packed=false;
+    AdaptivePrefillPhaseWorkspace(ggml_backend_t b,const DeepSeek4Weights&w,
+            std::shared_ptr<MandatoryWorkspaceBank> k,std::shared_ptr<const void> g)
+        :generation(std::move(g)),bank(std::move(k)),metadata(w.adaptive_runtime->owner_metadata_pool()),
+         weights(&w),backend(b),generation_id(bank->snapshot().stager_generation) {
+        if(!generation || !generation_id || !bank->ready_for_staging())
+            throw std::invalid_argument("phase workspace requires one live generation");
+    }
+    ~AdaptivePrefillPhaseWorkspace(){
+        // Cancellation fences on the owner before abandoning this object.
+        // Remaining IO children can retire it on a worker without backend use.
+        if(active_cache || packed)std::terminate();
+        for(auto a:{main,pre,post})if(a)quality_gallocr_free(a);
+    }
+    void validate(ggml_backend_t b,const DeepSeek4Weights&w,DeepSeek4Cache&cache)const {
+        const auto *band=cache.layer_major_band;
+        if(b!=backend || &w!=weights || !band || band->mandatory_bank!=bank ||
+           band->phase_workspace.get()!=this || !bank->ready_for_staging() ||
+           bank->snapshot().stager_generation!=generation_id)
+            throw std::invalid_argument("phase workspace generation or member changed");
+    }
+};
+std::shared_ptr<AdaptivePrefillPhaseWorkspace> deepseek4_create_prefill_phase_workspace(
+        ggml_backend_t backend,const DeepSeek4Weights&w,std::shared_ptr<MandatoryWorkspaceBank> bank,
+        std::shared_ptr<const void> generation) {
+    if(!backend || !bank || !w.adaptive_runtime)throw std::invalid_argument("phase workspace owner");
+    return pinned_shared_owner<AdaptivePrefillPhaseWorkspace>(w.adaptive_runtime->owner_metadata_pool(),
+        backend,w,std::move(bank),std::move(generation));
+}
+size_t deepseek4_prefill_phase_workspace_control_bytes(){
+    // HC-pre records at most one span per vbuffer chunk (current GGML limit16).
+    return sizeof(AdaptivePrefillPhaseWorkspace)+16*sizeof(BorrowedInputForbiddenSpan);
+}
+class Ds4PrefillPhaseBorrow {
+    std::shared_ptr<AdaptivePrefillPhaseWorkspace> owner;
+    DeepSeek4LayerRangeCache *runtime=nullptr;
+    bool main_phase=false;
+public:
+    Ds4PrefillPhaseBorrow(std::shared_ptr<AdaptivePrefillPhaseWorkspace> o,
+            ggml_backend_t backend,const DeepSeek4Weights&w,DeepSeek4Cache&cache,bool prepare)
+        :owner(std::move(o)),main_phase(prepare) {
+        if(!owner)return;
+        owner->validate(backend,w,cache);
+        runtime=cache.layer_range_cache;
+        if(!runtime || owner->active_cache || (prepare?owner->packed:!owner->packed) ||
+           runtime->shared_prefill_attn_alloc.alloc || runtime->prefill_hc_pre_graph.sg.alloc ||
+           runtime->prefill_hc_post_graph.sg.alloc)
+            throw std::logic_error("phase workspace already has an arena borrower");
+        owner->active_cache=&cache;
+        if(prepare){
+            auto &main=runtime->shared_prefill_attn_alloc;
+            main.alloc=std::exchange(owner->main,nullptr);main.owner_ctx=w.ctx;main.backend=backend;
+            auto &pre=runtime->prefill_hc_pre_graph;
+            pre.sg.alloc=std::exchange(owner->pre,nullptr);pre.owner_ctx=w.ctx;pre.backend=backend;
+            pre.arena_spans.swap(owner->pre_spans);
+        }
+        auto &post=runtime->prefill_hc_post_graph;
+        post.sg.alloc=std::exchange(owner->post,nullptr);post.owner_ctx=w.ctx;post.backend=backend;
+    }
+    ~Ds4PrefillPhaseBorrow(){
+        if(!owner)return;
+        ggml_backend_synchronize(owner->backend);
+        auto &post=runtime->prefill_hc_post_graph;
+        post.free(true);owner->post=std::exchange(post.sg.alloc,nullptr);
+        if(main_phase){
+            auto &pre=runtime->prefill_hc_pre_graph;
+            pre.reset_graph();owner->pre=std::exchange(pre.sg.alloc,nullptr);
+            pre.arena_spans.swap(owner->pre_spans);
+            auto &main=runtime->shared_prefill_attn_alloc;
+            owner->main=std::exchange(main.alloc,nullptr);main.owner_ctx=nullptr;main.backend=nullptr;
+        }
+        owner->active_cache=nullptr;
+    }
+};
+ggml_gallocr *deepseek4_begin_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o){
+    if(!o || o->active_cache || o->packed || o->bank->snapshot().stager_generation!=o->generation_id)
+        throw std::logic_error("packed phase workspace is busy or retired");
+    ScopedPinnedGgmlEnvironment environment(o->backend,o->metadata);
+    if(!o->main)o->main=ggml_gallocr_new_with_max_chunk_size(
+        ggml_backend_get_default_buffer_type(o->backend),ds41_serial_prefill_chunk_size());
+    if(!o->main)throw std::bad_alloc();
+    o->packed=true;return o->main;
+}
+void deepseek4_end_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o){
+    if(!o || !o->packed)return;
+    if(o->active_cache)std::terminate();
+    ggml_backend_synchronize(o->backend);o->packed=false;
+}
+
+
 
 // The heterogeneous prefill's routing and hot-owner arenas (completed work).
 static void ds4_free_route_and_hot_arenas(MoeHybridStorage * moe_hybrid) {
@@ -13715,6 +13819,8 @@ static bool ds4_step_layer_range_impl(
                      "[deepseek4] released prior decode/tail arenas before "
                      "new layer-major prefill\n");
     }
+    Ds4PrefillPhaseBorrow phase_borrow(layer_major_band?layer_major_band->phase_workspace:nullptr,
+        backend,w,cache,true);
 
     // Per-layer execution with CPU-side HC
     DeepSeek4LayerRangeScratch & scratch = layer_range_cache.scratch;
@@ -15691,6 +15797,7 @@ bool deepseek4_finish_adaptive_prefill_layer(
     struct Failure { AdaptivePrefillLayerBoundary &b; bool &ok;
         ~Failure() { if (!ok) b.state = AdaptivePrefillLayerBoundary::State::Failed; } } failure{b,ok};
     Ds4ModelWorkspaceScope workspace(w,cache);
+    Ds4PrefillPhaseBorrow phase_borrow(band->phase_workspace,backend,w,cache,false);
     ggml_backend_synchronize(backend); // all packed FFN + journal captures must have completed
     auto &post = cache.layer_range_cache->prefill_hc_post_graph;
     if (!build_prefill_hc_post_graph(post,backend,w,b.rows,false,nullptr,b.residual_hc)) return false;

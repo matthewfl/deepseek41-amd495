@@ -614,7 +614,9 @@ struct Ds4PrefillPipeline;  // deepseek4_graph.cpp
 // the step runs one layer over one band of the prompt, so the staggered
 // pre-mix of each token crosses the steps here, and the band's index
 // selection lives at its own columns of the selection store.
+class AdaptivePrefillPhaseWorkspace;
 struct DeepSeek4LayerMajorBand {
+    std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;
     // Optional externally owned tentative journal for THIS layer slice only.
     // Caller retains its exact preferred versions through the compute fence.
     bool device_initial_hc_valid=false; // completed explicit layer0 GPU replication

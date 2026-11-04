@@ -26,6 +26,7 @@ struct AdaptivePrefillStager::EngramReadState {
     std::shared_ptr<const DeepSeek4EngramRuntime> runtime;
     std::shared_ptr<AdaptivePrefillPinnedStorage> tokens, keys;
     std::shared_ptr<DeepSeek4EngramReadScratch> scratch;
+    std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;
     DeepSeek4EngramTokens context;
     int position = 0, rows = 0, index = 0;
     std::atomic<bool> complete{false}, cancelled{false};
@@ -34,8 +35,9 @@ struct AdaptivePrefillStager::EngramReadState {
     EngramReadState(std::shared_ptr<const DeepSeek4EngramRuntime> r,
                     std::shared_ptr<AdaptivePrefillPinnedStorage> t,
                     std::shared_ptr<AdaptivePrefillPinnedStorage> k, DeepSeek4EngramTokens c, int p,
-                    int n, int i, std::shared_ptr<DeepSeek4EngramReadScratch> s)
-        : runtime(std::move(r)), tokens(std::move(t)), keys(std::move(k)), scratch(std::move(s)),
+                    int n, int i, std::shared_ptr<DeepSeek4EngramReadScratch> s,
+                    std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase)
+        : runtime(std::move(r)), tokens(std::move(t)), keys(std::move(k)), scratch(std::move(s)), phase_workspace(std::move(phase)),
           context(c), position(p), rows(n), index(i) {}
 };
 std::shared_ptr<AdaptivePrefillStager>
@@ -107,6 +109,7 @@ void AdaptivePrefillStager::reset() noexcept {
     feature_counts_.clear();
     feature_rows_ = feature_columns_ = 0;
     feature_first_ = 0;
+    phase_workspace_.reset();
     generation_.reset();
     permit_.reset();
     complete_ = false;
@@ -122,7 +125,8 @@ bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int pref
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
         const DeepSeek4PagedTargetCapturePlan *capture,
-        std::shared_ptr<AdaptivePrefillGeneration> generation) {
+        std::shared_ptr<AdaptivePrefillGeneration> generation,
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace) {
     reset();
     try {
         const auto enabled = [](const char *key) {
@@ -168,6 +172,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             if (generation->bank != bank_ || !generation->permit)
                 throw std::invalid_argument("prefill member generation belongs to another bank");
             generation_ = std::move(generation);
+            phase_workspace_=std::move(phase_workspace);
         } else {
             if (!bank_->ready_for_staging())
                 throw std::runtime_error(bank_->staging_block_reason());
@@ -275,6 +280,7 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
             throw std::runtime_error("adaptive initial HC device repeat rejected");
         ggml_backend_synchronize(backend_);
         band_ = {};
+        band_.phase_workspace=phase_workspace_;
         band_.device_initial_hc_valid = true;
         if (rows_ > maximum_chunk_rows_)
             throw std::runtime_error("stager selection exceeds admitted band ceiling");
@@ -382,7 +388,7 @@ void AdaptivePrefillStager::start_engram_read(int first_layer) {
             continue;
         auto state = pinned_shared_owner<EngramReadState>(metadata_, w_.engram_runtime, tokens_,
                                                           engram_keys_, engram_before_, position_,
-                                                          rows_, index, engram_scratch_);
+                                                          rows_, index, engram_scratch_, phase_workspace_);
         // No raw stager/backend/weight pointers escape to the worker. In
         // particular model teardown cannot invalidate a blocked table read.
         struct Start {
@@ -686,6 +692,7 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     const DeepSeek4Weights &weights;
     std::function<void()> retire_peers;
     std::shared_ptr<AdaptivePrefillGeneration> generation;
+    std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;
     std::array<std::shared_ptr<AdaptivePrefillStager>,4> members;
     std::array<AdaptivePrefillCohortRequest,4> requests{};
     std::array<bool,4> cancelled{};
@@ -729,12 +736,13 @@ bool AdaptivePrefillCohortCoordinator::begin(const std::array<AdaptivePrefillCoh
         auto permit=p.bank->try_begin_stager();
         if(!permit)throw std::runtime_error("another prefill generation owns physical payloads");
         p.generation=pinned_shared_owner<AdaptivePrefillGeneration>(p.metadata,p.bank,std::move(permit));
+        p.phase_workspace=deepseek4_create_prefill_phase_workspace(p.backend,p.weights,p.bank,p.generation);
         if(p.retire_peers)p.retire_peers();
         p.requests=requests;p.cancelled.fill(false);
         for(size_t i=0;i<4;++i) {
             p.members[i]=AdaptivePrefillStager::create(p.metadata,p.bank,p.backend,p.device,p.weights,131072);
             if(!p.members[i]->begin_in_generation(requests[i].request_hash,requests[i].tokens,
-                    requests[i].prefix,false,error,0,capture,p.generation))
+                    requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace))
                 throw std::runtime_error(error);
             p.requests[i].tokens=nullptr;
         }
@@ -785,13 +793,17 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             ggml_backend_t backend=nullptr;
             ggml_context *ctx=nullptr;
             ggml_gallocr_t alloc=nullptr;
+            std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;
             void retire() {
                 if(ctx && backend)ggml_backend_cuda_graph_invalidate_range(backend,
                     ggml_get_mem_buffer(ctx),ggml_get_mem_size(ctx));
-                if(alloc)ggml_gallocr_free(alloc);
+                if(backend)ggml_backend_synchronize(backend);
+                if(alloc&&!phase_workspace)ggml_gallocr_free(alloc);
                 alloc=nullptr;
                 if(ctx)quality_ggml_free(ctx);
                 ctx=nullptr;
+                if(phase_workspace)deepseek4_end_packed_prefill_phase(phase_workspace);
+                phase_workspace.reset();
             }
             ~Graph(){retire();}
         } graph;
@@ -836,7 +848,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         if(count) {
             auto packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
                 segments.data(),count,snapshot.lease);
-            graph.alloc=ggml_gallocr_new(ggml_backend_get_default_buffer_type(p.backend));
+            graph.phase_workspace=p.phase_workspace;
+            graph.alloc=deepseek4_begin_packed_prefill_phase(p.phase_workspace);
             if(!graph.alloc || !ggml_gallocr_alloc_graph(graph.alloc,gf))throw std::bad_alloc();
             if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
                 throw std::runtime_error("packed prefill FFN compute failed");
@@ -873,10 +886,11 @@ void AdaptivePrefillCohortCoordinator::reset() {
     // BoundaryOwner also retains these member payloads for typed view lifetime.
     for(auto &member:p.members)if(member)member->reset();
     p.boundary.reset();for(auto &member:p.members)member.reset();
+    p.phase_workspace.reset();
     p.generation.reset(); // async child tickets still block the next mode
 }
 bool AdaptivePrefillCohortCoordinator::active()const{return bool(impl_->generation);}
 AdaptivePrefillStager *AdaptivePrefillCohortCoordinator::member(size_t i)const{return i<4?impl_->members[i].get():nullptr;}
 const AdaptivePrefillCohortRequest &AdaptivePrefillCohortCoordinator::request(size_t i)const{return impl_->requests.at(i);}
-size_t AdaptivePrefillCohortCoordinator::control_payload_bytes(){return sizeof(AdaptivePrefillCohortCoordinator)+sizeof(Impl)+sizeof(Impl::BoundaryOwner)+sizeof(AdaptivePrefillGeneration);}
+size_t AdaptivePrefillCohortCoordinator::control_payload_bytes(){return sizeof(AdaptivePrefillCohortCoordinator)+sizeof(Impl)+sizeof(Impl::BoundaryOwner)+sizeof(AdaptivePrefillGeneration)+deepseek4_prefill_phase_workspace_control_bytes();}
 } // namespace luce::common

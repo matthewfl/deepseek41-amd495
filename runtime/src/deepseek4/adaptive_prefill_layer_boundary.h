@@ -1,9 +1,18 @@
 #pragma once
 #include "packed_prefill_ffn_graph.h"
 #include "ggml-backend.h"
+struct ggml_gallocr;
 namespace luce::common {
 struct DeepSeek4Cache;
 struct DeepSeek4StepTelemetry;
+class MandatoryWorkspaceBank;
+class AdaptivePrefillPhaseWorkspace;
+std::shared_ptr<AdaptivePrefillPhaseWorkspace> deepseek4_create_prefill_phase_workspace(
+    ggml_backend_t,const DeepSeek4Weights &,std::shared_ptr<MandatoryWorkspaceBank>,std::shared_ptr<const void> generation);
+size_t deepseek4_prefill_phase_workspace_control_bytes();
+ggml_gallocr *deepseek4_begin_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&);
+void deepseek4_end_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&);
+
 // One-shot boundary for ONE adaptive bulk layer. Caller supplies independently
 // admitted native collapsed/split tensors; residual can be the canonical member
 // transport view. Owner retains all three, token-derived hash IDs and journal.

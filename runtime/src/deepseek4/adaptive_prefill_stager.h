@@ -52,7 +52,8 @@ class AdaptivePrefillStager {
     friend class AdaptivePrefillCohortCoordinator;
     friend struct ::ds41_fixture::PrefillCohortFixtureAccess;
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
-        const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>);
+        const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {});
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0);
     bool finish_cohort_layer(AdaptivePrefillLayerBoundary &, ggml_tensor *, ggml_tensor *, std::string &);
@@ -83,6 +84,7 @@ class AdaptivePrefillStager {
     std::shared_ptr<MandatoryWorkspaceBank> bank_;
     MandatoryWorkspaceBank::Ticket permit_;
     std::shared_ptr<AdaptivePrefillGeneration> generation_;
+    std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace_;
     ggml_backend_t backend_;
     int device_;
     const DeepSeek4Weights &w_;
