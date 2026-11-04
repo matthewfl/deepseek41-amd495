@@ -1,0 +1,14 @@
+{
+  "directory": "/home/llm-server/ds41-benchmarks/prefill1600/single-context-baseline-v2",
+  "runtime_code": "99a90b1",
+  "raw_sha256": {
+    "single128k/summary.json": "f7ddd790e0ae2a13ccf85fba95db13fdc9c23ce817b70eff496d4d5711332773",
+    "single128k/stream-0.json": "c39c9cc62fb1b634d37470393bfb07f014542b006ac2fd9c86fcfc1b52bef0fe",
+    "single64k/summary.json": "bc2ffcdb09d7beda06179ac1df737f82d92ad04015b7eca8a5fd870157dfd8c7",
+    "single64k/stream-0.json": "03d98e7cfecefa68d520ef6d8c60bd35ffb479e9e876e73e0a12df7932c6900f",
+    "single128k-before-metrics.json": "3c8c61dda4562033f5ec7047f05758e1d480f2a0078c65fd05583631547d366a",
+    "single128k-after-metrics.json": "895f585e932648259e685b56b135a09149833e2a37980b31fe208382f78f9b74",
+    "single64k-before-metrics.json": "b435e7d907321f586bbc3d0adc2c0fd3a947041770f6f81d202cadd800d20478",
+    "single64k-after-metrics.json": "35d4b8ed3d87a9980f002cd3d5dd42264a3fa431e8bcc1299a5b0d9c258c1261"
+  }
+}

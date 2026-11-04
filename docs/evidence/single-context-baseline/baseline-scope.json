@@ -1,0 +1,9 @@
+{
+  "scope": "isolated128K first thenmatched64K; both execute ordinary512 fallback",
+  "configured_context": 401408,
+  "configured_slots": 4,
+  "configured_chunk": 512,
+  "prior_attempt": "/home/llm-server/ds41-benchmarks/prefill1600/single-context-baseline-v1",
+  "reason": "prior2048 cohort reserve missed unchanged physical hostguard by110735360bytes before readiness; isolated ordinary512 execution is identical, inactive future-cohort reservation is smaller",
+  "comparison_limit": "not direct same-capacity parallel efficiency against the prior2048member four-stream run; keep settings/effectiveband widths explicit"
+}

@@ -1,4 +1,4 @@
-# Isolated context scaling baseline: in progress
+# Isolated context scaling baseline: completed matched pair
 
 User priority: measure fresh isolated128K prefill, followed by matched64K,
 before further optimization. Both use the same frozen shared-arena code,
@@ -48,3 +48,30 @@ of requests. Concurrency therefore does not automatically multiply prefill
 throughput the way weight reuse can help bandwidth-bound single-token decode.
 We need the matched context measurements before deciding how much of the gap
 is context growth, runtime configuration, or actual concurrent execution.
+
+
+## Completed measurement
+
+| Fresh prompt | First-token wall seconds | TPS | Cached tokens | Native route observations |
+|---|---:|---:|---:|---:|
+|131072 tokens|459.632130|285.167184|0|40.91%|
+|65536 tokens|227.977087|287.467485|0|42.45%|
+
+HTTP counters establish one isolated generation request for each measurement;
+both produced one output token and final process swap was zero. OSbalanced was
+observed during128K.128K ran first;64K followed with the same6.148GB resident
+hot overlays, and adaptive promotion remained enabled. This is one systems
+corpus pair, not proof of universal or purely causal context scaling.
+
+Throughput at128K was99.20% of64K (0.80% lower), and time was2.0161x.
+Thus this pair does not show a large context penalty. The historical506TPS
+measurement used another configuration and cannot diagnose a context penalty.
+The current60% four-stream retention threshold is684.401aggregateTPS. The
+absolute1600TPSgoal would be140.27% per-stream retention against this isolated
+512-row baseline; it remains a separate, stronger, unverified requirement.
+
+A same-server/four-slot512-row four-by128K screening run follows. Its deadline
+is790seconds, slightly beyond the766.054second budget for60% retention. If it
+cannot finish, report only a verified threshold failure/throughput bound from
+live telemetry, not a fabricated completed TPS result. This is deliberately
+separate from prior2048-member concurrent measurements.

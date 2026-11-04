@@ -1,0 +1,43 @@
+{
+  "scope": "one isolated systems prompt at each size; 128K first, 64K second",
+  "configured_server": {
+    "host": "127.0.0.1",
+    "port": 8142,
+    "context": 401408,
+    "chunk": 512,
+    "threads": 32,
+    "concurrency": 4
+  },
+  "cases": {
+    "single128k": {
+      "input_tokens": 131072,
+      "cached_tokens": 0,
+      "first_token_wall_s": 459.63212974200724,
+      "prefill_tps": 285.1671837509947,
+      "committed_native_route_fraction": 0.40906796406041296,
+      "hot_bytes_before": 0,
+      "hot_bytes_after": 6147809280,
+      "final_process_swap_bytes": 0
+    },
+    "single64k": {
+      "input_tokens": 65536,
+      "cached_tokens": 0,
+      "first_token_wall_s": 227.97708725598932,
+      "prefill_tps": 287.4674853899304,
+      "committed_native_route_fraction": 0.42448389111684015,
+      "hot_bytes_before": 6147809280,
+      "hot_bytes_after": 6147809280,
+      "final_process_swap_bytes": 0
+    }
+  },
+  "tps_ratio_128k_to_64k": 0.9919980458457224,
+  "time_ratio_128k_to_64k": 2.016133003865861,
+  "required_four_stream_tps_for_60pct_retention": 684.4012410023872,
+  "per_stream_retention_if_aggregate_1600": 1.402685942816184,
+  "limitations": [
+    "No concurrent 128K measurement is implied by this report.",
+    "Adaptive expert promotion and idle requantization remain enabled; actual resident versions can change.",
+    "A single corpus pair is not a workload-distribution or context-only causal study.",
+    "Historical 506TPS at 64K used a different chunk configuration."
+  ]
+}
