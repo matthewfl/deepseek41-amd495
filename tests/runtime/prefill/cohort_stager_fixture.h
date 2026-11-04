@@ -28,7 +28,8 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  for(int il=0;il<2;++il){w.layers[il].adaptive_expert_pointers=ggml_new_tensor_2d(jctx,GGML_TYPE_I64,6,6);
   w.layers[il].adaptive_expert_formats=ggml_new_tensor_1d(jctx,GGML_TYPE_I8,6);}
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"cohortglobaljournal");
- ggml_backend_buffer_clear(jbuf,0);
+ const auto clear_journal=[&]{std::vector<uint64_t>zero(2*stride,0);ggml_backend_tensor_set(global,zero.data(),0,zero.size()*8);};
+ clear_journal();
  auto &L=w.layers[0];
  std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
  for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})
@@ -109,7 +110,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
    if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<32,"serialboundedsteps");}
   gold[i]=collect(*serial);serial->reset();
   need(bank->snapshot().stager_generation==0,"serialgenerationretired");}
- ggml_backend_buffer_clear(jbuf,0);
+ clear_journal();
  AdaptivePrefillCohortCoordinator cohort(metadata,bank,backend,0,w);
  need(cohort.begin(requests,error,&capture),"cohortactualbegin");
  auto ordinary=AdaptivePrefillStager::create(metadata,bank,backend,0,w,401408);
@@ -132,7 +133,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   auto*tail=reinterpret_cast<const ds41_sample_tail*>(committed.data()+il*stride+12);
   need(tail->counter==4*N,"cohortrequestrowpublication");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
- ggml_backend_buffer_clear(jbuf,0);
+ clear_journal();
  need(cohort.begin(requests,error,&capture),"cohortcancelbegin");
  need(cohort.step(error)==AdaptivePrefillStager::Progress::Yielded,"cohortfirstlayeryield");
  // Tentative layer journals must not publish before the whole member chunk.
