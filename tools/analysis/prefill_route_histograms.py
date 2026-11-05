@@ -130,11 +130,13 @@ def aggregate(records):
 
 
 
-def execution_plan(member_rows=2048):
+def execution_plan(member_rows=2048, prefix_tokens=131072):
     """Literal CPU translation of deepseek4_prefill_plan.h for this capture."""
     if member_rows not in (512, 1024, 2048):
         raise ValueError("member rows must match admitted 512/1024/2048 family")
-    endpoint, layers, cut, swa = 131072, 40, 20, 128
+    if type(prefix_tokens) is not int or not 129024 < prefix_tokens <= 131072:
+        raise ValueError("explicit prefix must cover the selected late windows")
+    endpoint, layers, cut, swa = prefix_tokens, 40, 20, 128
     expected, excluded = {}, []
     for band in BANDS:
         for layer in range(layers):
@@ -166,6 +168,7 @@ def execution_plan(member_rows=2048):
     source = Path(__file__).resolve().parents[2] / "runtime/src/deepseek4/deepseek4_prefill_plan.h"
     return {"schema": "ds41-route-hist-execution-plan-v1", "endpoint": endpoint, "checkpoint": 0,
             "layers": layers, "swa": swa, "cut": cut, "member_chunk": member_rows, "streams": 4,
+            "prefix_tokens_explicit": prefix_tokens, "history_capacity_distinct_from_prefix": True,
             "causal_tail": True, "kv_only_enabled": True,
             "cut_layer_ratio_one_no_engram": True,
             "source": str(source), "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
@@ -240,9 +243,12 @@ def main():
     p.add_argument("--output", type=Path)
     p.add_argument("--member-rows", type=int, choices=(512, 1024, 2048), default=2048,
                    help="actual chronological attention chunk for the fixed four128K causal plan")
+    p.add_argument("--prefix-tokens", type=int, help="actual preflight prefix endpoint, not request history; required for execution-plan coverage")
     p.add_argument("--generic-coverage", action="store_true", help="disable workload-specific execution-plan expectations")
     args = p.parse_args()
-    result = analyze(args.directory, None if args.generic_coverage else execution_plan(args.member_rows))
+    if not args.generic_coverage and args.prefix_tokens is None:
+        p.error("--prefix-tokens must explicitly match actual preflight (e.g.131071); history131072 is not the prefix endpoint")
+    result = analyze(args.directory, None if args.generic_coverage else execution_plan(args.member_rows, args.prefix_tokens))
     text = json.dumps(result, indent=2, allow_nan=False) + "\n"
     if args.output:
         args.output.write_text(text)
