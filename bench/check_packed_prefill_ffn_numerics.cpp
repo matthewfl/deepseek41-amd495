@@ -138,7 +138,8 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(L.adaptive_expert_formats,formats.data(),0,formats.size());
     const auto native_pointers=payload.native_table(3,rng);
     const auto original_bias=read<float>(L.ffn_exp_probs_b);
-    for(int scenario=0;scenario<4;++scenario) {
+    for(int scenario=0;scenario<4;++scenario)
+    for(int members=std::getenv("DS41_PACKED_SHARED_ALL_COUNTS")?1:S;members<=S;++members) {
         const bool hash=scenario%2,mixed=scenario>=2;
         std::fill(formats.begin(),formats.end(),16);
         if(mixed)for(int e=0;e<3;++e)formats[e]=4;
@@ -155,7 +156,7 @@ int main(int argc,char **argv) {
         auto owner=std::make_shared<int>(1),version=std::make_shared<int>(37);
         std::array<std::vector<float>,S> inputs;
         std::array<std::vector<int32_t>,S> selected;
-        for(int s=0;s<S;++s) {
+        for(int s=0;s<members;++s) {
             const int rows=rows_for(s);segments[s]={ggml_new_tensor_2d(ctx,GGML_TYPE_F32,D,rows),
                 hash?ggml_new_tensor_2d(ctx,GGML_TYPE_I32,R,rows):nullptr,
                 ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*E+sizeof(ds41_sample_tail)/8),
@@ -165,7 +166,7 @@ int main(int argc,char **argv) {
             if(hash){selected[s].resize(R*rows);for(int t=0;t<rows;++t)for(int r=0;r<R;++r)
                 selected[s][t*R+r]=mixed?(r<3?r:3+(t*3+r-3+s*17)%(E-3)):(t*R+r+s*17)%E;}
         }
-        auto packed=deepseek4_define_packed_prefill_ffn(ctx,graph,w,0,segments.data(),S,version);
+        auto packed=deepseek4_define_packed_prefill_ffn(ctx,graph,w,0,segments.data(),size_t(members),version);
         auto *packed_shared=packed.producer->src[6];ggml_set_output(packed_shared);
         int shared_gemms=0;for(int n=0;n<ggml_graph_n_nodes(graph);++n){auto*t=ggml_graph_node(graph,n);
             if(t->op==GGML_OP_MUL_MAT&&(t->src[0]==L.ffn_gate_shexp||t->src[0]==L.ffn_up_shexp||t->src[0]==L.ffn_down_shexp))++shared_gemms;}
@@ -173,7 +174,7 @@ int main(int argc,char **argv) {
         std::printf("PACKED_SHARED rows=%lld shared_gemms=%d nodes=%d metadata_bytes=%zu type=%s\n",(long long)packed_shared->ne[1],shared_gemms,ggml_graph_n_nodes(graph),ggml_used_mem(ctx),mxfp8?"MXFP8":"F16");
         auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);need(buffer,"packed graph allocation");
         std::array<DeepSeek4CachedDecodeFfnGraph,S> reference;
-        for(int s=0;s<S;++s) {
+        for(int s=0;s<members;++s) {
             need(ds4_define_prefill_ffn(reference[s],w,L,0,rows_for(s),hash,reference_journals[s]),"original cached FFN definition");
             // Retain diagnostic intermediates before planning; no equation or
             // operator dispatch changes relative to the original cached graph.
@@ -194,7 +195,7 @@ int main(int argc,char **argv) {
         }
         need(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS,"packed compute");ggml_backend_synchronize(backend);
         auto validate=[&](const char *phase) {
-            for(int s=0;s<S;++s) {
+            for(int s=0;s<members;++s) {
                 char label[128];std::snprintf(label,sizeof(label),"%s routing=%s formats=%s member=%d",phase,hash?"hash":"learned",mixed?"mixed4_16":"compact16",s);
                 equal_floats(read<float>(packed.outputs[s]),read<float>(reference[s].sg.hidden_states),label,true);
                 auto all_shared=read<float>(packed_shared);size_t first=0;for(int j=0;j<s;++j)first+=size_t(rows_for(j))*D;
@@ -218,13 +219,13 @@ int main(int argc,char **argv) {
         HIP_CHECK(hipStreamBeginCapture(stream,hipStreamCaptureModeThreadLocal));
         need(ggml_backend_graph_compute_async(backend,graph)==GGML_STATUS_SUCCESS,"graph capture enqueue");
         HIP_CHECK(hipStreamEndCapture(stream,&captured));HIP_CHECK(hipGraphInstantiate(&executable,captured,nullptr,nullptr,0));
-        for(int s=0;s<S;++s){const auto init=journal(segments[s].request_hash,segments[s].first_position);
+        for(int s=0;s<members;++s){const auto init=journal(segments[s].request_hash,segments[s].first_position);
             ggml_backend_tensor_set(segments[s].journal,init.data(),0,init.size()*8);}
         HIP_CHECK(hipGraphLaunch(executable,stream));HIP_CHECK(hipStreamSynchronize(stream));validate("captured replay");
         HIP_CHECK(hipGraphExecDestroy(executable));HIP_CHECK(hipGraphDestroy(captured));
         for(auto &r:reference)r.free();
         ggml_backend_buffer_free(buffer);ggml_free(ctx);
-        std::printf("PASS original_cached_FFN_vs_packed routing=%s formats=%s members4 rows=%d,%d,%d,%d shared_type=%s journals4 independent_histograms capture_replay\n",hash?"hash":"learned",mixed?"mixed4_16":"compact16",rows_for(0),rows_for(1),rows_for(2),rows_for(3),mxfp8?"MXFP8":"F16");
+        std::printf("PASS original_cached_FFN_vs_packed routing=%s formats=%s members=%d rows=%d,%d,%d,%d shared_type=%s journals4 independent_histograms capture_replay\n",hash?"hash":"learned",mixed?"mixed4_16":"compact16",members,rows_for(0),rows_for(1),rows_for(2),rows_for(3),mxfp8?"MXFP8":"F16");
     }
     ggml_backend_buffer_free(weights_buffer);ggml_free(w.ctx);w.ctx=nullptr;
     ggml_backend_free(backend);
