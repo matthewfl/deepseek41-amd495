@@ -1,0 +1,5 @@
+# Profiler startup reservation failure
+
+The first2048 kernel+marker diagnostic exited1 before weight payload load or HTTP readiness. Exact error: `baseline VMM bootstrap failed: VMM exact adjacent reservation failed`. No prefill timing/profile was collected. Native/launcher terminal23521exit1, controller48307exit1, native320930gone; do not interpret startup SDK output as inference evidence.
+
+The frozen runtime only adds optional ROCTX scopes to the completed401.849TPS128K build. A reservation-only40-layer/384-expert/group2 smoke subsequently passed both plain and SDKkernel+marker initialization, so deterministic SDK incompatibility is not established. The source frees parent VA extents before reacquiring per-group addresses using nonbinding hints. A bounded construction-only recovery and deterministic collision-injection test are being investigated; published runtime address-loss handling must remain fail/poison. No capacity, host-guard, quantization or adaptive-residency bypass is authorized by this diagnostic.
