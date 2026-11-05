@@ -38,13 +38,21 @@ slower at 512 rows and 24% faster at 2048 rows, with substantially more scratch.
 It remains private; these operator timings are not serving gains.
 
 A sustained BF16 GEMM probe measured 24.40 TFLOP/s in its best case and roughly
-19.5–23.5 TFLOP/s in larger/representative cases. The working arithmetic estimate
-below requires about 29 useful TFLOP/s at 1600 TPS, before non-dot work. That
-requires about 19% above the best tested library rate, not just better weight
-sharing. These measurements are not a universal hardware ceiling. An exact
-per-layer arithmetic audit is in progress to replace the half-decode dense
-proxy, particularly for the two early Engram layers. See
+19.5–23.5 TFLOP/s in larger/representative cases. The completed per-layer audit
+requires **29.47 useful TFLOP/s at 1600 TPS**, before non-dot work. That requires
+about 21% above the best tested library rate, not just better weight sharing.
+Both early Engram layers and actual causal band rounding are included. See the
+[exact model arithmetic budget](prefill-dot-budget.md) and
 [sustained compute evidence](evidence/bf16-compute-roofline-2026-11-04/README.md).
+These measurements are not a universal hardware ceiling.
+
+The INT8 library reference reached 22.7–24.4 TOP/s with exact integer checks,
+so it does not demonstrate a doubled compute roof. AMD's
+[RDNA3/3.5 WMMA reference](https://rocm-handbook.amd.com/projects/amd-rocm-optimization-guide/en/develop/compiler-builtins/rdna/rdna3-dense-wmma-builtins.html#instruction-throughput)
+lists the same 32-cycle issue cost for BF16, FP16 and INT8 matrix operations;
+INT4 is listed at 16 cycles. Raw instruction tests are a separate next gate.
+INT4 would also require compatible operands and quality validation; it is not
+an automatic replacement for the current codecs or activation precision.
 
 ## Existing evidence and its limits
 
