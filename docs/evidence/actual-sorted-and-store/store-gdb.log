@@ -1,0 +1,26 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 357611) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 357612) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 357613) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 357613) (id 4) exited]
+CHECK armscatter words251658240 logical_bytes1006632960 finite_nonzero1 CPU_expected_bitexact1 hash143604606541234176
+CHECK armordered words251658240 logical_bytes1006632960 finite_nonzero1 CPU_expected_bitexact1 hash80734562388279296
+TIMING round0 armscatter ms5.56949615
+TIMING round0 armordered ms5.19066477
+TIMING round1 armordered ms5.20191479
+TIMING round1 armscatter ms5.62871981
+TIMING round2 armscatter ms5.66051006
+TIMING round2 armordered ms5.34411097
+TIMING round3 armordered ms5.23723078
+TIMING round3 armscatter ms5.61903
+SCOPE logical_bytes1006632960 big427 small134 M5120 routes49152 store_helper_exact1 epilogue_only1 weights_none1 LDS_only_stage_not_full_matrix1 regs27,23 LDS8192,8192 PASS
+[Thread 0x7fffed1ff6c0 (LWP 357611) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 357612) (id 3) exited]
+[Inferior 1 (process 357607) exited normally]

@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-O3",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-x",
+    "hip",
+    "/home/llm-server/.cache/ds41-runs/down-store-only/down-store-only.cu",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/down-store-only/down-store-only"
+  ],
+  "production_store_helper_sha256": "613b88458e0e86c52d720a7a4c4ca1a659006dfccbc85591179f05fbc79e5f49",
+  "production_mmb_source_sha256": "fef418f9bd86c10b029365cccc9c9a5d7b7b0e99976cddced3bca1182743b0fd",
+  "generated_source_sha256": "8baee764467ca2f05b6d8008b33a93f514e0b39f4a4d934ed585ebab7a9105b9",
+  "harness_sha256": "cea63f38c4cd3f90bbde09a256881c03a8443739bb836d97453c148a285a3063",
+  "scope": "store-only synthetic accumulators, exact actual roster IDs/descriptors; no weights/matrixbody, no production change",
+  "gpu_launched": false
+}

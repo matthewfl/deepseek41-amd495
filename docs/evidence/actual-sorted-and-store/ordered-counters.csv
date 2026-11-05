@@ -1,0 +1,5 @@
+"Correlation_Id","Dispatch_Id","Agent_Id","Queue_Id","Process_Id","Thread_Id","Grid_Size","Kernel_Id","Kernel_Name","Workgroup_Size","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Counter_Name","Counter_Value","Start_Timestamp","End_Timestamp"
+5,5,"Agent 1",1,357644,357644,4372480,20,"void down_store_only<128, 64>(float*, int const*, int const*, unsigned int const*)",256,8192,0,32,0,128,"GCEA_RDRAM_SIZE_REQ_sum",6847.000000,140179780183682,140179784721733
+5,5,"Agent 1",1,357644,357644,4372480,20,"void down_store_only<128, 64>(float*, int const*, int const*, unsigned int const*)",256,8192,0,32,0,128,"GCEA_WDRAM_SIZE_REQ_sum",29250821.000000,140179780183682,140179784721733
+6,6,"Agent 1",1,357644,357644,1372160,19,"void down_store_only<64, 32>(float*, int const*, int const*, unsigned int const*)",256,8192,0,24,0,128,"GCEA_RDRAM_SIZE_REQ_sum",977.000000,140179784817333,140179785190614
+6,6,"Agent 1",1,357644,357644,1372160,19,"void down_store_only<64, 32>(float*, int const*, int const*, unsigned int const*)",256,8192,0,24,0,128,"GCEA_WDRAM_SIZE_REQ_sum",2179757.000000,140179784817333,140179785190614

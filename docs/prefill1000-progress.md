@@ -107,3 +107,7 @@ The next hardware profile uses this actual-roster fixture to distinguish bandwid
 5. Verify four fresh 128K HTTP prefills with the unchanged configuration, zero cached prompt tokens and no swap/demand-I/O artifacts. Only a measured aggregate rate of at least 1000 meets the throughput objective.
 
 Kernel throughput improvements are intermediate evidence. The goal remains active until the final full-context result is verified.
+
+## Expert-sorted layout and store calibration (2026-11-05)
+
+Actual-roster expert-sorted intermediates pass complete bitwise checks but whole FFN improves only1.015×median with overlapping windows; down is unchanged and combine slower. No production integration. Exact-helper store-only controls pass full CPU checks and produce approximately1.007GB GCEA writes for both scattered and ordered rows, matching logical output, unlike3.815GB full-down writes. Existing full Q2 down contains40B private storage/scratch accesses despite zero spill metadata. Next discriminator is source/ISA attribution of these repeated private accesses before any kernel rewrite. Store-only timing is not a full-kernel epilogue fraction. [Evidence and raw receipts](evidence/actual-sorted-and-store/README.md). Full serving baseline remains401.849TPS; target1000 unverified.

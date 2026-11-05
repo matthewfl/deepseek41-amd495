@@ -1,0 +1,55 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+OWNERS GPU_bytes5475602504 cap8589934592 diagnostic_not_production1 weights_baseline_GGUF_not_authenticated_versions1
+[New Thread 0x7fff9d9ff6c0 (LWP 357511) (id 2)]
+[New Thread 0x7fff9d1fe6c0 (LWP 357512) (id 3)]
+[New Thread 0x7fff97fff6c0 (LWP 357513) (id 4)]
+[Thread 0x7fff97fff6c0 (LWP 357513) (id 4) exited]
+CPU_DECODE role0 exact_BF16_words40960
+CPU_DECODE role1 exact_BF16_words40960
+CPU_DECODE role2 exact_BF16_words18432
+CHECK full_hidden_words113246208 full_output_F3241943040 BITEXACT sorted_layout1 inverse_map_words49152
+RESOURCE sortedGUbig regs253 LDS55296 local0 active1
+RESOURCE sortedDOWNbig regs168 LDS36864 local40 active1
+RESOURCE baselinebig regs253 LDS55296 local0 active1
+TIMING round0 candidate0 GU_ms153.059982
+TIMING round0 candidate0 DOWN_ms90.232651
+TIMING round0 candidate0 COMBINE_ms10.090210
+TIMING round0 candidate0 whole_routed_FFN_ms237.346451
+TIMING round0 candidate1 GU_ms138.971115
+TIMING round0 candidate1 DOWN_ms94.279655
+TIMING round0 candidate1 COMBINE_ms10.992710
+TIMING round0 candidate1 whole_routed_FFN_ms237.156784
+TIMING round1 candidate1 GU_ms141.576080
+TIMING round1 candidate1 DOWN_ms89.452568
+TIMING round1 candidate1 COMBINE_ms10.983200
+TIMING round1 candidate1 whole_routed_FFN_ms234.412827
+TIMING round1 candidate0 GU_ms139.870239
+TIMING round1 candidate0 DOWN_ms86.705925
+TIMING round1 candidate0 COMBINE_ms10.152710
+TIMING round1 candidate0 whole_routed_FFN_ms241.448349
+TIMING round2 candidate0 GU_ms140.466095
+TIMING round2 candidate0 DOWN_ms91.981262
+TIMING round2 candidate0 COMBINE_ms10.091840
+TIMING round2 candidate0 whole_routed_FFN_ms233.990036
+TIMING round2 candidate1 GU_ms142.564270
+TIMING round2 candidate1 DOWN_ms86.574165
+TIMING round2 candidate1 COMBINE_ms11.143980
+TIMING round2 candidate1 whole_routed_FFN_ms242.340591
+TIMING round3 candidate1 GU_ms142.417862
+TIMING round3 candidate1 DOWN_ms87.469147
+TIMING round3 candidate1 COMBINE_ms10.976260
+TIMING round3 candidate1 whole_routed_FFN_ms234.131088
+TIMING round3 candidate0 GU_ms137.622604
+TIMING round3 candidate0 DOWN_ms86.977264
+TIMING round3 candidate0 COMBINE_ms10.076070
+TIMING round3 candidate0 whole_routed_FFN_ms243.999954
+[Thread 0x7fff9d9ff6c0 (LWP 357511) (id 2) exited]
+[Thread 0x7fff9d1fe6c0 (LWP 357512) (id 3) exited]
+[Inferior 1 (process 357507) exited normally]
