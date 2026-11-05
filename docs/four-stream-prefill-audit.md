@@ -2,6 +2,8 @@
 
 ## Latest serving evidence
 
+The first completed current four-by-128K run measured **401.849 aggregate TPS /1304.689s**, zero cached tokens, swap or expert demand waits. Target1600 requires a further**3.982×** gain. [Full-context receipt](evidence/four-stream-two-pass2048-128k/README.md).
+
 The corrected canonical-arena2048 serving screen completed four fresh16K prompts at **443.188 aggregate TPS /147.874s**, with one four-member2048-row cohort. No cached prompt tokens, demand expert waits or process swap. This is not128K qualification and not a controlled isolated chunk-size comparison with the previous408.749TPS screen. Full401408/four-slot capacity and the8GiB host guard remain charged. [Measurement receipt](evidence/four-stream-canonical2048-screen-16k/README.md).
 
 The1600TPS target remains unachieved. Next bounded qualification extends the existing two-pass attention operator from1024 to2048 with actual scratch sizing; production enablement requires numerical/ownership checks and a new complete memory receipt. Logical FFN macrobands are deferred because existing incremental8192-to16384 results do not justify that scheduling rewrite. See [the scheduling assessment](design/prefill-ffn-macrobands-attention-tiles.md) and [the exact BF16 codec control](design/compact-ffn-exact-bf16-hot-tile-control.md).
