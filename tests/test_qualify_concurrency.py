@@ -14,6 +14,56 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import qualify_concurrency as qualify
 
 
+class RequestStartTests(unittest.TestCase):
+    def test_clients_wait_for_all_workers_even_if_release_is_already_set(self):
+        ready = threading.Barrier(3)
+        release = threading.Event()
+        release.set()
+        results = []
+
+        class Connection:
+            def send(self, result):
+                results.append(result)
+
+            def close(self):
+                pass
+
+        def worker():
+            qualify._request_worker(Connection(), release, 'unused', [], 1, 2, 1, ready)
+
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        with patch.object(qualify, 'post', side_effect=RuntimeError('network probe')) as post:
+            try:
+                for count, thread in enumerate(threads, 1):
+                    thread.start()
+                    deadline = time.monotonic() + 1
+                    while ready.n_waiting != count and time.monotonic() < deadline:
+                        time.sleep(.001)
+                    self.assertEqual(ready.n_waiting, count)
+                    post.assert_not_called()
+                ready.wait(timeout=1)
+                for thread in threads:
+                    thread.join(2)
+                    self.assertFalse(thread.is_alive())
+                self.assertEqual(post.call_count, 2)
+                self.assertEqual(len(results), 2)
+            finally:
+                ready.abort()
+                for thread in threads:
+                    if thread.ident is not None:
+                        thread.join(2)
+
+    def test_expired_release_does_not_send_a_request(self):
+        from unittest.mock import Mock
+        connection, release = Mock(), Mock()
+        release.wait.return_value = False
+        with patch.object(qualify, 'post') as post:
+            qualify._request_worker(connection, release, 'unused', [], 1, .01, 1)
+        post.assert_not_called()
+        self.assertIn('request release deadline expired', connection.send.call_args.args[0]['error'])
+        connection.close.assert_called_once()
+
+
 class ReportClassificationTests(unittest.TestCase):
     def test_failed_streams_do_not_claim_quality_or_duplicate_identity_failures(self):
         failed = [{"error": "incomplete stream"}, {"error": "incomplete stream"}]

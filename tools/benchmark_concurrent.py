@@ -37,6 +37,9 @@ def fit_continuation(url, previous, target, corpus):
 def run(url, messages, output_tokens, target, timeout, output):
     context = multiprocessing.get_context('spawn')
     release = context.Event()
+    # Process.start() does not mean the child has imported and unpickled its
+    # prompt. Wait for every client before releasing simultaneous requests.
+    ready = context.Barrier(len(messages) + 1)
     workers, readers = [], []
     results = [None] * len(messages)
     samples = []
@@ -45,11 +48,13 @@ def run(url, messages, output_tokens, target, timeout, output):
         for transcript in messages:
             reader, writer = context.Pipe(duplex=False)
             worker = context.Process(target=_request_worker,
-                args=(writer, release, url, transcript, output_tokens, timeout, target), daemon=True)
+                args=(writer, release, url, transcript, output_tokens, timeout, target,
+                      ready), daemon=True)
             worker.start()
             writer.close()
             workers.append(worker)
             readers.append(reader)
+        ready.wait(timeout=min(timeout, 30))
         release.set()
         while any(result is None for result in results):
             if time.monotonic() - started >= timeout:

@@ -87,9 +87,13 @@ def continuation_messages(entry):
     ]
 
 
-def _request_worker(connection, release, url, messages, output_tokens, timeout, target):
+def _request_worker(connection, release, url, messages, output_tokens, timeout, target,
+                    ready=None):
     try:
-        release.wait(timeout)
+        if ready is not None:
+            ready.wait(timeout=min(timeout, 30))
+        if not release.wait(timeout):
+            raise TimeoutError('request release deadline expired')
         started = time.monotonic()
         body = {"model": "ds41", "messages": messages, "max_tokens": output_tokens,
                 "temperature": 0, "stream": True, "stream_options": {"include_usage": True},
