@@ -25,10 +25,11 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   std::ofstream truncate(path,std::ios::binary|std::ios::trunc);need(bool(truncate),"attentiondumpopen");
   setenv("DS41_COHORT_CAPTURE_BOUNDARIES","1",1);
   ds41_test_prefill_attention_observer=[](ggml_backend_t backend,ggml_cgraph*graph,int layer,int position,int rows){
-   if(layer!=0 || position!=1024 || rows!=1024)return;
+   const int observed_rows=std::getenv("DS41_COHORT_ROWS")?std::atoi(std::getenv("DS41_COHORT_ROWS")):1024;
+   if(layer!=0 || position!=observed_rows || rows!=observed_rows)return;
    using Counter=size_t(*)();auto counter=reinterpret_cast<Counter>(dlsym(RTLD_DEFAULT,"ggml_backend_cuda_get_mla_prefill_two_pass_launch_count"));
    const size_t launches=counter?counter():0;
-   if(std::getenv("DS41_REQUIRE_TWO_PASS"))need(launches>0,"actualstager1024twopassdispatch");
+   if(std::getenv("DS41_REQUIRE_TWO_PASS"))need(launches>0,"actualstagerqualifiedtwopassdispatch");
    ggml_tensor*context=nullptr;for(int i=0;i<ggml_graph_n_nodes(graph);i++){
     auto*t=ggml_graph_node(graph,i);if(!std::strcmp(t->name,"cohort_debug_rotated"))context=t;}
    need(context&&context->type==GGML_TYPE_F32&&ggml_is_contiguous(context),"preservedattentioncontext");
