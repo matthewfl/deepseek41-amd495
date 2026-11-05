@@ -1,0 +1,190 @@
+{
+  "GU_including_pack_descriptors": {
+    "0": {
+      "windows_ms": [
+        149.286575,
+        139.636795,
+        138.449112,
+        137.991135
+      ],
+      "median_ms": 139.0429535
+    },
+    "1": {
+      "windows_ms": [
+        142.136612,
+        142.12204,
+        142.465424,
+        142.31694
+      ],
+      "median_ms": 142.226776
+    }
+  },
+  "full_FFN": {
+    "0": {
+      "windows_ms": [
+        225.187393,
+        231.462723,
+        225.257462,
+        225.018417
+      ],
+      "median_ms": 225.22242749999998
+    },
+    "1": {
+      "windows_ms": [
+        230.767166,
+        237.310852,
+        229.812454,
+        230.351151
+      ],
+      "median_ms": 230.5591585
+    }
+  },
+  "profiles": {
+    "gcea-bytes": {
+      "initial_descriptors": {
+        "id": 121,
+        "kernel": "(anonymous namespace)::nibble_descriptors(int const*, unsigned int const*, int, int*, int*, unsigned int*, unsigned int*, unsigned int*)",
+        "ms": 0.01732,
+        "read_bytes": 7392.0,
+        "write_bytes": 288.0
+      },
+      "initial_pack": {
+        "id": 122,
+        "kernel": "(anonymous namespace)::nibble_pack(unsigned char const*, unsigned char const*, unsigned long, (anonymous namespace)::NibbleBlock*, int const*)",
+        "ms": 8.99756,
+        "read_bytes": 292747264.0,
+        "write_bytes": 847971264.0
+      },
+      "baseline_big": {
+        "id": 173,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 137.341799,
+        "read_bytes": 10569753440.0,
+        "write_bytes": 249695424.0
+      },
+      "baseline_small": {
+        "id": 174,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 23.82368,
+        "read_bytes": 2651271264.0,
+        "write_bytes": 15831232.0
+      },
+      "candidate_descriptors": {
+        "id": 178,
+        "kernel": "(anonymous namespace)::nibble_descriptors(int const*, unsigned int const*, int, int*, int*, unsigned int*, unsigned int*, unsigned int*)",
+        "ms": 0.07608,
+        "read_bytes": 7104.0,
+        "write_bytes": 5536.0
+      },
+      "candidate_pack": {
+        "id": 179,
+        "kernel": "(anonymous namespace)::nibble_pack(unsigned char const*, unsigned char const*, unsigned long, (anonymous namespace)::NibbleBlock*, int const*)",
+        "ms": 10.49252,
+        "read_bytes": 292741120.0,
+        "write_bytes": 848024704.0
+      },
+      "candidate_hot": {
+        "id": 180,
+        "kernel": "nibble_gu((anonymous namespace)::NibbleBlock const*, unsigned short const*, unsigned short*, int const*, int const*, int const*, unsigned int const*, int const*)",
+        "ms": 86.46032,
+        "read_bytes": 6378674976.0,
+        "write_bytes": 156480864.0
+      },
+      "candidate_fallback_big": {
+        "id": 181,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 44.75256,
+        "read_bytes": 3601250752.0,
+        "write_bytes": 71835616.0
+      },
+      "candidate_small": {
+        "id": 182,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 24.51816,
+        "read_bytes": 2651016288.0,
+        "write_bytes": 15843328.0
+      },
+      "candidate_hot_warmup": {
+        "id": 217,
+        "kernel": "nibble_gu((anonymous namespace)::NibbleBlock const*, unsigned short const*, unsigned short*, int const*, int const*, int const*, unsigned int const*, int const*)",
+        "ms": 80.843039,
+        "read_bytes": 6269431360.0,
+        "write_bytes": 156378464.0
+      }
+    },
+    "gcea-stall": {
+      "initial_descriptors": {
+        "id": 121,
+        "kernel": "(anonymous namespace)::nibble_descriptors(int const*, unsigned int const*, int, int*, int*, unsigned int*, unsigned int*, unsigned int*)",
+        "ms": 0.01768,
+        "SARB_stalled_pct": 0.016701764577735822
+      },
+      "initial_pack": {
+        "id": 122,
+        "kernel": "(anonymous namespace)::nibble_pack(unsigned char const*, unsigned char const*, unsigned long, (anonymous namespace)::NibbleBlock*, int const*)",
+        "ms": 9.29108,
+        "SARB_stalled_pct": 1.0474851355726553
+      },
+      "baseline_big": {
+        "id": 173,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 136.333157,
+        "SARB_stalled_pct": 0.5396453655363431
+      },
+      "baseline_small": {
+        "id": 174,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 24.08764,
+        "SARB_stalled_pct": 0.10041242921419848
+      },
+      "candidate_descriptors": {
+        "id": 178,
+        "kernel": "(anonymous namespace)::nibble_descriptors(int const*, unsigned int const*, int, int*, int*, unsigned int*, unsigned int*, unsigned int*)",
+        "ms": 0.07612,
+        "SARB_stalled_pct": 0.00017479217210736433
+      },
+      "candidate_pack": {
+        "id": 179,
+        "kernel": "(anonymous namespace)::nibble_pack(unsigned char const*, unsigned char const*, unsigned long, (anonymous namespace)::NibbleBlock*, int const*)",
+        "ms": 10.52332,
+        "SARB_stalled_pct": 0.18315664921757235
+      },
+      "candidate_hot": {
+        "id": 180,
+        "kernel": "nibble_gu((anonymous namespace)::NibbleBlock const*, unsigned short const*, unsigned short*, int const*, int const*, int const*, unsigned int const*, int const*)",
+        "ms": 86.058518,
+        "SARB_stalled_pct": 0.43010318762322924
+      },
+      "candidate_fallback_big": {
+        "id": 181,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 44.552159,
+        "SARB_stalled_pct": 0.4254844471023216
+      },
+      "candidate_small": {
+        "id": 182,
+        "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "ms": 24.43852,
+        "SARB_stalled_pct": 0.08527929768421941
+      },
+      "candidate_hot_warmup": {
+        "id": 217,
+        "kernel": "nibble_gu((anonymous namespace)::NibbleBlock const*, unsigned short const*, unsigned short*, int const*, int const*, int const*, unsigned int const*, int const*)",
+        "ms": 81.007438,
+        "SARB_stalled_pct": 0.4803991507873186
+      }
+    }
+  },
+  "matched_stage_requested_bytes": {
+    "baseline": {
+      "read_bytes": 13221024704.0,
+      "write_bytes": 265526656.0,
+      "ms": 161.165479
+    },
+    "candidate": {
+      "read_bytes": 12923690240.0,
+      "write_bytes": 1092190048.0,
+      "ms": 166.29964
+    }
+  }
+}
