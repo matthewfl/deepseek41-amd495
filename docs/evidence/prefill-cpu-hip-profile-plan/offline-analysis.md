@@ -1,0 +1,21 @@
+# Finalized CPU/HIP profile analysis procedure
+
+PREPARED ONLY while native387877/serverprofile remains live. Do not read growing SDK CSV or gprofng experiment as complete. Wait bothlauncher/controllerreceiptsreturn0 and nativeexit, preserveexactruntime/collectorhashes. NoGPU/build/restart.
+
+Run `python3 bench/analyze_cpu_hip_gaps.py ARTIFACT --output PRIVATE.json`. The analyzer requires terminalreceipts,4streamresults andresume/pauseCPUgateevents. It clips tointersectionofHTTPrequestwindow andCPUgatedwindow, translatesmonotonic→SDKclockonce, authenticatessinglecohortmarkerownerOSTID, globallyunionsGPUintervals, thenclassifiesabsenceintervals againstthatowner'sHIPAPIranges. NestedAPIcalls useinnermosttemporalscopes; allAPI-coveredplusno-owner-API gap pieces mustcloseexactlytoGPUabsence. APIspansGPUworkarechargedONLYfortheirgapintersection; fullAPIunionduringGPUisreportedseparately. Family/API/rawdurationsarenotaddedaswallfractions. TinyCPUselftestcoversoverlap/nesting/noAPIclosure.
+
+Specialtarget: preceding`convert_bf16_to_f32_vec`→followingMXFP8dequantization. Reportgapdurationby synchronization/graphsetup/launch/allocation/copy/otherAPI/noAPI, withtoplongestexamples. FollowingkernelCorrelation_IdislinkedtoownerHIPAPIrecords; classifyAPIalreadysubmittedbeforegap versusAPIissuedingap versuslongAPIspanninggapstart versusunmatched. This distinguisheslatehostsubmissionfromaqueuedkernelgapwithoutassertingCPUcause. HIPtracedoesnotincludeBLAS/HSAinternalcalls; unmatched/noAPIisunknown, notautomaticallyCPUwork. CorrelationIDcollisions/multiplematchingAPIsremainvisibleinexamples.
+
+Exportgprofngafterexit:
+
+```text
+gprofng display text -functions -calltree ARTIFACT/cpu.er > cpu-all.txt
+gprofng display text -indxobj Threads ARTIFACT/cpu.er > cpu-threads.txt
+gprofng display text -describe ARTIFACT/cpu.er > cpu-tokens.txt
+```
+
+IMPORTANTvalidatedpilotpitfall: gprofng`THRID`/`LWPID`arelogicalcollectorIDs, notprovenOSnativeTIDs. InpilotOSTID387596wasnotacceptedbyLWPIDfilterandgavezero; THRID2showsmainquantizationandTHRID1ROCrworker. NeveruseSDKownerTIDdirectlyasTHRID. Identifylogicalexecutionownerbyactual`AdaptivePrefillStager`/`SeqEngine`/backendgraphcompute calltree, then`-filters 'THRID == N' -functions -calltree`. LabelroleattributionuntilOSmappingisproven. PreserveworkerROCr/EngramCPUseparately; do notallowbusybackgroundthreadtodominateandmislabelownerstack.
+
+Onlytime-filterCPU samples afterexperimentTSTAMPbasis isverifiedagainstCPUgate/logstartclocks; ifnotverified, useaggregatepostreadyCPUprofile(itstartsresumedatready,pausedafterHTTP).10mssamplingcannotresolvesingle2msgaps. CPUinclusive/exclusivepercentagesareCPUtime, notwalltime. AfunctionmayrunconcurrentlywithGPU; stacksandHIPgapclassesprovidecorrelation, notanadditivecriticalpathbudget.
+
+Decisiongate: repeatedAPIwaitspanninggapplusHSA/synchronizeownerstacks supportsinvestigatingsynchronization; gapsbetweenAPIcallsplusgraph/BLAS/allocatorownerstacks supportsplan/metadataretention; queuedbeforegaprequiresdevice/runtimequeueanalysis. Explicitunknownsarepreferabletocalculating“hostCPU85seconds”fromtemporalgaps. Noenginechangeuntilactualreceiptsjustifyone.
