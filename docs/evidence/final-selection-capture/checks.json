@@ -6,8 +6,21 @@
   "gpu_copy_oracle": "PENDING authorized diagnostic run",
   "model_run": "NOT RUN",
   "normal_path": "env-off: no diagnostic allocation/copy/fence/file IO",
-  "sources_expected": [2, 8, 14, 20, 24, 28, 32, 36],
+  "sources_expected": [
+    2,
+    8,
+    14,
+    20,
+    24,
+    28,
+    32,
+    36
+  ],
   "streams_expected": 4,
-  "frontiers_expected": [65536, 131072],
-  "complete_pairs_expected": 64
+  "frontiers_expected": [
+    65536,
+    131072
+  ],
+  "complete_pairs_expected": 44,
+  "coverage_basis": "execution-plan-four128k.json; causal-tail, KV-only cut20, endpoint131072, no intermediate checkpoint"
 }

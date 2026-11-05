@@ -28,8 +28,30 @@ One1MiB host-backend allocation per capture, freed before the next capture; curr
 
 Files `stream-N-source-L-frontier-F.i32` are packed little-endian/native x86I32 `[512,512]`. JSON includes request hash/cache identity, source layer, ratio, graph query base/count, captured absolute query start, frontier, carrier shape/stride, candidate carrier count and raw-window-excluded flag. Preserve external launcher/model/library/prompt identity manifest and SHA256 files after capture. The frontier metadata is compression count at the window end, not selected-ID maximum or query index.
 
-Expected actual checkpoint sources `[2,8,14,20,24,28,32,36]`; ratios2 at2/8/14 and1 at20/24/28/32/36. Require all4streams×8sources×2frontiers=64 JSON/I32 pairs; claim-only or missing pairs mean incomplete coverage, never zero overlap. Check every request hash maps consistently to a distinct stream, query starts65024/130560, shape512×512, bytes1048576, causal validity and source ratios. Parent's offline coverage analyzer owns aggregate validation/overlap calculation. Do not assume this hook captures raw-window rows; derive/measure those separately.
+Expected actual checkpoint sources `[2,8,14,20,24,28,32,36]`; ratios2 at2/8/14 and1 at20/24/28/32/36. For an execution retaining both windows at all sources this would be64 pairs; the actual causal-pruned four128K run instead requires44 pairs, as derived below. For every execution-plan expected pair, claim-only or missing pairs mean incomplete coverage, never zero overlap. Check every request hash maps consistently to a distinct stream, query starts65024/130560, shape512×512, bytes1048576, causal validity and source ratios. Parent's offline coverage analyzer owns aggregate validation/overlap calculation. Do not assume this hook captures raw-window rows; derive/measure those separately.
 
 ## Local checks
 
 `c++ -std=c++17 -Wall -Wextra -Werror tests/selected_id_capture_plan_test.cpp -o /tmp/selection-plan && /tmp/selection-plan` passes boundary/partial-window tests. Full actual graph translation-unit syntax check uses the current production compile-command flags, with only source/include paths redirected to this worktree. No ABI changes, new source TU or HIP rebuild required; rebuild the graph CPU object/common archive/server coherently before a diagnostic launch. Actual GPU copy/file-output behavior remains pending the authorized run.
+
+
+## Corrected actual four128K execution coverage
+
+The initial64-pair expectation was too broad. This is an explicit execution-plan correction, not treating missing evidence as success. `execution-plan-four128k.json` records every source/window, expected status and exclusion reason. Reproduce with `c++ -std=c++17 tests/selected_id_capture_coverage.cpp -o /tmp/coverage && /tmp/coverage`; this directly calls production `ds4_prefill_layer_rows`, `ds4_prefill_suffix_slice`, `ds4_prefill_kv_only_band` and capture-window planner. It asserts44 expected pairs. No model/GPU operation.
+
+Actual cohort initialization (`adaptive_prefill_stager.cpp` around849) passes checkpoint0 even if request metadata describes a feature checkpoint. Endpoint in `step_impl` around518 is therefore final prefix131072. Official40layers/SWA128, last KV source20, causal-tail and KV-only enabled imply:
+
+|Source|Retained query first|Cutoff suffix first|64K window|128K window|
+|---:|---:|---:|---|---|
+|2|0|126080|captured|captured|
+|8|0|126848|captured|captured|
+|14|0|127616|captured|captured|
+|20|0|128384|KV-only: no selected-query output|captured|
+|24|128896|128896|query cone pruned|captured|
+|28|129408|129408|query cone pruned|captured|
+|32|129920|129920|query cone pruned|captured|
+|36|130432|130432|query cone pruned|captured|
+
+The64K graph for source2/8/14 is position63488,count2048, containing queries65024..65535. Cut20's same band ends65536<=128384, so `kv_only_prefix` is true and no index-selection publication is required; hook skips it correctly. Later sources have zero intersecting query rows. At128K the final2048 band is129024..131071; source36 clips to130432,count640 and still contains the full130560..131071 window. Every earlier source likewise contains512queries. Four streams yield4×(3+8)=44 complete pairs. The excluded20 pairs must appear as explicit plan exclusions, not missing-data overlap zero. No pruning or runtime behavior is changed to manufacture extra observations.
+
+If launcher changes causal-tail/KV-only flags, checkpoint or endpoint, regenerate this plan instead of applying44 blindly. This captures real selected IDs near64K only for source2/8/14; it cannot establish64K overlap for unexecuted consumer queries.
