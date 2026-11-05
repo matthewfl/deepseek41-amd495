@@ -1,0 +1,39 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa6fff6c0 (LWP 412180) (id 2)]
+[New Thread 0x7fffa67fe6c0 (LWP 412181) (id 3)]
+[New Thread 0x7fffa5cff6c0 (LWP 412182) (id 4)]
+[Thread 0x7fffa5cff6c0 (LWP 412182) (id 4) exited]
+DECODE bitexact_words=23592960 expanded_owner=47185920 compact_owner=6082560
+[New Thread 0x7ffe787ff6c0 (LWP 412183) (id 5)]
+[Thread 0x7ffe787ff6c0 (LWP 412183) (id 5) exited]
+ORACLE N=256 fp64_64_NMSE=2.97744553372e-13 maxabs=3.42726707458e-07
+SUPPORT N=256 status=0 count=9 output=F32
+NUMERIC N=256 best=4 full_F32_NMSE=4.80148273194e-12 maxabs=3.51667404175e-06 differing=1137863 count=1179648
+RESULT N=256 arm=rocBLAS GU_plus_SwiGLU_ms=5.08544397 decode_gather_GU_SwiGLU_ms=6.22996378 useful_TF=2.37532762 expanded_bytes=47185920 F32_outputs=4718592
+RESULT N=256 arm=Lt GU_plus_SwiGLU_ms=1.08516002 decode_gather_GU_SwiGLU_ms=2.228122 useful_TF=11.1316261 expanded_bytes=47185920 F32_outputs=4718592
+RESULT N=256 arm=Lt GU_plus_SwiGLU_ms=0.924920022 decode_gather_GU_SwiGLU_ms=2.15052104 useful_TF=13.0601514 expanded_bytes=47185920 F32_outputs=4718592
+RESULT N=256 arm=rocBLAS GU_plus_SwiGLU_ms=5.08771992 decode_gather_GU_SwiGLU_ms=5.83008099 useful_TF=2.37426504 expanded_bytes=47185920 F32_outputs=4718592
+ORACLE N=512 fp64_64_NMSE=1.62928249878e-13 maxabs=1.52736902237e-07
+SUPPORT N=512 status=0 count=9 output=F32
+NUMERIC N=512 best=4 full_F32_NMSE=4.79897036317e-12 maxabs=3.51667404175e-06 differing=2276453 count=2359296
+RESULT N=512 arm=rocBLAS GU_plus_SwiGLU_ms=10.5699196 decode_gather_GU_SwiGLU_ms=11.0802088 useful_TF=2.28565514 expanded_bytes=47185920 F32_outputs=9437184
+RESULT N=512 arm=Lt GU_plus_SwiGLU_ms=1.48995996 decode_gather_GU_SwiGLU_ms=2.40324092 useful_TF=16.214658 expanded_bytes=47185920 F32_outputs=9437184
+RESULT N=512 arm=Lt GU_plus_SwiGLU_ms=1.48168099 decode_gather_GU_SwiGLU_ms=2.37696004 useful_TF=16.3052582 expanded_bytes=47185920 F32_outputs=9437184
+RESULT N=512 arm=rocBLAS GU_plus_SwiGLU_ms=10.0739212 decode_gather_GU_SwiGLU_ms=10.8632803 useful_TF=2.39819138 expanded_bytes=47185920 F32_outputs=9437184
+ORACLE N=1024 fp64_64_NMSE=1.22910647418e-13 maxabs=1.37835741043e-07
+SUPPORT N=1024 status=0 count=9 output=F32
+NUMERIC N=1024 best=4 full_F32_NMSE=4.7940462565e-12 maxabs=3.57627868652e-06 differing=4555878 count=4718592
+RESULT N=1024 arm=rocBLAS GU_plus_SwiGLU_ms=20.8281193 decode_gather_GU_SwiGLU_ms=21.2784805 useful_TF=2.31986294 expanded_bytes=47185920 F32_outputs=18874368
+RESULT N=1024 arm=Lt GU_plus_SwiGLU_ms=2.88368011 decode_gather_GU_SwiGLU_ms=3.73783994 useful_TF=16.7558052 expanded_bytes=47185920 F32_outputs=18874368
+RESULT N=1024 arm=Lt GU_plus_SwiGLU_ms=2.82412004 decode_gather_GU_SwiGLU_ms=3.76756001 useful_TF=17.1091814 expanded_bytes=47185920 F32_outputs=18874368
+RESULT N=1024 arm=rocBLAS GU_plus_SwiGLU_ms=19.7908001 decode_gather_GU_SwiGLU_ms=20.6757202 useful_TF=2.44145673 expanded_bytes=47185920 F32_outputs=18874368
+[Thread 0x7fffa67fe6c0 (LWP 412181) (id 3) exited]
+[Thread 0x7fffa6fff6c0 (LWP 412180) (id 2) exited]
+[Inferior 1 (process 412176) exited normally]
