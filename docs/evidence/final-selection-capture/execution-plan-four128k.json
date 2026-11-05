@@ -219,5 +219,48 @@
             "reason": "executed-final-selection"
         }
     ],
-    "expected_pairs": 44
+    "expected_pairs": 44,
+    "expected_sources_by_frontier": {
+        "65536": [
+            2,
+            8,
+            14
+        ],
+        "131072": [
+            2,
+            8,
+            14,
+            20,
+            24,
+            28,
+            32,
+            36
+        ]
+    },
+    "excluded_sources_by_frontier": {
+        "65536": {
+            "20": {
+                "reason": "cut-layer-KV-only-no-selection",
+                "retained_query_first": 0,
+                "cutoff_suffix_first": 128384
+            },
+            "24": {
+                "reason": "consumer-query-cone-pruned",
+                "retained_query_first": 128896
+            },
+            "28": {
+                "reason": "consumer-query-cone-pruned",
+                "retained_query_first": 129408
+            },
+            "32": {
+                "reason": "consumer-query-cone-pruned",
+                "retained_query_first": 129920
+            },
+            "36": {
+                "reason": "consumer-query-cone-pruned",
+                "retained_query_first": 130432
+            }
+        },
+        "131072": {}
+    }
 }

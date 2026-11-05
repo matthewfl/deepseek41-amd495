@@ -23,5 +23,5 @@ int main() {
   if(comma)std::puts(",");comma=true;
   std::printf("{\"source\":%d,\"frontier\":%d,\"ratio\":%d,\"retained_query_first\":%d,\"cutoff_suffix_first\":%d,\"query_first\":%d,\"rows\":512,\"expected\":%s,\"graph_query_first\":%d,\"graph_query_rows\":%d,\"reason\":\"%s\"}",layer,frontier,layer<20?2:1,cone.first,cone.cutoff_suffix_first,frontier-512,observed?"true":"false",graph_first,graph_rows,observed?"executed-final-selection":kv_only_seen?"cut-layer-KV-only-no-selection":"consumer-query-cone-pruned");
  }
- assert(pairs==44);std::printf("\n],\"expected_pairs\":%d}\n",pairs);
+ assert(pairs==44);std::printf("\n],\"expected_pairs\":%d,\"expected_sources_by_frontier\":{\"65536\":[2,8,14],\"131072\":[2,8,14,20,24,28,32,36]},\"excluded_sources_by_frontier\":{\"65536\":{\"20\":{\"reason\":\"cut-layer-KV-only-no-selection\",\"retained_query_first\":0,\"cutoff_suffix_first\":128384},\"24\":{\"reason\":\"consumer-query-cone-pruned\",\"retained_query_first\":128896},\"28\":{\"reason\":\"consumer-query-cone-pruned\",\"retained_query_first\":129408},\"32\":{\"reason\":\"consumer-query-cone-pruned\",\"retained_query_first\":129920},\"36\":{\"reason\":\"consumer-query-cone-pruned\",\"retained_query_first\":130432}},\"131072\":{}}}\n",pairs);
 }
