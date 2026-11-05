@@ -15,3 +15,8 @@ python bench/prepare_actual_iq2_att.py \
 ```
 
 New artifact contains `att-actual.cu`, `att-host.inc`, exact inherited compile/link argument arrays and source/host hashes. Frozen prior variant directories were not changed. Build and profiling await parent coordination/review.
+
+
+## Host-only compile gate
+
+Authorized compile/link15206 completed0 under exclusive flock with180s/45s bounds; no GPU execution by this agent. Complete ALL-kernel device `.text` is byte-identical to frozen AoSoA:4,968,560B, SHA256 `8fc3a0070162d4fa73cf0d43f417f8fddf71ffd69e11940c4ec06489696d88ef`. This is not just a two-kernel comparison. Frozen variant files remain unchanged. The new binary `att-actual` and copied immutable library pair are ready in the ATT artifact directory. Parent-owned runtime/full-kernel-trace ordinal validation and64MiB ATT collection remain outstanding. Existing numeric/timing results are not reinterpreted by this host-only gate.

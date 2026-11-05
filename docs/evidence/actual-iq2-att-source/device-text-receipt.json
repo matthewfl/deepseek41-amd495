@@ -1,0 +1,11 @@
+{
+  "compile_session": 15206,
+  "compile_link_exit": 0,
+  "gpu_run": false,
+  "complete_device_text_identical": true,
+  "frozen_bytes": 4968560,
+  "hook_bytes": 4968560,
+  "frozen_sha256": "8fc3a0070162d4fa73cf0d43f417f8fddf71ffd69e11940c4ec06489696d88ef",
+  "hook_sha256": "8fc3a0070162d4fa73cf0d43f417f8fddf71ffd69e11940c4ec06489696d88ef",
+  "scope": "entire device.text, all kernels; host-only diagnostic change"
+}
