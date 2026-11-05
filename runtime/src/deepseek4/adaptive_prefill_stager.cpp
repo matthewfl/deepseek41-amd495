@@ -8,6 +8,7 @@
 #include "deepseek4_prefill_owners.h"
 #include "prefill_phase_arena_policy.h"
 #include "prefill_roster_snapshot.h"
+#include "prefill_route_histogram.h"
 #include "sequence_quality_ggml_allocation.h"
 #include <optional>
 #include <string_view>
@@ -983,6 +984,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             ggml_backend_synchronize(p.backend);
             }
             roster_snapshot.finish();
+            std::array<PrefillHistogramMember,4> histogram_members{};
+            for(size_t i=0;i<count;++i) histogram_members[i]={int(packed_members[i]),segments[i].first_position,int(segments[i].input->ne[1])};
+            dump_prefill_route_histogram(gf,packed.producer,layer,position,snapshot.epoch,snapshot.lease,histogram_members.data(),count);
             // Every member join completes before ANY member can retire band
             // owners or start the next chunk and reuse its canonical residual.
             for(size_t k=0;k<count;++k) {
