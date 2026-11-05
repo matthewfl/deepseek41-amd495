@@ -1,0 +1,44 @@
+{
+  "scope": "source preparation only; no build/GPU/launch/snapshot yet",
+  "runtime_production_commit": "d39802f",
+  "paired_build": 18685,
+  "context_capacity": 401408,
+  "slots": 4,
+  "member_rows": 2048,
+  "streams": 4,
+  "fresh_tokens_per_stream": 131072,
+  "driver_deadline_seconds": 3600,
+  "ready_deadline_seconds": 900,
+  "profile": [
+    "--kernel-trace",
+    "--marker-trace"
+  ],
+  "capture_gating": "full trace chosen: existing binary has no position-qualified prefill Resume/Pause; collection-period is wall-clock only",
+  "offline_positions": [
+    0,
+    65536,
+    126976,
+    129024
+  ],
+  "original_config_sha256": "c0426c3892e06f5933d8ddda4bde8fd1eec44fd616f4b9eebbc885224e2789dd",
+  "copied_config_sha256": "c0426c3892e06f5933d8ddda4bde8fd1eec44fd616f4b9eebbc885224e2789dd",
+  "commands_after_release": [
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/snapshot.py"
+    ],
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/launch.py"
+    ],
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/control.py"
+    ],
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/analyze.py"
+    ]
+  ],
+  "note": "launch holds inherited GPU flock; controller runs concurrently in separate process. Stop only authenticated native. No 10min workload cap."
+}
