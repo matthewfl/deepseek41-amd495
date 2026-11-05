@@ -1,0 +1,16 @@
+{
+  "git_head": "3eabcb9c626487aee9dce3de777d1f46cc0fcd27",
+  "files": {
+    "ds41-server": "71c6db856b400da159b1cac9b98407aa9748b4f9ded2d013b76c996102221df1",
+    "libggml-base.so.0": "e81386aef1a3840d660961a4ae948bec0e5d4a5f849b71961db3c40dcca0efdf",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "libggml-hip.so.0": "ad170a9bb84b00e88c3076c37079f2d0e34cacf72519971ff78a7e7aa572dee2"
+  },
+  "chunk": 1024,
+  "configured_capacity": 401408,
+  "configured_slots": 4,
+  "active_streams": 1,
+  "scope": "current count1cohort path, same binary as failed2048screen",
+  "purpose": "fresh131072token faster isolated baseline"
+}

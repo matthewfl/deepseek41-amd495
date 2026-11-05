@@ -154,3 +154,19 @@ existing admitted4096 profile; defer8192 extension until that result is known.
 
 This audit performed source/JSON reads only: no build, GPU work, launch, admission
 bypass, or production behavior change.
+
+## Current one-member cohort1024 baseline
+
+The current compiled runtime completed one fresh131072-token request in
+395.937955s request-to-first-token: **331.041766TPS**, cached0, one output.
+Configured capacity401408 and four slots are unchanged; MTP is off. This is
+16.09% faster than the frozen ordinary512 baseline, but source path, chunk
+geometry and adaptive expert residency differ, so it is not a chunk-only
+causal experiment. See `single128k-cohort1024.json` and its hashed build scope.
+The larger4096 and2048 launch attempts failed memory admission before readiness;
+no rate exists for either. The1024 attempt passed the original host guard.
+
+At this isolated rate,60% four-stream retention requires794.500239 aggregate
+TPS.1600TPS remains a stronger independent target. A short four-stream16K run
+and a400-second four-by128K screen follow on the same loaded server; they are
+not yet credited as completed performance results.
