@@ -19,3 +19,12 @@ python bench/prepare_iq2_nibble_actual.py --bf16-tables --aosoa \
 ```
 
 Generated code, physical-layout helper, canonical host oracle, source hashes, build commands and `aosoa-layout.json` are isolated in the new output. Existing artifact directories were not regenerated. Compile/resource/ISA review, then all primitive/actual-weight/hidden/final checks, then fully charged paired timing are outstanding. No production integration follows from this source checkpoint.
+
+
+## Single-build resource/address ISA gate
+
+Authorized compile/link88234 completed0 under exclusive flock; no GPU execution by this agent. Actual candidate256 logical VGPR (row-major BF16-table255),55,296B LDS, private0, spill metadata0 and zero actual scratch instructions. Same wave32/WGP mode1. No occupancy gain claim. Original compact baseline remains253VGPR/private0.
+
+Full static candidate instruction count remains5537, including64perm and16WMMA, and identical F32 conversion/multiply/software-rounding opcode counts to the prior BF16-table control. Opcode-count differences concern integer addressing/control scheduling, not numerical arithmetic. Actual ISA shows tid>>5 (=row/4), multiplied by0x50 (=80 records) then0xc0 (=192B); code OR3 combines `(row%4)*8|parity*4|il`, shifted2; table index `((row%4)*2|parity)<<3`, loaded at offset128. The K-loop advances192B records. Slot stride0x10e0000 (17,694,720B), up-plane offset0x870000 (8,847,360B), and M-tile offset0x78000 (491,520B) match source. These prove changed addresses, not measured DDR traffic or coalescing performance.
+
+Source hash matches plan. Frozen artifact directory contains object/codeobject, library pair, compile.log, resource metadata, full ISA, candidate.s/baseline.s and opcode counts. Parent-owned GPU numerical/paired timing/counter gates remain outstanding. No code tuning or further builds from this receipt.

@@ -1,0 +1,8 @@
+{
+  "compile_session": 88234,
+  "compile_link_exit": 0,
+  "gpu_run": false,
+  "generated_source_sha256": "fb6cd5bfe4a63a4e61519f988a6114262de51cd182c3dc64a230123555eceba5",
+  "codeobject_sha256": "4ae167aedf4833ef25e52847d6fcd8cbdb86e954d4f9dd4ab64b680faf79447a",
+  "scope": "source/address/static-resource gate only; numerical/performance outstanding"
+}
