@@ -68,6 +68,39 @@ class HistogramTests(unittest.TestCase):
             self.assertEqual(a["coverage"]["status"], "partial")
             self.assertEqual(len(a["coverage"]["invalid_files"]), 1)
 
+    def test_causal_plan_and_suffixes(self):
+        p = hist.execution_plan(2048)
+        self.assertEqual(len(p["expected"]), 85)
+        self.assertEqual(len(p["excluded"]), 35)
+        self.assertEqual([sum(b == band for b, _ in p["expected"]) for band in hist.BANDS], [20, 25, 40])
+        self.assertNotIn((65536, 20), p["expected"])
+        self.assertEqual(p["expected"][(126976, 21)]["member_first_position"], 128512)
+        self.assertEqual(p["expected"][(126976, 24)]["member_rows"], 128)
+        self.assertEqual(p["expected"][(129024, 39)]["member_rows"], 256)
+        small = hist.execution_plan(1024)
+        self.assertEqual(small["expected"][(126976, 21)]["coordinator_position"], 128000)
+        self.assertEqual(small["expected"][(129024, 39)]["coordinator_position"], 130048)
+
+    def test_complete_planned_grid_excludes_pruned_keys(self):
+        plan = hist.execution_plan()
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name)
+            for (band, layer), item in plan["expected"].items():
+                d = sample(band, layer)
+                rows = item["member_rows"]
+                d.update(tokens=rows * 4, total_routes=rows * 24,
+                         native_routes=rows * 12, compact_routes=rows * 12,
+                         coordinator_position=item["coordinator_position"], expert_counts=[rows * 4] * 6,
+                         members=[{"slot": i, "packed_offset": i * rows,
+                                   "first_position": item["member_first_position"], "rows": rows} for i in range(4)])
+                (path / f"band{band}-layer{layer}.json").write_text(json.dumps(d))
+            result = hist.analyze(path, plan)
+            self.assertEqual(result["coverage"]["status"], "complete_planned_selected_grid")
+            self.assertTrue(result["coverage"]["all_expected_plan_keys_present"])
+            self.assertFalse(result["coverage"]["all_120_keys_present"])
+            self.assertEqual(len(result["coverage"]["plan_excluded_keys"]), 35)
+            self.assertFalse(result["coverage"]["missing_keys"])
+
     def test_aggregate_top_is_sum_of_per_record(self):
         a = hist.validate(sample()); b = copy.deepcopy(a)
         self.assertEqual(hist.aggregate([a, b])["all"]["top"]["8"]["routes"], 72)

@@ -19,3 +19,17 @@ CPU helper test covers selected-window boundaries, all120 bounded claims and dup
 The analyzer validates metadata, supported threshold, each expert count0..tokens, format4/16, route sumtokens*6, native/compact totals, readbackbytes, unique member slots/contiguous packed offsets, per-member absolute positions within the recorded chronological band, and sum of member rows. It records nonaligned effective segment positions without imposing equality. Per-file/band/layer/whole-observed summaries report format-separated Q buckets, hot expert counts/routes atQ>=256/512/1024, top8/48/96 route fractions, K16-rounded query rows, and threshold-selected BN64/128 descriptor staging footprints. BN staging padding is NOT issued WMMA padding. Aggregate top-k totals sum each invocation's top-k, not one cross-layer expert ranking.
 
 `python3 tools/analysis/test_prefill_route_histograms.py`: five CPU tests pass, including malformed metadata/totals, independent K16 versus BN padding arithmetic, nonaligned/duplicate members, SHA receipts, partial/complete120-key coverage and transient malformed JSON. First read of the live diagnostic directory at preparation time had zero files; it was correctly reported partial with120 missing keys. This is analyzer qualification, not completed runtime histogram evidence.
+
+## Execution-plan coverage correction
+
+120 is a storage/claim maximum, NOT the expected execution count. The default analyzer CLI now derives eligibility using a literal CPU translation of production `deepseek4_prefill_plan.h` (`ds4_prefill_layer_rows`, `ds4_prefill_suffix_slice`, `ds4_prefill_kv_only_band`) and the actual four-fresh128K plan: endpoint131072/checkpoint0,40layers,cut20,SWA128,causal tail enabled,cut-layer ratio1/noEngram/KV-only enabled. The production planner source SHA256 and policy are included in every analysis receipt. `--member-rows 512|1024|2048` must match the chronological chunk; default2048 matches this diagnostic run. `--generic-coverage` deliberately disables workload-specific expectations for unrelated captures.
+
+|selected anchor|expected layer keys|expected count|plan exclusions|
+|---|---|---:|---|
+|65536|0..19|20|20 is KV-only;21..39 pruned|
+|126976|0..24|25|25..39 pruned|
+|129024|0..39|40|none|
+
+Thus **85 expected,35 plan-excluded keys**. At anchor126976/chunk2048, layers21..24 first effective positions are128512/128640/128768/128896 with512/384/256/128rows per member; layer25 starts129024 and has no intersection with that window. At anchor129024, layer39 retains only256rows/member starting130816. These actual suffixes must NOT be replaced with a full2048-row assumption. With chunk1024 the key set remains85, but the first eligible coordinator position changes: e.g.126976/layer21 captures at128000, and129024/layer39 at130048. The analyzer enumerates chronological invocations inside each selected window and takes the first nonempty non-KV-only slice, matching the diagnostic claim semantics.
+
+Coverage now separates plan-excluded keys, unexpectedly missing expected keys, unexpected observed keys and mismatched member/coordinator slices. Complete85-key planned coverage is distinct from complete120-key maximum coverage and remains a selected-band sample, not a full128K route census. File metadata/count validity is independent of execution-plan conformity; conflicting observed slices are retained and explicitly flagged rather than rewritten. Seven CPU tests pass, including all85 planned suffix mappings and complete85-key/35-exclusion coverage. No build/GPU/model work was performed.

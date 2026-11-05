@@ -129,7 +129,50 @@ def aggregate(records):
     return out
 
 
-def analyze(directory):
+
+def execution_plan(member_rows=2048):
+    """Literal CPU translation of deepseek4_prefill_plan.h for this capture."""
+    if member_rows not in (512, 1024, 2048):
+        raise ValueError("member rows must match admitted 512/1024/2048 family")
+    endpoint, layers, cut, swa = 131072, 40, 20, 128
+    expected, excluded = {}, []
+    for band in BANDS:
+        for layer in range(layers):
+            needed = min(endpoint, swa + (layers - layer) * (swa - 1))
+            cutoff = (endpoint - needed) // 64 * 64
+            suffix = cutoff if layer > cut else 0
+            candidate = None
+            reasons = set()
+            for position in range(band, min(endpoint, band + 2048), member_rows):
+                end = min(position + member_rows, endpoint)
+                first = min(end, max(position, suffix))
+                rows = end - first
+                kv_only = layer == cut and end <= cutoff
+                if kv_only:
+                    reasons.add("cut_layer_KV_only")
+                elif rows < 6:
+                    reasons.add("pruned_no_bulk_FFN_slice")
+                else:
+                    candidate = {"band_anchor": band, "layer": layer,
+                                 "coordinator_position": position, "member_first_position": first,
+                                 "member_rows": rows, "packed_tokens_four_members": rows * 4,
+                                 "cutoff_suffix_first": cutoff}
+                    break
+            if candidate is not None:
+                expected[(band, layer)] = candidate
+            else:
+                excluded.append({"band_anchor": band, "layer": layer,
+                                 "cutoff_suffix_first": cutoff, "reasons": sorted(reasons)})
+    source = Path(__file__).resolve().parents[2] / "runtime/src/deepseek4/deepseek4_prefill_plan.h"
+    return {"schema": "ds41-route-hist-execution-plan-v1", "endpoint": endpoint, "checkpoint": 0,
+            "layers": layers, "swa": swa, "cut": cut, "member_chunk": member_rows, "streams": 4,
+            "causal_tail": True, "kv_only_enabled": True,
+            "cut_layer_ratio_one_no_engram": True,
+            "source": str(source), "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "expected": expected, "excluded": excluded}
+
+
+def analyze(directory, plan=None):
     records, inputs, errors, seen = [], [], [], set()
     for path in sorted(Path(directory).glob("*.json")):
         raw = path.read_bytes()
@@ -146,18 +189,45 @@ def analyze(directory):
             records.append(record)
         except (ValueError, TypeError, KeyError) as exc:
             errors.append({"file": str(path), "error": str(exc)})
-    expected = {(b, layer) for b in BANDS for layer in range(40)}
+    maximum = {(b, layer) for b in BANDS for layer in range(40)}
+    expected = set(plan["expected"]) if plan else maximum
+    unexpected = [{"band_anchor": b, "layer": layer} for b, layer in sorted(seen - expected)]
+    mismatches = []
+    if plan:
+        for record in records:
+            key = (record["band_anchor"], record["layer"])
+            planned = plan["expected"].get(key)
+            if planned is None:
+                continue
+            differences = []
+            if record["coordinator_position"] != planned["coordinator_position"]:
+                differences.append("not_first_eligible_coordinator_position")
+            if len(record["members"]) != plan["streams"]:
+                differences.append("member_count_differs_from_four_fresh_plan")
+            if any(m["first_position"] != planned["member_first_position"] or m["rows"] != planned["member_rows"] for m in record["members"]):
+                differences.append("effective_member_slice_differs_from_plan")
+            record["planned_slice"] = planned
+            record["execution_plan_differences"] = differences
+            if differences:
+                mismatches.append({"band_anchor": key[0], "layer": key[1], "differences": differences})
     missing = [{"band_anchor": b, "layer": layer} for b, layer in sorted(expected - seen)]
     return {"schema": 1, "scope": "selected late-band diagnostic invocations; no full-run census",
             "semantics": {"k16": "issued query-row rounding model, not measured hardware instruction count",
                           "bn": "descriptor staging footprint, NOT WMMA executed rows",
                           "top_aggregate": "sum per-record top-k route counts; ranking may change by layer/band",
-                          "missing": "unknown/unobserved; some layers may legitimately have no active FFN",
+                          "missing": "unexpected missing only relative to the declared execution plan; plan exclusions reported separately",
                           "empty_formats": "zero-route experts retain their actual format"},
-            "coverage": {"expected_max_keys": 120, "valid_keys": len(seen), "missing_keys": missing,
-                         "all_120_keys_present": not missing and not errors,
-                         "status": "complete_selected_key_grid" if not missing and not errors else "partial",
+            "coverage": {"expected_max_keys": 120, "expected_plan_keys": len(expected), "valid_keys": len(seen),
+                         "expected_keys_observed": len(seen & expected), "missing_keys": missing,
+                         "plan_excluded_keys": plan["excluded"] if plan else [],
+                         "unexpected_observed_keys": unexpected, "plan_slice_mismatches": mismatches,
+                         "all_120_keys_present": not (maximum - seen) and not errors,
+                         "all_expected_plan_keys_present": not missing and not errors and not unexpected and not mismatches,
+                         "status": "execution_plan_mismatch" if unexpected or mismatches else
+                                   "complete_planned_selected_grid" if not missing and not errors else "partial",
                          "invalid_files": errors},
+            "execution_plan": ({**{k: v for k, v in plan.items() if k != "expected"},
+                                "expected": list(plan["expected"].values())} if plan else None),
             "inputs": inputs, "whole_observed": aggregate(records),
             "per_band": {str(b): aggregate([r for r in records if r["band_anchor"] == b]) for b in BANDS},
             "per_layer": {str(layer): aggregate([r for r in records if r["layer"] == layer]) for layer in range(40)},
@@ -168,14 +238,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
     p.add_argument("--output", type=Path)
+    p.add_argument("--member-rows", type=int, choices=(512, 1024, 2048), default=2048,
+                   help="actual chronological attention chunk for the fixed four128K causal plan")
+    p.add_argument("--generic-coverage", action="store_true", help="disable workload-specific execution-plan expectations")
     args = p.parse_args()
-    result = analyze(args.directory)
+    result = analyze(args.directory, None if args.generic_coverage else execution_plan(args.member_rows))
     text = json.dumps(result, indent=2, allow_nan=False) + "\n"
     if args.output:
         args.output.write_text(text)
     else:
         print(text, end="")
-    return bool(result["coverage"]["invalid_files"])
+    return bool(result["coverage"]["invalid_files"] or result["coverage"]["unexpected_observed_keys"] or result["coverage"]["plan_slice_mismatches"])
 
 
 if __name__ == "__main__":
