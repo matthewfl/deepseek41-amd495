@@ -19,7 +19,14 @@
 #include <vector>
 #include <string>
 using namespace luce::common;
-constexpr int D=512,H=64,T=1024,KEEP=512,START=65536,RATIO=2,COMP=(START+T)/RATIO;
+#ifndef DS41_TWO_PASS_TOKENS
+#define DS41_TWO_PASS_TOKENS 1024
+#endif
+#ifndef DS41_TWO_PASS_FORWARD_ROPE
+#define DS41_TWO_PASS_FORWARD_ROPE 1
+#endif
+constexpr bool FORWARD_ROPE=DS41_TWO_PASS_FORWARD_ROPE;
+constexpr int D=512,H=64,T=DS41_TWO_PASS_TOKENS,KEEP=512,START=65536,RATIO=2,COMP=(START+T)/RATIO;
 float random_value(size_t i,unsigned seed){uint32_t x=uint32_t(i)+seed*0x9e3779b9u;x^=x>>16;x*=0x7feb352du;x^=x>>15;return (float(x&65535)/65535.f-.5f)*.5f;}
 void coefficients(int pair,int position,float &c,float&s){
  const float base=std::pow(10000.f,-2.f/64.f);double theta=pair?double(position)*std::pow(double(base),pair):double(position);
@@ -38,7 +45,7 @@ struct Owner {
   out=ggml_flash_attn_ext(ctx,q,kv,kv,nullptr,1.f/std::sqrt(float(D)),0,0);ggml_flash_attn_ext_add_sinks(out,sinks);
   ggml_flash_attn_ext_set_prec(out,GGML_PREC_F32);
   ggml_flash_attn_ext_set_ds4_sparse(out,raw,128,-KEEP,32);ggml_flash_attn_ext_set_ds4_indexer_topk(out,top);
-  ggml_flash_attn_ext_set_ds4_inverse_rope(out,START,10000,1,0,1,32,1,4096,true);
+  ggml_flash_attn_ext_set_ds4_inverse_rope(out,START,10000,1,0,1,32,1,4096,FORWARD_ROPE);
   ggml_flash_attn_ext_set_ds4_causal_ratio(out,RATIO);
   assert(ggml_ds41_prefill_two_pass_eligible(out));assert(ggml_backend_supports_op(backend,out));
   graph=ggml_new_graph_custom(ctx,64,false);ggml_build_forward_expand(graph,out);
@@ -54,7 +61,7 @@ void oracle(const Owner&o,const std::vector<float>&q,const std::vector<half>&kv,
   for(int r=vis.raw_first;r<=vis.raw_last;r++)rows.push_back(r);
   for(int j=0;j<KEEP;j++){int r=top[t*KEEP+j];if(r>=0&&o.raw+r<=vis.comp_last)rows.push_back(o.raw+r);}
   std::vector<float> query(D);for(int d=0;d<D;d+=2){float a=q[(size_t(h)*T+t)*D+d],b=q[(size_t(h)*T+t)*D+d+1];
-   if(d>=448){float c,s;coefficients((d-448)/2,START+t,c,s);float y=a*c-b*s;b=a*s+b*c;a=y;}
+   if(FORWARD_ROPE && d>=448){float c,s;coefficients((d-448)/2,START+t,c,s);float y=a*c-b*s;b=a*s+b*c;a=y;}
    query[d]=__half2float(__float2half_rn(a));query[d+1]=__half2float(__float2half_rn(b));}
   std::vector<double>score;double maxscore=sink[h];
   for(int r:rows){double dot=0;for(int d=0;d<D;d++)dot+=double(query[d])*__half2float(kv[size_t(r)*D+d]);dot*=1.f/std::sqrt(float(D));score.push_back(dot);maxscore=std::max(maxscore,dot);}
@@ -116,5 +123,5 @@ int main(int argc,char**argv){
    assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));
   }
  }
- ggml_backend_free(backend);assert(ggml_backend_cuda_clear_workspace_provider(0,provider));puts("PASS actual1024two-pass provider/capture/strides/partial-selection/FP64 qualification");
+ ggml_backend_free(backend);assert(ggml_backend_cuda_clear_workspace_provider(0,provider));puts("PASS qualified-T two-pass provider/capture/strides/partial-selection/FP64 qualification");
 }
