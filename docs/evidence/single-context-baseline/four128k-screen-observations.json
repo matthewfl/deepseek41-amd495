@@ -1,0 +1,215 @@
+[
+  {
+    "elapsed_s": 0.14544423601182643,
+    "server": {
+      "active_requests": 0,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 11846.937566639024,
+          "pflash": false,
+          "prefill_tok_s": 285.18618260413643,
+          "prompt_tokens": 131072,
+          "spec_decode": false
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 17522.340984755563,
+          "pflash": false,
+          "prefill_tok_s": 287.49417408696297,
+          "prompt_tokens": 65536,
+          "spec_decode": false
+        }
+      ],
+      "phase": "idle",
+      "total_requests": 2
+    },
+    "memory": {
+      "available_bytes": 18101907456,
+      "blocks_admitted_maintenance": false,
+      "cgroup_headroom_bytes": 18446744073709551615,
+      "effective_headroom_bytes": 18101907456,
+      "full_avg10": 0.0,
+      "future_mtp_reserved_bytes": 0,
+      "host_reserved_bytes": 8589934592,
+      "maintenance_paused": false,
+      "optional_headroom_bytes": 0,
+      "pause_promotions": true,
+      "process_swap_bytes": 0,
+      "reason": "moderate",
+      "reclaim_bytes": 0,
+      "required_unallocated_bytes": 18318430208,
+      "reserve_only": true,
+      "sample_additional_reserve_bytes": 9728495616,
+      "sample_age_ms": 620,
+      "sample_valid": true,
+      "severe": false,
+      "some_avg10": 0.0,
+      "workspace_bound": true,
+      "workspace_capacity_bytes": 15708229632,
+      "workspace_physical_bytes": 5979734016,
+      "workspace_unallocated_bytes": 9728495616
+    },
+    "baseline": {
+      "demand_loaded_bytes": 0,
+      "demand_loaded_groups": 0,
+      "demand_wait_count": 0,
+      "demand_wait_ns": 0,
+      "missing_groups": 0,
+      "ready": true,
+      "reason_code": 0,
+      "reclaimed_bytes": 0,
+      "reloaded_bytes": 0,
+      "total_groups": 7680
+    }
+  },
+  {
+    "elapsed_s": 1.1486380260030273,
+    "server": {
+      "active_requests": 4,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 11846.937566639024,
+          "pflash": false,
+          "prefill_tok_s": 285.18618260413643,
+          "prompt_tokens": 131072,
+          "spec_decode": false
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 17522.340984755563,
+          "pflash": false,
+          "prefill_tok_s": 287.49417408696297,
+          "prompt_tokens": 65536,
+          "spec_decode": false
+        }
+      ],
+      "phase": "prefill",
+      "total_requests": 2
+    },
+    "memory": {
+      "available_bytes": 14421901312,
+      "blocks_admitted_maintenance": false,
+      "cgroup_headroom_bytes": 18446744073709551615,
+      "effective_headroom_bytes": 14421901312,
+      "full_avg10": 0.0,
+      "future_mtp_reserved_bytes": 0,
+      "host_reserved_bytes": 8589934592,
+      "maintenance_paused": false,
+      "optional_headroom_bytes": 0,
+      "pause_promotions": true,
+      "process_swap_bytes": 0,
+      "reason": "moderate",
+      "reclaim_bytes": 0,
+      "required_unallocated_bytes": 15109316608,
+      "reserve_only": true,
+      "sample_additional_reserve_bytes": 6586490880,
+      "sample_age_ms": 622,
+      "sample_valid": true,
+      "severe": false,
+      "some_avg10": 0.0,
+      "workspace_bound": true,
+      "workspace_capacity_bytes": 15708229632,
+      "workspace_physical_bytes": 9188847616,
+      "workspace_unallocated_bytes": 6519382016
+    },
+    "baseline": {
+      "demand_loaded_bytes": 0,
+      "demand_loaded_groups": 0,
+      "demand_wait_count": 0,
+      "demand_wait_ns": 0,
+      "missing_groups": 0,
+      "ready": true,
+      "reason_code": 0,
+      "reclaimed_bytes": 0,
+      "reloaded_bytes": 0,
+      "total_groups": 7680
+    }
+  },
+  {
+    "elapsed_s": 789.6376373770036,
+    "server": {
+      "active_requests": 4,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 11846.937566639024,
+          "pflash": false,
+          "prefill_tok_s": 285.18618260413643,
+          "prompt_tokens": 131072,
+          "spec_decode": false
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 1,
+          "decode_tok_s": 17522.340984755563,
+          "pflash": false,
+          "prefill_tok_s": 287.49417408696297,
+          "prompt_tokens": 65536,
+          "spec_decode": false
+        }
+      ],
+      "phase": "prefill",
+      "total_requests": 2
+    },
+    "memory": {
+      "available_bytes": 14682730496,
+      "blocks_admitted_maintenance": false,
+      "cgroup_headroom_bytes": 18446744073709551615,
+      "effective_headroom_bytes": 14682730496,
+      "full_avg10": 0.0,
+      "future_mtp_reserved_bytes": 0,
+      "host_reserved_bytes": 8589934592,
+      "maintenance_paused": false,
+      "optional_headroom_bytes": 0,
+      "pause_promotions": true,
+      "process_swap_bytes": 0,
+      "reason": "moderate",
+      "reclaim_bytes": 0,
+      "required_unallocated_bytes": 15096729600,
+      "reserve_only": true,
+      "sample_additional_reserve_bytes": 6586490880,
+      "sample_age_ms": 727,
+      "sample_valid": true,
+      "severe": false,
+      "some_avg10": 0.0,
+      "workspace_bound": true,
+      "workspace_capacity_bytes": 15708229632,
+      "workspace_physical_bytes": 9201434624,
+      "workspace_unallocated_bytes": 6506795008
+    },
+    "baseline": {
+      "demand_loaded_bytes": 0,
+      "demand_loaded_groups": 0,
+      "demand_wait_count": 0,
+      "demand_wait_ns": 0,
+      "missing_groups": 0,
+      "ready": true,
+      "reason_code": 0,
+      "reclaimed_bytes": 0,
+      "reloaded_bytes": 0,
+      "total_groups": 7680
+    }
+  }
+]

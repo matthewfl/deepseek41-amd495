@@ -1,0 +1,11 @@
+{
+  "context_tokens": 131072,
+  "streams": 4,
+  "output_tokens": 1,
+  "deadline_s": 790.0,
+  "prefill_only": true,
+  "workload": "diverse",
+  "replayed_prompts": false,
+  "accepted": false,
+  "error": "TimeoutError: concurrent benchmark deadline; clients cancelled"
+}

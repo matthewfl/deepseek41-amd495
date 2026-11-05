@@ -75,3 +75,30 @@ is790seconds, slightly beyond the766.054second budget for60% retention. If it
 cannot finish, report only a verified threshold failure/throughput bound from
 live telemetry, not a fabricated completed TPS result. This is deliberately
 separate from prior2048-member concurrent measurements.
+
+## Matched four-stream screen: threshold failure
+
+The same frozen server then formed one four-member cohort with four distinct,
+exact131072-token prompts, prefixes131071 and member width512. The client
+stopped at its790-second deadline; no request completed. This is **not a
+completed throughput measurement**. The observed interval from all four active
+and prefilling at1.148638s to all four still prefilling at789.637637s is a
+788.489-second lower bound on the shared completion interval. Therefore this
+run's eventual aggregate throughput is bounded above by664.927TPS, or58.293%
+per-stream retention against the isolated128K baseline. It misses both the60%
+criterion (684.401TPS) and1600TPS. It does not establish a universal engine limit.
+
+The completed-request counter remained2 throughout (the preceding isolated
+pair). Cohort admission/formation requires fresh prefixes with no restored
+checkpoint; formation is retained in the receipt. Final client cancellation
+retired all requests (`active_requests=0`), then the authenticated native server
+was stopped and its launcher exited0. Selected live observations show no process
+swap or expert demand-I/O waits. Raw telemetry and launch/runtime logs remain
+machine-local with SHA256 receipts. See `screen-bound.json`,
+`four128k-screen-summary.json`, `four128k-screen-observations.json` and
+`four128k-screen-receipt.json`.
+
+Next work focuses on structural batching: one-to-four-member synchronized
+execution for a matched faster isolated baseline, shared dense FFN projections,
+and the serial grouped MXFP8 output projection. These source changes require
+numerical, allocation and timing qualification; they are not credited as gains.

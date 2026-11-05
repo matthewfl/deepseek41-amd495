@@ -1,0 +1,16 @@
+{
+  "scope": "unfinished fresh-prefill screening bound; not completed TPS",
+  "streams": 4,
+  "requested_tokens_per_stream": 131072,
+  "first_all_active_prefill_elapsed_s": 1.1486380260030273,
+  "last_all_active_prefill_elapsed_s": 789.6376373770036,
+  "shared_wall_lower_bound_s": 788.4889993510005,
+  "eventual_aggregate_tps_upper_bound": 664.9274757562091,
+  "isolated_prefill_tps": 285.1671837509947,
+  "eventual_per_stream_retention_upper_bound": 0.5829277645221772,
+  "completed_request_counter_unchanged": 2,
+  "limitations": [
+    "Requires independent launch evidence of fresh prompts and no prefix restoration.",
+    "This bounds eventual completion of this run; it is not a universal engine limit."
+  ]
+}

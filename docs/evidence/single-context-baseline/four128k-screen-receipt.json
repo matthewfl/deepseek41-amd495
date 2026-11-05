@@ -1,0 +1,105 @@
+{
+  "raw_root": "/home/llm-server/ds41-benchmarks/prefill1600/single-context-baseline-v2",
+  "files": {
+    "four128k-screen/telemetry.jsonl": {
+      "bytes": 8266368,
+      "sha256": "cc6ba257d11286f333973ea60e1b5398462ade75ff6448b10f7671757af4e0ba"
+    },
+    "four128k-screen/summary.json": {
+      "bytes": 268,
+      "sha256": "d21566e14d7f5b403c889ad722529b4247dc1224b18c1d508483435278f24bcc"
+    },
+    "four128k-screen/screen-bound.json": {
+      "bytes": 716,
+      "sha256": "0fe1a07620427ca820105af351fcc6818fe75e57a9212f365c09072d40f70104"
+    },
+    "server.log": {
+      "bytes": 1888609,
+      "sha256": "a3223ae70a912b6c7c33206915cdcd7fc8b75de82782b84425200bcbb5ddf0db"
+    },
+    "screen-finish-receipt.json": {
+      "bytes": 530,
+      "sha256": "eaf1dcf603e29ffad5c17c2634fd0203a22ec4354fd45b30bd916a0a80d72cdb"
+    },
+    "launcher-result.json": {
+      "bytes": 18,
+      "sha256": "df4d721d233a2334088d2d2e0110346ae9e509ff46bf0b379fbcfa85c715af4d"
+    }
+  },
+  "cohort_formation": [
+    "[ds41-prefill-cohort] formed=1 members=4 prefixes=131071,131071,131071,131071 member_rows=512 history=131072"
+  ],
+  "after_cancel": {
+    "active_requests": 0,
+    "current": null,
+    "offloaded_kv_bytes": 0,
+    "parked_requests": 0,
+    "perf_history": [
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 1,
+        "decode_tok_s": 11846.937566639024,
+        "pflash": false,
+        "prefill_tok_s": 285.18618260413643,
+        "prompt_tokens": 131072,
+        "spec_decode": false
+      },
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 1,
+        "decode_tok_s": 17522.340984755563,
+        "pflash": false,
+        "prefill_tok_s": 287.49417408696297,
+        "prompt_tokens": 65536,
+        "spec_decode": false
+      },
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 0,
+        "decode_tok_s": 0.0,
+        "pflash": false,
+        "prefill_tok_s": 0.0,
+        "prompt_tokens": 131072,
+        "spec_decode": false
+      },
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 0,
+        "decode_tok_s": 0.0,
+        "pflash": false,
+        "prefill_tok_s": 0.0,
+        "prompt_tokens": 131072,
+        "spec_decode": false
+      },
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 0,
+        "decode_tok_s": 0.0,
+        "pflash": false,
+        "prefill_tok_s": 0.0,
+        "prompt_tokens": 131072,
+        "spec_decode": false
+      },
+      {
+        "accept_rate": 0.0,
+        "cache_hit": false,
+        "completion_tokens": 0,
+        "decode_tok_s": 0.0,
+        "pflash": false,
+        "prefill_tok_s": 0.0,
+        "prompt_tokens": 131072,
+        "spec_decode": false
+      }
+    ],
+    "phase": "idle",
+    "total_requests": 6
+  },
+  "launcher_exit": {
+    "returncode": 0
+  }
+}
