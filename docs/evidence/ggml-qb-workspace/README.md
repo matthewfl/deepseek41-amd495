@@ -1,4 +1,6 @@
-# Q_B native versus production-mapped owners: source only
+# Q_B workspace placement and sustained-performance control
+
+**Completed result:** native and locked host-mapped graph/scratch owners perform similarly. Under the production HIP/HSA runtime and profiler, both use the exact serving Tensile symbol and pass all 67,108,864 output comparisons plus 64 independent FP64 spots. First GEMMs take 6.3–7.4 ms; sustained windows take about 9 ms. The earlier ~26 TF/s first-call result is not a sustained roof. Memory placement alone does not explain the difference, and no placement redesign is justified by this control. Detailed source preparation and historical corrections follow.
 
 Target actualGGML MXFP8Q_B M32768/N2048/K1280 andexactexistingGemmEx BF16input/BF16output/F32acc policy. Existingvalidatedactualcontrol26TF/s versusselectedserving17–22TF/s hasSAMEfullTensilesymbol; CKv1/v3,Lt/rocBLASsweeps andN8192batchingalreadynegative. This control isolates placementcontext ratherthanretuningkernel. Densewholefamily270s includesmanyroles; Q_B/Engram71s symbolnotallQ_B. Scalarindexer6.58s isnotabreakthroughbudgetdespitepoor2.5TF/s.
 
