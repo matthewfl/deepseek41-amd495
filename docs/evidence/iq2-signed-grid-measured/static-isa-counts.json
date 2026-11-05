@@ -1,0 +1,24 @@
+{
+  "retained_baseline": {
+    "v_cndmask_b32_e64": 200,
+    "v_and_b16": 96,
+    "v_cmp_eq_u16_e64": 48,
+    "v_mov_b16_e64": 155,
+    "global_load_b128": 8,
+    "global_load_b64": 16,
+    "global_load_d16_u8": 16,
+    "v_cvt_f32_f16_e64": 16,
+    "v_cvt_f32_ubyte0_e32": 48
+  },
+  "candidate": {
+    "v_cndmask_b32_e64": 72,
+    "v_and_b16": 0,
+    "v_cmp_eq_u16_e64": 0,
+    "v_mov_b16_e64": 147,
+    "global_load_b128": 24,
+    "global_load_b64": 0,
+    "global_load_d16_u8": 0,
+    "v_cvt_f32_f16_e64": 80,
+    "v_cvt_f32_ubyte0_e32": 16
+  }
+}
