@@ -1,0 +1,5 @@
+{
+  "directory": "/home/llm-server/.cache/ds41-runs/moe-overlap-audit",
+  "fixture": "/home/llm-server/.cache/ds41-runs/prefill-raster-m4/pipeline-8192",
+  "scope": "frozen mixed-format 8192-row operator; not current full-model trace"
+}

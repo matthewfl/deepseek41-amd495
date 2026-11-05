@@ -1,0 +1,110 @@
+{
+  "waits": [
+    {
+      "roster": "uniform",
+      "dispatch_id": "80",
+      "SQ_WAIT_ANY": 29490487259.0,
+      "duration_ms": 112.45528,
+      "SQ_WAIT_INST_ANY": 25219338390.0,
+      "SQ_WAIT_INST_LDS": 76270689.0,
+      "SQ_WAVE_CYCLES": 59793509295.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_ANY": 0.4932054934843242,
+        "SQ_WAIT_INST_ANY": 0.42177384614735886,
+        "SQ_WAIT_INST_LDS": 0.0012755680323713304
+      }
+    },
+    {
+      "roster": "common_hot_skew",
+      "dispatch_id": "440",
+      "SQ_WAIT_ANY": 12020905841.0,
+      "duration_ms": 47.393559,
+      "SQ_WAIT_INST_ANY": 9829996990.0,
+      "SQ_WAIT_INST_LDS": 38329691.0,
+      "SQ_WAVE_CYCLES": 24005207941.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_ANY": 0.5007624124958626,
+        "SQ_WAIT_INST_ANY": 0.4094943486496833,
+        "SQ_WAIT_INST_LDS": 0.0015967239731564382
+      }
+    },
+    {
+      "roster": "disjoint_stream96",
+      "dispatch_id": "800",
+      "SQ_WAIT_ANY": 29752715825.0,
+      "duration_ms": 120.676317,
+      "SQ_WAIT_INST_ANY": 25172724148.0,
+      "SQ_WAIT_INST_LDS": 72353579.0,
+      "SQ_WAVE_CYCLES": 60009482871.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_ANY": 0.4958002369218583,
+        "SQ_WAIT_INST_ANY": 0.41947910469604954,
+        "SQ_WAIT_INST_LDS": 0.0012057024246573764
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "roster": "uniform",
+      "dispatch_id": "80",
+      "SQ_WAVE_CYCLES": 59779652812.0,
+      "duration_ms": 119.325078,
+      "SQ_WAIT_BARRIER": 4306132491.0,
+      "SQ_WAIT_CNT_ANY": 11216553204.0,
+      "SQ_WAIT_IFETCH": 1547169224.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_BARRIER": 0.07203341418763809,
+        "SQ_WAIT_CNT_ANY": 0.18763162173716105,
+        "SQ_WAIT_IFETCH": 0.025881201231891825
+      }
+    },
+    {
+      "roster": "common_hot_skew",
+      "dispatch_id": "440",
+      "SQ_WAVE_CYCLES": 23996068875.0,
+      "duration_ms": 44.440839,
+      "SQ_WAIT_BARRIER": 1892632681.0,
+      "SQ_WAIT_CNT_ANY": 4457762540.0,
+      "SQ_WAIT_IFETCH": 629338066.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_BARRIER": 0.07887261412938414,
+        "SQ_WAIT_CNT_ANY": 0.185770534466346,
+        "SQ_WAIT_IFETCH": 0.026226715270669516
+      }
+    },
+    {
+      "roster": "disjoint_stream96",
+      "dispatch_id": "800",
+      "SQ_WAVE_CYCLES": 60102516764.0,
+      "duration_ms": 119.265397,
+      "SQ_WAIT_BARRIER": 4349014993.0,
+      "SQ_WAIT_CNT_ANY": 11517093667.0,
+      "SQ_WAIT_IFETCH": 1580384107.0,
+      "wait_to_wave_ratios": {
+        "SQ_WAIT_BARRIER": 0.0723599480879802,
+        "SQ_WAIT_CNT_ANY": 0.19162414965455274,
+        "SQ_WAIT_IFETCH": 0.02629480747379639
+      }
+    }
+  ],
+  "active": [
+    {
+      "roster": "uniform",
+      "dispatch_id": "80",
+      "GRBM_GUI_ACTIVE": 187625595.0,
+      "duration_ms": 113.142117
+    },
+    {
+      "roster": "common_hot_skew",
+      "dispatch_id": "440",
+      "GRBM_GUI_ACTIVE": 75197456.0,
+      "duration_ms": 44.946159
+    },
+    {
+      "roster": "disjoint_stream96",
+      "dispatch_id": "800",
+      "GRBM_GUI_ACTIVE": 188531003.0,
+      "duration_ms": 116.612477
+    }
+  ]
+}
