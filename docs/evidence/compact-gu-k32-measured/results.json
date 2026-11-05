@@ -1,0 +1,109 @@
+{
+  "baseline": [
+    {
+      "roster": "uniform",
+      "active_split_sum": "1536",
+      "active_union": "384",
+      "group_min": "128",
+      "group_max": "128",
+      "split4x2048_ms": "508.795258",
+      "packed8192_ms": "250.272995",
+      "speedup": "2.0330",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    },
+    {
+      "roster": "common_hot_skew",
+      "active_split_sum": "1536",
+      "active_union": "384",
+      "group_min": "56",
+      "group_max": "342",
+      "split4x2048_ms": "589.573914",
+      "packed8192_ms": "353.774902",
+      "speedup": "1.6665",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    },
+    {
+      "roster": "disjoint_stream96",
+      "active_split_sum": "384",
+      "active_union": "384",
+      "group_min": "128",
+      "group_max": "128",
+      "split4x2048_ms": "251.770599",
+      "packed8192_ms": "262.234894",
+      "speedup": "0.9601",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    }
+  ],
+  "variant": [
+    {
+      "roster": "uniform",
+      "active_split_sum": "1536",
+      "active_union": "384",
+      "group_min": "128",
+      "group_max": "128",
+      "split4x2048_ms": "500.019562",
+      "packed8192_ms": "486.548157",
+      "speedup": "1.0277",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    },
+    {
+      "roster": "common_hot_skew",
+      "active_split_sum": "1536",
+      "active_union": "384",
+      "group_min": "56",
+      "group_max": "342",
+      "split4x2048_ms": "734.911194",
+      "packed8192_ms": "454.092804",
+      "speedup": "1.6184",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    },
+    {
+      "roster": "disjoint_stream96",
+      "active_split_sum": "384",
+      "active_union": "384",
+      "group_min": "128",
+      "group_max": "128",
+      "split4x2048_ms": "532.046265",
+      "packed8192_ms": "533.184692",
+      "speedup": "0.9979",
+      "NMSE": "0",
+      "maxabs": "0",
+      "bitexact": "1",
+      "split_capture_nodes": "52",
+      "combined_capture_nodes": "38",
+      "replay_NMSE": "0"
+    }
+  ],
+  "bitwise_cross_library": true,
+  "resources": {
+    "vgpr_count": 256,
+    "group_segment_fixed_size": 61440,
+    "private_segment_fixed_size": 344,
+    "vgpr_spill_count": 181
+  }
+}
