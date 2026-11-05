@@ -1,0 +1,30 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9fbff6c0 (LWP 344499) (id 2)]
+[New Thread 0x7fff9f3fe6c0 (LWP 344500) (id 3)]
+[New Thread 0x7fff9e8ff6c0 (LWP 344501) (id 4)]
+[Thread 0x7fff9e8ff6c0 (LWP 344501) (id 4) exited]
+[Thread 0x7fff9fbff6c0 (LWP 344499) (id 2) exited]
+[Thread 0x7fff9f3fe6c0 (LWP 344500) (id 3) exited]
+RESOURCE mode0 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode1 VGPR_reported184 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode2 VGPR_reported114 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode3 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode4 VGPR_reported184 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+CHECK full_vs_original bitexact1 full_elements2359296
+CHECK jouter_full_vs_full_bitexact bitexact1 full_elements2359296
+CHECK full_vs_independent_BF16 bitexact1 full_elements2359296
+CHECK preloaded_vs_repeated_first64_original bitexact1 full_elements2359296
+CHECK jouter_preloaded_vs_preloaded_bitexact bitexact1 full_elements2359296
+CHECK perstage_checksum_exact1 words2949120 bytes23592960 independent_BF16_words188743680 BM128 BN128 WTM32 WTN64 K5120 accumulator_pairs8 stages80 WMMA_per_wave5120
+JOUTER mode0 median_ms2.94280005 no_runtime_subtraction1 no_model_TPS_claim1
+JOUTER mode3 median_ms3.00620103 no_runtime_subtraction1 no_model_TPS_claim1
+JOUTER mode1 median_ms1.89668 no_runtime_subtraction1 no_model_TPS_claim1
+JOUTER mode4 median_ms1.96036005 no_runtime_subtraction1 no_model_TPS_claim1
+[Inferior 1 (process 344495) exited normally]

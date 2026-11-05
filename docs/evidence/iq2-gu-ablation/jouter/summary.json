@@ -1,0 +1,22 @@
+{
+  "full_baseline_ms": 2.94280005,
+  "full_jouter_ms": 3.00620103,
+  "full_ratio": 0.978909933378607,
+  "preloaded_baseline_ms": 1.89668,
+  "preloaded_jouter_ms": 1.96036005,
+  "preloaded_ratio": 0.9675161458222942,
+  "full_bitexact": true,
+  "preloaded_bitexact": true,
+  "resources_full_vgpr": [
+    253,
+    253
+  ],
+  "resources_preloaded_vgpr": [
+    184,
+    184
+  ],
+  "private_bytes": 0,
+  "source_inc_sha256": "b555af68e9b114cc4aacd95845be1b8bbefd92e4cbd69e415eaf6630ab7c3756",
+  "binary_sha256": "3b89f6389214f81c07adff102f8c34040af4e41140687e34c7bccd38760dbcf9",
+  "result": "reject/no production change"
+}

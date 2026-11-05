@@ -27,3 +27,22 @@ Completed baseline ablation91524: normal GDB exit0, all full-output bitexact che
 Resource receipts FULL253VGPR/PRELOADED184/DELIVERY114, all55,296B LDS, private/local0 and HIPactiveblocks1/CU. Equal active-block bound does not mean equal scheduling/register pressure. ISA FULL/PRELOADED16static native BF16WMMA instructions inside four-K16/80-BK64 loops=5120/wave; DELIVERY zeroWMMA. Full output reference on repeated canonical payload proves all80preloaded stages retained. ISA preload still performs DS fragment loads and two CTA barriers perstage; no raw-register-only roof claim. Delivery retains global packet/table loads, one perstage global64bit checksum store and volatile flat-load tile reads. Its checksum overhead/flat addressing and absentaccumulators explain why it cannot quantify isolated production codec time.
 
 Preloaded ISA shows no next-K16 software pipeline: four ds_load_b128 gate/up fragments followed by lgkmcnt(2)→gateWMMA and lgkmcnt(0)→upWMMA; next A group follows current group's WMMA. Raw43.5TF/s is a separate register-fragment control, not guaranteed attainable here. Lower pressure, small144CTAgrid and remaining LDS/guards/barriers prevent interpreting25.76TF/s as a physical upper bound.
+
+
+One j-outer/two-B-bank staging candidate (rejected)
+
+Source option `--jouter` copies the same helper and replaces ONLY short-A K16 schedule for BM128/WTM32/WTN64. Both A gate/up groups32operandVGPR words plus two B fragments16words replace one A group16 plus four B fragments32. Same48nominal operand words,128accumulator words, K order, stage barriers, actual LDS/global payload, and output edges. Modes3/4 pair against FULL0/PRELOADED1. No codec, tile geometry, activation precision or power change.
+
+Compile-only89322 terminal0, then offline resource/ISA gate beforeGPU. FULL0/3 exactly253VGPR,42SGPR; PRELOADED1/4 exactly184VGPR,34SGPR; all private0/LDS55,296B. No compiler spilling/nominalpressure credit. Candidate selectedISA clearly loads B2 before four j1WMMA and B3 before j2WMMA (mode4 addresses55DB7C/84→55DB94..AC;55DBFC/55DC04→55DC1C..34). Candidate changes native instruction scheduling, not just C++ intent. Still waits for all initial A/B loads before firstj0WMMA, and jact guards/zero-initialization remain; no claim complete software pipeline acrossK16.
+
+After root baselineATT window ended, GDB99564 normal exit0. Full original/BF16 reference, candidateFULLvsFULL and candidatePRELOADEDvsPRELOADED entire2,359,296-float outputs bitexact. Independent CPU BF16 checks and all perstage delivery checks remain. Rotating paired events: FULL2.942800→3.006201ms (0.979×); PRELOADED1.896680→1.960360ms (0.968×). Thus this single genuine B-fragment-prefetch schedule does not help; reject it, no production integration or additional variants. Only fixed8expert uniform128route case tested, no hot-roster/general-quality claim.
+
+Build/run recipes:
+
+```
+python3 bench/prepare_iq2_gu_ablation.py --jouter --run --build-only --build /home/llm-server/ds41-adaptive-runtime/build/server --output ~/.cache/ds41-runs/iq2-gu-jouter
+# Inspect selected hsaco resource/ISA BEFORE executing compiled binary.
+flock -n ~/.cache/ds41-gpu.lock gdb --return-child-result -q -batch -ex 'set auto-solib-add off' -ex run --args ~/.cache/ds41-runs/iq2-gu-jouter/gu-ablation
+```
+
+Actual execution additionally set LD_LIBRARY_PATH to the frozen artifact directory and/opt/rocm/lib. Detailed exact compile/link recipe/hashes, selectedISA excerpts, resources andnormal-GDB log retained underjouter/. No model load, servingTPS, phase subtraction orphysical-impossibility claim.
