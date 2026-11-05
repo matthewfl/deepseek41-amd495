@@ -1,0 +1,33 @@
+W1105 12:43:29.243780  356802 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.115460 sec
+W1105 12:43:29.256284  356802 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/actual-compact-ffn/actual-compact-ffn /home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/snapshot/layer8-position2048 /home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/baseline-layer8' ::     0.000000 sec
+OWNERS GPU_bytes5887135496 cap8589934592 diagnostic_not_production1 weights_baseline_GGUF_not_authenticated_versions1
+W1105 12:43:29.425829  356802 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+CPU_DECODE role0 exact_BF16_words40960
+CPU_DECODE role1 exact_BF16_words40960
+CPU_DECODE role2 exact_BF16_words18432
+CHECK full_hidden_words113246208 full_output_F3241943040 BITEXACT small_unchanged1 hot_experts48 packed_rows40192
+RESOURCE wide regs256 LDS55296 local0 active1
+RESOURCE baselinebig regs253 LDS55296 local0 active1
+TIMING round0 candidate0 GU_including_gather_ms179.412949
+TIMING round0 candidate0 whole_routed_FFN_ms290.556763
+TIMING round0 candidate1 GU_including_gather_ms146.288422
+TIMING round0 candidate1 whole_routed_FFN_ms275.904877
+TIMING round1 candidate1 GU_including_gather_ms152.432281
+TIMING round1 candidate1 whole_routed_FFN_ms260.185913
+TIMING round1 candidate0 GU_including_gather_ms152.435013
+TIMING round1 candidate0 whole_routed_FFN_ms264.841583
+TIMING round2 candidate0 GU_including_gather_ms156.310715
+TIMING round2 candidate0 whole_routed_FFN_ms264.321442
+TIMING round2 candidate1 GU_including_gather_ms146.074310
+TIMING round2 candidate1 whole_routed_FFN_ms251.412659
+TIMING round3 candidate1 GU_including_gather_ms145.697006
+TIMING round3 candidate1 whole_routed_FFN_ms254.312988
+TIMING round3 candidate0 GU_including_gather_ms160.448715
+TIMING round3 candidate0 whole_routed_FFN_ms255.946609
+DOWN_ms98.031288
+W1105 12:43:46.009817  356802 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/actual-compact-ffn/actual-compact-ffn /home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/snapshot/layer8-position2048 /home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/baseline-layer8' ::    16.753532 sec
+E1105 12:43:46.013693  356802 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/actual-compact-ffn-gcea/group-1_kernel_trace.csv
+E1105 12:43:46.017482  356802 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/actual-compact-ffn-gcea/group-1_counter_collection.csv
+E1105 12:43:46.018869  356802 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/actual-compact-ffn-gcea/group-1_agent_info.csv
+W1105 12:43:46.020671  356802 simple_timer.cpp:55] [rocprofv3] output generation ::     0.009341 sec
+W1105 12:43:46.020942  356802 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.009707 sec

@@ -1,0 +1,94 @@
+[
+  {
+    "pass": "group-1_counter_collection.csv",
+    "dispatch": "15",
+    "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+    "ms": 146.624957,
+    "raw": {
+      "GCEA_ALWAYS_COUNT": 1716831124.0,
+      "GCEA_SARB_STALLED": 8590010.0
+    },
+    "SARB_stalled_percent": 0.5003409991768066
+  },
+  {
+    "pass": "group-1_counter_collection.csv",
+    "dispatch": "16",
+    "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+    "ms": 26.136006,
+    "raw": {
+      "GCEA_ALWAYS_COUNT": 284310161.0,
+      "GCEA_SARB_STALLED": 35687.0
+    },
+    "SARB_stalled_percent": 0.01255213667864653
+  },
+  {
+    "pass": "group-1_counter_collection.csv",
+    "dispatch": "17",
+    "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+    "ms": 92.308682,
+    "raw": {
+      "GCEA_ALWAYS_COUNT": 982689947.0,
+      "GCEA_SARB_STALLED": 473007.0
+    },
+    "SARB_stalled_percent": 0.048133900366439795
+  },
+  {
+    "pass": "group-1_counter_collection.csv",
+    "dispatch": "18",
+    "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+    "ms": 17.805408,
+    "raw": {
+      "GCEA_ALWAYS_COUNT": 189631223.0,
+      "GCEA_SARB_STALLED": 1369644.0
+    },
+    "SARB_stalled_percent": 0.7222671342471909
+  },
+  {
+    "pass": "group-0_counter_collection.csv",
+    "dispatch": "15",
+    "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+    "ms": 140.038112,
+    "raw": {
+      "GCEA_RDRAM_SIZE_REQ_sum": 339767427.0,
+      "GCEA_WDRAM_SIZE_REQ_sum": 7772580.0
+    },
+    "read_bytes": 10872557664.0,
+    "write_bytes": 248722560.0
+  },
+  {
+    "pass": "group-0_counter_collection.csv",
+    "dispatch": "16",
+    "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+    "ms": 25.409245,
+    "raw": {
+      "GCEA_RDRAM_SIZE_REQ_sum": 85236610.0,
+      "GCEA_WDRAM_SIZE_REQ_sum": 494765.0
+    },
+    "read_bytes": 2727571520.0,
+    "write_bytes": 15832480.0
+  },
+  {
+    "pass": "group-0_counter_collection.csv",
+    "dispatch": "17",
+    "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+    "ms": 88.293143,
+    "raw": {
+      "GCEA_RDRAM_SIZE_REQ_sum": 391699737.0,
+      "GCEA_WDRAM_SIZE_REQ_sum": 93228097.0
+    },
+    "read_bytes": 12534391584.0,
+    "write_bytes": 2983299104.0
+  },
+  {
+    "pass": "group-0_counter_collection.csv",
+    "dispatch": "18",
+    "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+    "ms": 17.200604,
+    "raw": {
+      "GCEA_RDRAM_SIZE_REQ_sum": 132231877.0,
+      "GCEA_WDRAM_SIZE_REQ_sum": 25997115.0
+    },
+    "read_bytes": 4231420064.0,
+    "write_bytes": 831907680.0
+  }
+]
