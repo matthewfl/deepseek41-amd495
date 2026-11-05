@@ -1,0 +1,221 @@
+{
+  "status": "prepared_only_no_build_or_GPU",
+  "precision": "F16AB,F32CD,F32acc; probabilities random resident notsoftmaxoutput",
+  "heuristics": "8requested/firstsupported;32MiBworkspace shared sequentially;notALLtuning",
+  "scope": "12 actual512query capturehistograms independently;256fixeddisjointpairs/window;randomresidentvalues;no1024pairfiction;noadapter",
+  "source_sha256": "28670cb9c0ebdb79f1166be84b1e53f9910a00c79c941a7b1cfc75f05a17ae74",
+  "histogram_sha256": "8ff8cc2fb639f9e8d3c867a7fd578223fd62117d1d6f1fe01c4fb818a0559857",
+  "cases": [
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-14-frontier-65536.json",
+      "metadata_sha256": "aba4013c892f3a4b4c85effaaa8f7470f98ec2746f92af7fc64342d1ecec344b",
+      "payload_sha256": "92e4efd5bcd9f608232d744e181676636d32934721cc4b5767d97b61343404ca",
+      "histogram": {
+        "1152": 59,
+        "960": 29,
+        "1088": 82,
+        "832": 8,
+        "1024": 56,
+        "896": 22
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 615792640
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-2-frontier-65536.json",
+      "metadata_sha256": "ad2c55056b39c8ebaab7f4c3e4c2c67ae06daf055ecc4ff4e374ef2318973615",
+      "payload_sha256": "4c70b5b892c5ac5260626bdc2090e77b9b031bb669d81c6c6a8b706767ce0294",
+      "histogram": {
+        "960": 34,
+        "896": 58,
+        "1024": 70,
+        "832": 25,
+        "1088": 56,
+        "1152": 4,
+        "768": 9
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 581386240
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-8-frontier-65536.json",
+      "metadata_sha256": "a3edfdf1ecfd1db0c26a3ec217011bda2aca477363f449a096c3df61d7a750c2",
+      "payload_sha256": "a4a10e96bac3e342a0125aa9bd7ba26ce5e2204b914148e561a6d516ff1be044",
+      "histogram": {
+        "896": 90,
+        "832": 53,
+        "960": 58,
+        "1024": 40,
+        "1088": 9,
+        "768": 3,
+        "1152": 3
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 558792704
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-1-source-14-frontier-65536.json",
+      "metadata_sha256": "dbe0b5c56d91538d202087ea09bae5d7634624890e3b775ac360b35ac1d3b62e",
+      "payload_sha256": "393247ba579e82a8c69e8107da8837052e5f30bc001d5b0992b028f9025575fe",
+      "histogram": {
+        "1024": 71,
+        "896": 25,
+        "1088": 84,
+        "832": 4,
+        "1152": 33,
+        "960": 39
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 609599488
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-1-source-2-frontier-65536.json",
+      "metadata_sha256": "393b4dc765264102cece4a17eef4125c490595ea8fc99cd409f14b59b2c2bb22",
+      "payload_sha256": "03eae004b691bb041792c5629d3ab757e07e2f7bf04a0dfa2d38671dd5872bfa",
+      "histogram": {
+        "960": 31,
+        "896": 27,
+        "768": 106,
+        "1024": 10,
+        "832": 68,
+        "1088": 8,
+        "704": 6
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 519684096
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-1-source-8-frontier-65536.json",
+      "metadata_sha256": "8f54259c6332782f35543dca5e5b62c889dc357fbf1a49845afb1e80c0615600",
+      "payload_sha256": "683c7f8ad37a8a16229a86cb0d6ebf69fb4eaa19ff5a6ba9edf87a4ed1d96486",
+      "histogram": {
+        "1024": 57,
+        "896": 73,
+        "832": 53,
+        "960": 61,
+        "768": 11,
+        "1088": 1
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 557072384
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.json",
+      "metadata_sha256": "1b031d3d5c7541d4fa9bc429802bf7fa4e83fead2d21db455664778a872567c1",
+      "payload_sha256": "30ed7c232abd0d1c3d6391afa3b0d6a71abc4fb048d7c12f9a0fcaf2f0f404cd",
+      "histogram": {
+        "1152": 55,
+        "960": 44,
+        "1088": 83,
+        "1024": 65,
+        "832": 3,
+        "896": 6
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 618659840
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-2-frontier-65536.json",
+      "metadata_sha256": "512636d95fed0c4b7cc9bf789e7bdfe7ace7bbff31875b938e1fd073f336a7b7",
+      "payload_sha256": "88f38a15ce6e419d1672fcc0e9b4f4a8981ae9379ef0f9bfd535dad6f6e73d57",
+      "histogram": {
+        "960": 51,
+        "832": 40,
+        "896": 44,
+        "1024": 74,
+        "1088": 36,
+        "1152": 8,
+        "704": 3
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 578519040
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-8-frontier-65536.json",
+      "metadata_sha256": "f8ad92d33eefc97c16ce501eea9aadeb79a030e7319ba079066da7a85ec523a8",
+      "payload_sha256": "4fff02083076fe52e0c8763200f7fedb0221c58e9c171df1d7eed5ffffb12238",
+      "histogram": {
+        "832": 60,
+        "1024": 44,
+        "960": 61,
+        "1088": 7,
+        "896": 73,
+        "768": 11
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 555352064
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-14-frontier-65536.json",
+      "metadata_sha256": "c33e278ec0100338ced0b84dcdcd22b091d58f448ee2d40cc3e1c03a0cc40453",
+      "payload_sha256": "f1b256d42facfe0d05e556b023e465f40ed431653e9bc965d3dd1fcfc8a1e837",
+      "histogram": {
+        "1024": 68,
+        "832": 25,
+        "960": 31,
+        "896": 40,
+        "1088": 55,
+        "1152": 34,
+        "768": 3
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 595378176
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.json",
+      "metadata_sha256": "2707d436058d8b6b2fbe44cf5ca4d921a0b9ad08f70ac6562ad9d5335b723c01",
+      "payload_sha256": "cf319bab8427a535ca2fa2e3697f0017c307f3659372022eb87ced34ceec1523",
+      "histogram": {
+        "768": 70,
+        "704": 88,
+        "896": 18,
+        "1024": 20,
+        "1088": 4,
+        "960": 23,
+        "832": 33
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 503742464
+    },
+    {
+      "metadata": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-8-frontier-65536.json",
+      "metadata_sha256": "ddb8ab756661ac3ead1d92b55ce968cb7abadc7e547c9d352e8e2e4628157869",
+      "payload_sha256": "60152aa84feeb19bbfc1ef66b15504b0db9ed027c24173aec46502dd6a5e8ae2",
+      "histogram": {
+        "896": 82,
+        "768": 22,
+        "960": 45,
+        "832": 62,
+        "1024": 40,
+        "1088": 5
+      },
+      "pairs": 256,
+      "planned_case_owner_bytes": 549158912
+    }
+  ],
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O2",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "/home/llm-server/ds41-output-a-strided/bench/attention_union_lt_bound.cpp",
+    "-L/opt/rocm/lib",
+    "-lhipblaslt",
+    "-lamdhip64",
+    "-Wl,-rpath,/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/bound"
+  ],
+  "gdb": [
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "run",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/bound",
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/histogram.tsv"
+  ]
+}
