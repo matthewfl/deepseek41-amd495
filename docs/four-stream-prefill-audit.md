@@ -1,5 +1,11 @@
 # Four fresh 128K prefills: source and existing-measurement audit
 
+## Latest serving evidence
+
+The corrected canonical-arena2048 serving screen completed four fresh16K prompts at **443.188 aggregate TPS /147.874s**, with one four-member2048-row cohort. No cached prompt tokens, demand expert waits or process swap. This is not128K qualification and not a controlled isolated chunk-size comparison with the previous408.749TPS screen. Full401408/four-slot capacity and the8GiB host guard remain charged. [Measurement receipt](evidence/four-stream-canonical2048-screen-16k/README.md).
+
+The1600TPS target remains unachieved. Next bounded qualification extends the existing two-pass attention operator from1024 to2048 with actual scratch sizing; production enablement requires numerical/ownership checks and a new complete memory receipt. Logical FFN macrobands are deferred because existing incremental8192-to16384 results do not justify that scheduling rewrite. See [the scheduling assessment](design/prefill-ffn-macrobands-attention-tiles.md) and [the exact BF16 codec control](design/compact-ffn-exact-bf16-hot-tile-control.md).
+
 2026-11-04; source audit, completed baseline and bounded component experiments.
 Capacity and model precision remain unchanged.
 Target: 524,288 fresh input tokens / shared interval from first request start
