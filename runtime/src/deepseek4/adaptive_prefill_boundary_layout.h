@@ -23,7 +23,7 @@ inline AdaptivePrefillCohortBoundaryTensors define_adaptive_prefill_cohort_bound
     AdaptivePrefillCohortBoundaryTensors out;
     out.members=members;
     for(int i=0;i<members;++i){
-        if(rows[i]<1 || rows[i]>2048 || out.total_rows>8192-rows[i])
+        if(rows[i]<1 || rows[i]>4096 || out.total_rows>16384-rows[i])
             throw std::invalid_argument("invalid prefill cohort boundary rows");
         out.total_rows+=rows[i];
     }

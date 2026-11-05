@@ -80,6 +80,7 @@ struct DeepSeek4PrefillOwnerEnvelope {
     size_t cache_and_selection_bytes = 0, native_transport_bytes = 0;
     size_t shared_attention_ffn_bytes = 0, retained_small_ffn_bytes = 0;
     size_t attention_only_bytes = 0, ordinary_ffn_bytes = 0, engram_only_bytes = 0;
+    size_t attention_arena_bytes = 0, ordinary_ffn_arena_bytes = 0;
     size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
     // Included in metadata_bytes; actual attention-context reservation maximum.
@@ -98,6 +99,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 struct DeepSeek4PrefillCohortOwnerRequest {
     int configured_context = 401408, history_ceiling = 131072;
     int members = 4, member_rows = 512;
+    // Metadata diagnostic only; always returns incomplete and cannot admit execution.
+    bool diagnostic_endpoints_only = false;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
 
 };
@@ -109,6 +112,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t retained_collapsed_and_split = 0;
     size_t member_control_bytes = 0, coordinator_control_bytes = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
+    size_t serial_attention_arena = 0, ordinary_ffn_arena = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t packed_metadata_classes = 0, packed_topology_cases = 0;
     size_t member_serial_attention_metadata = 0, retired_attention_metadata_credit = 0;
@@ -124,7 +128,7 @@ struct DeepSeek4PackedPrefillPhaseEstimate : DeepSeek4PrefillPhaseEstimate {
     size_t metadata_classes = 0, topology_cases = 0;
 };
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-    const DeepSeek4Weights &, ggml_backend_buffer_type_t, int maximum_member_rows = 512);
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t, int maximum_member_rows = 512, bool diagnostic_endpoints_only = false);
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillCohortOwnerRequest &);

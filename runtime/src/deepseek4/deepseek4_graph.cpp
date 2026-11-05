@@ -13080,6 +13080,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
                         layer, position, rows, buft, inputs);
                     result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
+                    result.attention_arena_bytes = std::max(result.attention_arena_bytes, phase.attention.arena_bytes);
+                    result.ordinary_ffn_arena_bytes = std::max(result.ordinary_ffn_arena_bytes, phase.ffn.arena_bytes);
                     result.ordinary_ffn_bytes = std::max(result.ordinary_ffn_bytes, phase.ffn.all_temporaries_bytes);
                     result.engram_only_bytes = std::max(result.engram_only_bytes, phase.engram.all_temporaries_bytes);
                     result.shared_attention_ffn_bytes = std::max(
@@ -13202,8 +13204,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 // storage are external admitted owners; a descriptor token is NOT a runtime
 // version lease and cannot authorize numerical execution.
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft, int maximum_member_rows) {
-    if((maximum_member_rows!=512 && maximum_member_rows!=1024 && maximum_member_rows!=2048)||!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft, int maximum_member_rows, bool diagnostic_endpoints_only) {
+    if((maximum_member_rows!=512 && maximum_member_rows!=1024 && maximum_member_rows!=2048 && !(diagnostic_endpoints_only && maximum_member_rows==4096))||!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
         throw std::invalid_argument("unsupported packed prefill metadata family");
     DeepSeek4PackedPrefillPhaseEstimate peak;
     const auto add_context=[](ggml_context *ctx,std::vector<ggml_tensor*> &v){
@@ -13317,7 +13319,10 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     // Runtime enforces UNIFORM live-member row counts; cancellation only
     // changes count. Exhaust this finite family, not a heterogeneous Cartesian
     // product, and query actual gallocr and backend pool for EVERY width.
-    for(const auto &entry:classes)
+    if(diagnostic_endpoints_only) {
+        for(const auto &entry:classes)for(int members=1;members<4;++members)
+            (void)measure(entry.second,maximum_member_rows,members,false);
+    } else for(const auto &entry:classes)
         for(int members=1;members<=4;++members)
             for(int rows=6;rows<=maximum_member_rows;++rows)
                 if(members!=4||rows!=maximum_member_rows)(void)measure(entry.second,rows,members,false);
@@ -13330,7 +13335,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillCohortOwnerRequest &request) {
     if (request.configured_context != 401408 || request.history_ceiling != 131072 ||
-        request.members != 4 || (request.member_rows != 512 && request.member_rows != 1024 && request.member_rows != 2048))
+        request.members != 4 || (request.member_rows != 512 && request.member_rows != 1024 && request.member_rows != 2048 && !(request.diagnostic_endpoints_only && request.member_rows==4096)))
         throw std::invalid_argument("unsupported bounded prefill cohort family");
     DeepSeek4PrefillOwnerRequest member;
     member.max_context = request.history_ceiling;
@@ -13358,7 +13363,9 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     define_adaptive_prefill_cohort_boundary(boundary.get(),w,boundary_rows,request.members);
     out.retained_collapsed_and_split=page(ggml_backend_alloc_ctx_tensors_from_buft_size(boundary.get(),buft));
     out.serial_attention=one.attention_only_bytes;
-    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows);
+    out.serial_attention_arena=one.attention_arena_bytes;
+    out.ordinary_ffn_arena=one.ordinary_ffn_arena_bytes;
+    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows,request.diagnostic_endpoints_only);
     out.packed_ffn=page(packed.all_temporaries_bytes);
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
     out.packed_metadata_classes=packed.metadata_classes;out.packed_topology_cases=packed.topology_cases;
@@ -13400,6 +13407,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
                                                         out.kernel_scratch.retained_charge);
         out.complete=out.kernel_scratch.complete;
         if(!out.complete)out.reason="incomplete cohort kernel scratch receipt";
+        if(request.diagnostic_endpoints_only){out.complete=false;out.reason="endpoint diagnostic is not a complete family admission proof";}
     }
     return out;
 }
