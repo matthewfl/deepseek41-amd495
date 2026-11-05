@@ -1,0 +1,11 @@
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+COHORT_ARENA_COMPARISON rows=4096 shared_sum=7631618048 shared_arena=5238865920 difference=2392752128 hypothetical_floor=17670944768 ADMISSION_UNPROVEN=1
+COHORT_ENDPOINT_DIAGNOSTIC complete=0 rows=4096 history=131072 configured=401408 packed_cases=43 packed_classes=1 attention_sum=7631618048 attention_arena=5238865920 ordinary_ffn_arena=1107598208 packed_sum=5909868544 packed_arena=5235290112 shared_phase=7631618048 histories=2118877184 transport=1685307392 boundary=337117184 native=12552470528 host=1034594304 metadata=534667264 pool=466829312 sampled_floor=20063696896 NO_ADMISSION=1 reason=endpoint diagnostic is not a complete family admission proof

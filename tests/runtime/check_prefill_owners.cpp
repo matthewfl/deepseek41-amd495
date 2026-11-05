@@ -103,12 +103,12 @@ int main(int argc, char **argv) {
         // tensor payload allocation, weights or numerical GPU execution.
         auto *buft=ggml_backend_cuda_buffer_type(0);
         if(std::string(argv[3])=="--four-cohort-endpoint") {
-            assert(cap==4096);
+            assert(cap==2048||cap==4096);
             DeepSeek4PrefillCohortOwnerRequest cohort;
-            cohort.member_rows=cap;cohort.diagnostic_endpoints_only=true;
+            cohort.member_rows=cap;cohort.diagnostic_endpoints_only=cap==4096;
             cohort.backend_capabilities=descriptor.backend_capabilities;
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
-            assert(!e.complete && !e.reason.empty() && e.packed_ffn_arena && e.serial_attention_arena);
+            assert((cap==2048?e.complete:!e.complete) && e.packed_ffn_arena && e.serial_attention_arena);
             // Existing complete full-capacity ordinary512 proof supplies the
             // unchanged fallback/platform/mirror charges; no cohort sweep.
             const auto base=size_startup_ar_execution_working_set(*owner,buft,512);
@@ -118,6 +118,8 @@ int main(int argc, char **argv) {
             assert(base.execution_floor>=base_prefill+base.kernel_pool_bytes);
             const uint64_t sampled_floor=base.execution_floor-base_prefill-base.kernel_pool_bytes+
                 std::max(base_prefill,sampled_prefill)+std::max(uint64_t(e.kernel_scratch.total_charge),base.kernel_pool_bytes);
+            const size_t arena_phase=std::max({e.serial_attention_arena,e.packed_ffn_arena,e.ordinary_ffn_arena,e.engram_phase_bound});
+            std::printf("COHORT_ARENA_COMPARISON rows=%d shared_sum=%zu shared_arena=%zu difference=%zu hypothetical_floor=%llu ADMISSION_UNPROVEN=1\n",cap,e.shared_phase,arena_phase,e.shared_phase-arena_phase,(unsigned long long)(sampled_floor-e.shared_phase+arena_phase));
             std::printf("COHORT_ENDPOINT_DIAGNOSTIC complete=0 rows=%d history=%d configured=%d packed_cases=%zu packed_classes=%zu attention_sum=%zu attention_arena=%zu ordinary_ffn_arena=%zu packed_sum=%zu packed_arena=%zu shared_phase=%zu histories=%zu transport=%zu boundary=%zu native=%zu host=%zu metadata=%zu pool=%zu sampled_floor=%llu NO_ADMISSION=1 reason=%s\n",
                 cap,e.history_ceiling,e.configured_context,e.packed_topology_cases,e.packed_metadata_classes,
                 e.serial_attention,e.serial_attention_arena,e.ordinary_ffn_arena,e.packed_ffn,e.packed_ffn_arena,

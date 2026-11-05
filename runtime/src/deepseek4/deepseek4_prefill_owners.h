@@ -112,7 +112,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t retained_collapsed_and_split = 0;
     size_t member_control_bytes = 0, coordinator_control_bytes = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
-    size_t serial_attention_arena = 0, ordinary_ffn_arena = 0;
+    size_t serial_attention_arena = 0, ordinary_ffn_arena = 0, engram_phase_bound = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t packed_metadata_classes = 0, packed_topology_cases = 0;
     size_t member_serial_attention_metadata = 0, retired_attention_metadata_credit = 0;

@@ -13181,6 +13181,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     add(result.shared_attention_ffn_bytes, selection_bytes);
     add(result.attention_only_bytes, selection_bytes);
     add(result.attention_only_bytes, selection_bytes);
+    add(result.attention_arena_bytes, selection_bytes);
+    add(result.attention_arena_bytes, selection_bytes);
     result.attention_only_bytes = pinned(result.attention_only_bytes);
     result.ordinary_ffn_bytes = pinned(result.ordinary_ffn_bytes);
     result.engram_only_bytes = pinned(result.engram_only_bytes);
@@ -13365,6 +13367,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.serial_attention=one.attention_only_bytes;
     out.serial_attention_arena=one.attention_arena_bytes;
     out.ordinary_ffn_arena=one.ordinary_ffn_arena_bytes;
+    out.engram_phase_bound=one.engram_only_bytes;
     const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows,request.diagnostic_endpoints_only);
     out.packed_ffn=page(packed.all_temporaries_bytes);
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
