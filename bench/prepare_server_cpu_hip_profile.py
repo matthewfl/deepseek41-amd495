@@ -5,7 +5,10 @@ p=argparse.ArgumentParser();p.add_argument('--base',type=pathlib.Path,required=T
 for n in ['profile_clock.py','diagnostic_driver.py','server.toml']:
  (out/n).write_bytes((a.base/n).read_bytes())
 s=(a.base/'snapshot.py').read_text().replace('d39802f',a.build_commit).replace('18685',str(a.build_session)).replace('Q2 production build','declared combined production build');(out/'snapshot.py').write_text(s)
-s=(a.base/'launch.py').read_text();s=s.replace("'--kernel-trace','--marker-trace'","'--kernel-trace','--hip-trace','--marker-trace'")
+s=(a.base/'launch.py').read_text()
+s=s.replace('import sys,os,json,subprocess','import sys,os,json,subprocess,resource')
+s=s.replace("calibrate(out/'launch-clock.json')","calibrate(out/'launch-clock.json')\nnofile_before=resource.getrlimit(resource.RLIMIT_NOFILE)\nresource.setrlimit(resource.RLIMIT_NOFILE,(nofile_before[1],nofile_before[1]))\n(out/'process-limits.json').write_text(json.dumps({'nofile_before':nofile_before,'nofile_effective':resource.getrlimit(resource.RLIMIT_NOFILE),'memlock':resource.getrlimit(resource.RLIMIT_MEMLOCK)},indent=2)+'\\n')")
+s=s.replace("'--kernel-trace','--marker-trace'","'--kernel-trace','--hip-trace','--marker-trace'")
 s=s.replace("command=['/usr/bin/python3',str(sdk/'bin/rocprofv3')", "command=['/usr/bin/gprofng','collect','app','-a','off','-F','off','-p','10','-y','USR2','-o',str(out/'cpu.er'),'--']+command\ncommand=['/usr/bin/python3',str(sdk/'bin/rocprofv3')")
 s=s.replace("'-ex','handle SIGTERM nostop noprint pass',", "'-ex','handle SIGTERM nostop noprint pass','-ex','handle SIGPROF nostop noprint pass','-ex','handle SIGUSR2 nostop noprint pass',")
 s=s.replace('cohort-prefill128k4','cohort16k-cpu-hip').replace('fresh4x128K actual2048 full kernel+marker profile','fresh4x16K actual2048 CPU+HIPAPI+kernel+marker attribution, not128Kqualification');(out/'launch.py').write_text(s)

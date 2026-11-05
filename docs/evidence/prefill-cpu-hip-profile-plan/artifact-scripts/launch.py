@@ -1,4 +1,4 @@
-import sys,os,json,subprocess
+import sys,os,json,subprocess,resource
 from profile_clock import calibrate
 from pathlib import Path
 sys.path.insert(0,'/home/llm-server/ds41-adaptive-runtime/tools')
@@ -6,6 +6,9 @@ from server import ServerConfig
 from gpu_lock import exclusive_gpu
 out=Path(__file__).resolve().parent
 calibrate(out/'launch-clock.json')
+nofile_before=resource.getrlimit(resource.RLIMIT_NOFILE)
+resource.setrlimit(resource.RLIMIT_NOFILE,(nofile_before[1],nofile_before[1]))
+(out/'process-limits.json').write_text(json.dumps({'nofile_before':nofile_before,'nofile_effective':resource.getrlimit(resource.RLIMIT_NOFILE),'memlock':resource.getrlimit(resource.RLIMIT_MEMLOCK)},indent=2)+'\n')
 config=ServerConfig.read(out/'server.toml')
 binary=out/'runtime/ds41-server'
 config.check_inputs(binary)
