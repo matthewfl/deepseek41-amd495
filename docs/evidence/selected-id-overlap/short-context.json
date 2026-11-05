@@ -1,0 +1,259 @@
+{
+  "schema": "ds41-selected-id-overlap-v1",
+  "raw_window_included": false,
+  "scope": "historical actual 4066-token prompt; not 64K/128K",
+  "grouping": "all sliding consecutive-query groups; one stream only",
+  "analyzer_sha256": "0e2e5b22c9e4723a87f2bc65329d5af165ea3088fe3fa30944ee00eacc4de07b",
+  "driver_log": {
+    "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/driver.log",
+    "sha256": "e914c717416c09c5655b25becf2598bb4dfe1245c756cc364754eb7f71662dae"
+  },
+  "layers": {
+    "20": {
+      "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/state-layer20-selection.bin",
+      "sha256": "fd211145d763f1253feb11539e6d6db02cbf78660d89801bb6a68dff83a7f422",
+      "bytes": 2621440,
+      "carrier_shape": [
+        256,
+        2560
+      ],
+      "selection_columns": 512,
+      "dtype": "little-endian int32",
+      "selected_id_min": 0,
+      "selected_id_max": 4065,
+      "selection_sha256": "2571d402940701f0171a455f763fee2ff9bc7ca14b898e881e0781c096e332a0",
+      "adjacent_jaccard_mean": 0.3694768859201847,
+      "groups": {
+        "2": {
+          "sliding_groups": 255,
+          "union_min": 587,
+          "union_max": 954,
+          "union_mean": 754.9882352941177,
+          "dense_compute_amplification": 1.4745863970588236,
+          "ideal_compressed_fetch_reuse": 1.3563125253217814
+        },
+        "4": {
+          "sliding_groups": 253,
+          "union_min": 785,
+          "union_max": 1334,
+          "union_mean": 1057.9525691699605,
+          "dense_compute_amplification": 2.066313611660079,
+          "ideal_compressed_fetch_reuse": 1.935814572109601
+        },
+        "8": {
+          "sliding_groups": 249,
+          "union_min": 1020,
+          "union_max": 1662,
+          "union_mean": 1418.136546184739,
+          "dense_compute_amplification": 2.7697979417670684,
+          "ideal_compressed_fetch_reuse": 2.8882973300558454
+        },
+        "16": {
+          "sliding_groups": 241,
+          "union_min": 1455,
+          "union_max": 2057,
+          "union_mean": 1803.585062240664,
+          "dense_compute_amplification": 3.522627074688797,
+          "ideal_compressed_fetch_reuse": 4.542064675243406
+        }
+      }
+    },
+    "21": {
+      "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/state-layer21-selection.bin",
+      "sha256": "fd211145d763f1253feb11539e6d6db02cbf78660d89801bb6a68dff83a7f422",
+      "bytes": 2621440,
+      "carrier_shape": [
+        256,
+        2560
+      ],
+      "selection_columns": 512,
+      "dtype": "little-endian int32",
+      "selected_id_min": 0,
+      "selected_id_max": 4065,
+      "selection_sha256": "2571d402940701f0171a455f763fee2ff9bc7ca14b898e881e0781c096e332a0",
+      "adjacent_jaccard_mean": 0.3694768859201847,
+      "groups": {
+        "2": {
+          "sliding_groups": 255,
+          "union_min": 587,
+          "union_max": 954,
+          "union_mean": 754.9882352941177,
+          "dense_compute_amplification": 1.4745863970588236,
+          "ideal_compressed_fetch_reuse": 1.3563125253217814
+        },
+        "4": {
+          "sliding_groups": 253,
+          "union_min": 785,
+          "union_max": 1334,
+          "union_mean": 1057.9525691699605,
+          "dense_compute_amplification": 2.066313611660079,
+          "ideal_compressed_fetch_reuse": 1.935814572109601
+        },
+        "8": {
+          "sliding_groups": 249,
+          "union_min": 1020,
+          "union_max": 1662,
+          "union_mean": 1418.136546184739,
+          "dense_compute_amplification": 2.7697979417670684,
+          "ideal_compressed_fetch_reuse": 2.8882973300558454
+        },
+        "16": {
+          "sliding_groups": 241,
+          "union_min": 1455,
+          "union_max": 2057,
+          "union_mean": 1803.585062240664,
+          "dense_compute_amplification": 3.522627074688797,
+          "ideal_compressed_fetch_reuse": 4.542064675243406
+        }
+      }
+    },
+    "22": {
+      "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/state-layer22-selection.bin",
+      "sha256": "fd211145d763f1253feb11539e6d6db02cbf78660d89801bb6a68dff83a7f422",
+      "bytes": 2621440,
+      "carrier_shape": [
+        256,
+        2560
+      ],
+      "selection_columns": 512,
+      "dtype": "little-endian int32",
+      "selected_id_min": 0,
+      "selected_id_max": 4065,
+      "selection_sha256": "2571d402940701f0171a455f763fee2ff9bc7ca14b898e881e0781c096e332a0",
+      "adjacent_jaccard_mean": 0.3694768859201847,
+      "groups": {
+        "2": {
+          "sliding_groups": 255,
+          "union_min": 587,
+          "union_max": 954,
+          "union_mean": 754.9882352941177,
+          "dense_compute_amplification": 1.4745863970588236,
+          "ideal_compressed_fetch_reuse": 1.3563125253217814
+        },
+        "4": {
+          "sliding_groups": 253,
+          "union_min": 785,
+          "union_max": 1334,
+          "union_mean": 1057.9525691699605,
+          "dense_compute_amplification": 2.066313611660079,
+          "ideal_compressed_fetch_reuse": 1.935814572109601
+        },
+        "8": {
+          "sliding_groups": 249,
+          "union_min": 1020,
+          "union_max": 1662,
+          "union_mean": 1418.136546184739,
+          "dense_compute_amplification": 2.7697979417670684,
+          "ideal_compressed_fetch_reuse": 2.8882973300558454
+        },
+        "16": {
+          "sliding_groups": 241,
+          "union_min": 1455,
+          "union_max": 2057,
+          "union_mean": 1803.585062240664,
+          "dense_compute_amplification": 3.522627074688797,
+          "ideal_compressed_fetch_reuse": 4.542064675243406
+        }
+      }
+    },
+    "23": {
+      "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/state-layer23-selection.bin",
+      "sha256": "fd211145d763f1253feb11539e6d6db02cbf78660d89801bb6a68dff83a7f422",
+      "bytes": 2621440,
+      "carrier_shape": [
+        256,
+        2560
+      ],
+      "selection_columns": 512,
+      "dtype": "little-endian int32",
+      "selected_id_min": 0,
+      "selected_id_max": 4065,
+      "selection_sha256": "2571d402940701f0171a455f763fee2ff9bc7ca14b898e881e0781c096e332a0",
+      "adjacent_jaccard_mean": 0.3694768859201847,
+      "groups": {
+        "2": {
+          "sliding_groups": 255,
+          "union_min": 587,
+          "union_max": 954,
+          "union_mean": 754.9882352941177,
+          "dense_compute_amplification": 1.4745863970588236,
+          "ideal_compressed_fetch_reuse": 1.3563125253217814
+        },
+        "4": {
+          "sliding_groups": 253,
+          "union_min": 785,
+          "union_max": 1334,
+          "union_mean": 1057.9525691699605,
+          "dense_compute_amplification": 2.066313611660079,
+          "ideal_compressed_fetch_reuse": 1.935814572109601
+        },
+        "8": {
+          "sliding_groups": 249,
+          "union_min": 1020,
+          "union_max": 1662,
+          "union_mean": 1418.136546184739,
+          "dense_compute_amplification": 2.7697979417670684,
+          "ideal_compressed_fetch_reuse": 2.8882973300558454
+        },
+        "16": {
+          "sliding_groups": 241,
+          "union_min": 1455,
+          "union_max": 2057,
+          "union_mean": 1803.585062240664,
+          "dense_compute_amplification": 3.522627074688797,
+          "ideal_compressed_fetch_reuse": 4.542064675243406
+        }
+      }
+    },
+    "24": {
+      "path": "/home/llm-server/llm-lab/records/ds41-prefill350/decoder-tail-wide-diagnostic/layer-major/state-layer24-selection.bin",
+      "sha256": "f58c03132b5c000d8b0bc3648ef18833a9ecf760d4fa230fc0baad46c744efc8",
+      "bytes": 2621440,
+      "carrier_shape": [
+        256,
+        2560
+      ],
+      "selection_columns": 512,
+      "dtype": "little-endian int32",
+      "selected_id_min": 0,
+      "selected_id_max": 4065,
+      "selection_sha256": "7f5f4ea0a93e9e47c2980cb71756510b8d8013f195ecbd08802321809ca02cdd",
+      "adjacent_jaccard_mean": 0.3714800869037242,
+      "groups": {
+        "2": {
+          "sliding_groups": 255,
+          "union_min": 588,
+          "union_max": 934,
+          "union_mean": 755.4,
+          "dense_compute_amplification": 1.475390625,
+          "ideal_compressed_fetch_reuse": 1.3555732062483452
+        },
+        "4": {
+          "sliding_groups": 253,
+          "union_min": 715,
+          "union_max": 1293,
+          "union_mean": 1054.2727272727273,
+          "dense_compute_amplification": 2.0591264204545454,
+          "ideal_compressed_fetch_reuse": 1.9425713546606882
+        },
+        "8": {
+          "sliding_groups": 249,
+          "union_min": 911,
+          "union_max": 1660,
+          "union_mean": 1412.3895582329317,
+          "dense_compute_amplification": 2.7585733559236947,
+          "ideal_compressed_fetch_reuse": 2.900049760439029
+        },
+        "16": {
+          "sliding_groups": 241,
+          "union_min": 1332,
+          "union_max": 2089,
+          "union_mean": 1805.9834024896265,
+          "dense_compute_amplification": 3.527311332987552,
+          "ideal_compressed_fetch_reuse": 4.536032827714237
+        }
+      }
+    }
+  },
+  "layers_20_through_23_same_selected_carrier": true
+}
