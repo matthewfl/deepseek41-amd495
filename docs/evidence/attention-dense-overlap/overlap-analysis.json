@@ -1,0 +1,77 @@
+{
+  "intersections": [
+    {
+      "attention": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+      "a_dispatch": "18",
+      "b_dispatch": "22",
+      "overlap_ms": 3.07932,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+      "a_dispatch": "19",
+      "b_dispatch": "22",
+      "overlap_ms": 18.571041,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::softmax(__half*, float*, float const*, float const*)",
+      "a_dispatch": "20",
+      "b_dispatch": "22",
+      "overlap_ms": 3.90752,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+      "a_dispatch": "33",
+      "b_dispatch": "37",
+      "overlap_ms": 2.46687,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+      "a_dispatch": "34",
+      "b_dispatch": "37",
+      "overlap_ms": 19.10304,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::softmax(__half*, float*, float const*, float const*)",
+      "a_dispatch": "35",
+      "b_dispatch": "37",
+      "overlap_ms": 5.02488,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+      "a_dispatch": "48",
+      "b_dispatch": "52",
+      "overlap_ms": 3.1212,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+      "a_dispatch": "49",
+      "b_dispatch": "52",
+      "overlap_ms": 18.21096,
+      "a_stream": "1",
+      "b_stream": "2"
+    },
+    {
+      "attention": "ds4_prefill_two_pass::softmax(__half*, float*, float const*, float const*)",
+      "a_dispatch": "50",
+      "b_dispatch": "52",
+      "overlap_ms": 3.963278,
+      "a_stream": "1",
+      "b_stream": "2"
+    }
+  ],
+  "dense_dispatches": 10
+}
