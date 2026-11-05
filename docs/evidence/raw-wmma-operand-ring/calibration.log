@@ -1,0 +1,17 @@
+W1104 20:35:34.792582  261115 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.156265 sec
+W1104 20:35:34.793051  261115 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/raw-wmma-operand-ring/raw-wmma-operand-ring --run' ::     0.000000 sec
+W1104 20:35:34.956374  261115 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+RESOURCE registers=129 static_lds=0 local_bytes=0 active_blocks_per_CU=11 operand_payload_VGPR=64 accumulator_payload_VGPR=64
+BEGIN varying=0
+RESULT varying=0 mean_ms=4.215917996 TFps=40.750007949 repeats=143 full_exact=1
+BEGIN varying=1
+RESULT varying=1 mean_ms=4.173449609 TFps=41.164673815 repeats=144 full_exact=1
+BEGIN varying=1
+RESULT varying=1 mean_ms=4.161248605 TFps=41.285370846 repeats=145 full_exact=1
+BEGIN varying=0
+RESULT varying=0 mean_ms=4.147840326 TFps=41.418829645 repeats=145 full_exact=1
+W1104 20:35:37.419169  261115 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/raw-wmma-operand-ring/raw-wmma-operand-ring --run' ::     2.626117 sec
+E1104 20:35:37.423270  261115 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/raw-wmma-counter-calibration/calibration_counter_collection.csv
+E1104 20:35:37.425537  261115 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/raw-wmma-counter-calibration/calibration_agent_info.csv
+W1104 20:35:37.426392  261115 simple_timer.cpp:55] [rocprofv3] output generation ::     0.006097 sec
+W1104 20:35:37.426428  261115 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.006138 sec

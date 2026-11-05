@@ -1,0 +1,4 @@
+"Correlation_Id","Dispatch_Id","Agent_Id","Queue_Id","Process_Id","Thread_Id","Grid_Size","Kernel_Id","Kernel_Name","Workgroup_Size","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Counter_Name","Counter_Value","Start_Timestamp","End_Timestamp"
+2,2,"Agent 1",1,261115,261115,20480,1,"operand_ring(float*, short const*, int)",128,0,0,136,0,128,"SQ_INSTS_LDS",0.00000000e+00,81476969477997,81476972625024
+2,2,"Agent 1",1,261115,261115,20480,1,"operand_ring(float*, short const*, int)",128,0,0,136,0,128,"SQ_INSTS_VALU",21013120.000000,81476969477997,81476972625024
+2,2,"Agent 1",1,261115,261115,20480,1,"operand_ring(float*, short const*, int)",128,0,0,136,0,128,"SQ_WAVES",640.000000,81476969477997,81476972625024
