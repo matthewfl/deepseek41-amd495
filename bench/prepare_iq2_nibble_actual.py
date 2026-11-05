@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Source-only by default: actual-roster hot48 IQ2 lossless nibble control."""
 import argparse, pathlib, json, hashlib, re
-p=argparse.ArgumentParser();p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--bf16-tables',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--bf16-tables',action='store_true');p.add_argument('--aosoa',action='store_true');a=p.parse_args()
+assert not a.aosoa or a.bf16_tables,'AoSoA requires BF16 tables'
 root=pathlib.Path(__file__).resolve().parents[1];base=a.baseline.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 s=(base/'q2-register.cu').read_text();s=s[:s.rindex('#include "')]
 lo=s.index('template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4, typename XRowFn, typename DRowFn>');hi=s.index('\n}',lo)+2
@@ -56,16 +57,24 @@ if a.bf16_tables:
  lo=host.index('if(memcmp(&scale,&z.scale[group],4))');hi=host.index('for(int il=0;il<4;il++)if(z.codes',lo)
  host=host[:lo]+'''const uint2 expected=make_uint2(uint32_t(ggml_fp32_to_bf16(scale*8.f).bits)|uint32_t(ggml_fp32_to_bf16(scale*25.f).bits)<<16,uint32_t(ggml_fp32_to_bf16(scale*43.f).bits));if(expected.x!=z.table[group].x||expected.y!=z.table[group].y){printf("INVERSE_TABLE slot%d expert%d role%d row%d block%d group%d d_bits%04x expected%08x/%08x actual%08x/%08x\\n",slot,hot[slot],role,m,kb,group,unsigned(d_bits),expected.x,expected.y,z.table[group].x,z.table[group].y);throw std::runtime_error("inverse BF16 magnitude table bits");}'''+host[hi:]
  host=host.replace('707788800','849346560').replace('independent_perm4096','independent_valid_signed_pairs36_padding_pairs28').replace('inverse_codes_scale_bits_exact1','inverse_codes_BF16_table_bits_exact1')
- host_path=out/'bf16table-actual.inc';host_path.write_text(host)
+ host_path=out/'bf16table-actual.inc'
+ if a.aosoa:
+  from iq2_bf16table_aosoa import transform,validate_layout
+  h,device,host=transform(h,(root/'bench'/device_name).read_text(),host)
+  (out/'aosoa-layout.json').write_text(json.dumps(validate_layout(),indent=2)+'\n')
+  device_path=out/'bf16table-aosoa-device.inc';device_path.write_text(device)
+ else:device_path=root/'bench'/device_name
+ host_path.write_text(host)
+if not a.bf16_tables:device_path=root/'bench'/device_name
 common=(root/'runtime/deps/llama.cpp/ggml/src/ggml-common.h').read_text()
 arrays=''
 for typ,name,n in [('uint64_t','iq2xxs_grid',256),('uint8_t','ksigns_iq2xs',128)]:
  body=re.search(r'GGML_TABLE_BEGIN\('+typ+r', '+name+r', '+str(n)+r'\)(.*?)GGML_TABLE_END',common,re.S).group(1)
  arrays+=f'static const {typ} host_{name}[{n}]={{'+body+'};\n'
-s+='\n'+arrays+'\nnamespace {\n'+(root/'bench'/device_name).read_text()+'\n'+h+'\n}\n#include "'+str(host_path)+'"\n'
+s+='\n'+arrays+'\nnamespace {\n'+device_path.read_text()+'\n'+h+'\n}\n#include "'+str(host_path)+'"\n'
 (out/'nibble-actual.cu').write_text(s)
 plan=json.loads((base/'plan.json').read_text())
 cmd=[x.replace(str(base),str(out)).replace('q2-register.cu','nibble-actual.cu').replace('q2-register.o','nibble-actual.o') for x in plan['compile']]
 link=[x.replace(str(base),str(out)).replace('q2-register.o','nibble-actual.o').replace('q2-register-actual-ffn','nibble-actual') for x in plan['link']]
-(out/'plan.json').write_text(json.dumps({'compile':cmd,'link':link,'source_sha256':hashlib.sha256(s.encode()).hexdigest(),'include_hashes':{str(root/'bench'/n):hashlib.sha256((root/'bench'/n).read_bytes()).hexdigest() for n in [device_name,'iq2_nibble_actual.inc']},'baseline_sha256':hashlib.sha256((base/'q2-register.cu').read_bytes()).hexdigest(),'generated_host_sha256':hashlib.sha256(host_path.read_bytes()).hexdigest(),'representation_bytes':192 if a.bf16_tables else 160,'scope':'source only; no build/GPU; same Q2 SSA both arms; same original GU geometries; full transient pack every invocation'},indent=2)+'\n')
+(out/'plan.json').write_text(json.dumps({'compile':cmd,'link':link,'source_sha256':hashlib.sha256(s.encode()).hexdigest(),'include_hashes':{str(root/'bench'/n):hashlib.sha256((root/'bench'/n).read_bytes()).hexdigest() for n in [device_name,'iq2_nibble_actual.inc']},'baseline_sha256':hashlib.sha256((base/'q2-register.cu').read_bytes()).hexdigest(),'generated_host_sha256':hashlib.sha256(host_path.read_bytes()).hexdigest(),'aosoa_four_rows_K64':a.aosoa,'device_source_sha256':hashlib.sha256(device_path.read_bytes()).hexdigest(),'representation_bytes':192 if a.bf16_tables else 160,'scope':'source only; no build/GPU; same Q2 SSA both arms; same original GU geometries; full transient pack every invocation'},indent=2)+'\n')
 print(out/'plan.json')
