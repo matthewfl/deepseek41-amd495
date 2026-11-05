@@ -68,6 +68,16 @@ Matched full/preloaded counters show LDS issue waits0.124%/0.819% of reported wa
 
 The engineering implication is to prioritize the matrix/LDS instruction schedule and useful work per issued instruction, rather than assume that a disk/DDR preloader or padding change recovers the missing throughput. A further counter pass or kernel change must distinguish mandatory matrix-pipeline occupancy from avoidable dependency waits; aggregate issue waiting alone cannot do that. Current evidence does not justify a producer/consumer engine rewrite, redundant-barrier removal in production, or a claim that50TF/s real quantized GEMM is attainable. No new candidate was integrated from these profiles.
 
+## Matched matrix controls following the counter profile
+
+The corrected raw WMMA control reaches44.63TF/s with eight accumulators/128threads,45.22TF/s with sixteen/256threads, and45.68TF/s with the SAME sixteen-accumulator kernel reserving55,296B dynamic LDS. Each case has at least600ms aggregate event time and all outputs match exactly. Final193VGPR/private0 differs from fullGU253VGPR; API occupancy estimates are not physical busy measurements. Initial default1024-thread compilation caused real spills and was not a valid occupancy comparison; explicit actual launch bounds256 fixed that. [Source and retained failed intermediates](evidence/raw-wmma-occupancy/README.md).
+
+An independently checked periodic-K16 expert control holds128accumulator words,8waves,55,296B LDS and the same stage barriers/output edges. Forcing operand DS loads inside the loop versus holding those same operands in registers measures1.72408 versus1.72212ms, a tie, with full2,359,296-float outputs bitexact to CPU-decoded periodic BF16 weights run through the original kernel. Actual ISA verifies the intended difference;198/195VGPR, no scratch. The first volatile generic-pointer attempt lowered to FLAT loads and was repaired before measurement. [Qualified K16 control](evidence/gu-k16-delivery/README.md). These short timings do not establish a sustained28TF hardware ceiling; sustained paired timing is the next qualification.
+
+Instruction-fetch counters show only2.54%/3.41% raw wave-basis wait in full/preloaded GU and do not support dominant instruction-fetch starvation. Blank target event-unit descriptions remain a qualification caveat. [IFETCH evidence](evidence/gu-ifetch-waits/README.md).
+
+The raw control's BF16 fragments are uniform across lanes/components, while actual expert fragments are not. Temporal scalar sign changes do not test spatial operand entropy. A same-kernel spatial-entropy control with sustained timings and read-only power/clock telemetry is being prepared before interpreting45TF versus28TF as removable software scheduling overhead. No power or precision change is authorized or applied, and no serving throughput gain is claimed from these diagnostic controls.
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
