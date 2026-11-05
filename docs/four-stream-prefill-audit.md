@@ -50,9 +50,15 @@ The INT8 library reference reached 22.7–24.4 TOP/s with exact integer checks,
 so it does not demonstrate a doubled compute roof. AMD's
 [RDNA3/3.5 WMMA reference](https://rocm-handbook.amd.com/projects/amd-rocm-optimization-guide/en/develop/compiler-builtins/rdna/rdna3-dense-wmma-builtins.html#instruction-throughput)
 lists the same 32-cycle issue cost for BF16, FP16 and INT8 matrix operations;
-INT4 is listed at 16 cycles. Raw instruction tests are a separate next gate.
-INT4 would also require compatible operands and quality validation; it is not
-an automatic replacement for the current codecs or activation precision.
+INT4 is listed at 16 cycles. The subsequent raw instruction test reached
+45.14 TFLOP/s for BF16, 47.59 TOP/s for INT8 and 88.03 TOP/s for INT4, with
+eight independent accumulators and exact full-output checks. This excludes
+memory movement, decoding and dispatch; it is not full GEMM throughput. It
+shows substantial room between tested library GEMMs and register-only issue
+rates, so precision-preserving data movement and scheduling remain worth testing.
+See [raw WMMA evidence](evidence/raw-wmma-issue-2026-11-04/README.md).
+INT4 would require compatible operands and quality validation; it is not an
+automatic replacement for the current codecs or activation precision.
 
 ## Existing evidence and its limits
 
