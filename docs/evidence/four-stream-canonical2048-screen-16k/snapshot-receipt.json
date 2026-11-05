@@ -1,0 +1,11 @@
+{
+  "source_commit": "b21ff3c4a54830d8bed9fe6cdf2b318623fc31ae",
+  "runtime_source_commit": "deaa130",
+  "files": {
+    "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "ds41-server": "a9e11da2ad50ec200fcd7b1f84e7809e8dc3e881d6dbe8564d89f47e9050c9fe",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-hip.so.0": "5d0a70c9e4fc0060c81d96e695c15e8cc739246f5b275816a7d51f8b6aa4d57d"
+  }
+}
