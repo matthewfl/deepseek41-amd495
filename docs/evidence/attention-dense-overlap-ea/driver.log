@@ -1,0 +1,14 @@
+W1105 11:21:18.091715  347938 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.159456 sec
+W1105 11:21:18.101618  347938 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-dense-overlap/control' ::     0.000000 sec
+W1105 11:21:18.262671  347938 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+DEVICE AMD Radeon Graphics concurrent=1
+DENSE_FP64 maxabs=0.000226195
+ATTENTION_FP64 nmse=1.29273e-08 maxabs=9.28549e-07
+RESULT A_ms=30.862720 B_ms=8.410040 serial_ms=41.081139 concurrent_ms=39.991768 speedup=1.027240
+OWNERS bytes=1472372992 independent_no_alias=1 PASS
+W1105 11:21:19.489804  347938 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-dense-overlap/control' ::     1.388184 sec
+E1105 11:21:19.494038  347938 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-dense-overlap/ea/stages_kernel_trace.csv
+E1105 11:21:19.498760  347938 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-dense-overlap/ea/stages_counter_collection.csv
+E1105 11:21:19.500453  347938 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-dense-overlap/ea/stages_agent_info.csv
+W1105 11:21:19.502498  347938 simple_timer.cpp:55] [rocprofv3] output generation ::     0.010867 sec
+W1105 11:21:19.502659  347938 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.011059 sec
