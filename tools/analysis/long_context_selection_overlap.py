@@ -9,9 +9,11 @@ import re
 from selected_id_overlap import analyze
 
 
-def collect(directory, sources, streams=4):
+def collect(directory, sources, streams=4, sources_by_frontier=None):
+    if sources_by_frontier is None:
+        sources_by_frontier = {f: sources for f in (65536, 131072)}
     expected = {(s, layer, frontier) for s in range(streams)
-                for layer in sources for frontier in (65536, 131072)}
+                for frontier, layers in sources_by_frontier.items() for layer in layers}
     records = {}
     identities = {}
     for path in sorted(directory.glob('stream-*-source-*-frontier-*.json')):
@@ -55,6 +57,7 @@ def collect(directory, sources, streams=4):
     return {'schema': 'ds41-long-context-selection-overlap-v1',
             'coverage_complete': True, 'streams': streams,
             'sources': sorted(sources), 'frontiers': [65536, 131072],
+            'expected_sources_by_frontier': sources_by_frontier,
             'scope': 'actual per-stream selected compressed history; raw window excluded',
             'timing_scope': 'diagnostic only; no throughput claim',
             'captures': {f'{s}/{layer}/{frontier}': value
@@ -65,11 +68,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', required=True, type=Path)
     parser.add_argument('--checkpoint-config', required=True, type=Path)
+    parser.add_argument('--execution-plan', required=True, type=Path,
+                        help='Source-derived expected coverage, including causal pruning')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     config = json.loads(args.checkpoint_config.read_text())
     sources = config.get('text_config', config)['index_source_layer_ids']
-    result = collect(args.directory, sources)
+    plan = json.loads(args.execution_plan.read_text())
+    expected = {int(f): layers for f, layers in plan['expected_sources_by_frontier'].items()}
+    if set(expected) != {65536, 131072} or any(
+            not layers or len(layers) != len(set(layers)) or not set(layers) <= set(sources)
+            for layers in expected.values()):
+        raise ValueError('invalid execution-plan coverage')
+    result = collect(args.directory, sources, sources_by_frontier=expected)
+    result['execution_plan'] = plan
+    result['execution_plan_sha256'] = hashlib.sha256(args.execution_plan.read_bytes()).hexdigest()
+    result['execution_plan_excluded_sources_by_frontier'] = {
+        str(f): sorted(set(sources)-set(layers)) for f, layers in expected.items()}
     result['checkpoint_config_sha256'] = hashlib.sha256(
         args.checkpoint_config.read_bytes()).hexdigest()
     result['analyzer_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
