@@ -8,9 +8,13 @@ header=(original.parent/'mmb-quant.cuh').read_text().replace('if constexpr (WTYP
 text=text.replace('WTYPE == 32 + GGML_TYPE_IQ2_XXS','(WTYPE == 32 + GGML_TYPE_IQ2_XXS || WTYPE == 148)')
 old='half iq2_gd[IQ2_ROWS], iq2_ud[IQ2_ROWS];';new='using scale_storage=std::conditional_t<WTYPE==148,uint32_t,half>; scale_storage iq2_gd[IQ2_ROWS],iq2_ud[IQ2_ROWS];'
 assert text.count(old)==1;text=text.replace(old,new)
-old='                    iq2_gd[i]=g->d;iq2_ud[i]=u->d;';new='                    if constexpr(WTYPE==148){iq2_gd[i]=uint32_t(*reinterpret_cast<const uint16_t*>(&g->d));iq2_ud[i]=uint32_t(*reinterpret_cast<const uint16_t*>(&u->d));}else{iq2_gd[i]=g->d;iq2_ud[i]=u->d;}'
+old='                    iq2_gd[i]=g->d;iq2_ud[i]=u->d;';new='                    if constexpr(WTYPE==148){local_gscale=uint32_t(*reinterpret_cast<const uint16_t*>(&g->d));local_uscale=uint32_t(*reinterpret_cast<const uint16_t*>(&u->d));}else{iq2_gd[i]=g->d;iq2_ud[i]=u->d;}'
 assert text.count(old)==1;text=text.replace(old,new)
 old='auto decode=[&](uint2 q,half scale,uint16_t *dst) {';new='auto decode=[&](uint2 q,scale_storage rawscale,uint16_t *dst) {\n                        half scale;\n                        if constexpr(WTYPE==148){asm volatile("" : "+v"(rawscale));scale=__builtin_bit_cast(half,uint16_t(rawscale));}else scale=rawscale;'
+assert text.count(old)==1;text=text.replace(old,new)
+old='                if(row<BM && row<a_rows) {';new='                uint32_t local_gscale=0,local_uscale=0;\n                if(row<BM && row<a_rows) {'
+assert text.count(old)==1;text=text.replace(old,new)
+old='                } else {iq2_g[i]=iq2_u[i]=make_uint2(0,0);iq2_gd[i]=iq2_ud[i]=half(0);}';new='                } else {iq2_g[i]=iq2_u[i]=make_uint2(0,0);if constexpr(WTYPE!=148){iq2_gd[i]=iq2_ud[i]=half(0);}}\n                if constexpr(WTYPE==148){iq2_gd[i]=local_gscale;iq2_ud[i]=local_uscale;}'
 assert text.count(old)==1;text=text.replace(old,new)
 source=out/'gu-control.cu';source.write_text(text+'\n#include "'+str(root/'bench/iq2_lookup_gu_control.inc')+'"\n');cmd=shlex.split(entry['command']);cmd[cmd.index('-o')+1]=str(out/'gu-control.o');cmd[cmd.index(str(original))]=str(source);cmd+=['-I'+str(original.parent)]
 link=[cmd[0],'--offload-arch=gfx1151',str(out/'gu-control.o'),'-L'+str(out),'-l:libggml-hip.so.0','-l:libggml-base.so.0','-L/opt/rocm/lib','-lamdhip64','-Wl,-rpath,'+str(out)+':/opt/rocm/lib','-o',str(out/'gu-control')]
