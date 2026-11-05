@@ -13,3 +13,5 @@ flock -w 60 ~/.cache/ds41-gpu.lock timeout 120s /opt/rocm/bin/hipcc -O2 -std=c++
 ```
 
 Build handle52978 terminal0. Initial compile caught a host API field naming error (hipPointerAttribute_t uses `type`); source fixed before successful build. No GPU kernel launched. ldd resolves all GGML libraries from the immutable full-profile snapshot; hipBLAS/rocBLAS from installed /opt/rocm.
+
+Execution must explicitly set `LD_LIBRARY_PATH=$libs:/opt/rocm/lib`: executable RUNPATH alone does not override libggml's transitive CPU-library RUNPATH into the mutable main build. This explicit prefix was checked with ldd and resolves **all four** GGML libraries to the snapshot. Preserve that prefix in GDB/SDK launch. Binary SHA256 e2ace0824de83d78ab19ba756e56dd1bc63a0b1aafa2ad03888e10f697249881; source SHA256 d4368fd511fc75e920ab74b0ed11837c40ee85d1b0b08a50bd520d98d10362f0.
