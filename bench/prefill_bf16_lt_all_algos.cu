@@ -48,33 +48,7 @@ int main(int argc,char **argv)try {
  if(role!="q_b"&&role!="out_b"&&role!="out_a"&&role!="square"&&role!="shared_gu"&&role!="shared_down"&&role!="q_a")throw std::runtime_error("unsupported role");
  hipStream_t stream;HIP(hipStreamCreate(&stream));hipblasHandle_t blas;BLAS(hipblasCreate(&blas));BLAS(hipblasSetStream(blas,stream));
  hipblasLtHandle_t lt;BLAS(hipblasLtCreate(&lt));
- const size_t nw=size_t(k)*m*groups,nx=size_t(k)*n*groups,ny=size_t(m)*n*groups;
- const size_t quant_bytes=ggml_row_size(GGML_TYPE_MXFP8,k)*m*groups;
- std::mt19937 rng(17421);std::uniform_real_distribution<float> random(-.1f,.1f);
- std::vector<float> host_weights(nw),host_x(nx);for(auto &v:host_weights)v=random(rng);for(auto &v:host_x)v=random(rng);
- std::vector<uint8_t> quant(quant_bytes);
- if(ggml_quantize_chunk(GGML_TYPE_MXFP8,host_weights.data(),quant.data(),0,size_t(m)*groups,k,nullptr)!=quant_bytes)throw std::runtime_error("MXFP8 quantization size");
- // Output-A input is token-major [K,groups,N], just as the production permute.
- // Other roles are [K,N]. Pack each group with the same 2D-copy semantics.
- Buffer qw(quant_bytes),x(nx*4),packed(size_t(k)*n*4),bw(nw*2),bx(nx*2),by(ny*2),y(ny*4);
- HIP(hipMemcpy(qw.p,quant.data(),quant_bytes,hipMemcpyHostToDevice));HIP(hipMemcpy(x.p,host_x.data(),nx*4,hipMemcpyHostToDevice));
- const auto to_weight=ggml_get_to_bf16_cuda(GGML_TYPE_MXFP8);
- const auto to_x=ggml_get_to_bf16_cuda(GGML_TYPE_F32);
- const auto to_output=ggml_get_to_fp32_cuda(GGML_TYPE_BF16);
- if(!to_weight||!to_x||!to_output)throw std::runtime_error("missing existing conversions");
  const float alpha=1,beta=0;
- auto convert=[&](int g){
-  const float *src=static_cast<const float*>(x.p)+size_t(g)*k;
-  if(groups>1){HIP(hipMemcpy2DAsync(packed.p,size_t(k)*4,src,size_t(k)*groups*4,size_t(k)*4,n,hipMemcpyDeviceToDevice,stream));src=static_cast<float*>(packed.p);}
-  to_weight(static_cast<char*>(qw.p)+size_t(g)*quant_bytes/groups,static_cast<nv_bfloat16*>(bw.p)+size_t(g)*k*m,size_t(k)*m,stream);
-  to_x(src,static_cast<nv_bfloat16*>(bx.p)+size_t(g)*k*n,size_t(k)*n,stream);
- };
- // Same TN strides and actual batchcount for BOTH libraries, not8 serialcalls vsonebatch.
- auto ordinary=[&](int){BLAS(hipblasGemmStridedBatchedEx(blas,HIPBLAS_OP_T,HIPBLAS_OP_N,m,n,k,
-  &alpha,bw.p,HIP_R_16BF,k,int64_t(k)*m,bx.p,HIP_R_16BF,k,int64_t(k)*n,&beta,
-  by.p,HIP_R_16BF,m,int64_t(m)*n,groups,HIPBLAS_COMPUTE_32F,HIPBLAS_GEMM_DEFAULT));};
- auto restore=[&](int g){to_output(static_cast<uint16_t*>(by.p)+size_t(g)*m*n,static_cast<float*>(y.p)+size_t(g)*m*n,size_t(m)*n,stream);};
- for(int g=0;g<groups;++g)convert(g);
  hipblasLtMatmulDesc_t desc;hipblasLtMatrixLayout_t a,b,c;hipblasLtMatmulPreference_t pref;
  BLAS(hipblasLtMatmulDescCreate(&desc,HIPBLAS_COMPUTE_32F,HIP_R_32F));hipblasOperation_t trans=HIPBLAS_OP_T;
  BLAS(hipblasLtMatmulDescSetAttribute(desc,HIPBLASLT_MATMUL_DESC_TRANSA,&trans,sizeof(trans)));
@@ -102,6 +76,36 @@ int main(int argc,char **argv)try {
  const int count=int(candidates.size());if(!count)throw std::runtime_error("No supported within-budget BF16-output algorithms");
  int version=0;BLAS(hipblasLtGetVersion(lt,&version));
  std::printf("ENUM role=%s M=%d N=%d K=%d batch=%d TN=1 input=BF16 output=BF16 accum=F32 version=%d enum_status=%d all=%zu unsupported=%d over_budget=%d eligible=%d legacy_status=%d legacy_count=%d workspace_cap=%zu tuning_splitK=default tuning_wgm=default wavesCount_readonly=1\n",role.c_str(),m,n,k,groups,version,int(enum_status),all.size(),unsupported,over_budget,count,int(legacy_status),legacy_count,workspace_cap);
+ if(std::getenv("DS41_LT_QUERY_ONLY")){
+  std::printf("QUERY_ONLY payload_allocations=0 conversion_kernels=0 gpu_gemm_calls=0 eligible=%d\n",count);
+  BLAS(hipblasLtMatmulPreferenceDestroy(pref));BLAS(hipblasLtMatrixLayoutDestroy(a));BLAS(hipblasLtMatrixLayoutDestroy(b));BLAS(hipblasLtMatrixLayoutDestroy(c));BLAS(hipblasLtMatmulDescDestroy(desc));BLAS(hipblasLtDestroy(lt));BLAS(hipblasDestroy(blas));HIP(hipStreamDestroy(stream));return 0;
+ }
+ const size_t nw=size_t(k)*m*groups,nx=size_t(k)*n*groups,ny=size_t(m)*n*groups;
+ const size_t quant_bytes=ggml_row_size(GGML_TYPE_MXFP8,k)*m*groups;
+ std::mt19937 rng(17421);std::uniform_real_distribution<float> random(-.1f,.1f);
+ std::vector<float> host_weights(nw),host_x(nx);for(auto &v:host_weights)v=random(rng);for(auto &v:host_x)v=random(rng);
+ std::vector<uint8_t> quant(quant_bytes);
+ if(ggml_quantize_chunk(GGML_TYPE_MXFP8,host_weights.data(),quant.data(),0,size_t(m)*groups,k,nullptr)!=quant_bytes)throw std::runtime_error("MXFP8 quantization size");
+ // Output-A input is token-major [K,groups,N], just as the production permute.
+ // Other roles are [K,N]. Pack each group with the same 2D-copy semantics.
+ Buffer qw(quant_bytes),x(nx*4),packed(size_t(k)*n*4),bw(nw*2),bx(nx*2),by(ny*2),y(ny*4);
+ HIP(hipMemcpy(qw.p,quant.data(),quant_bytes,hipMemcpyHostToDevice));HIP(hipMemcpy(x.p,host_x.data(),nx*4,hipMemcpyHostToDevice));
+ const auto to_weight=ggml_get_to_bf16_cuda(GGML_TYPE_MXFP8);
+ const auto to_x=ggml_get_to_bf16_cuda(GGML_TYPE_F32);
+ const auto to_output=ggml_get_to_fp32_cuda(GGML_TYPE_BF16);
+ if(!to_weight||!to_x||!to_output)throw std::runtime_error("missing existing conversions");
+ auto convert=[&](int g){
+  const float *src=static_cast<const float*>(x.p)+size_t(g)*k;
+  if(groups>1){HIP(hipMemcpy2DAsync(packed.p,size_t(k)*4,src,size_t(k)*groups*4,size_t(k)*4,n,hipMemcpyDeviceToDevice,stream));src=static_cast<float*>(packed.p);}
+  to_weight(static_cast<char*>(qw.p)+size_t(g)*quant_bytes/groups,static_cast<nv_bfloat16*>(bw.p)+size_t(g)*k*m,size_t(k)*m,stream);
+  to_x(src,static_cast<nv_bfloat16*>(bx.p)+size_t(g)*k*n,size_t(k)*n,stream);
+ };
+ // Same TN strides and actual batchcount for BOTH libraries, not8 serialcalls vsonebatch.
+ auto ordinary=[&](int){BLAS(hipblasGemmStridedBatchedEx(blas,HIPBLAS_OP_T,HIPBLAS_OP_N,m,n,k,
+  &alpha,bw.p,HIP_R_16BF,k,int64_t(k)*m,bx.p,HIP_R_16BF,k,int64_t(k)*n,&beta,
+  by.p,HIP_R_16BF,m,int64_t(m)*n,groups,HIPBLAS_COMPUTE_32F,HIPBLAS_GEMM_DEFAULT));};
+ auto restore=[&](int g){to_output(static_cast<uint16_t*>(by.p)+size_t(g)*m*n,static_cast<float*>(y.p)+size_t(g)*m*n,size_t(m)*n,stream);};
+ for(int g=0;g<groups;++g)convert(g);
  Buffer workspace(workspace_bytes);
  auto alternative=[&](int i,int g){BLAS(hipblasLtMatmul(lt,desc,&alpha,static_cast<uint16_t*>(bw.p),a,
   static_cast<uint16_t*>(bx.p),b,&beta,static_cast<uint16_t*>(by.p),c,
@@ -154,11 +158,11 @@ int main(int argc,char **argv)try {
  // FP64 samples use exactly the converted BF16 operands, not original F32.
  std::vector<uint16_t> w_bf16(nw),x_bf16(nx);HIP(hipMemcpy(w_bf16.data(),bw.p,nw*2,hipMemcpyDeviceToHost));HIP(hipMemcpy(x_bf16.data(),bx.p,nx*2,hipMemcpyDeviceToHost));
  double ref_error=0,lt_error=0,fp64_energy=0;
- for(int g=0;g<groups;++g)for(int sample=0;sample<16;++sample){int row=(sample*7919+17)%m,col=(sample*131+7)%n;double exact=0;
+ for(int g=0;g<groups;++g)for(int sample=0;sample<64;++sample){int row=(sample*7919+17)%m,col=(sample*131+7)%n;double exact=0;
   for(int j=0;j<k;++j)exact+=double(bf16(w_bf16[(size_t(g)*m+row)*k+j]))*bf16(x_bf16[(size_t(g)*n+col)*k+j]);
   size_t index=(size_t(g)*n+col)*m+row;ref_error+=std::pow(reference[index]-exact,2);lt_error+=std::pow(candidate[index]-exact,2);fp64_energy+=exact*exact;}
  if(error/std::max(energy,1e-300)>1e-5||ref_error/std::max(fp64_energy,1e-300)>1e-5||lt_error/std::max(fp64_energy,1e-300)>1e-5)throw std::runtime_error("BF16/F32 numerical reference NMSE gate failed");
- std::printf("CHECK role=%s full_NMSE=%.12g full_maxabs=%.12g differing=%zu elements=%zu FP64_samples=%d fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g\n",role.c_str(),error/std::max(energy,1e-300),maxabs,different,ny,groups*16,ref_error/std::max(fp64_energy,1e-300),lt_error/std::max(fp64_energy,1e-300));
+ std::printf("CHECK role=%s full_NMSE=%.12g full_maxabs=%.12g differing=%zu elements=%zu FP64_samples=%d fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g\n",role.c_str(),error/std::max(energy,1e-300),maxabs,different,ny,groups*64,ref_error/std::max(fp64_energy,1e-300),lt_error/std::max(fp64_energy,1e-300));
  if(!roofline)std::printf("RESULT role=%s M=%d N=%d K=%d groups=%d algo_index=%d candidates=%d workspace=%zu explicit_allocations_in_timing=0 input=BF16 accum=F32 output=BF16_then_F32 gemm_rocblas_ms=%.6f gemm_lt_ms=%.6f gemm_speedup=%.4f whole_rocblas_ms=%.6f whole_lt_ms=%.6f whole_speedup=%.4f differing=%zu elements=%zu full_NMSE=%.12g maxabs=%.12g fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g\n",
   role.c_str(),m,n,k,groups,best,count,candidates[best].workspaceSize,median(gr),median(gl),median(gr)/median(gl),median(wr),median(wl),median(wr)/median(wl),different,ny,error/std::max(energy,1e-300),maxabs,ref_error/std::max(fp64_energy,1e-300),lt_error/std::max(fp64_energy,1e-300));
  if(roofline){const double ops=2.*m*n*k*groups;

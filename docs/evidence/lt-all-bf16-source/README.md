@@ -31,7 +31,7 @@ existingexplicitfunctions, outsideGEMM timing. No expandedweightcache integratio
 Shortscreen3eventmedians/alleligible,30swallcap percase(default, max120s).
 If cap expires coveragecomplete=0 withtimed/eligible counts, NEVERclaimexhaustive
 timing. Top3re-ranked with≥600ms/3windows EACH; selectedwinner vsrocBLAS measured
-alternating≥600ms/3windows/library. Fullfinite/fullNMSE/maxerror +16FP64dots/batch
+alternating≥600ms/3windows/library. Fullfinite/fullNMSE/maxerror +64FP64dots/batch
 onEXACTconvertedBF16operands; NMSEgates1e-5 (BF16outputrounding included). No
 bitwise/F32input/modelquality claim. Gateappliesselectedwinner; othercandidates
 onlyAPI/runtime screening, notcomplete numericalvalidation. No kerneldefaultuse.
@@ -47,3 +47,8 @@ Runner preparesplanONLYwithout--run, nonblockingGPUflock coverscompile/copy/link
 gdbexecution with--run. No builds/GPUuntilparentreleased2048modelwindow. No
 stackinstall, productionselector/loader/policychange. This is finiteinstalled
 solution exploration, notproofcustomGEMMceiling or automaticwholeprefillgain.
+
+Supported-count-first mode `--query-only --run` queries BEFOREpayloadallocation/
+conversion kernels; it createsHIP/libraryhandles/descriptors only underflock,
+printsall/eligible/legacy16 counts and exits withoutGEMM. ThisisnotCPU-onlyAPI
+(theGPUagent/contextisqueried), so still requiresreleasedGPUwindow.
