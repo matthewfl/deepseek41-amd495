@@ -1,0 +1,18 @@
+W1105 11:24:24.427515  348071 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.054756 sec
+W1105 11:24:24.437129  348071 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-dense-overlap/control' ::     0.000000 sec
+W1105 11:24:24.598641  348071 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+DEVICE AMD Radeon Graphics concurrent=1
+E1105 11:24:24.618014  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_gfx1151_code_object_id_1.out
+E1105 11:24:25.045339  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_gfx1151_code_object_id_2.out
+E1105 11:24:25.063406  348075 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_43541_shader_engine_0_4.att
+E1105 11:24:25.069483  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_gfx1151_code_object_id_3.out
+E1105 11:24:25.083884  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_gfx1151_code_object_id_4.out
+DENSE_FP64 maxabs=0.000226195
+ATTENTION_FP64 nmse=1.29273e-08 maxabs=9.28549e-07
+RESULT A_ms=30.102596 B_ms=8.042969 serial_ms=39.766441 concurrent_ms=39.570599 speedup=1.004949
+OWNERS bytes=1472372992 independent_no_alias=1 PASS
+W1105 11:24:25.830211  348071 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-dense-overlap/control' ::     1.393080 sec
+E1105 11:24:25.867026  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_kernel_trace.csv
+E1105 11:24:25.868330  348071 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-qk-att/qk-first_agent_info.csv
+W1105 11:24:29.856461  348071 simple_timer.cpp:55] [rocprofv3] output generation ::     4.022675 sec
+W1105 11:24:29.856600  348071 simple_timer.cpp:55] [rocprofv3] tool finalization ::     4.022889 sec
