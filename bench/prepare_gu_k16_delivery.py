@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import argparse,pathlib,subprocess,json,shlex,fcntl,shutil,hashlib
-p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');a=p.parse_args();root=pathlib.Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');p.add_argument('--sustained',action='store_true');a=p.parse_args();root=pathlib.Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 subprocess.run(['python',str(root/'bench/prepare_iq2_gu_ablation.py'),'--build',str(a.build),'--output',str(out)],check=True)
 s=(out/'gu-ablation.cu').read_text();start=s.index('    for (int ks = 0; ks < nks; ++ks) {',s.index('void diagnostic_tile_gemm_glu'));b=s.index('{',start);i=b+1;d=1
 while d:d+=(s[i]=='{')-(s[i]=='}');i+=1
@@ -39,6 +39,17 @@ lo=h.index(' original(false,g.p');h=h[:lo]+'''
  for(int mode:{3,4})printf("K16_DELIVERY mode%d median_ms%.9g\\n",mode,event_ms([&]{launch(mode);}));return 0;
 }catch(const std::exception&e){fprintf(stderr,"ERROR %s\\n",e.what());return 1;}
 '''
+if a.sustained:
+ old='for(int mode:{3,4})printf("K16_DELIVERY mode%d median_ms%.9g\\n",mode,event_ms([&]{launch(mode);}));'
+ new=r'''double total_ms[2]={};size_t total_launch[2]={};
+ for(int round=0;round<4;round++)for(int order=0;order<2;order++){
+ int mode=(order^(round&1))+3;double calibration=event_ms([&]{launch(mode);},3);int repeat=int(std::ceil(175.0/calibration));float elapsed=0;
+ do{hipEvent_t begin,end;CK(hipEventCreate(&begin));CK(hipEventCreate(&end));CK(hipEventRecord(begin));for(int n=0;n<repeat;n++)launch(mode);CK(hipEventRecord(end));CK(hipEventSynchronize(end));CK(hipEventElapsedTime(&elapsed,begin,end));CK(hipEventDestroy(begin));CK(hipEventDestroy(end));if(elapsed<150)repeat=int(std::ceil(repeat*160.0/elapsed));}while(elapsed<150);
+ printf("WINDOW round%d mode%d launches%d elapsed_ms%.6f mean_ms%.9g\n",round,mode,repeat,elapsed,elapsed/repeat);total_ms[mode-3]+=elapsed;total_launch[mode-3]+=repeat;
+ }
+ for(int mode:{3,4})printf("SUSTAINED mode%d total_ms%.6f launches%zu mean_ms%.9g\n",mode,total_ms[mode-3],total_launch[mode-3],total_ms[mode-3]/total_launch[mode-3]);'''
+ assert old in h
+ h=h.replace(old,new)
 inc=out/'k16.inc';inc.write_text(h);s=s[:s.rindex('#include "')]+f'#include "{inc}"\n';(out/'gu-ablation.cu').write_text(s)
 plan=json.loads((out/'plan.json').read_text());plan['source_sha256']=hashlib.sha256(s.encode()).hexdigest();plan['scope']='paired repeatedK16 LDSreload versus registerheld; canonical independentBF16 reference';(out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n')
 if not a.compile:print('SOURCE READY');raise SystemExit
