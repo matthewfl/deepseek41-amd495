@@ -8114,8 +8114,7 @@ PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
         const int rows = int(segments[i].input->ne[1]);
         p.normalized = build_rms_norm(ctx, segments[i].input, L.ffn_norm, w.rms_eps);
         p.normalized = ggml_is_contiguous(p.normalized) ? p.normalized : ggml_cont(ctx, p.normalized);
-        // Keep precisely each segment's established projection geometry.
-        p.shared = build_shared_ffn(ctx, p.normalized, w, L);
+        // Routing/capture remain per member; dense shared projections are packed below.
         if (hash) {
             p.ids = segments[i].hash_ids;
             p.routing = ds4_build_hash_routing_weights(ctx, w, L, p.normalized, p.ids, rows);
@@ -8125,11 +8124,25 @@ PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
         }
         if (!ggml_is_contiguous(p.ids)) p.ids = ggml_cont(ctx, p.ids);
         if (!ggml_is_contiguous(p.routing)) p.routing = ggml_cont(ctx, p.routing);
-        if (!ggml_is_contiguous(p.shared)) p.shared = ggml_cont(ctx, p.shared);
+
+    }
+    ggml_tensor *packed_input=nullptr;
+    for(size_t i=0;i<count;++i)packed_input=packed_input
+        ? ggml_concat(ctx,packed_input,prepared[i].normalized,1) : prepared[i].normalized;
+    // One gate/up/down graph, same weight/activation/result precision policy;
+    // GEMM column geometry changes. Reuse this concat directly in the bulk op.
+    ggml_tensor *packed_shared=build_shared_ffn(ctx,packed_input,w,L);
+    if(!ggml_is_contiguous(packed_shared))packed_shared=ggml_cont(ctx,packed_shared);
+    size_t first=0;
+    for(size_t i=0;i<count;++i){
+        const int64_t rows=segments[i].input->ne[1];
+        prepared[i].shared=count==1?packed_shared:ggml_view_2d(ctx,packed_shared,
+            w.n_embd,rows,packed_shared->nb[1],first*packed_shared->nb[1]);
+        first+=size_t(rows);
     }
     return define_packed_prefill_ffn_graph(ctx, graph, prepared.data(), count,
         L.adaptive_expert_pointers, L.adaptive_expert_formats, w.n_ff_exp,
-        w.swiglu_clamp_exp, std::move(version_lease));
+        w.swiglu_clamp_exp, std::move(version_lease),packed_input,packed_shared);
 }
 
 static bool ds4_fused_ensure_fn_mirrors(

@@ -55,6 +55,23 @@ int main() {
         if(count==1)assert(r.producer->src[0]==p[0].normalized && r.outputs[0]==r.producer);
         printf("PASS segments=%zu rows=%zu one_bulk independent_capture=%d\n",count,offset,capture);
     }
+    // One normalized concat is reused by shared and routed producers. No
+    // concatenation of shared-output views, and no per-member shared branch.
+    for(size_t count=1;count<=4;++count){
+        ggml_tensor *input=nullptr;size_t total=0;
+        for(size_t i=0;i<count;++i){input=input?ggml_concat(ctx,input,p[i].normalized,1):p[i].normalized;total+=size_t(p[i].normalized->ne[1]);}
+        auto *shared=ggml_scale(ctx,input,.125f);
+        auto prepared=p;size_t first=0;
+        for(size_t i=0;i<count;++i){prepared[i].shared=count==1?shared:ggml_view_2d(ctx,shared,5120,p[i].normalized->ne[1],shared->nb[1],first*shared->nb[1]);first+=size_t(p[i].normalized->ne[1]);}
+        auto *g=ggml_new_graph_custom(ctx,2048,false);
+        auto r=define_packed_prefill_ffn_graph(ctx,g,prepared.data(),count,pointers,formats,2304,7.f,version,input,shared);
+        assert(r.producer->src[0]==input && r.producer->src[6]==shared);
+        int scales=0;for(int n=0;n<ggml_graph_n_nodes(g);++n)scales+=ggml_graph_node(g,n)->op==GGML_OP_SCALE;
+        assert(scales==1 && r.producer->ne[1]==int64_t(total));
+        rejects([&]{define_packed_prefill_ffn_graph(ctx,g,prepared.data(),count,pointers,formats,2304,7.f,version,input,nullptr);});
+        auto *bad=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,int64_t(total)-1);
+        rejects([&]{define_packed_prefill_ffn_graph(ctx,g,prepared.data(),count,pointers,formats,2304,7.f,version,input,bad);});
+    }
     auto attempt=[&]{auto *g=ggml_new_graph_custom(ctx,2048,false);
         return define_packed_prefill_ffn_graph(ctx,g,p.data(),4,pointers,formats,2304,7.f,version);};
     auto saved=p[1];

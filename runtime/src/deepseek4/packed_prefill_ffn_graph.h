@@ -83,13 +83,14 @@ inline void validate_packed_prefill_segments(const PackedPrefillFfnSegment *s, s
     if (total > 16384) throw std::invalid_argument("packed prefill exceeds bulk row limit");
 }
 // Graph-only composition, shared by the production-helper adapter and CPU
-// metadata tests. Preserve each branch's original matrix geometry; only the
-// existing routed bulk operator sees concatenated columns. One segment creates
+// metadata tests. Optional packed dense branches reuse the EXACT normalized
+// concat consumed by the routed bulk operator. One segment creates
 // no concat. Output views remain owned by producer until HC-post/capture fence.
 inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
         ggml_context *ctx, ggml_cgraph *graph, const PackedPrefillFfnPrepared *p,
         size_t count, ggml_tensor *pointers, ggml_tensor *formats, int intermediate,
-        float clamp, std::shared_ptr<const void> version_lease) {
+        float clamp, std::shared_ptr<const void> version_lease,
+        ggml_tensor *packed_input = nullptr, ggml_tensor *packed_shared = nullptr) {
     if (!ctx || !graph || !p || !version_lease || count < 1 || count > 4)
         throw std::invalid_argument("invalid packed prefill graph context/snapshot");
     std::array<PackedPrefillFfnSegment, 4> segments{};
@@ -101,7 +102,13 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
         ggml_nelements(formats) != experts || intermediate < 256 || intermediate > 8192 ||
         intermediate % 256 || !std::isfinite(clamp) || clamp <= 0)
         throw std::invalid_argument("invalid packed prefill expert layout");
-    ggml_tensor *input = nullptr, *ids = nullptr, *routing = nullptr, *shared = nullptr;
+    int64_t total_rows=0;
+    for(size_t i=0;i<count;++i)total_rows+=segments[i].input->ne[1];
+    const bool packed_dense=packed_input || packed_shared;
+    if(packed_dense && (!packed_prefill_matrix(packed_input,GGML_TYPE_F32,5120,total_rows) ||
+        !packed_prefill_matrix(packed_shared,GGML_TYPE_F32,5120,total_rows)))
+        throw std::invalid_argument("invalid packed shared FFN tensors");
+    ggml_tensor *input = packed_input, *ids = nullptr, *routing = nullptr, *shared = packed_shared;
     auto join = [ctx](ggml_tensor *a, ggml_tensor *b) { return a ? ggml_concat(ctx, a, b, 1) : b; };
     for (size_t i = 0; i < count; ++i) {
         const int64_t rows = segments[i].input->ne[1];
@@ -111,8 +118,8 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
             !packed_prefill_matrix(p[i].shared, GGML_TYPE_F32, 5120, rows) ||
             ggml_nelements(segments[i].journal) < 2*experts + int64_t(sizeof(ds41_sample_tail)/8))
             throw std::invalid_argument("invalid prepared packed prefill branch");
-        input = join(input, p[i].normalized); ids = join(ids, p[i].ids);
-        routing = join(routing, p[i].routing); shared = join(shared, p[i].shared);
+        if(!packed_dense){input = join(input, p[i].normalized);shared = join(shared, p[i].shared);}
+        ids = join(ids, p[i].ids); routing = join(routing, p[i].routing);
     }
     PackedPrefillFfnGraph result;
     result.count = count; result.segments = segments; result.version_lease = std::move(version_lease);
