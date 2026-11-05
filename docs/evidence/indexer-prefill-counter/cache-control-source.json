@@ -1,0 +1,13 @@
+{
+  "source_sha256": "588e96b2bed6bf7b422c19385757dc8f3e9d6168c4988a70a5a9b0e610ccef98",
+  "source": "/home/llm-server/.cache/ds41-runs/indexer-prefill-cache-control/control.hip.cpp",
+  "default": "CACHE_Bfalse retained",
+  "candidate": "CACHE_Btrue only; actualTUkernel no arithmeticfork",
+  "oracle": "optionalDS41_INDEXER_COMPARE_CACHE=1 fullbitwise allscores plusexisting64FP64/fullfinite/maskchecks",
+  "execution": "NO_GPU; buildnotstartedawaitrootQ_Btrace20608terminal",
+  "candidate_env": {
+    "DS41_INDEXER_CACHE_B": "1",
+    "DS41_INDEXER_COMPARE_CACHE": "1",
+    "DS41_INDEXER_RATIO": "2"
+  }
+}
