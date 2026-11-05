@@ -16,3 +16,7 @@ python3 bench/prepare_q2_register_att.py \
  --qualified-att ~/.cache/ds41-runs/actual-iq2-raw-packets-att \
  --output ~/.cache/ds41-runs/actual-q2-register-att
 ```
+
+## Offline compile53076 identity gate
+
+PASS: full device `.text`4,968,304B SHA2568c4bc30d2c7e49a4f6b6e68616fba3fc7de317aec30611f69280881abbe0d98a matches frozen raw candidate, and all AMD kernel metadata records are byte-identical. Exact corrected Q2 BIG169VGPR/42SGPR/36,864B LDS/private0/spills0. `ldd` resolves every dependency, including frozen AoSoA ggml HIP/base. Receipt records binary/object/codeobject hashes and resolution. ROCm LLVM extraction only; no GPU execution.

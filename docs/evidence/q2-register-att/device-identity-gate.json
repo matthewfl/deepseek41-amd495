@@ -1,0 +1,22 @@
+{
+  "gate": "PASS",
+  "full_device_text_identical": true,
+  "full_device_text_bytes": 4968304,
+  "full_device_text_sha256": "8c4bc30d2c7e49a4f6b6e68616fba3fc7de317aec30611f69280881abbe0d98a",
+  "all_kernel_metadata_identical": true,
+  "kernel_metadata_sha256": "3c9cc9085a524fcb00db07317c2703713ca221ba220ca9eab5b61141b9b1c516",
+  "q2_big_resources": {
+    "vgpr_count": 169,
+    "group_segment_fixed_size": 36864,
+    "private_segment_fixed_size": 0,
+    "vgpr_spill_count": 0
+  },
+  "runtime_resolution": "\tlinux-vdso.so.1 (0x00007f639d6d5000)\n\tlibggml-hip.so.0 => /home/llm-server/.cache/ds41-runs/actual-iq2-bf16table-aosoa/libggml-hip.so.0 (0x00007f6394c00000)\n\tlibggml-base.so.0 => /home/llm-server/.cache/ds41-runs/actual-iq2-bf16table-aosoa/libggml-base.so.0 (0x00007f6394b03000)\n\tlibamdhip64.so.7 => /opt/rocm/lib/libamdhip64.so.7 (0x00007f6393000000)\n\tlibstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f6392c00000)\n\tlibm.so.6 => /usr/lib/libm.so.6 (0x00007f6392ac9000)\n\tlibgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f639d687000)\n\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f6392800000)\n\tlibhipblas.so.3 => /opt/rocm/lib/libhipblas.so.3 (0x00007f639d5e7000)\n\tlibhipblaslt.so.1 => /opt/rocm/lib/libhipblaslt.so.1 (0x00007f6392200000)\n\tlibrocblas.so.5 => /opt/rocm/lib/librocblas.so.5 (0x00007f6387200000)\n\t/lib64/ld-linux-x86-64.so.2 => /usr/lib64/ld-linux-x86-64.so.2 (0x00007f639d6d7000)\n\tlibrocprofiler-register.so.0 => /opt/rocm/lib/librocprofiler-register.so.0 (0x00007f639cfbc000)\n\tlibhsa-runtime64.so.1 => /opt/rocm/lib/libhsa-runtime64.so.1 (0x00007f6386c00000)\n\tlibrocsolver.so.0 => /opt/rocm/lib/../lib/librocsolver.so.0 (0x00007f635bc00000)\n\tlibroctx64.so.4 => /opt/rocm/lib/../lib/libroctx64.so.4 (0x00007f639cfb5000)\n\tlibrocroller.so.1 => /opt/rocm/lib/../lib/librocroller.so.1 (0x00007f635a000000)\n\tlibfmt.so.12 => /usr/lib/libfmt.so.12 (0x00007f639cf8b000)\n\tlibglog.so.2 => /usr/lib/libglog.so.2 (0x00007f6394aaf000)\n\tlibelf.so.1 => /usr/lib/libelf.so.1 (0x00007f639cf6c000)\n\tlibdrm.so.2 => /usr/lib/libdrm.so.2 (0x00007f639cf53000)\n\tlibdrm_amdgpu.so.1 => /usr/lib/libdrm_amdgpu.so.1 (0x00007f639cf46000)\n\tlibnuma.so.1 => /usr/lib/libnuma.so.1 (0x00007f6394aa1000)\n\tlibyaml-cpp.so.0.9 => /usr/lib/libyaml-cpp.so.0.9 (0x00007f6394a4a000)\n\tlibamd_comgr.so.3 => /opt/rocm/lib/../lib/../lib/libamd_comgr.so.3 (0x00007f6350000000)\n\tlibgflags.so.2.2 => /usr/lib/libgflags.so.2.2 (0x00007f6392fd1000)\n\tlibz.so.1 => /usr/lib/libz.so.1 (0x00007f6392fb6000)\n\tlibzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f639271a000)\n",
+  "artifacts": {
+    "/home/llm-server/.cache/ds41-runs/actual-q2-register-att/att-actual": "79c5b736d13cc9b635130c3b4b7a40e125c7fb74c9a6a0add5d1924f18ee31bc",
+    "/home/llm-server/.cache/ds41-runs/actual-q2-register-att/att-actual.o": "1c1013511af2aaccce55c6dd62584d748a6eae36cfb174d98b0ad4d3c6bf4471",
+    "/home/llm-server/.cache/ds41-runs/actual-q2-register-att/att-actual.o.0.hipv4-amdgcn-amd-amdhsa--gfx1151": "ab7d1945bd538df730f500e6f3e1b2952b44df33bfb512d124584912989c0bb5",
+    "/home/llm-server/.cache/ds41-runs/actual-iq2-bf16table-raw-packets-source/gfx1151.hsaco": "d8b3eb59d61dffe68b873ae05e558d123837ca8dbacdccb7778ad237064d836f"
+  },
+  "scope": "Offline codeobject extraction/complete text/all metadata/link gate only; no GPU"
+}
