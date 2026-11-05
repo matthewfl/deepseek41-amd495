@@ -170,3 +170,11 @@ At this isolated rate,60% four-stream retention requires794.500239 aggregate
 TPS.1600TPS remains a stronger independent target. A short four-stream16K run
 and a400-second four-by128K screen follow on the same loaded server; they are
 not yet credited as completed performance results.
+
+The current four-client16K screen completed65536 fresh tokens in190.680326s,
+**343.695658 aggregateTPS**, cached0. Native logs show cohorts of THREE then
+ONE: the fourth request arrived after the20ms idle admission window. This is
+a valid end-to-end four-client result but does not measure one four-member
+cohort, nor128K scaling. The following128K screen independently logged a
+four-member cohort; its outcome remains pending. See
+`four16k-cohort1024-three-plus-one.json`.
