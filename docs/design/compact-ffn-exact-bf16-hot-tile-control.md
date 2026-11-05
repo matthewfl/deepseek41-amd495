@@ -23,3 +23,20 @@ A2x GU gain would require at least half its current time to be removable/overlap
 ## Small decisive test, if separately authorized
 
 One private exact decoded BF16-vs-compact GU comparison at matched4096 and8192 with the SAME expert IDs, activations and mixed48-native tables. Test uniform as negativecontrol and hot selected counts with T>=3; print actual histogram and fraction of GU work qualifying. Fixed8-expert capacity, include decode+BF16write+descriptor dispatch in whole pipeline timing, unchanged down/combine, no double fallback. Check all decoded BF16 words against the original scalar expression over diverse scales and every output/capture/replay against the original pipeline. Record real allocation peak, codec/compute component events, VGPR/LDS/spills and paired warm timing. Reject promptly if expanded writes/reads erase the kernel-only gain. No fullmodel or broad threshold/geometry sweep is justified before this control demonstrates a substantial effect.
+
+## Exact fixture arithmetic versus staging (source-only reconstruction)
+
+The maintained `bench/prefill_ffn_four_chunks.cpp` roster can be reconstructed on CPU without model/GPU work. With four2048 members and48native experts, uniform gives all384experts128routes. Common-hot uses four routes from96experts and two from288experts, with the source's per-stream offsets; counts are56..342, total49152routes, native16397 and compact32755. In MMB notation BM is OUTPUTCHANNEL rows, BN is ROUTEDQUERY columns; BIGcompactGU is BM128/BN128/WTM32/WTN64. H2304 and D5120 divide their channel tiles, so M has no padded channels.
+
+|8192 roster/format|useful routecolumns|issued16-fragment columns|WMMA ratio|CTA staging columns|staging ratio|
+|---|---:|---:|---:|---:|---:|
+|uniform/all|49152|49152|1.00000|49152|1.00000|
+|hot/all|49152|52224|1.06250|55296|1.12500|
+|hot/compact|32755|35328|1.07855|36864|1.12545|
+|hot/native|16397|16896|1.03043|18432|1.12411|
+
+Issued dot columns are `sum(16*ceil(count/16))`: TAIL=true guards each inactive16column Bfragment and its WMMA. Staging columns use64 for counts1..64,128*ceil(count/128) otherwise under currentthreshold65. At4096 common-hot, issued ratio is also1.0625, but staging43008/24576=1.75 (compact1.8734), explaining a larger potential codec/staging penalty without inventing75% extra dot arithmetic. Frozen counter baseline's threshold128 must be distinguished when reconstructing its geometry.
+
+8192 alluniform GU useful AND issued work is2.319282339840TF, down1.159641169920TF; compact-only GU2.029372047360TF. Hot GU useful2.319282339840TF, issued2.464237486080TF; down useful1.159641169920TF, issued1.232118743040TF. Non-WMMA codec, address, activation conversion, barriers and stores are excluded from these dot counts, not magically free. Guard-only descriptor capacity launches execute no matrix arithmetic.
+
+Consequently neither uniform nor this hot roster has anywhere near2x avoidable WMMA padding. Real model routehistograms are not recovered from a kernelgrid/minmax; these are exact fixture counts, not model counts. Existing resource/counter evidence does not establish a credible2x exact-numerics kernel replacement. A new software pipeline that overlaps codec/address/VMEM with WMMA while avoiding K32's spills is the remaining conditional direction, but would require instruction-liveness design and measured stall attribution, not another ungrounded doublebuffer/tile sweep. The transient BF16 control above is a discriminating upper-benefit experiment only in highmultiplicityhot groups; it is not evidence that predecode itself will win. No implementation is recommended before a substantive bound/test hypothesis improves on these constraints.
