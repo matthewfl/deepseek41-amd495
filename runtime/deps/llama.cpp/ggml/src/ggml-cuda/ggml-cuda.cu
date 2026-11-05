@@ -2666,10 +2666,15 @@ static void ggml_cuda_op_mul_mat_cublas(
             true, true, true);
         ggml_cuda_pool_alloc<nv_bfloat16> src0_as_bf16(ctx.pool(id), scratch.weights_elements);
         ggml_get_to_bf16_cuda(GGML_TYPE_MXFP8)(src0_dd_i, src0_as_bf16.get(), row_diff*ne00, stream);
-        ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id), scratch.activation_elements);
-        const to_bf16_cuda_t to_bf16_cuda = ggml_get_to_bf16_cuda(src1->type);
-        GGML_ASSERT(to_bf16_cuda != nullptr);
-        to_bf16_cuda(src1_ddf_i, src1_as_bf16.get(), src1_ncols*ne10, stream);
+        ggml_cuda_pool_alloc<nv_bfloat16> src1_as_bf16(ctx.pool(id));
+        const nv_bfloat16 * src1_bf16 = reinterpret_cast<const nv_bfloat16 *>(src1_ddf_i);
+        if (src1->type != GGML_TYPE_BF16) {
+            src1_as_bf16.alloc(scratch.activation_elements);
+            const to_bf16_cuda_t to_bf16_cuda = ggml_get_to_bf16_cuda(src1->type);
+            GGML_ASSERT(to_bf16_cuda != nullptr);
+            to_bf16_cuda(src1_ddf_i, src1_as_bf16.get(), src1_ncols*ne10, stream);
+            src1_bf16 = src1_as_bf16.get();
+        }
         // gfx1151's mixed BF16-input/F32-output rocBLAS path is much slower
         // than BF16 output with the same F32 accumulation. Match ordinary
         // BF16 matmul's result boundary, then restore the graph's F32 storage.
@@ -2692,7 +2697,7 @@ static void ggml_cuda_op_mul_mat_cublas(
             cublasGemmEx(ctx.cublas_handle(id), CUBLAS_OP_T, CUBLAS_OP_N,
                     row_diff, src1_ncols, ne10,
                     &alpha_f32,  src0_as_bf16.get(), CUDA_R_16BF, ne00,
-                                 src1_as_bf16.get(), CUDA_R_16BF, ne10,
+                                 src1_bf16, CUDA_R_16BF, ne10,
                     &beta_f32,   bf16_output ? static_cast<void *>(dst_as_bf16.get()) : static_cast<void *>(dst_dd_i),
                                  bf16_output ? CUDA_R_16BF : CUDA_R_32F, ldc,
                     CUBLAS_COMPUTE_32F,
@@ -2926,11 +2931,24 @@ static void ggml_cuda_op_mul_mat(
         false;
 #endif
 
+    // Qualified grouped output-A layout. Round the original strided F32
+    // activation directly to the SAME BF16 GEMM boundary, avoiding a blocking
+    // hipMemcpy2DAsync F32 pack followed by another conversion pass. Other
+    // layouts/backends keep their established packing path. The planner's old
+    // conservative F32-pack/conversion charge is deliberately retained.
+    const bool direct_mxfp8_bf16_pack = reuse_mxfp8_matrix_pack &&
+        op == ggml_cuda_op_mul_mat_cublas &&
+        src0->ne[0] == 4096 && src0->ne[1] == 1024 && src0->ne[2] == 8 && src0->ne[3] == 1 &&
+        src1->ne[0] == 4096 && src1->ne[1] == 2048 && src1->ne[2] == 8 && src1->ne[3] == 1 &&
+        src1->nb[0] == sizeof(float) && src1->nb[1] == 131072 && src1->nb[2] == 16384 &&
+        ggml_get_to_bf16_nc_cuda(src1->type) != nullptr;
+
     struct dev_data {
         int cc;
 
         ggml_cuda_pool_alloc<char>   src0_dd_alloc;
         ggml_cuda_pool_alloc<float> src1_ddf_alloc;
+        ggml_cuda_pool_alloc<nv_bfloat16> src1_bf16_alloc;
         ggml_cuda_pool_alloc<char>  src1_ddq_alloc;
         ggml_cuda_pool_alloc<float>   dst_dd_alloc;
 
@@ -3008,7 +3026,10 @@ static void ggml_cuda_op_mul_mat(
             CUDA_CHECK(cudaMemsetAsync(dev[id].src0_dd + nbytes_data, 0, nbytes_padding, stream));
         }
 
-        if (src1_on_device && src1_is_contiguous) {
+        if (direct_mxfp8_bf16_pack) {
+            dev[id].src1_ddf = reinterpret_cast<float *>(
+                dev[id].src1_bf16_alloc.alloc(ctx.pool(id), ne10*ne11));
+        } else if (src1_on_device && src1_is_contiguous) {
             dev[id].src1_ddf = (float *) src1->data;
         } else {
             const size_t packed_elements = ggml_cuda_matrix_pack_elements(
@@ -3115,6 +3136,13 @@ static void ggml_cuda_op_mul_mat(
                                                             src1_ncols*ne10*sizeof(float), stream));
                         }
                     }
+                } else if (direct_mxfp8_bf16_pack) {
+                    const char * matrix = static_cast<const char *>(src1->data) +
+                        i03*src1->nb[3] + i02*src1->nb[2] + src1_col_0*src1->nb[1];
+                    ggml_get_to_bf16_nc_cuda(GGML_TYPE_F32)(matrix,
+                        reinterpret_cast<nv_bfloat16 *>(src1_ddf_i), ne10, src1_ncols, 1, 1,
+                        src1->nb[1]/sizeof(float), src1->nb[2]/sizeof(float), src1->nb[3]/sizeof(float), stream);
+                    CUDA_CHECK(cudaGetLastError());
                 } else if (src1_on_device && !src1_is_contiguous) {
                     CUDA_CHECK(ggml_cuda_cpy_tensor_2d(
                                 src1_ddf_i, src1, i03, i02, src1_col_0, src1_col_0+src1_ncols, stream));
@@ -3135,7 +3163,23 @@ static void ggml_cuda_op_mul_mat(
                 }
 
                 // do the computation
-                op(ctx, src0, src1, dst, src0_dd_i, src1_ddf_i, src1_ddq_i, dst_dd_i,
+                // A per-call descriptor communicates the already-rounded matrix;
+                // never mutate the graph tensor or retain this stack descriptor.
+                ggml_tensor packed_src1;
+                const ggml_tensor * op_src1 = src1;
+                if (direct_mxfp8_bf16_pack) {
+                    packed_src1 = *src1;
+                    packed_src1.type = GGML_TYPE_BF16;
+                    packed_src1.ne[1] = src1_ncols;
+                    packed_src1.ne[2] = packed_src1.ne[3] = 1;
+                    packed_src1.nb[0] = sizeof(nv_bfloat16);
+                    for (int dim = 1; dim < GGML_MAX_DIMS; ++dim) {
+                        packed_src1.nb[dim] = packed_src1.nb[dim - 1]*packed_src1.ne[dim - 1];
+                    }
+                    packed_src1.data = src1_ddf_i;
+                    op_src1 = &packed_src1;
+                }
+                op(ctx, src0, op_src1, dst, src0_dd_i, src1_ddf_i, src1_ddq_i, dst_dd_i,
                     dev[id].row_low, dev[id].row_high, src1_ncols, src1_padded_col_size, stream);
                 CUDA_CHECK(cudaGetLastError());
 
