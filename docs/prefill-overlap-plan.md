@@ -4,6 +4,17 @@ The immediate objective is to account for each stage before changing its schedul
 
 ## Workload and overall budget
 
+### Architectural controls completed on November 5
+
+These controls change the next investigation, not the verified server baseline:
+
+|Control|Measured result|Decision|
+|Compact GU wave-specialized producer/consumer pipeline, including batched weight and activation prefetch|Final spill-free split-consumer control remains about 30% slower. ATT confirms prefetch but shows about 18% more decoded instruction entries and 50% more fragment LDS-load entries.|Stop this implementation; reduced wait chains did not produce a faster kernel. [Trace](evidence/compact-gu-wave-specialized-probe/nt640/att/README.md).|
+|Exact IQ2 expansion followed by hipBLASLt BF16-input/F32-output gate/up and canonical clamped SwiGLU|At 1024 routes/expert, compact including gather takes 2.65–2.68 ms; expanded library path takes 3.94–3.99 ms. Even excluding expansion/gather, the library pair takes 2.89–2.95 ms.|Stop this implementation; retaining expanded weights does not rescue the measured case. [Matched control](evidence/vendor-f32-gu/README.md).|
+|Neighbor-query union attention|Not yet benchmarked. It reduces repeated KV fetches but increases matrix work; illustrative 1.4× dot amplification requires over 21.27 TFLOP/s to halve QK/PV before packing/masking costs.|Collect actual long-context selected IDs, then evaluate the union sizes and an explicitly charged small control. [Design and break-even](evidence/attention-architecture-decision/union-design.md).|
+
+The active diagnostic uses the unchanged four-stream workload with opt-in selected-ID and route-histogram capture. Its timings cannot replace the baseline. Production causal pruning implies 44 selected-ID captures (three sources per stream at 64K, eight at 128K) and 85 route histograms, not all possible layer/window combinations. Coverage is checked against the execution plan; absent pruned work is not fabricated as data. Neither eliminating all routed FFN time nor eliminating all dense GEMM time alone closes the target gap, so a successful kernel must also fit a multi-stage improvement plan.
+
 The latest completed instrumented run processes 524288 fresh prompt tokens in 1164.114 seconds: **450.375 aggregate tokens/s**. The 1000 TPS target permits **524.288 seconds**, requiring 639.826 seconds less wall time, or 2.220× throughput. Power mode, activation precision and adaptive expert behavior remain fixed.
 
 The useful dot-product census is **9.6555 PFLOP**, or **18.416 GFLOP per prompt token**. Consequently the target requires 18.416 useful TFLOP/s averaged over the entire request. This excludes codec instructions, reductions, softmax, padding and other work; it cannot be compared directly with a vendor peak for a different datatype or instruction mix.
