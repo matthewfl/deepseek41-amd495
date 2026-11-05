@@ -1,0 +1,5 @@
+# Native magnitude bit-formula control: CPU proof/source preparation
+
+Only mmb_load_native_fp4_tile magnitude lookup is replaced. Original levels0,.5,1,1.5,2,3,4,6 match exact F32bits: mag>=2 ((126+(mag>>1))<<23)|((mag&1)<<22); mag1=0x3f000000, mag0=0. Sign unary negation, original scale specialcases (255NaN,0subnormal), F32multiply and q4x_f2bf integer rounding remain unchanged. No exponent-folded multiplication shortcut or finite-only assumption.
+
+Actual CPU4096cases (all16codes×256E8M0scales) passed exact F32/BF16 bits, including16NaN,12overflow and255negativezero outcomes. This proves scalar expression identity on CPU, NOT compiled HIP/GPU behavior. Generator prepares private TU+compile argument plan using current build command; no main edits/build/GPU. Next gate must show actual dependent levels global_load/waits absent, nativeGU/down BIG/SMALL resources/private/scratch measured, preserved specialcase math. Full actual operator hidden/final bitwise and matched wholeFFN measurements mandatory. No assumed material speedup or occupancy improvement; this is not another geometry/BF16expansion experiment.
