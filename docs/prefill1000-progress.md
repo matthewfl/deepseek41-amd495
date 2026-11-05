@@ -52,6 +52,16 @@ These results motivate broader hardware-utilization measurements before more ins
 
 The same instruction-level profiling now covers the existing winning rocBLAS Q-B projection at32768×2048×1280. Its largest sampled stall is a global-load completion wait immediately before LDS staging and WMMA; resources are256VGPR,50KiB LDS,128threads and no scratch. The capture has an unattributed cutoff warning, so completeness and any whole-device idle interpretation remain unresolved. This extends the investigation beyond MoE without repeating library tuning. [Dense projection trace](evidence/dense-qb-rocblas-att/README.md). The [ATT coverage audit](evidence/iq2-att-coverage/README.md) explicitly distinguishes sampled wave waits from GPU-wide idle; missing issue tokens do not establish idle matrix hardware.
 
+## Calibrated memory-arbiter discriminator (2026-11-05)
+
+The local Compute Profiler3.9 CLI recognizes gfx1151, but collection hit a library-discovery problem. Direct collection with the already working SDK7.14 succeeded after respecting GCEA's two-counter slot limit. No runtime, clock, precision or power change was made.
+
+The eight-expert baseline GU control reports159,231,872 DRAM read bytes and8,116,576 write bytes in2.3894ms (~70.0GB/s combined). Separate passes report SARB stalled0.517% and starving96.63%. Crucially, the same counters on the existing2GiB streaming read control report2,148,059,648 read bytes, only0.0268% above expected, at240.45GB/s; SARB stalled59.82% and starving37.10%. This calibrated contrast supports an upstream delivery/issue limit rather than saturated DRAM for this small GU grid. SARB BUSY alone is not a saturation metric: even the read-roof control reports only11.10%.
+
+GU emulated LDS counters report73,728 conflict events versus28,237,824 indexed-active events. This low ratio does not support a major bank-conflict explanation, but these are per-SIMD emulated counters, not a calibrated physical LDS utilization percentage. The [address audit](evidence/iq2-gu-lds-address-audit/README.md) retains explicit32/64-bank service alternatives rather than importing CDNA lane-phase rules into gfx1151.
+
+All selected outputs/checksums still pass. These profiles cover eight experts, first selected dispatch, not the whole336-expert run or full model; multiple counter passes have different instrumented durations. Raw artifacts and failed overfull-group/tool attempts are retained at `~/.cache/ds41-runs/compute-gu-gcea`. Next discriminator: matched full/preloaded GU LDS issue waits and SDK-derived LDS latency, with actual counter semantics checked before any scheduling change. Serving throughput remains401.849TPS and the1000TPS goal remains unverified.
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
