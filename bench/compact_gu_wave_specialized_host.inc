@@ -24,6 +24,7 @@ int main()try{
  std::vector<uint8_t> hg(qbytes),hu(qbytes);for(auto*q:{&hg,&hu}){for(auto&v:*q)v=uint8_t(rng());for(size_t i=0;i<qbytes;i+=sizeof(block_iq2_xxs)){const auto h=ggml_fp32_to_fp16(.001f+float(rng()%2001)*.000001f);memcpy(q->data()+i,&h,2);}}
  std::vector<uint16_t> hx(size_t(NP)*K);for(auto&v:hx)v=ggml_fp32_to_bf16((int(rng()%20001)-10000)*.00001f).bits;
  std::vector<int> ids(E*N);for(int e=0;e<E;e++)for(int j=0;j<N;j++)ids[e*N+j]=(j*29+e*17)%NP;
+ for(int src:ids)if(src<0||src>=NP||src>=8192)throw std::runtime_error("bounded inputID contract");
  ProbeBuffer g(qbytes),u(qbytes),x(hx.size()*2),dids(ids.size()*4),bg(words*4),bu(words*4),cg(words*4),cu(words*4);
  PCHECK(hipMemcpy(g.p,hg.data(),qbytes,hipMemcpyHostToDevice));PCHECK(hipMemcpy(u.p,hu.data(),qbytes,hipMemcpyHostToDevice));PCHECK(hipMemcpy(x.p,hx.data(),hx.size()*2,hipMemcpyHostToDevice));PCHECK(hipMemcpy(dids.p,ids.data(),ids.size()*4,hipMemcpyHostToDevice));
  for(void*p:{bg.p,bu.p,cg.p,cu.p})PCHECK(hipMemset(p,0,words*4));
