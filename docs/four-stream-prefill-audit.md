@@ -13,8 +13,13 @@ The source now includes an owned two-pass attention path for the qualified
 HG2/PAD8 was **21.565 → 16.842 ms (1.280×)**, including selection and RoPE work.
 Both query layouts, changed-input capture/replay, partial selections and
 FP64 checks passed. The request is 240.25 MiB and its charged full operator
-pool is 258.08 MiB. Production rebuild, fresh admission and stager qualification
-remain pending. The frozen 2048-row retry passed startup admission but failed
+pool is 258.08 MiB. The production rebuild passed. Actual stager dispatch,
+ownership and journal checks also completed; five full attention contexts had
+paired NMSE at most 8.183e-10. Both variants retain the same 14 existing
+whole-stager serial-versus-packed numerical failures, and later states diverge
+after nonlinear propagation. This is targeted attention qualification, not
+whole-model quality approval. See [stager evidence](evidence/prefill-two-pass-stager/README.md).
+Fresh serving admission and end-to-end measurement of the new path remain pending. The frozen 2048-row retry passed startup admission but failed
 post-load physical readmission by 737,382,400 bytes; no requests ran and no TPS
 was measured. See [physical admission evidence](evidence/cohort2048-physical-readmission-rejection/README.md).
 See [integration evidence](evidence/prefill-two-pass-integration/README.md).
@@ -22,6 +27,13 @@ See [integration evidence](evidence/prefill-two-pass-integration/README.md).
 The smaller compact BIG gate/up tile genuinely doubled theoretical occupancy
 but did not improve the matched full FFN pipeline; it is not enabled.
 See [measured rejection](evidence/compact-big-gu-bm32-measured/README.md).
+
+Exhaustive installed-library screens found no material improvement over the
+current dense GEMM choices. All supported default hipBLASLt algorithms and all
+45 exact-shape rocBLAS solutions were checked on output-B and packed shared-GU
+geometries. Warm paired rocBLAS changes ranged from 1.4% faster to 5.7% slower;
+no production selection changed. See [Lt](evidence/lt-all-bf16-results/README.md)
+and [rocBLAS](evidence/rocblas-all-bf16-results/README.md) evidence.
 
 The 1600 TPS target remains unverified. The latest unprofiled four-by-16K PAD8 screen reached **408.75 aggregate TPS / 160.33 seconds**, with one four-member cohort and zero cached tokens or process swap. This remains a short diagnostic, not 128K qualification or a controlled gain over the instrumented prior run. See [screen evidence](evidence/four-stream-pad8-screen-16k/README.md).
 
