@@ -1,5 +1,8 @@
 // Actual GGML MXFP8 Q_B profile control. No model or algorithm override.
 #include "qb_workspace_control.h"
+#include "common/hip_wait_policy.h"
+#include <fstream>
+#include <string>
 #include "ggml.h"
 #include "ggml-backend.h"
 #include "ggml-alloc.h"
@@ -20,9 +23,11 @@ static float fp(uint16_t h){uint32_t u=uint32_t(h)<<16;float f;memcpy(&f,&u,4);r
 static void ptr(const char*n,void*p){hipPointerAttribute_t a{};H(hipPointerGetAttributes(&a,p));printf("POINTER %s=%p mod256=%zu mod4096=%zu memoryType=%d device=%d managed=%d\n",n,p,size_t(p)%256,size_t(p)%4096,int(a.type),a.device,a.isManaged);}
 int main(int argc,char**argv){assert(argc==2&&!strcmp(argv[1],"--run"));setvbuf(stdout,nullptr,_IONBF,0);
  setenv("LUCE_HIP_NO_AUTO_UMA","1",1);
+ luce::common::configure_private_hip_wait_policy(true,false,0);
  const bool mapped=getenv("DS41_QB_MAPPED")!=nullptr;
  auto metadata=luce::common::PinnedOwnerPool::create();auto bank=QBBank::create_pinned(metadata,size_t(1)<<30);
  constexpr int K=1280,M=32768,N=2048;auto backend=ggml_backend_cuda_init(0);assert(backend);
+ {std::ifstream maps("/proc/self/maps");std::string line;while(std::getline(maps,line))if(line.find("libamdhip")!=std::string::npos||line.find("libhsa-runtime")!=std::string::npos||line.find("librocblas")!=std::string::npos||line.find("libggml")!=std::string::npos||line.find("rocprofiler")!=std::string::npos)printf("ACTUAL_MAP %s\n",line.c_str());}
  auto c=ggml_init({ggml_tensor_overhead()*8+ggml_graph_overhead_custom(8,false),nullptr,true});assert(c);
  auto*w=ggml_new_tensor_2d(c,GGML_TYPE_MXFP8,K,M);auto*x=ggml_new_tensor_2d(c,GGML_TYPE_F32,K,N);auto*y=ggml_mul_mat(c,w,x);ggml_set_output(y);
  auto*g=ggml_new_graph_custom(c,8,false);ggml_build_forward_expand(g,y);
@@ -40,7 +45,8 @@ int main(int argc,char**argv){assert(argc==2&&!strcmp(argv[1],"--run"));setvbuf(
  ggml_backend_tensor_set(w,encoded.data(),0,encoded.size()*sizeof(block_mxfp8));ggml_backend_tensor_set(x,input.data(),0,input.size()*4);
  ptr("encoded_weight",w->data);ptr("F32_input",x->data);ptr("F32_output",y->data);
  puts("PROFILE_FIRST actual GGML Q_B default precision TN32768x2048x1280; controlled fixed real native/mapped pool; production-sized541216768B owner; benchmark only");
- assert(ggml_backend_graph_compute(backend,g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);ggml_backend_tensor_get(y,output.data(),0,output.size()*4);
+ auto first_stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));hipEvent_t first_begin,first_end;H(hipEventCreate(&first_begin));H(hipEventCreate(&first_end));auto first_wall=std::chrono::steady_clock::now();H(hipEventRecord(first_begin,first_stream));
+ assert(ggml_backend_graph_compute(backend,g)==GGML_STATUS_SUCCESS);ggml_backend_synchronize(backend);H(hipEventRecord(first_end,first_stream));H(hipEventSynchronize(first_end));float first_ms;H(hipEventElapsedTime(&first_ms,first_begin,first_end));printf("FIRST_GRAPH mode=%s wall_ms=%.9g event_ms=%.9g\n",mapped?"mapped":"native",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-first_wall).count(),first_ms);H(hipEventDestroy(first_begin));H(hipEventDestroy(first_end));ggml_backend_tensor_get(y,output.data(),0,output.size()*4);
  // The first library GEMM above is the profile target. Reference is later.
  std::vector<uint16_t> wb(size_t(K)*M),xb(input.size()),reference(output.size());
  for(int r=0;r<M;++r){dequantize_row_mxfp8(encoded.data()+size_t(r)*K/QK_MXFP8,row.data(),K);for(int k=0;k<K;++k)wb[size_t(r)*K+k]=bf(row[k]);}for(size_t i=0;i<input.size();++i)xb[i]=bf(input[i]);

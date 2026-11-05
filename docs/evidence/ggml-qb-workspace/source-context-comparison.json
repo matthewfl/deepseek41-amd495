@@ -25,5 +25,6 @@
     }
   },
   "scope": "source/read-only runtimehash audit; noadditionalGPU/build",
-  "timing_scope_difference": "old6.598ms firstactualGGMLSDKkernelinterval; current8.23ms sustainedsamepoolGEMMafterfulloracle/warmups"
+  "timing_scope_difference": "old6.598ms firstactualGGMLSDKkernelinterval; current8.23ms sustainedsamepoolGEMMafterfulloracle/warmups",
+  "production_runtime_correction": "Authoritative full128Knative-maps HIP/opt7.2.53211,HSA/opt1.18. SDKtool7.14 appendsSDKlib; earlierproductionSDKHIPclaimwrong. OldQBfixtureexplicitSDKprefixonly."
 }
