@@ -1,5 +1,5 @@
 {
-  "scope": "source preparation only; no build/GPU/launch/snapshot yet",
+  "scope": "Prepared immutable runtime and scripts; launch is now live, see live-run-receipt.json",
   "runtime_production_commit": "d39802f",
   "paired_build": 18685,
   "context_capacity": 401408,
