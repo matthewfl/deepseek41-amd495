@@ -1,0 +1,15 @@
+{
+  "state": "live; not a completed benchmark",
+  "launcher_session": 43437,
+  "controller_session": 73743,
+  "read_only_sampler_session": 45747,
+  "native_pid": 392757,
+  "scope": "full4x131072freshT2048kernel+marker only; compare original full128k profile when terminal",
+  "formation_verified": "formed=1 members=4 prefixes=131071x4 member_rows=2048; selected_rows2048",
+  "result": "pending; do not inferTPS from progress",
+  "runtime_changes": [
+    "prefill-only indexer fragment reuse",
+    "canonical native FP4 packet loader",
+    "strided output-A direct BF16 conversion"
+  ]
+}
