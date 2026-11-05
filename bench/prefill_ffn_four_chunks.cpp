@@ -38,6 +38,9 @@ static ggml_tensor *pack(ggml_context *c, ggml_tensor *const *x) {
     return ggml_concat(c, ggml_concat(c, x[0], x[1], 1), ggml_concat(c, x[2], x[3], 1), 1);
 }
 int main(int argc, char **argv) {
+    const char *repeat_text=std::getenv("DS41_FFN_EVENT_REPEATS");
+    const int event_repeats=repeat_text?std::atoi(repeat_text):7;
+    assert(event_repeats>=3 && event_repeats<=9 && event_repeats%2==1);
     const bool profile = argc == 3 && !strcmp(argv[2], "--profile");
     if ((argc != 2 && !profile) || strcmp(argv[1], "--run")) {
         fprintf(stderr, "Explicit --run and authorized GPU window required\n");
@@ -260,7 +263,7 @@ int main(int argc, char **argv) {
         hipEvent_t a, b;
         CK(hipEventCreate(&a));
         CK(hipEventCreate(&b));
-        for (int rep = 0; rep < (profile ? 1 : 7); ++rep)
+        for (int rep = 0; rep < (profile ? 1 : event_repeats); ++rep)
             for (int j = 0; j < 2; ++j) {
                 int mode = (rep + j) % 2;
                 char label[128];

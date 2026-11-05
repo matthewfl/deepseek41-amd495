@@ -1,4 +1,4 @@
-# BN256 candidate stopped at resource gate; no GPU result
+# BN256 DEFERRED: resource concern, no GPU result
 
 Source checkpoint9e7800e, one approved private BN256 geometry. Main source74938da, single private MMB compile/relink under exclusiveGPUflock. Compilation succeeded. No main source/library mutation. Resource checker then stopped the script before benchmark compilation, model allocation, GPU kernel execution, correctness checks or timings. Session20455 terminal1; lock released and parent immediately notified for user-priority single128K/matched64K baselines. No retries/tuning.
 
@@ -13,6 +13,6 @@ Compact GU introduces real register spills versus the prior qualified BN128 code
 
 Prior qualified baseline metadata is included for context, extracted from the saved earlier immutable MMB object, not presented as an independently extracted current74938da object: compactdown168VGPR/36,864BLDS/40private; nativeGU152/36,864/0; nativedown102/27,648/0. Candidate manifest contains exact current source/object/library hashes and configured fiveDS41flags.
 
-Outcome: unqualified candidate, rejected by the pre-GPU resource policy. This is NOT a measured latency regression, proof BN256 cannot help, or correctness failure. Halved A-decode reuse remains offset by doubled B tile traffic and increased live registers/LDS; no performance conclusion beyond the observed compiled resources is justified. User priority ends this investigation for now.
+Outcome: **DEFERRED** pending measured correctness/timing; the initial pre-GPU resource policy stopped the attempt. Small spills alone do not establish that the valid kernel is slower. This is NOT a measured latency regression, proof BN256 cannot help, or correctness failure. Halved A-decode reuse remains offset by doubled B tile traffic and increased live registers/LDS; no performance conclusion beyond the observed compiled resources is justified. User priority ends this investigation for now.
 
 The attempted run script includes later correctness/timing commands for reproducibility of the plan, but those lines DID NOT execute. Its temporary correctness-only fixture change was never compiled and is not retained in maintained source; do not execute the whole script as a current supported runner. Actual baseline16384 and mixed8192 stage results remain in `../prefill-16384-mixed-and-stages-2026-11-04/`.
