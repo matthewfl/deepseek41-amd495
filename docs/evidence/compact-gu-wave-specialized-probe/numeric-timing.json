@@ -1,0 +1,59 @@
+{
+  "build_session": 27341,
+  "build_exit": 0,
+  "GDB_session": 25124,
+  "GDB_exit": 0,
+  "reference": "exact productionK64 helper, only epilogue changed to same rawF32gate/up contract ascandidate; NOT PRELOADED",
+  "tile_count": 256,
+  "tile_shape": {
+    "M": 128,
+    "N": [
+      128,
+      97,
+      64
+    ],
+    "K": 5120
+  },
+  "weight_owner_bytes": 86507520,
+  "input_owner_bytes": 1310720,
+  "total_device_bytes_full": 155058176,
+  "input_scope": "BF16 activation1.31MB shared across experts; quantweighttiles independent,86.5MB. Not actualfullFFN/context or productionadmission.",
+  "primary_ms": {
+    "baseline": 4.91996861,
+    "candidate": 6.85986161,
+    "ratio": 0.717211058
+  },
+  "resources": {
+    "baseline": {
+      "VGPR": 252,
+      "LDS": 55296,
+      "private": 0
+    },
+    "candidate": {
+      "VGPR": 237,
+      "LDS": 61440,
+      "private": 0
+    }
+  },
+  "checks": {
+    "full_bitexact_words_per_role_case": 4194304,
+    "roles": 2,
+    "N_cases": [
+      128,
+      97,
+      64
+    ],
+    "FP64spots_per_case": 64,
+    "FP64max_NMSE": 7.10220462956e-11,
+    "FP64maxabs": 2.030088217e-05
+  },
+  "sha256": {
+    "control.cu": "c240c5ad3fd3be76fc438f0bdb68c2e6a5f07c1de8693a2dfac514b76eda6757",
+    "control.o": "b23d9ba6a328f3c376cb2c6dc10aa531c33552633a8575ce9ad4553f14d8713d",
+    "control": "dbd7dfb5325e28ec25e193f263ab9ef0324ccc0d912b7c38bc307cd601e1a4e3",
+    "gfx1151.hsaco": "5b2342872cce4062eddb9da2e9c1a5418ed4d267e1ada46b04b77b60d79110fd",
+    "resources.txt": "ed5fa4d489a4dec09f4927bb8c84dd07f302881fea5b319d6836ad708eab0aff",
+    "gdb.log": "be85ebb51318871f7e822ade5ad2d3d065cbda079bcda30939b88dfc5d1b189c"
+  },
+  "scope": "Firstwave-specialized resource+numeric+cached-activation timingcontrol, negative local result not universalarchitecture rejection"
+}
