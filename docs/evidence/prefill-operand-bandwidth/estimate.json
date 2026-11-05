@@ -1,0 +1,170 @@
+{
+  "scope": "Representative logical global operand payload model, not measuredDDR, cachemisses, hardwareutilization, physicalbound or causalruntimefraction.",
+  "inputs": {
+    "budget_directory": "/home/llm-server/ds41-adaptive-runtime/docs/evidence/prefill-dot-budget",
+    "sha256": {
+      "estimate.json": "7be1e2b1916b8fb1265bb64c7a6b33cab2f4b920c557295aa8daa7c578d2920c",
+      "descriptors.json": "d920a6c30af9d72838409dd1b4005a9a3dcc7f72c8ee3e94691eed68f58eb2de",
+      "plan.csv": "86015f63ec65fc94aa31da37acc57eb0afc6815ed468110517fb2031f030616f"
+    },
+    "wall_seconds": 1350.421,
+    "prompt_tokens": 524288,
+    "aggregate_tokens_per_s": 388.2404079912857,
+    "external_routed_proxy_GBps": 29.5
+  },
+  "counts": {
+    "four_stream_attention_pairs": 6232745728,
+    "four_stream_full_rows": 10608992,
+    "four_stream_index_rectangle_pairs": 57411303968
+  },
+  "components": {
+    "dense_once_per_binding_BF16_proxy": {
+      "bytes": 3214368301312,
+      "TB_decimal": 3.214368301312,
+      "GBps_at_observed_wall": 2.380271264525655,
+      "MB_per_prompt_token": 6.130920984863281,
+      "GBps_at1000_tokens_per_s": 6.130920984863281
+    },
+    "dense_representative128x128": {
+      "bytes": 62502913865984,
+      "TB_decimal": 62.502913865984,
+      "GBps_at_observed_wall": 46.284020957896836,
+      "MB_per_prompt_token": 119.21484730908203,
+      "GBps_at1000_tokens_per_s": 119.21484730908203
+    },
+    "attention_KV": {
+      "bytes": 12764663250944,
+      "TB_decimal": 12.764663250944,
+      "GBps_at_observed_wall": 9.452358376346337,
+      "MB_per_prompt_token": 24.346663,
+      "GBps_at1000_tokens_per_s": 24.346663
+    },
+    "attention_score_probability640capacity": {
+      "bytes": 11298152120320,
+      "TB_decimal": 11.29815212032,
+      "GBps_at_observed_wall": 8.36639249561433,
+      "MB_per_prompt_token": 21.549515,
+      "GBps_at1000_tokens_per_s": 21.549515
+    },
+    "attention_Qpack_query_reload_output": {
+      "bytes": 10429063495680,
+      "TB_decimal": 10.42906349568,
+      "GBps_at_observed_wall": 7.7228238421055355,
+      "MB_per_prompt_token": 19.89186,
+      "GBps_at1000_tokens_per_s": 19.89186
+    },
+    "attention_total": {
+      "bytes": 34491878866944,
+      "TB_decimal": 34.491878866944,
+      "GBps_at_observed_wall": 25.541574714066204,
+      "MB_per_prompt_token": 65.788038,
+      "GBps_at1000_tokens_per_s": 65.788038
+    },
+    "indexer_F16_query_cached_keys": {
+      "bytes": 4363259101568,
+      "TB_decimal": 4.363259101568,
+      "GBps_at_observed_wall": 3.2310361743248954,
+      "MB_per_prompt_token": 8.322256281982423,
+      "GBps_at1000_tokens_per_s": 8.322256281982423
+    },
+    "indexer_F32_query_cached_keys": {
+      "bytes": 8037582555520,
+      "TB_decimal": 8.03758255552,
+      "GBps_at_observed_wall": 5.95190874217744,
+      "MB_per_prompt_token": 15.330472098388672,
+      "GBps_at1000_tokens_per_s": 15.330472098388672
+    }
+  },
+  "dense_roles": {
+    "attn_q_a": {
+      "once_per_binding_BF16_proxy_bytes": 137892249600,
+      "representative_tiled_BF16_proxy_bytes": 2199896965120
+    },
+    "attn_q_b": {
+      "once_per_binding_BF16_proxy_bytes": 735851692032,
+      "representative_tiled_BF16_proxy_bytes": 14600793751552
+    },
+    "attn_output_a": {
+      "once_per_binding_BF16_proxy_bytes": 271464005632,
+      "representative_tiled_BF16_proxy_bytes": 11298236006400
+    },
+    "attn_output_b": {
+      "once_per_binding_BF16_proxy_bytes": 295875575808,
+      "representative_tiled_BF16_proxy_bytes": 14014158929920
+    },
+    "attn_kv": {
+      "once_per_binding_BF16_proxy_bytes": 126059577344,
+      "representative_tiled_BF16_proxy_bytes": 922086375424
+    },
+    "ffn_gate_shexp": {
+      "once_per_binding_BF16_proxy_bytes": 161297186816,
+      "representative_tiled_BF16_proxy_bytes": 3959814537216
+    },
+    "ffn_up_shexp": {
+      "once_per_binding_BF16_proxy_bytes": 161297186816,
+      "representative_tiled_BF16_proxy_bytes": 3959814537216
+    },
+    "ffn_down_shexp": {
+      "once_per_binding_BF16_proxy_bytes": 161297186816,
+      "representative_tiled_BF16_proxy_bytes": 4019564380160
+    },
+    "ffn_gate_inp": {
+      "once_per_binding_BF16_proxy_bytes": 117412929536,
+      "representative_tiled_BF16_proxy_bytes": 659969089536
+    },
+    "hc_attn_fn": {
+      "once_per_binding_BF16_proxy_bytes": 456038957568,
+      "representative_tiled_BF16_proxy_bytes": 541260661248
+    },
+    "hc_ffn_fn": {
+      "once_per_binding_BF16_proxy_bytes": 435210830336,
+      "representative_tiled_BF16_proxy_bytes": 516531831296
+    },
+    "engram_kv": {
+      "once_per_binding_BF16_proxy_bytes": 69088067584,
+      "representative_tiled_BF16_proxy_bytes": 5207627776000
+    },
+    "attn_compressor_kv": {
+      "once_per_binding_BF16_proxy_bytes": 23706025984,
+      "representative_tiled_BF16_proxy_bytes": 173945503744
+    },
+    "attn_compressor_gate": {
+      "once_per_binding_BF16_proxy_bytes": 17779519488,
+      "representative_tiled_BF16_proxy_bytes": 130459127808
+    },
+    "indexer.attn_k": {
+      "once_per_binding_BF16_proxy_bytes": 1811918848,
+      "representative_tiled_BF16_proxy_bytes": 3019878400
+    },
+    "indexer.attn_q_b": {
+      "once_per_binding_BF16_proxy_bytes": 25543886848,
+      "representative_tiled_BF16_proxy_bytes": 275159154688
+    },
+    "indexer.proj": {
+      "once_per_binding_BF16_proxy_bytes": 16741504256,
+      "representative_tiled_BF16_proxy_bytes": 20575360256
+    }
+  },
+  "nonrouted_range_GBps": [
+    75.05663184628793,
+    77.77750441414047
+  ],
+  "with_external_routed_range_GBps": [
+    104.55663184628793,
+    107.27750441414047
+  ],
+  "with_external_routed_range_GBps_at1000": [
+    269.30898920916746,
+    276.3172050255737
+  ],
+  "assumptions": [
+    "Dense BF16128x128 tiling is representative, NOT all actual GEMMs: groupedoutputA, actualrocBLASgeometry, packedshared batching and nonBF16weightcodecs/conversions are not reproduced.",
+    "Once-per-binding dense proxy is arithmetic bookkeeping, NOT actualprecisiontraffic or physicalminimum.",
+    "Attention applies qualified two-pass source geometry to plan fullrows: QKsharesKV across64heads; PV8tiles partitionD512 but reloadallprobabilities. Fixed640scorecapacity includesmaskedscore/probslots.",
+    "Early/rawonly and short-tail fusedattention fallbacks differ; this is a qualified approximation, not exactexecutedkernelcount.",
+    "Indexer32queryx128key tiles CACHE_B reusekeys across32heads; queryF16/F32 endpoints. WMMAfragment replication, padding, visibilitymask, weights, selection and topk not counted.",
+    "Cachecanreduce source requests reachingDDR. No interCTA-cache assumption for representative dense; actualattentionKVreuse acrossqueries mayreduceDDR.",
+    "Otherconversions/selection/normalization/copies/Engramlookup/controltraffic are omitted.",
+    "External routed29.5GBps is independently supplied estimate, not derived here; no claim that sum approaches hardwarebandwidthroof."
+  ]
+}
