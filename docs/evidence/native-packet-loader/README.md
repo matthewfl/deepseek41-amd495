@@ -21,3 +21,9 @@ Session52659 terminal0, allfour GDBinferiors normal, all3rosterinternal andgraph
 WholeFFN includespacking/descriptors/nativeQAT/GU/down/combine/scatter, notmerelynativeGU. Widebaselineclockdriftretained; candidatebeatsbothbaselineprocessesineachroster. No fullmodelTPSclaim. Uniform BIGnativeGU/down functional; hotgroup56..342 includesnativeSMALLGU/down aswell; disjointsamecanonicalpayloadsdifferentownership. Nativeprojectiondown2 andallG/Uscales aretestedbyfullfinalexacthash. Nativeprojection0/1standalone(split-onlyunusedprofile) notseparatelyGPUqualified.
 
 Productionpatch usesexactpacketbody onlyK5120/2304,rows>=BM,weight4B/LDS16Baligned+compatibleLDSstride; retainsoriginalscalarfallback forotherK,partialMrows/misalignment. Thus unqualifiedgenerictails/shapesdonotgainnewdispatch. GuardedproductionTU compile/resourcecheck remainsnecessaryaftermerge (benchcandidatewaspacketbodywithoutguard); nofullmodelstarted. CPUalltailmappingproofalreadycoversalgorithm, fallbackremainsconservative. No bitformula integration.
+
+## Guarded production integration build10369
+
+Rootproductionbuild10369 terminal0; copiedimmutableproductionobject/fourlibraries beforeinspection/run. ExactguardedcompilednativeGU BIG164VGPR/SMALL102 versusunguarded159/97; downBIG115/SMALL85 versus111/81. LDSunchanged36864/27648GU,27648/18432down; allprivate/spills0 andactualscratch0. Packetflat_load_b32/scalebyte andvectorLDSstoresconfirmed;32staticBIGWMMA. Guard/fallbackadds4–5logicalVGPR, so unguardedperformanceisNOTsilentlyassignedtointegratedbinary. No occupancyclaim.
+
+OneintegratedGDBsession1276 normal0 underflock-w300/timeout90. Existingthree-rosterinternal/replayoraclesexact andfull503316480BdumpSHA73837d4ba19ba6084ffb732a1287e98a194d4af4c31f7dba3d8b56c719bd2c96 unchanged. AllfourGGMLlibrarieslddresolveintegrated-runtimefrozencopies; hashes/source/object inreceipt. This is a correctness/rebuildgate, notnewABBAperformance. No extraGPUrun/fullmodelload.
