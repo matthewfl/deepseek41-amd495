@@ -1,0 +1,30 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+CHECK N128 role0 words4194304 bit_mismatches0
+CHECK N128 role1 words4194304 bit_mismatches0
+ORACLE N128 spots64 FP64_NMSE4.55331476187e-11 maxabs1.06097286334e-05 owner_quant_bytes86507520 total_device_bytes155058176
+RESOURCE base reported_regs252 shared55296 local0
+RESOURCE specialized reported_regs197 shared61440 local0
+WINDOW0 arm0 reps31 per_launch_ms5.00775385 total_ms155.240372
+WINDOW0 arm1 reps23 per_launch_ms6.47006893 total_ms148.811584
+WINDOW1 arm1 reps23 per_launch_ms6.45079231 total_ms148.368225
+WINDOW1 arm0 reps31 per_launch_ms5.02918053 total_ms155.904602
+WINDOW2 arm0 reps31 per_launch_ms5.11144304 total_ms158.454727
+WINDOW2 arm1 reps23 per_launch_ms6.62181711 total_ms152.301788
+WINDOW3 arm1 reps23 per_launch_ms6.57096863 total_ms151.132278
+WINDOW3 arm0 reps31 per_launch_ms4.93763208 total_ms153.066589
+RESULT base_ms5.01846719 next_ms6.52051878 speedup0.769642318 independent_tiles256 weight_owner_bytes86507520 rawGU_same_F32_contract1 not_full_FFN_or_TPS1
+CHECK N97 role0 words4194304 bit_mismatches0
+CHECK N97 role1 words4194304 bit_mismatches0
+ORACLE N97 spots64 FP64_NMSE7.10220462956e-11 maxabs2.030088217e-05 owner_quant_bytes86507520 total_device_bytes155026432
+CHECK N64 role0 words4194304 bit_mismatches0
+CHECK N64 role1 words4194304 bit_mismatches0
+ORACLE N64 spots64 FP64_NMSE5.20095217616e-11 maxabs1.39706535265e-05 owner_quant_bytes86507520 total_device_bytes154992640
+PASS all rawGU full/tails checks
+[Inferior 1 (process 411502) exited normally]

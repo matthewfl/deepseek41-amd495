@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate/build only by default. No GPU launched by this generator."""
 import argparse,json,pathlib,shlex,hashlib,subprocess
-p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--build-now',action='store_true');p.add_argument('--producer-prefetch',action='store_true');p.add_argument('--activation-prefetch',action='store_true');p.add_argument('--bounded-activation-offsets',action='store_true');a=p.parse_args();root=pathlib.Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
-x=next(x for x in json.load(open(a.build/'compile_commands.json')) if x['file'].endswith('/mmb.cu'));a.activation_prefetch=a.activation_prefetch or a.bounded_activation_offsets;original=pathlib.Path(x['file']);text=original.read_text();start=text.index('template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4,');end=text.index('\ntemplate <',start+10);ref=text[start:end].replace('void mmb_tile_gemm_glu(', 'void reference_tile_gemm_glu(',1);ep=ref.index('    float * stg =')
+p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--build-now',action='store_true');p.add_argument('--producer-prefetch',action='store_true');p.add_argument('--activation-prefetch',action='store_true');p.add_argument('--bounded-activation-offsets',action='store_true');p.add_argument('--split-consumer-roles',action='store_true');a=p.parse_args();root=pathlib.Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+x=next(x for x in json.load(open(a.build/'compile_commands.json')) if x['file'].endswith('/mmb.cu'));a.bounded_activation_offsets=a.bounded_activation_offsets or a.split_consumer_roles;a.activation_prefetch=a.activation_prefetch or a.bounded_activation_offsets;original=pathlib.Path(x['file']);text=original.read_text();start=text.index('template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4,');end=text.index('\ntemplate <',start+10);ref=text[start:end].replace('void mmb_tile_gemm_glu(', 'void reference_tile_gemm_glu(',1);ep=ref.index('    float * stg =')
 ref=ref[:ep]+'''    // Same raw F32 gate/up observable contract in BOTH arms.
 #pragma unroll
     for(int i=0;i<TM;++i)
@@ -50,7 +50,21 @@ if a.producer_prefetch or a.activation_prefetch:
     assert old in hoist;hoist=hoist.replace(old,new)
   probe=probe.replace(anchor,anchor+hoist)
 
-source=out/'control.cu';source.write_text(text+'\n'+ref+'\n'+probe+'\n#include "'+str(root/'bench/compact_gu_wave_specialized_host.inc')+'"\n')
+if a.split_consumer_roles:
+ probe=probe.replace('__launch_bounds__(384,1)','__launch_bounds__(640,1)')
+ probe=probe.replace('probe_v8f cg[2][4],cu[2][4];','probe_v8f cg[2][4];')
+ probe=probe.replace('{cg[i][j]=probe_v8f{};cu[i][j]=probe_v8f{};}','{cg[i][j]=probe_v8f{};}')
+ probe=probe.replace('wave=ctid/32,lane=ctid&31','role=ctid/256,wave=(ctid/32)%8,lane=ctid&31')
+ start=probe.index('     const probe_v16s gf=')
+ end=probe.index('#pragma unroll\n     for(int j=0;j<4;',start)
+ probe=probe[:start]+"     const uint16_t *ap=(role?au:ag)+off;\n     const probe_v16s gf=__builtin_bit_cast(probe_v16s,(uint4[2]){*reinterpret_cast<const uint4 *>(ap),*reinterpret_cast<const uint4 *>(ap+8)});\n"+probe[end:]
+ probe=probe.replace('      cu[i][j]=__builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(bf[j],uf,cu[i][j]);','')
+ probe=probe.replace('out_g[size_t(col)*arows+row]=cg[i][j][e];out_u[size_t(col)*arows+row]=cu[i][j][e];','(role?out_u:out_g)[size_t(col)*arows+row]=cg[i][j][e];')
+ host=(root/'bench/compact_gu_wave_specialized_host.inc').read_text().replace('<<<E,384>>>','<<<E,640>>>')
+ (out/'host.inc').write_text(host)
+else:
+ host=None
+source=out/'control.cu';source.write_text(text+'\n'+ref+'\n'+probe+'\n#include "'+str(out/'host.inc' if host is not None else root/'bench/compact_gu_wave_specialized_host.inc')+'"\n')
 cmd=shlex.split(x['command']);cmd[cmd.index('-o')+1]=str(out/'control.o');cmd[cmd.index('-c')+1]=str(source);cmd+=['-I'+str(original.parent)]
 lib=a.build/'runtime/deps/llama.cpp/ggml/src';link=[cmd[0],'--offload-arch=gfx1151',str(out/'control.o'),'-L'+str(lib/'ggml-hip'),'-l:libggml-hip.so.0','-L'+str(lib),'-l:libggml-base.so.0','-L/opt/rocm/lib','-lamdhip64','-Wl,-rpath,'+str(lib/'ggml-hip')+':'+str(lib)+':/opt/rocm/lib','-o',str(out/'control')]
 (out/'plan.json').write_text(json.dumps({'compile':cmd,'link':link,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'original_mmb_sha256':hashlib.sha256(text.encode()).hexdigest(),'scope':'rawF32GU botharms;256independentquantweighttiles; source/build only, noGPU'},indent=2)+'\n')
