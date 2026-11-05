@@ -1,9 +1,9 @@
 {
   "status": "prepared_only_no_build_or_GPU",
   "precision": "F16AB,F32CD,F32acc; probabilities random resident notsoftmaxoutput",
-  "heuristics": "8requested/firstsupported;32MiBworkspace shared sequentially;notALLtuning",
+  "heuristics": "up to8supported/2warm3eventsfastest perbucketop;32MiBworkspace shared sequentially;notALLtuning",
   "scope": "12 actual512query capturehistograms independently;256fixeddisjointpairs/window;randomresidentvalues;no1024pairfiction;noadapter",
-  "source_sha256": "28670cb9c0ebdb79f1166be84b1e53f9910a00c79c941a7b1cfc75f05a17ae74",
+  "source_sha256": "f71f1dba365a61ce923000ac130d8bb525e6fec1d5ce211a08b005183509469a",
   "histogram_sha256": "8ff8cc2fb639f9e8d3c867a7fd578223fd62117d1d6f1fe01c4fb818a0559857",
   "cases": [
     {
@@ -204,7 +204,7 @@
     "-lamdhip64",
     "-Wl,-rpath,/opt/rocm/lib",
     "-o",
-    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/bound"
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/bound"
   ],
   "gdb": [
     "gdb",
@@ -215,7 +215,7 @@
     "-ex",
     "run",
     "--args",
-    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/bound",
-    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source/histogram.tsv"
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/bound",
+    "/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/histogram.tsv"
   ]
 }

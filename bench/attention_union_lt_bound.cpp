@@ -18,7 +18,7 @@
 #define LT(x) do{if((x)!=HIPBLAS_STATUS_SUCCESS)throw std::runtime_error("Lt failure: " #x);}while(0)
 struct Buf{void*p=nullptr;size_t bytes;Buf(size_t n):bytes(n){HIP(hipMalloc(&p,n));}~Buf(){if(p)hipFree(p);}};
 struct Op{
- hipblasLtMatmulDesc_t desc;hipblasLtMatrixLayout_t a,b,c;hipblasLtMatmulAlgo_t algo;size_t ws;
+ hipblasLtMatmulDesc_t desc;hipblasLtMatrixLayout_t a,b,c;hipblasLtMatmulAlgo_t algo;size_t ws;std::vector<hipblasLtMatmulHeuristicResult_t> choices;std::vector<int> returned_indices;int selected=-1;
  Op(hipblasLtHandle_t h,bool qk,int u,int batch){
   LT(hipblasLtMatmulDescCreate(&desc,HIPBLAS_COMPUTE_32F,HIP_R_32F));
   hipblasOperation_t tr=qk?HIPBLAS_OP_T:HIPBLAS_OP_N;
@@ -36,13 +36,26 @@ struct Op{
   LT(hipblasLtMatmulPreferenceSetAttribute(pref,HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES,&cap,sizeof(cap)));
   hipblasLtMatmulHeuristicResult_t results[8];int n=0;
   LT(hipblasLtMatmulAlgoGetHeuristic(h,desc,a,b,c,c,pref,8,results,&n));
-  int chosen=-1;for(int i=0;i<n;i++)if(results[i].state==HIPBLAS_STATUS_SUCCESS&&results[i].workspaceSize<=cap){chosen=i;break;}
+  int chosen=-1;for(int i=0;i<n;i++)if(results[i].state==HIPBLAS_STATUS_SUCCESS&&results[i].workspaceSize<=cap){if(chosen<0)chosen=i;choices.push_back(results[i]);returned_indices.push_back(i);}
   if(chosen<0)throw std::runtime_error("no bounded F16/F32 stridedbatched Lt solution");
   algo=results[chosen].algo;ws=results[chosen].workspaceSize;
   printf("SOLUTION qk%d U%d batch%d heuristic%d/%d workspace%zu F16AB_F32CD_acc32\n",qk,u,batch,chosen,n,ws);
   LT(hipblasLtMatmulPreferenceDestroy(pref));
  }
  ~Op(){hipblasLtMatmulDescDestroy(desc);hipblasLtMatrixLayoutDestroy(a);hipblasLtMatrixLayoutDestroy(b);hipblasLtMatrixLayoutDestroy(c);}
+ void select(hipblasLtHandle_t h,hipStream_t s,void*av,void*bv,void*cv,void*workspace,const char*label,int u,int batch){
+  hipEvent_t start,end;HIP(hipEventCreate(&start));HIP(hipEventCreate(&end));float best=INFINITY;
+  for(size_t i=0;i<choices.size();i++){
+   algo=choices[i].algo;ws=choices[i].workspaceSize;bool good=true;
+   // Errors are a failed supported-heuristic candidate, never a relaxed oracle.
+   try{run(h,s,av,bv,cv,workspace);run(h,s,av,bv,cv,workspace);HIP(hipStreamSynchronize(s));}catch(const std::exception&e){printf("HEURISTIC %s U%d batch%d candidate%zu returned%d workspace%zu warmup_failed %s\n",label,u,batch,i,returned_indices[i],ws,e.what());good=false;}
+   if(!good)continue;
+   std::vector<float> times;for(int r=0;r<3;r++){HIP(hipEventRecord(start,s));run(h,s,av,bv,cv,workspace);HIP(hipEventRecord(end,s));HIP(hipEventSynchronize(end));float ms;HIP(hipEventElapsedTime(&ms,start,end));times.push_back(ms);}
+   std::sort(times.begin(),times.end());printf("HEURISTIC %s U%d batch%d candidate%zu returned%d workspace%zu median_ms%.9g samples%.9g,%.9g,%.9g\n",label,u,batch,i,returned_indices[i],ws,times[1],times[0],times[1],times[2]);
+   if(times[1]<best){best=times[1];selected=int(i);}
+  }
+  HIP(hipEventDestroy(start));HIP(hipEventDestroy(end));if(selected<0)throw std::runtime_error("all bounded heuristics failed");algo=choices[selected].algo;ws=choices[selected].workspaceSize;printf("SELECTED %s U%d batch%d candidate%d returned%d workspace%zu median_ms%.9g\n",label,u,batch,selected,returned_indices[selected],ws,best);
+ }
  void run(hipblasLtHandle_t h,hipStream_t s,void*av,void*bv,void*cv,void*workspace){float alpha=1,beta=0;LT(hipblasLtMatmul(h,desc,&alpha,av,a,bv,b,&beta,cv,c,cv,c,&algo,workspace,ws,s));}
 };
 struct Bucket{
@@ -67,6 +80,7 @@ int main(int argc,char**argv)try{
  std::ifstream f(argv[1]);if(!f)throw std::runtime_error("histogram missing");std::map<std::string,std::map<int,int>>cases;std::string label;int u,n;while(f>>label>>u>>n){if(u<640||u>1216||u%64||n<1)throw std::runtime_error("bad bucket");cases[label][u]+=n;}if(cases.empty())throw std::runtime_error("empty histogram");
  hipStream_t stream;HIP(hipStreamCreate(&stream));hipblasLtHandle_t h;LT(hipblasLtCreate(&h));Buf work(32u<<20);std::mt19937 rng(91341);
  for(auto&[name,hist]:cases){std::vector<std::unique_ptr<Bucket>>bs;size_t bytes=work.bytes;int pairs=0;double flop=0;for(auto&[U,N]:hist){bs.emplace_back(new Bucket(h,U,N,rng));bytes+=bs.back()->bytes();pairs+=N;flop+=double(N)*4*128*U*512;}if(pairs!=256)throw std::runtime_error("expected256 actual captured pairs");if(bytes>size_t(2)<<30)throw std::runtime_error("case owner cap2GiB");
+  for(auto&b:bs){b->qk.select(h,stream,b->dk.p,b->dq.p,b->score.p,work.p,"QK",b->u,b->n);b->pv.select(h,stream,b->dk.p,b->dp.p,b->out.p,work.p,"PV",b->u,b->n);}
   auto q=[&]{for(auto&b:bs)b->qk.run(h,stream,b->dk.p,b->dq.p,b->score.p,work.p);};auto p=[&]{for(auto&b:bs)b->pv.run(h,stream,b->dk.p,b->dp.p,b->out.p,work.p);};q();p();HIP(hipStreamSynchronize(stream));for(auto&b:bs)b->check();float tq=timing(stream,q),tp=timing(stream,p),all=timing(stream,[&]{q();p();});printf("RESULT %s queries%d buckets%zu owner_bytes%zu QK_ms%.9g PV_ms%.9g set_ms%.9g issued_TF_s%.9g compute_only1 adapter_excluded1 not_attention_win1\n",name.c_str(),2*pairs,bs.size(),bytes,tq,tp,all,flop/(all*1e9));
  }LT(hipblasLtDestroy(h));HIP(hipStreamDestroy(stream));return 0;
 }catch(const std::exception&e){fprintf(stderr,"FAIL %s\n",e.what());return 1;}
