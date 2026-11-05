@@ -1,0 +1,31 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9fbff6c0 (LWP 352360) (id 2)]
+[New Thread 0x7fff9f3fe6c0 (LWP 352361) (id 3)]
+[New Thread 0x7fff9e8ff6c0 (LWP 352362) (id 4)]
+[Thread 0x7fff9e8ff6c0 (LWP 352362) (id 4) exited]
+[Thread 0x7fff9fbff6c0 (LWP 352360) (id 2) exited]
+[Thread 0x7fff9f3fe6c0 (LWP 352361) (id 3) exited]
+RESOURCE mode0 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode1 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode2 VGPR_reported114 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+CHECK full_vs_original bitexact1 full_elements2359296
+CHECK full_vs_independent_BF16 bitexact1 full_elements2359296
+CHECK TAILfalse_vs_TRUE_full_roster bitexact1 full_elements2359296
+WINDOW round0 mode0 launches63 elapsed_ms182.893082 mean_ms2.90306473
+WINDOW round0 mode1 launches62 elapsed_ms175.444809 mean_ms2.82975507
+WINDOW round1 mode1 launches63 elapsed_ms178.179794 mean_ms2.82825065
+WINDOW round1 mode0 launches62 elapsed_ms175.655716 mean_ms2.83315682
+WINDOW round2 mode0 launches63 elapsed_ms175.457520 mean_ms2.7850399
+WINDOW round2 mode1 launches62 elapsed_ms165.012558 mean_ms2.66149282
+WINDOW round3 mode1 launches64 elapsed_ms168.776321 mean_ms2.63713002
+WINDOW round3 mode0 launches67 elapsed_ms179.419998 mean_ms2.67791033
+SUSTAINED mode0 total_ms713.426315 launches255 mean_ms2.79775026
+SUSTAINED mode1 total_ms687.413483 launches251 mean_ms2.73869913
+[Inferior 1 (process 352356) exited normally]
