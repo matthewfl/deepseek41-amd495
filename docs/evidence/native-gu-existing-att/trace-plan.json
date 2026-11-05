@@ -1,6 +1,6 @@
 {
   "environment": {
-    "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider:/home/llm-server/.cache/ds41-sdk-attach-7.14/lib:/home/llm-server/.cache/ds41-runs/prefill-raster-m4/baseline/lib:/home/llm-server/.cache/ds41-runs/prefill-raster-m4/baseline/lib/ggml-hip:/opt/rocm/lib",
+    "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider:/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider:/home/llm-server/.cache/ds41-sdk-attach-7.14/lib:/home/llm-server/.cache/ds41-runs/prefill-raster-m4/baseline/lib:/home/llm-server/.cache/ds41-runs/prefill-raster-m4/baseline/lib/ggml-hip:/opt/rocm/lib",
     "DS41_FFN_NATIVE_DIR": "/home/llm-server/.cache/ds41-runs/prefill-native-big-payloads"
   },
   "argv": [
@@ -11,7 +11,7 @@
     "--att",
     "true",
     "--att-library-path",
-    "/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider",
+    "/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider",
     "--att-target-cu",
     "1",
     "--att-simd-select",
