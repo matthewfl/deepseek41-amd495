@@ -33,8 +33,18 @@ Two bounded investigations did not reveal the required large gain: changing
 only bulk-FFN scratch placement changed operator time by roughly 0–3%; the
 wider BN256 candidate was bitwise correct but improved packed time by 13%,
 0% and 7% across the three tested routing distributions. Neither is enabled
-as a serving optimization. A grouped MXFP8 output-projection candidate is
-being evaluated separately; its extra scratch must be admitted explicitly.
+as a serving optimization. A grouped MXFP8 output-projection candidate was
+slower at 512 rows and 24% faster at 2048 rows, with substantially more scratch.
+It remains private; these operator timings are not serving gains.
+
+A sustained BF16 GEMM probe measured 24.40 TFLOP/s in its best case and roughly
+19.5–23.5 TFLOP/s in larger/representative cases. The working arithmetic estimate
+below requires about 29 useful TFLOP/s at 1600 TPS, before non-dot work. That
+requires about 19% above the best tested library rate, not just better weight
+sharing. These measurements are not a universal hardware ceiling. An exact
+per-layer arithmetic audit is in progress to replace the half-decode dense
+proxy, particularly for the two early Engram layers. See
+[sustained compute evidence](evidence/bf16-compute-roofline-2026-11-04/README.md).
 
 ## Existing evidence and its limits
 
