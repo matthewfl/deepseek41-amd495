@@ -17,3 +17,18 @@ Native ATT provider corrected independently: --att-library-path iq2-gu-att/provi
 Use `counter-plan-current-d39802f.json`, NOT the historical `counter-plan.json`: raster baseline predates the Q2 scratch correction. The new plan prepends frozen full128K run/runtime to LD_LIBRARY_PATH, preserving the exact existing executable, payloads and internal oracles. Offline ldd proves ALL four GGML libraries resolve there and SHA256 matches completed-run snapshot receipt (HIP28c701a5...). Public include diff294b710d..d39802f is empty; bulk header diff empty; changed files are mmb.cu, two attention implementations and a new additive private attention header. No existing public tensor/opparam ABI changed. This is an offline compatibility check, not a substitute for full internal GPU oracles on first execution. No current counters have been collected by this preparation.
 
 NativeATT remains the older frozen baseline deliberately: native loader/rounding/geometry is unchanged, and its distinct provenance is retained. Do not call the old library's Q2 counters current. Current-library receipt includes exact resolved paths, hashes and executable hash. The core generator retains historical plan reproduction; current plan is an explicit separately recorded environment override, no rebuild.
+
+## Current-library capture56302: PASS
+
+Exactly four selected fifth-matching dispatches80/82/85/87 lie fully inside scenario0 packed8192 ROCTX. Each uses Y769 descriptor capacity (sentinels/other formats return); X CTA counts18/36/40/80 respectively. Do not count all769 as active experts. All three scenario oracles/replays are exact and process returned0. Raw counter/kernel/marker/agent CSVs and driver/completion retained.
+
+|Stage|ms|Read GB|Write GB|Total GB|Read GB/s|Write GB/s|Total GB/s|Useful TF|Useful TF/s|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|compact_gu|114.3283|10.0894|0.2356|10.3250|88.2490|2.0608|90.3099|2.0294|17.7504|
+|native_gu|29.9727|3.3455|0.0324|3.3779|111.6192|1.0802|112.6995|0.2899|9.6725|
+|compact_down|63.0097|7.5373|0.8796|8.4168|119.6207|13.9592|133.5799|1.0147|16.1037|
+|native_down|14.1555|0.4871|0.1250|0.6121|34.4125|8.8287|43.2412|0.1450|10.2402|
+
+These are matched same-dispatch counter-pass bytes/time, not warm timing substitutions. SDK gfx1151 event77/78 and sum reduction verified; their descriptions are EMPTY. Byte conversion ×32 is empirically calibrated by the independent store-only output-volume control, not claimed as independently documented DDR units. Read-only roof fractions versus245.314GB/s are in JSON; total read+write rate is not read-roof utilization. No global saturation/idle conclusion follows.
+
+Runtime libraries are pinned currentd39802f by offline ldd plus matching full-run snapshot hashes. This pass emitted no codeobject/runtime-maps capture: that is the identity evidence limit, not a claimed captured-text identity. Counter plan retains old executable, unchanged public/bulk ABI, all internal oracles. Native remains FP8/BF16 semantics; preferred/nativepolicy unchanged.
