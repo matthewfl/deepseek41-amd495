@@ -1,0 +1,13 @@
+W1105 10:49:59.319856  345663 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.054430 sec
+W1105 10:49:59.336253  345663 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-gu-control/gu-control' ::     0.000000 sec
+W1105 10:49:59.536230  345663 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1105 10:49:59.573324  345663 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_gfx1151_code_object_id_1.out
+E1105 10:49:59.690981  345663 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_gfx1151_code_object_id_2.out
+E1105 10:50:00.449130  345667 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_49988_shader_engine_0_8.att
+RESULT roster=uniform selected_routes=1024 compact_GU_ms=3.09204006 early_lookup_GU_ms=3.21588111 bitexact=1 checked_BF16_words=188743680 output_bytes=4718592 expanded_weights=0 native_and_unselected_excluded_symmetrically=1
+RESULT roster=hot selected_routes=2734 compact_GU_ms=8.18992138 early_lookup_GU_ms=7.95828104 bitexact=1 checked_BF16_words=188743680 output_bytes=12598272 expanded_weights=0 native_and_unselected_excluded_symmetrically=1
+W1105 10:50:01.196540  345663 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-gu-control/gu-control' ::     1.860287 sec
+E1105 10:50:01.201707  345663 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_kernel_trace.csv
+E1105 10:50:01.202817  345663 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_agent_info.csv
+W1105 10:50:03.330577  345663 simple_timer.cpp:55] [rocprofv3] output generation ::     2.130741 sec
+W1105 10:50:03.330841  345663 simple_timer.cpp:55] [rocprofv3] tool finalization ::     2.131039 sec
