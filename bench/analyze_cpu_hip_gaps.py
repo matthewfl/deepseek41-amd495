@@ -79,6 +79,14 @@ def run(a):
   submission[cl]+=e-s
   target_records.append({'s':s,'e':e,'duration_ns':e-s,'following_kernel_correlation':corr,'matching_owner_APIs':calls,'submission_timing':cl,'pieces':parts_by_gap[idx]})
  result={'scope':'FinalizedHTTP+CPUgatewindow; unions not APIdupsum. TemporalAPI intersections/launchcorrelations are NOTCPUcriticalpath orhardwareidle.','start_ns':start,'end_ns':end,'owner_OS_TID':owner,'GPU_gap_ns':sum(x[1]-x[0]for x in gaps),'all_gap_exclusive_API_class_ns':dict(totals),'target_conversion_to_dequant_exclusive_API_class_ns':dict(target),'all_gap_innermost_API_function_ns':dict(functions.most_common()),'target_innermost_API_function_ns':dict(targetfunctions.most_common()),'owner_API_union_ns':A,'owner_API_union_in_GPU_gaps_ns':covered,'owner_API_union_during_recorded_GPU_ns':A-covered,'target_submission_class_ns':dict(submission),'longest_target_gaps':sorted(target_records,key=lambda x:x['duration_ns'],reverse=True)[:25],'limitations':['LongAPI spansGPUwork; onlygapintersectionchargedabove, notfullAPIduration.','NoAPIgap isnotautomaticallyCPUcompute: BLAS/HSAuninstrumentedwork,queue/devicewaitandprofilerworkremain.','gprofngTHRID/LWPIDlogicalIDs mustnotbeassumedOSTID. Identifyexecutionownerrolebyactualstager/SeqEnginecalltreeorprovemapping.','CPUexclusive/inclusivepercentages areonCPUtime, notwallfractions; multiprocess/workerCPUcanoverlap.','Sampling10msdoesnotresolveindividual2msGPUgaps. AlignCPUexperiment/gateclocksbeforetimefiltering; otherwiseaggregatepostreadyonly.']}
+ # Owner API calls on one host thread cannot overlap each other except nested
+ # instrumentation; union handles nesting without summing API durations.
+ copy_union=union_size([(s,e)for s,e,n in apis if n=='hipMemcpy2DAsync'])
+ copy_gap=functions.get('hipMemcpy2DAsync',0)
+ result.update({'hipMemcpy2DAsync_owner_union_ns':copy_union,
+  'hipMemcpy2DAsync_union_in_kernel_gaps_ns':copy_gap,
+  'hipMemcpy2DAsync_union_during_recorded_kernels_ns':copy_union-copy_gap,
+  'hipMemcpy2DAsync_union_note':'Single owner calls; gap intersection uses innermost API partition. Kernel absence excludes untraced SDMA; this run did not enable memory-copy-trace.'})
  a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n');print(a.output)
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('artifact',type=pathlib.Path,nargs='?');p.add_argument('--output',type=pathlib.Path);p.add_argument('--selftest',action='store_true');a=p.parse_args()

@@ -1,0 +1,4288 @@
+{
+  "scope": "FinalizedHTTP+CPUgatewindow; unions not APIdupsum. TemporalAPI intersections/launchcorrelations are NOTCPUcriticalpath orhardwareidle.",
+  "start_ns": 151910279326129,
+  "end_ns": 152081789415197,
+  "owner_OS_TID": "388278",
+  "GPU_gap_ns": 28271220292,
+  "all_gap_exclusive_API_class_ns": {
+    "no_owner_API": 4581933240,
+    "other_HIP_API": 113001677,
+    "copy_fill_API": 18257470775,
+    "explicit_synchronize": 2895636600,
+    "allocation_mapping": 1326053387,
+    "event_stream_dependency": 4973349,
+    "kernel_launch": 1092151264
+  },
+  "target_conversion_to_dequant_exclusive_API_class_ns": {
+    "explicit_synchronize": 19605533,
+    "kernel_launch": 253206798,
+    "copy_fill_API": 11524748876,
+    "no_owner_API": 255851308,
+    "other_HIP_API": 22742105
+  },
+  "all_gap_innermost_API_function_ns": {
+    "hipMemcpy2DAsync": 13584428115,
+    "hipMemcpyAsync": 4663411372,
+    "NO_OWNER_HIP_API": 4581933240,
+    "hipStreamSynchronize": 2894383290,
+    "hipLaunchKernel": 1049262946,
+    "hipHostMalloc": 948391072,
+    "hipMalloc": 329215756,
+    "hipModuleLoadData": 44545960,
+    "hipFree": 43223139,
+    "hipExtModuleLaunchKernel": 42888318,
+    "hipStreamIsCapturing": 20516954,
+    "hipGetDevicePropertiesR0600": 9803603,
+    "__hipPushCallConfiguration": 9112941,
+    "hipGetDevice": 9024309,
+    "hipMemcpy": 8038698,
+    "hipMemGetInfo": 7736040,
+    "__hipPopCallConfiguration": 6866095,
+    "hipHostFree": 5223420,
+    "hipGetLastError": 4199129,
+    "hipEventRecord": 2711910,
+    "hipMemsetAsync": 1592590,
+    "hipEventSynchronize": 1247040,
+    "hipSetDevice": 1071478,
+    "hipEventQuery": 911269,
+    "hipEventDestroy": 856340,
+    "hipEventCreateWithFlags": 493830,
+    "hipGetDeviceCount": 89561,
+    "hipModuleGetFunction": 29817,
+    "hipDeviceSynchronize": 6270,
+    "hipHostGetDevicePointer": 5790
+  },
+  "target_innermost_API_function_ns": {
+    "hipMemcpy2DAsync": 11524748876,
+    "NO_OWNER_HIP_API": 255851308,
+    "hipLaunchKernel": 222741467,
+    "hipExtModuleLaunchKernel": 30465331,
+    "hipStreamSynchronize": 19605533,
+    "hipGetDevicePropertiesR0600": 6209247,
+    "hipStreamIsCapturing": 6203320,
+    "__hipPushCallConfiguration": 4246160,
+    "hipGetDevice": 3047709,
+    "__hipPopCallConfiguration": 2489246,
+    "hipGetLastError": 546423
+  },
+  "owner_API_union_ns": 165577382608,
+  "owner_API_union_in_GPU_gaps_ns": 23689287052,
+  "owner_API_union_during_recorded_GPU_ns": 141888095556,
+  "target_submission_class_ns": {
+    "already_submitted_before_gap": 17787103,
+    "API_started_during_gap": 12058367517
+  },
+  "longest_target_gaps": [
+    {
+      "s": 152003696449262,
+      "e": 152003725171932,
+      "duration_ns": 28722670,
+      "following_kernel_correlation": "1663773",
+      "matching_owner_APIs": [
+        [
+          152003699250213,
+          152003699280663,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152003696449262,
+          "e": 152003699232843,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152003699232843,
+          "e": 152003699237623,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699237623,
+          "e": 152003699237933,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152003699237933,
+          "e": 152003699242133,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699242133,
+          "e": 152003699243403,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152003699243403,
+          "e": 152003699246363,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699246363,
+          "e": 152003699246743,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152003699246743,
+          "e": 152003699248853,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699248853,
+          "e": 152003699248903,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152003699248903,
+          "e": 152003699250213,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699250213,
+          "e": 152003699280663,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152003699280663,
+          "e": 152003699281613,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699281613,
+          "e": 152003699281673,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152003699281673,
+          "e": 152003699282233,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699282233,
+          "e": 152003699282273,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152003699282273,
+          "e": 152003699282523,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699282523,
+          "e": 152003699282563,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152003699282563,
+          "e": 152003699283133,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699283133,
+          "e": 152003699290233,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152003699290233,
+          "e": 152003699290973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699290973,
+          "e": 152003699291023,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152003699291023,
+          "e": 152003699294703,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699294703,
+          "e": 152003699294743,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152003699294743,
+          "e": 152003699300703,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699300703,
+          "e": 152003699302333,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152003699302333,
+          "e": 152003699330503,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699330503,
+          "e": 152003699342073,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152003699342073,
+          "e": 152003699344163,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699344163,
+          "e": 152003699344203,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152003699344203,
+          "e": 152003699344543,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699344543,
+          "e": 152003699344583,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152003699344583,
+          "e": 152003699345013,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699345013,
+          "e": 152003699350593,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152003699350593,
+          "e": 152003699351783,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699351783,
+          "e": 152003699352293,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 152003699352293,
+          "e": 152003699353333,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152003699353333,
+          "e": 152003725171932,
+          "API": "hipMemcpy2DAsync"
+        }
+      ]
+    },
+    {
+      "s": 152043621175702,
+      "e": 152043640988133,
+      "duration_ns": 19812431,
+      "following_kernel_correlation": "1958421",
+      "matching_owner_APIs": [
+        [
+          152043624824863,
+          152043624863053,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152043621175702,
+          "e": 152043624811053,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152043624811053,
+          "e": 152043624813233,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624813233,
+          "e": 152043624813283,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152043624813283,
+          "e": 152043624816613,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624816613,
+          "e": 152043624818193,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152043624818193,
+          "e": 152043624820493,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624820493,
+          "e": 152043624821013,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152043624821013,
+          "e": 152043624821793,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624821793,
+          "e": 152043624822293,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152043624822293,
+          "e": 152043624824863,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624824863,
+          "e": 152043624863053,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152043624863053,
+          "e": 152043624864493,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624864493,
+          "e": 152043624864543,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152043624864543,
+          "e": 152043624865573,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624865573,
+          "e": 152043624865613,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152043624865613,
+          "e": 152043624866143,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624866143,
+          "e": 152043624866173,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152043624866173,
+          "e": 152043624866743,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624866743,
+          "e": 152043624873623,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152043624873623,
+          "e": 152043624874383,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624874383,
+          "e": 152043624874433,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152043624874433,
+          "e": 152043624877933,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624877933,
+          "e": 152043624877973,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152043624877973,
+          "e": 152043624882783,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624882783,
+          "e": 152043624884173,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152043624884173,
+          "e": 152043624914683,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624914683,
+          "e": 152043624925343,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152043624925343,
+          "e": 152043624927453,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624927453,
+          "e": 152043624927493,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152043624927493,
+          "e": 152043624927953,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624927953,
+          "e": 152043624927993,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152043624927993,
+          "e": 152043624928453,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624928453,
+          "e": 152043624933803,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152043624933803,
+          "e": 152043624936283,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624936283,
+          "e": 152043624936883,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 152043624936883,
+          "e": 152043624938643,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152043624938643,
+          "e": 152043640988133,
+          "API": "hipMemcpy2DAsync"
+        }
+      ]
+    },
+    {
+      "s": 152004772142510,
+      "e": 152004781779020,
+      "duration_ns": 9636510,
+      "following_kernel_correlation": "1671949",
+      "matching_owner_APIs": [
+        [
+          152004774730071,
+          152004774765961,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152004772142510,
+          "e": 152004774713951,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152004774713951,
+          "e": 152004774717931,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774717931,
+          "e": 152004774718481,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004774718481,
+          "e": 152004774723071,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774723071,
+          "e": 152004774724281,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004774724281,
+          "e": 152004774726411,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774726411,
+          "e": 152004774727001,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004774727001,
+          "e": 152004774728301,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774728301,
+          "e": 152004774728681,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004774728681,
+          "e": 152004774730071,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774730071,
+          "e": 152004774765961,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004774765961,
+          "e": 152004774766931,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774766931,
+          "e": 152004774766991,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004774766991,
+          "e": 152004774767581,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774767581,
+          "e": 152004774767621,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004774767621,
+          "e": 152004774768021,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774768021,
+          "e": 152004774768061,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004774768061,
+          "e": 152004774768621,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774768621,
+          "e": 152004774775021,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004774775021,
+          "e": 152004774775741,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774775741,
+          "e": 152004774775791,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004774775791,
+          "e": 152004774778931,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774778931,
+          "e": 152004774778981,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004774778981,
+          "e": 152004774783861,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774783861,
+          "e": 152004774785581,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152004774785581,
+          "e": 152004774812561,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774812561,
+          "e": 152004774818111,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152004774818111,
+          "e": 152004774822761,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774822761,
+          "e": 152004774822841,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004774822841,
+          "e": 152004774823361,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774823361,
+          "e": 152004774823421,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004774823421,
+          "e": 152004774824331,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774824331,
+          "e": 152004774829841,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004774829841,
+          "e": 152004774831551,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774831551,
+          "e": 152004774831821,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 152004774831821,
+          "e": 152004774833261,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004774833261,
+          "e": 152004781779020,
+          "API": "hipMemcpy2DAsync"
+        }
+      ]
+    },
+    {
+      "s": 152053397100271,
+      "e": 152053405845151,
+      "duration_ns": 8744880,
+      "following_kernel_correlation": "2046566",
+      "matching_owner_APIs": [
+        [
+          152053405724541,
+          152053405783281,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152053397100271,
+          "e": 152053405708181,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152053405708181,
+          "e": 152053405713811,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405713811,
+          "e": 152053405714531,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152053405714531,
+          "e": 152053405718081,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405718081,
+          "e": 152053405719231,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152053405719231,
+          "e": 152053405721891,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405721891,
+          "e": 152053405722271,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152053405722271,
+          "e": 152053405722811,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405722811,
+          "e": 152053405723341,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152053405723341,
+          "e": 152053405724541,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405724541,
+          "e": 152053405783281,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152053405783281,
+          "e": 152053405784411,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405784411,
+          "e": 152053405784491,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152053405784491,
+          "e": 152053405785311,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405785311,
+          "e": 152053405785371,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152053405785371,
+          "e": 152053405785811,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405785811,
+          "e": 152053405785881,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152053405785881,
+          "e": 152053405787031,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405787031,
+          "e": 152053405794371,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152053405794371,
+          "e": 152053405795161,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405795161,
+          "e": 152053405795231,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152053405795231,
+          "e": 152053405798441,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405798441,
+          "e": 152053405798611,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152053405798611,
+          "e": 152053405803371,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405803371,
+          "e": 152053405804631,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152053405804631,
+          "e": 152053405836111,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405836111,
+          "e": 152053405841811,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152053405841811,
+          "e": 152053405843491,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405843491,
+          "e": 152053405843551,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152053405843551,
+          "e": 152053405844101,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405844101,
+          "e": 152053405844161,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152053405844161,
+          "e": 152053405844951,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152053405844951,
+          "e": 152053405845151,
+          "API": "hipLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 152004886634227,
+      "e": 152004892987388,
+      "duration_ns": 6353161,
+      "following_kernel_correlation": "1673419",
+      "matching_owner_APIs": [
+        [
+          152004892876357,
+          152004892924817,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152004886634227,
+          "e": 152004888998297,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152004888998297,
+          "e": 152004889002347,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004889002347,
+          "e": 152004889002717,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004889002717,
+          "e": 152004889007517,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004889007517,
+          "e": 152004889008887,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004889008887,
+          "e": 152004892869677,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892869677,
+          "e": 152004892870167,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004892870167,
+          "e": 152004892871997,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892871997,
+          "e": 152004892872997,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004892872997,
+          "e": 152004892876357,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892876357,
+          "e": 152004892924817,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004892924817,
+          "e": 152004892926697,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892926697,
+          "e": 152004892926997,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004892926997,
+          "e": 152004892928037,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892928037,
+          "e": 152004892928127,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004892928127,
+          "e": 152004892929167,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892929167,
+          "e": 152004892929277,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004892929277,
+          "e": 152004892930037,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892930037,
+          "e": 152004892937387,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004892937387,
+          "e": 152004892938617,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892938617,
+          "e": 152004892938777,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004892938777,
+          "e": 152004892942657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892942657,
+          "e": 152004892942837,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004892942837,
+          "e": 152004892948437,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892948437,
+          "e": 152004892949847,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152004892949847,
+          "e": 152004892983157,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004892983157,
+          "e": 152004892987388,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 152007097416871,
+      "e": 152007102959781,
+      "duration_ns": 5542910,
+      "following_kernel_correlation": "1693414",
+      "matching_owner_APIs": [
+        [
+          152007100061611,
+          152007100117261,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152007097416871,
+          "e": 152007100046231,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152007100046231,
+          "e": 152007100050601,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100050601,
+          "e": 152007100051071,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152007100051071,
+          "e": 152007100053331,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100053331,
+          "e": 152007100054211,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152007100054211,
+          "e": 152007100056831,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100056831,
+          "e": 152007100057691,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152007100057691,
+          "e": 152007100059151,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100059151,
+          "e": 152007100059201,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152007100059201,
+          "e": 152007100061611,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100061611,
+          "e": 152007100117261,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152007100117261,
+          "e": 152007100119271,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100119271,
+          "e": 152007100119351,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152007100119351,
+          "e": 152007100119901,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100119901,
+          "e": 152007100119961,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152007100119961,
+          "e": 152007100120591,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100120591,
+          "e": 152007100120661,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152007100120661,
+          "e": 152007100121231,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100121231,
+          "e": 152007100132461,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152007100132461,
+          "e": 152007100133121,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100133121,
+          "e": 152007100133201,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152007100133201,
+          "e": 152007100135351,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100135351,
+          "e": 152007100135411,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152007100135411,
+          "e": 152007100140521,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100140521,
+          "e": 152007100142051,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152007100142051,
+          "e": 152007100166881,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100166881,
+          "e": 152007100175051,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152007100175051,
+          "e": 152007100177051,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100177051,
+          "e": 152007100177121,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152007100177121,
+          "e": 152007100177731,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100177731,
+          "e": 152007100177801,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152007100177801,
+          "e": 152007100178271,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100178271,
+          "e": 152007100184321,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152007100184321,
+          "e": 152007100185281,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100185281,
+          "e": 152007100185471,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 152007100185471,
+          "e": 152007100187741,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152007100187741,
+          "e": 152007102959781,
+          "API": "hipMemcpy2DAsync"
+        }
+      ]
+    },
+    {
+      "s": 152037760792997,
+      "e": 152037765250747,
+      "duration_ns": 4457750,
+      "following_kernel_correlation": "1916521",
+      "matching_owner_APIs": [
+        [
+          152037765108047,
+          152037765194337,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152037760792997,
+          "e": 152037765039277,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152037765039277,
+          "e": 152037765062107,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765062107,
+          "e": 152037765064557,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152037765064557,
+          "e": 152037765081507,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765081507,
+          "e": 152037765086847,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152037765086847,
+          "e": 152037765095887,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765095887,
+          "e": 152037765098347,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152037765098347,
+          "e": 152037765100867,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765100867,
+          "e": 152037765102597,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152037765102597,
+          "e": 152037765108047,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765108047,
+          "e": 152037765194337,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152037765194337,
+          "e": 152037765196067,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765196067,
+          "e": 152037765196147,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152037765196147,
+          "e": 152037765196967,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765196967,
+          "e": 152037765197037,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152037765197037,
+          "e": 152037765197537,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765197537,
+          "e": 152037765197597,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152037765197597,
+          "e": 152037765198357,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765198357,
+          "e": 152037765209007,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152037765209007,
+          "e": 152037765209967,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765209967,
+          "e": 152037765210037,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152037765210037,
+          "e": 152037765220617,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765220617,
+          "e": 152037765220667,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152037765220667,
+          "e": 152037765226247,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152037765226247,
+          "e": 152037765229667,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152037765229667,
+          "e": 152037765250747,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151930431873025,
+      "e": 151930436106725,
+      "duration_ns": 4233700,
+      "following_kernel_correlation": "1095779",
+      "matching_owner_APIs": [
+        [
+          151930436002556,
+          151930436043546,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151930431873025,
+          "e": 151930435978836,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151930435978836,
+          "e": 151930435984676,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930435984676,
+          "e": 151930435985616,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930435985616,
+          "e": 151930435990006,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930435990006,
+          "e": 151930435992356,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930435992356,
+          "e": 151930435995156,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930435995156,
+          "e": 151930435995976,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930435995976,
+          "e": 151930435998726,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930435998726,
+          "e": 151930436000356,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930436000356,
+          "e": 151930436002556,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436002556,
+          "e": 151930436043546,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930436043546,
+          "e": 151930436044986,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436044986,
+          "e": 151930436045046,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930436045046,
+          "e": 151930436045806,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436045806,
+          "e": 151930436045846,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930436045846,
+          "e": 151930436046366,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436046366,
+          "e": 151930436046396,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930436046396,
+          "e": 151930436046986,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436046986,
+          "e": 151930436053486,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930436053486,
+          "e": 151930436054086,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436054086,
+          "e": 151930436054136,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930436054136,
+          "e": 151930436057506,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436057506,
+          "e": 151930436057676,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930436057676,
+          "e": 151930436062416,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436062416,
+          "e": 151930436064196,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151930436064196,
+          "e": 151930436103686,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930436103686,
+          "e": 151930436106725,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151989425807887,
+      "e": 151989429815617,
+      "duration_ns": 4007730,
+      "following_kernel_correlation": "1558865",
+      "matching_owner_APIs": [
+        [
+          151989429709398,
+          151989429753458,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151989425807887,
+          "e": 151989429688418,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151989429688418,
+          "e": 151989429692358,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429692358,
+          "e": 151989429692988,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151989429692988,
+          "e": 151989429699368,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429699368,
+          "e": 151989429701258,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151989429701258,
+          "e": 151989429705798,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429705798,
+          "e": 151989429706328,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151989429706328,
+          "e": 151989429707388,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429707388,
+          "e": 151989429707898,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151989429707898,
+          "e": 151989429709398,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429709398,
+          "e": 151989429753458,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151989429753458,
+          "e": 151989429754778,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429754778,
+          "e": 151989429754858,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151989429754858,
+          "e": 151989429755598,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429755598,
+          "e": 151989429755678,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151989429755678,
+          "e": 151989429756228,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429756228,
+          "e": 151989429756318,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151989429756318,
+          "e": 151989429757008,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429757008,
+          "e": 151989429763898,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151989429763898,
+          "e": 151989429764618,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429764618,
+          "e": 151989429764698,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151989429764698,
+          "e": 151989429768998,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429768998,
+          "e": 151989429769078,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151989429769078,
+          "e": 151989429773708,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429773708,
+          "e": 151989429775658,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151989429775658,
+          "e": 151989429813608,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151989429813608,
+          "e": 151989429815617,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 152004761715130,
+      "e": 152004765694760,
+      "duration_ns": 3979630,
+      "following_kernel_correlation": "1671931",
+      "matching_owner_APIs": [
+        [
+          152004764254511,
+          152004764294041,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152004761715130,
+          "e": 152004764231471,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152004764231471,
+          "e": 152004764237881,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764237881,
+          "e": 152004764238411,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004764238411,
+          "e": 152004764242401,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764242401,
+          "e": 152004764243881,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004764243881,
+          "e": 152004764247391,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764247391,
+          "e": 152004764249001,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004764249001,
+          "e": 152004764252261,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764252261,
+          "e": 152004764252751,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004764252751,
+          "e": 152004764254511,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764254511,
+          "e": 152004764294041,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004764294041,
+          "e": 152004764295271,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764295271,
+          "e": 152004764295331,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004764295331,
+          "e": 152004764296281,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764296281,
+          "e": 152004764296311,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004764296311,
+          "e": 152004764296721,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764296721,
+          "e": 152004764296761,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004764296761,
+          "e": 152004764297261,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764297261,
+          "e": 152004764328171,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004764328171,
+          "e": 152004764328861,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764328861,
+          "e": 152004764328911,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152004764328911,
+          "e": 152004764332331,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764332331,
+          "e": 152004764332501,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152004764332501,
+          "e": 152004764337581,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764337581,
+          "e": 152004764338941,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152004764338941,
+          "e": 152004764369371,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764369371,
+          "e": 152004764381921,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 152004764381921,
+          "e": 152004764383701,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764383701,
+          "e": 152004764383741,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152004764383741,
+          "e": 152004764384121,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764384121,
+          "e": 152004764384161,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152004764384161,
+          "e": 152004764384681,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764384681,
+          "e": 152004764390021,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152004764390021,
+          "e": 152004764391301,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764391301,
+          "e": 152004764391631,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 152004764391631,
+          "e": 152004764394151,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152004764394151,
+          "e": 152004765694760,
+          "API": "hipMemcpy2DAsync"
+        }
+      ]
+    },
+    {
+      "s": 151970805049332,
+      "e": 151970808907172,
+      "duration_ns": 3857840,
+      "following_kernel_correlation": "1414318",
+      "matching_owner_APIs": [
+        [
+          151970808800773,
+          151970808845363,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151970805049332,
+          "e": 151970808780553,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151970808780553,
+          "e": 151970808785623,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808785623,
+          "e": 151970808787043,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151970808787043,
+          "e": 151970808790963,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808790963,
+          "e": 151970808792403,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970808792403,
+          "e": 151970808794973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808794973,
+          "e": 151970808795493,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151970808795493,
+          "e": 151970808798643,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808798643,
+          "e": 151970808799203,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151970808799203,
+          "e": 151970808800773,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808800773,
+          "e": 151970808845363,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151970808845363,
+          "e": 151970808846973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808846973,
+          "e": 151970808847093,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970808847093,
+          "e": 151970808848233,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808848233,
+          "e": 151970808848343,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151970808848343,
+          "e": 151970808849123,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808849123,
+          "e": 151970808849203,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151970808849203,
+          "e": 151970808850273,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808850273,
+          "e": 151970808858303,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151970808858303,
+          "e": 151970808859273,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808859273,
+          "e": 151970808859433,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970808859433,
+          "e": 151970808863673,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808863673,
+          "e": 151970808863743,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151970808863743,
+          "e": 151970808867923,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808867923,
+          "e": 151970808869563,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151970808869563,
+          "e": 151970808906793,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970808906793,
+          "e": 151970808907172,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151993101725248,
+      "e": 151993105579028,
+      "duration_ns": 3853780,
+      "following_kernel_correlation": "1587251",
+      "matching_owner_APIs": [
+        [
+          151993105477458,
+          151993105516718,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151993101725248,
+          "e": 151993105461688,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151993105461688,
+          "e": 151993105466128,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105466128,
+          "e": 151993105466768,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151993105466768,
+          "e": 151993105470228,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105470228,
+          "e": 151993105471408,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151993105471408,
+          "e": 151993105473738,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105473738,
+          "e": 151993105474238,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151993105474238,
+          "e": 151993105474998,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105474998,
+          "e": 151993105475318,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151993105475318,
+          "e": 151993105477458,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105477458,
+          "e": 151993105516718,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151993105516718,
+          "e": 151993105517878,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105517878,
+          "e": 151993105517988,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151993105517988,
+          "e": 151993105519118,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105519118,
+          "e": 151993105519238,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151993105519238,
+          "e": 151993105520278,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105520278,
+          "e": 151993105520348,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151993105520348,
+          "e": 151993105521348,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105521348,
+          "e": 151993105528428,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151993105528428,
+          "e": 151993105529598,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105529598,
+          "e": 151993105529708,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151993105529708,
+          "e": 151993105532348,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105532348,
+          "e": 151993105532418,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151993105532418,
+          "e": 151993105537488,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105537488,
+          "e": 151993105539148,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151993105539148,
+          "e": 151993105567438,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105567438,
+          "e": 151993105572818,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151993105572818,
+          "e": 151993105574368,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105574368,
+          "e": 151993105574408,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151993105574408,
+          "e": 151993105574728,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105574728,
+          "e": 151993105574778,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151993105574778,
+          "e": 151993105575348,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151993105575348,
+          "e": 151993105579028,
+          "API": "hipLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151995803736818,
+      "e": 151995807588488,
+      "duration_ns": 3851670,
+      "following_kernel_correlation": "1606964",
+      "matching_owner_APIs": [
+        [
+          151995807496238,
+          151995807526518,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151995803736818,
+          "e": 151995807479028,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151995807479028,
+          "e": 151995807483408,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807483408,
+          "e": 151995807484268,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151995807484268,
+          "e": 151995807488068,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807488068,
+          "e": 151995807489508,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995807489508,
+          "e": 151995807491608,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807491608,
+          "e": 151995807492298,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151995807492298,
+          "e": 151995807493268,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807493268,
+          "e": 151995807493598,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151995807493598,
+          "e": 151995807496238,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807496238,
+          "e": 151995807526518,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151995807526518,
+          "e": 151995807527458,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807527458,
+          "e": 151995807527518,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995807527518,
+          "e": 151995807528098,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807528098,
+          "e": 151995807528138,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151995807528138,
+          "e": 151995807528618,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807528618,
+          "e": 151995807528658,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151995807528658,
+          "e": 151995807529528,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807529528,
+          "e": 151995807536818,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151995807536818,
+          "e": 151995807537318,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807537318,
+          "e": 151995807537368,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995807537368,
+          "e": 151995807540858,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807540858,
+          "e": 151995807541038,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151995807541038,
+          "e": 151995807545918,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807545918,
+          "e": 151995807547198,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151995807547198,
+          "e": 151995807579158,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995807579158,
+          "e": 151995807586868,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151995807586868,
+          "e": 151995807588488,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151970794550303,
+      "e": 151970798392363,
+      "duration_ns": 3842060,
+      "following_kernel_correlation": "1414282",
+      "matching_owner_APIs": [
+        [
+          151970798275393,
+          151970798329993,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151970794550303,
+          "e": 151970798241003,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151970798241003,
+          "e": 151970798249673,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798249673,
+          "e": 151970798250673,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151970798250673,
+          "e": 151970798259293,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798259293,
+          "e": 151970798262873,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970798262873,
+          "e": 151970798266613,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798266613,
+          "e": 151970798267903,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151970798267903,
+          "e": 151970798271383,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798271383,
+          "e": 151970798272313,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151970798272313,
+          "e": 151970798275393,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798275393,
+          "e": 151970798329993,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151970798329993,
+          "e": 151970798332543,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798332543,
+          "e": 151970798332663,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970798332663,
+          "e": 151970798333973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798333973,
+          "e": 151970798334093,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151970798334093,
+          "e": 151970798334973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798334973,
+          "e": 151970798335063,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151970798335063,
+          "e": 151970798335813,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798335813,
+          "e": 151970798344373,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151970798344373,
+          "e": 151970798345953,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798345953,
+          "e": 151970798346103,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151970798346103,
+          "e": 151970798352583,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798352583,
+          "e": 151970798352653,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151970798352653,
+          "e": 151970798357973,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151970798357973,
+          "e": 151970798360273,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151970798360273,
+          "e": 151970798392363,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151995814372567,
+      "e": 151995818191677,
+      "duration_ns": 3819110,
+      "following_kernel_correlation": "1607000",
+      "matching_owner_APIs": [
+        [
+          151995818093898,
+          151995818133048,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151995814372567,
+          "e": 151995818076018,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151995818076018,
+          "e": 151995818080878,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818080878,
+          "e": 151995818081178,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151995818081178,
+          "e": 151995818085028,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818085028,
+          "e": 151995818086378,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995818086378,
+          "e": 151995818089458,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818089458,
+          "e": 151995818090448,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151995818090448,
+          "e": 151995818091478,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818091478,
+          "e": 151995818091838,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151995818091838,
+          "e": 151995818093898,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818093898,
+          "e": 151995818133048,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151995818133048,
+          "e": 151995818134198,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818134198,
+          "e": 151995818134248,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995818134248,
+          "e": 151995818134878,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818134878,
+          "e": 151995818134918,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151995818134918,
+          "e": 151995818135458,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818135458,
+          "e": 151995818135498,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151995818135498,
+          "e": 151995818136068,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818136068,
+          "e": 151995818169958,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151995818169958,
+          "e": 151995818170498,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818170498,
+          "e": 151995818170548,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151995818170548,
+          "e": 151995818173898,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818173898,
+          "e": 151995818174078,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151995818174078,
+          "e": 151995818179128,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151995818179128,
+          "e": 151995818180468,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151995818180468,
+          "e": 151995818191677,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 152020635802457,
+      "e": 152020639618477,
+      "duration_ns": 3816020,
+      "following_kernel_correlation": "1788384",
+      "matching_owner_APIs": [
+        [
+          152020639517298,
+          152020639556578,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 152020635802457,
+          "e": 152020639498218,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 152020639498218,
+          "e": 152020639503008,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639503008,
+          "e": 152020639503838,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152020639503838,
+          "e": 152020639507168,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639507168,
+          "e": 152020639508548,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152020639508548,
+          "e": 152020639511408,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639511408,
+          "e": 152020639512468,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152020639512468,
+          "e": 152020639514378,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639514378,
+          "e": 152020639514708,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152020639514708,
+          "e": 152020639517298,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639517298,
+          "e": 152020639556578,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152020639556578,
+          "e": 152020639557958,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639557958,
+          "e": 152020639558008,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152020639558008,
+          "e": 152020639558628,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639558628,
+          "e": 152020639558818,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 152020639558818,
+          "e": 152020639559398,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639559398,
+          "e": 152020639559428,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 152020639559428,
+          "e": 152020639560178,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639560178,
+          "e": 152020639564918,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 152020639564918,
+          "e": 152020639565588,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639565588,
+          "e": 152020639565658,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 152020639565658,
+          "e": 152020639569528,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639569528,
+          "e": 152020639569578,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 152020639569578,
+          "e": 152020639573658,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639573658,
+          "e": 152020639575988,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 152020639575988,
+          "e": 152020639617108,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 152020639617108,
+          "e": 152020639618477,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151930453234135,
+      "e": 151930457040015,
+      "duration_ns": 3805880,
+      "following_kernel_correlation": "1095851",
+      "matching_owner_APIs": [
+        [
+          151930456932825,
+          151930456977465,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151930453234135,
+          "e": 151930456910115,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151930456910115,
+          "e": 151930456915645,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456915645,
+          "e": 151930456916445,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930456916445,
+          "e": 151930456921045,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456921045,
+          "e": 151930456923065,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930456923065,
+          "e": 151930456926465,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456926465,
+          "e": 151930456927315,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930456927315,
+          "e": 151930456928855,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456928855,
+          "e": 151930456929365,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930456929365,
+          "e": 151930456932825,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456932825,
+          "e": 151930456977465,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930456977465,
+          "e": 151930456979135,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456979135,
+          "e": 151930456979195,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930456979195,
+          "e": 151930456979965,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456979965,
+          "e": 151930456980005,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930456980005,
+          "e": 151930456980515,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456980515,
+          "e": 151930456980555,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930456980555,
+          "e": 151930456981495,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456981495,
+          "e": 151930456988955,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930456988955,
+          "e": 151930456989665,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456989665,
+          "e": 151930456989725,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930456989725,
+          "e": 151930456992855,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456992855,
+          "e": 151930456993035,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930456993035,
+          "e": 151930456996985,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930456996985,
+          "e": 151930456998265,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151930456998265,
+          "e": 151930457040015,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151929505518153,
+      "e": 151929509321623,
+      "duration_ns": 3803470,
+      "following_kernel_correlation": "1089134",
+      "matching_owner_APIs": [
+        [
+          151929509214084,
+          151929509259624,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151929505518153,
+          "e": 151929509192104,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151929509192104,
+          "e": 151929509197634,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509197634,
+          "e": 151929509198664,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929509198664,
+          "e": 151929509203104,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509203104,
+          "e": 151929509205154,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929509205154,
+          "e": 151929509207674,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509207674,
+          "e": 151929509208764,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929509208764,
+          "e": 151929509210194,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509210194,
+          "e": 151929509210854,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929509210854,
+          "e": 151929509214084,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509214084,
+          "e": 151929509259624,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929509259624,
+          "e": 151929509260244,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509260244,
+          "e": 151929509260294,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929509260294,
+          "e": 151929509261164,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509261164,
+          "e": 151929509261204,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929509261204,
+          "e": 151929509261594,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509261594,
+          "e": 151929509261634,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929509261634,
+          "e": 151929509262484,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509262484,
+          "e": 151929509270904,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929509270904,
+          "e": 151929509271254,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509271254,
+          "e": 151929509271304,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929509271304,
+          "e": 151929509274534,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509274534,
+          "e": 151929509274574,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929509274574,
+          "e": 151929509277904,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509277904,
+          "e": 151929509279444,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151929509279444,
+          "e": 151929509317094,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929509317094,
+          "e": 151929509321623,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151967997018396,
+      "e": 151968000810016,
+      "duration_ns": 3791620,
+      "following_kernel_correlation": "1393999",
+      "matching_owner_APIs": [
+        [
+          151968000716997,
+          151968000748477,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151967997018396,
+          "e": 151968000705717,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151968000705717,
+          "e": 151968000708687,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000708687,
+          "e": 151968000708877,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151968000708877,
+          "e": 151968000710957,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000710957,
+          "e": 151968000711807,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151968000711807,
+          "e": 151968000713427,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000713427,
+          "e": 151968000713927,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151968000713927,
+          "e": 151968000715217,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000715217,
+          "e": 151968000715657,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151968000715657,
+          "e": 151968000716997,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000716997,
+          "e": 151968000748477,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151968000748477,
+          "e": 151968000749297,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000749297,
+          "e": 151968000749347,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151968000749347,
+          "e": 151968000749807,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000749807,
+          "e": 151968000749847,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151968000749847,
+          "e": 151968000750577,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000750577,
+          "e": 151968000750617,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151968000750617,
+          "e": 151968000751177,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000751177,
+          "e": 151968000759487,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151968000759487,
+          "e": 151968000760057,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000760057,
+          "e": 151968000760117,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151968000760117,
+          "e": 151968000762587,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000762587,
+          "e": 151968000762627,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151968000762627,
+          "e": 151968000766827,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000766827,
+          "e": 151968000767917,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151968000767917,
+          "e": 151968000791967,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000791967,
+          "e": 151968000799267,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151968000799267,
+          "e": 151968000802207,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000802207,
+          "e": 151968000802247,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151968000802247,
+          "e": 151968000802657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000802657,
+          "e": 151968000802697,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151968000802697,
+          "e": 151968000803377,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000803377,
+          "e": 151968000808397,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151968000808397,
+          "e": 151968000809697,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151968000809697,
+          "e": 151968000809877,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 151968000809877,
+          "e": 151968000810016,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151929495228214,
+      "e": 151929498982494,
+      "duration_ns": 3754280,
+      "following_kernel_correlation": "1089098",
+      "matching_owner_APIs": [
+        [
+          151929498858924,
+          151929498919614,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151929495228214,
+          "e": 151929498837364,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151929498837364,
+          "e": 151929498842414,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498842414,
+          "e": 151929498842914,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929498842914,
+          "e": 151929498847404,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498847404,
+          "e": 151929498849314,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929498849314,
+          "e": 151929498852494,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498852494,
+          "e": 151929498853234,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929498853234,
+          "e": 151929498854974,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498854974,
+          "e": 151929498855484,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929498855484,
+          "e": 151929498858924,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498858924,
+          "e": 151929498919614,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929498919614,
+          "e": 151929498920614,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498920614,
+          "e": 151929498920674,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929498920674,
+          "e": 151929498921364,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498921364,
+          "e": 151929498921404,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929498921404,
+          "e": 151929498921784,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498921784,
+          "e": 151929498921824,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929498921824,
+          "e": 151929498922334,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498922334,
+          "e": 151929498930584,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929498930584,
+          "e": 151929498931094,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498931094,
+          "e": 151929498931144,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929498931144,
+          "e": 151929498934284,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498934284,
+          "e": 151929498934614,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929498934614,
+          "e": 151929498935904,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498935904,
+          "e": 151929498937844,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151929498937844,
+          "e": 151929498980704,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929498980704,
+          "e": 151929498982494,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151930442773155,
+      "e": 151930446519545,
+      "duration_ns": 3746390,
+      "following_kernel_correlation": "1095815",
+      "matching_owner_APIs": [
+        [
+          151930446412176,
+          151930446457346,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151930442773155,
+          "e": 151930446388696,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151930446388696,
+          "e": 151930446394016,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446394016,
+          "e": 151930446394496,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930446394496,
+          "e": 151930446399446,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446399446,
+          "e": 151930446401086,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930446401086,
+          "e": 151930446406066,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446406066,
+          "e": 151930446406886,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930446406886,
+          "e": 151930446408996,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446408996,
+          "e": 151930446409846,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930446409846,
+          "e": 151930446412176,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446412176,
+          "e": 151930446457346,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930446457346,
+          "e": 151930446458896,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446458896,
+          "e": 151930446458946,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930446458946,
+          "e": 151930446459856,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446459856,
+          "e": 151930446459896,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151930446459896,
+          "e": 151930446460316,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446460316,
+          "e": 151930446460356,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151930446460356,
+          "e": 151930446461226,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446461226,
+          "e": 151930446467706,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151930446467706,
+          "e": 151930446470816,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446470816,
+          "e": 151930446470866,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151930446470866,
+          "e": 151930446474156,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446474156,
+          "e": 151930446474326,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151930446474326,
+          "e": 151930446475866,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446475866,
+          "e": 151930446477616,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151930446477616,
+          "e": 151930446516876,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151930446516876,
+          "e": 151930446519545,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151942898983214,
+      "e": 151942902698334,
+      "duration_ns": 3715120,
+      "following_kernel_correlation": "1193622",
+      "matching_owner_APIs": [
+        [
+          151942902592335,
+          151942902636425,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151942898983214,
+          "e": 151942902569735,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151942902569735,
+          "e": 151942902575655,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902575655,
+          "e": 151942902576255,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151942902576255,
+          "e": 151942902580545,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902580545,
+          "e": 151942902582315,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151942902582315,
+          "e": 151942902585255,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902585255,
+          "e": 151942902586325,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151942902586325,
+          "e": 151942902589715,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902589715,
+          "e": 151942902590185,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151942902590185,
+          "e": 151942902592335,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902592335,
+          "e": 151942902636425,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151942902636425,
+          "e": 151942902638085,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902638085,
+          "e": 151942902638145,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151942902638145,
+          "e": 151942902638745,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902638745,
+          "e": 151942902638785,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151942902638785,
+          "e": 151942902639145,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902639145,
+          "e": 151942902639175,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151942902639175,
+          "e": 151942902639805,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902639805,
+          "e": 151942902646025,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151942902646025,
+          "e": 151942902646555,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902646555,
+          "e": 151942902646615,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151942902646615,
+          "e": 151942902649455,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902649455,
+          "e": 151942902649485,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151942902649485,
+          "e": 151942902653205,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902653205,
+          "e": 151942902654395,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151942902654395,
+          "e": 151942902688375,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902688375,
+          "e": 151942902694715,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151942902694715,
+          "e": 151942902697055,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902697055,
+          "e": 151942902697105,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151942902697105,
+          "e": 151942902697795,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151942902697795,
+          "e": 151942902697835,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151942902697835,
+          "e": 151942902698334,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151956223632667,
+      "e": 151956227330437,
+      "duration_ns": 3697770,
+      "following_kernel_correlation": "1301043",
+      "matching_owner_APIs": [
+        [
+          151956227203407,
+          151956227240897,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151956223632667,
+          "e": 151956227183177,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151956227183177,
+          "e": 151956227188187,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227188187,
+          "e": 151956227189097,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151956227189097,
+          "e": 151956227194027,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227194027,
+          "e": 151956227195347,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151956227195347,
+          "e": 151956227197707,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227197707,
+          "e": 151956227198847,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151956227198847,
+          "e": 151956227200407,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227200407,
+          "e": 151956227201007,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151956227201007,
+          "e": 151956227203407,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227203407,
+          "e": 151956227240897,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151956227240897,
+          "e": 151956227242657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227242657,
+          "e": 151956227242707,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151956227242707,
+          "e": 151956227243017,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227243017,
+          "e": 151956227243057,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151956227243057,
+          "e": 151956227243447,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227243447,
+          "e": 151956227243487,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151956227243487,
+          "e": 151956227243897,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227243897,
+          "e": 151956227248817,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151956227248817,
+          "e": 151956227249177,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227249177,
+          "e": 151956227249227,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151956227249227,
+          "e": 151956227251657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227251657,
+          "e": 151956227251697,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151956227251697,
+          "e": 151956227256097,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227256097,
+          "e": 151956227257957,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151956227257957,
+          "e": 151956227288657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227288657,
+          "e": 151956227298857,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151956227298857,
+          "e": 151956227300917,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227300917,
+          "e": 151956227300957,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151956227300957,
+          "e": 151956227301297,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227301297,
+          "e": 151956227301337,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151956227301337,
+          "e": 151956227301737,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227301737,
+          "e": 151956227305977,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151956227305977,
+          "e": 151956227308827,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227308827,
+          "e": 151956227309387,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 151956227309387,
+          "e": 151956227312387,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151956227312387,
+          "e": 151956227312727,
+          "API": "hipGetLastError"
+        },
+        {
+          "s": 151956227312727,
+          "e": 151956227330437,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    },
+    {
+      "s": 151929393851937,
+      "e": 151929397548067,
+      "duration_ns": 3696130,
+      "following_kernel_correlation": "1087671",
+      "matching_owner_APIs": [
+        [
+          151929397444227,
+          151929397486547,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151929393851937,
+          "e": 151929397421327,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151929397421327,
+          "e": 151929397426977,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397426977,
+          "e": 151929397427847,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929397427847,
+          "e": 151929397432487,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397432487,
+          "e": 151929397433737,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929397433737,
+          "e": 151929397437877,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397437877,
+          "e": 151929397438997,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929397438997,
+          "e": 151929397441017,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397441017,
+          "e": 151929397441647,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929397441647,
+          "e": 151929397444227,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397444227,
+          "e": 151929397486547,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929397486547,
+          "e": 151929397488267,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397488267,
+          "e": 151929397488317,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929397488317,
+          "e": 151929397489067,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397489067,
+          "e": 151929397489107,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151929397489107,
+          "e": 151929397489487,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397489487,
+          "e": 151929397489527,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151929397489527,
+          "e": 151929397490137,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397490137,
+          "e": 151929397497207,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151929397497207,
+          "e": 151929397497777,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397497777,
+          "e": 151929397497837,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151929397497837,
+          "e": 151929397500537,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397500537,
+          "e": 151929397500967,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151929397500967,
+          "e": 151929397505657,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397505657,
+          "e": 151929397507077,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151929397507077,
+          "e": 151929397543727,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151929397543727,
+          "e": 151929397548067,
+          "API": "hipExtModuleLaunchKernel"
+        }
+      ]
+    },
+    {
+      "s": 151996058690920,
+      "e": 151996062370730,
+      "duration_ns": 3679810,
+      "following_kernel_correlation": "1609908",
+      "matching_owner_APIs": [
+        [
+          151996062274480,
+          151996062308460,
+          "hipLaunchKernel"
+        ]
+      ],
+      "submission_timing": "API_started_during_gap",
+      "pieces": [
+        {
+          "s": 151996058690920,
+          "e": 151996062256010,
+          "API": "hipMemcpy2DAsync"
+        },
+        {
+          "s": 151996062256010,
+          "e": 151996062259570,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062259570,
+          "e": 151996062259930,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151996062259930,
+          "e": 151996062264650,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062264650,
+          "e": 151996062266430,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151996062266430,
+          "e": 151996062270280,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062270280,
+          "e": 151996062270470,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151996062270470,
+          "e": 151996062272350,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062272350,
+          "e": 151996062272900,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151996062272900,
+          "e": 151996062274480,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062274480,
+          "e": 151996062308460,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151996062308460,
+          "e": 151996062309200,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062309200,
+          "e": 151996062309260,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151996062309260,
+          "e": 151996062310400,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062310400,
+          "e": 151996062310450,
+          "API": "__hipPushCallConfiguration"
+        },
+        {
+          "s": 151996062310450,
+          "e": 151996062310710,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062310710,
+          "e": 151996062310750,
+          "API": "__hipPopCallConfiguration"
+        },
+        {
+          "s": 151996062310750,
+          "e": 151996062311250,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062311250,
+          "e": 151996062318660,
+          "API": "hipLaunchKernel"
+        },
+        {
+          "s": 151996062318660,
+          "e": 151996062319390,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062319390,
+          "e": 151996062319470,
+          "API": "hipStreamIsCapturing"
+        },
+        {
+          "s": 151996062319470,
+          "e": 151996062323670,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062323670,
+          "e": 151996062323730,
+          "API": "hipGetDevice"
+        },
+        {
+          "s": 151996062323730,
+          "e": 151996062328490,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062328490,
+          "e": 151996062330470,
+          "API": "hipGetDevicePropertiesR0600"
+        },
+        {
+          "s": 151996062330470,
+          "e": 151996062362380,
+          "API": "NO_OWNER_HIP_API"
+        },
+        {
+          "s": 151996062362380,
+          "e": 151996062370630,
+          "API": "hipExtModuleLaunchKernel"
+        },
+        {
+          "s": 151996062370630,
+          "e": 151996062370730,
+          "API": "NO_OWNER_HIP_API"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "LongAPI spansGPUwork; onlygapintersectionchargedabove, notfullAPIduration.",
+    "NoAPIgap isnotautomaticallyCPUcompute: BLAS/HSAuninstrumentedwork,queue/devicewaitandprofilerworkremain.",
+    "gprofngTHRID/LWPIDlogicalIDs mustnotbeassumedOSTID. Identifyexecutionownerrolebyactualstager/SeqEnginecalltreeorprovemapping.",
+    "CPUexclusive/inclusivepercentages areonCPUtime, notwallfractions; multiprocess/workerCPUcanoverlap.",
+    "Sampling10msdoesnotresolveindividual2msGPUgaps. AlignCPUexperiment/gateclocksbeforetimefiltering; otherwiseaggregatepostreadyonly."
+  ],
+  "hipMemcpy2DAsync_owner_union_ns": 46135449574,
+  "hipMemcpy2DAsync_union_in_kernel_gaps_ns": 13584428115,
+  "hipMemcpy2DAsync_union_during_recorded_kernels_ns": 32551021459,
+  "hipMemcpy2DAsync_union_note": "Single owner thread calls do not nest each other; gap intersection is innermost API partition. Kernel absence excludes SDMA; profile did not enable memory-copy-trace."
+}
