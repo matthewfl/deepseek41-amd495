@@ -1,0 +1,113 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffe21ff6c0 (LWP 289098) (id 2)]
+[New Thread 0x7fffe19fe6c0 (LWP 289099) (id 3)]
+[New Thread 0x7fffe0eff6c0 (LWP 289100) (id 4)]
+[Thread 0x7fffe0eff6c0 (LWP 289100) (id 4) exited]
+[New Thread 0x7fffd91ff6c0 (LWP 289101) (id 5)]
+[Thread 0x7fffd91ff6c0 (LWP 289101) (id 5) exited]
+FILTER default=1 signed_id=0 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086081 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-581 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086080 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086083 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086084 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-588 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-589 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-590 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-591 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-592 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-593 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-594 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086082 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086085 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086086 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086087 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086088 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086089 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086090 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086091 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086092 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086093 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086094 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086095 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086096 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086097 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086098 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086099 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086100 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086101 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086102 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086103 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086104 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086105 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086106 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086107 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086108 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086109 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086110 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-582 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-587 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-583 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-584 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-585 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-586 status=10 workspace=0 eligible=1
+ENUM role=shared_gu M=2304 N=4096 K=5120 TN=1 batch=1 input=BF16 output=BF16 accum=F32 version=5.2.0.dabb6df2b98-dirty all=45 eligible=45 rejected=0 workspace_cap=268435456 operands_allocated_bytes=84410368
+[Thread 0x7fffe21ff6c0 (LWP 289098) (id 2) exited]
+[Thread 0x7fffe19fe6c0 (LWP 289099) (id 3) exited]
+CANDIDATE signed_id=-1162086081 ms=4.62317181
+CANDIDATE signed_id=-581 ms=43.0655899
+CANDIDATE signed_id=-1162086080 ms=4.74140215
+CANDIDATE signed_id=-1162086083 ms=4.77584124
+CANDIDATE signed_id=-1162086084 ms=4.64644098
+CANDIDATE signed_id=-588 ms=42.9114494
+CANDIDATE signed_id=-589 ms=36.3532448
+CANDIDATE signed_id=-590 ms=45.7189674
+CANDIDATE signed_id=-591 ms=45.7737236
+CANDIDATE signed_id=-592 ms=47.3262901
+CANDIDATE signed_id=-593 ms=84.5154037
+CANDIDATE signed_id=-594 ms=58.7033615
+CANDIDATE signed_id=-1162086082 ms=4.16079998
+CANDIDATE signed_id=-1162086085 ms=5.03563976
+CANDIDATE signed_id=-1162086086 ms=5.06748009
+CANDIDATE signed_id=-1162086087 ms=5.13619995
+CANDIDATE signed_id=-1162086088 ms=5.07047987
+CANDIDATE signed_id=-1162086089 ms=4.04419994
+CANDIDATE signed_id=-1162086090 ms=4.28232002
+CANDIDATE signed_id=-1162086091 ms=4.14444017
+CANDIDATE signed_id=-1162086092 ms=4.18364
+CANDIDATE signed_id=-1162086093 ms=4.19971991
+CANDIDATE signed_id=-1162086094 ms=3.99868011
+CANDIDATE signed_id=-1162086095 ms=4.13804007
+CANDIDATE signed_id=-1162086096 ms=3.97984004
+CANDIDATE signed_id=-1162086097 ms=4.15848017
+CANDIDATE signed_id=-1162086098 ms=5.04156017
+CANDIDATE signed_id=-1162086099 ms=5.19220114
+CANDIDATE signed_id=-1162086100 ms=5.18584108
+CANDIDATE signed_id=-1162086101 ms=4.65647984
+CANDIDATE signed_id=-1162086102 ms=4.53459978
+CANDIDATE signed_id=-1162086103 ms=4.52812004
+CANDIDATE signed_id=-1162086104 ms=5.07891989
+CANDIDATE signed_id=-1162086105 ms=4.43815994
+CANDIDATE signed_id=-1162086106 ms=4.50759983
+CANDIDATE signed_id=-1162086107 ms=4.29660082
+CANDIDATE signed_id=-1162086108 ms=4.32507992
+CANDIDATE signed_id=-1162086109 ms=4.24520016
+CANDIDATE signed_id=-1162086110 ms=4.2230401
+CANDIDATE signed_id=-582 ms=33.2143593
+CANDIDATE signed_id=-587 ms=58.72332
+CANDIDATE signed_id=-583 ms=42.2736397
+CANDIDATE signed_id=-584 ms=43.6009598
+CANDIDATE signed_id=-585 ms=47.0139999
+CANDIDATE signed_id=-586 ms=87.2357635
+STABLE signed_id=-1162086096 median_ms=4.25811195 total_ms=741.109833
+STABLE signed_id=-1162086094 median_ms=4.174088 total_ms=775.558304
+STABLE signed_id=-1162086089 median_ms=4.20932388 total_ms=759.895142
+RESULT complete=1 timed=45 eligible=45 best_signed_id=-1162086094 default_ms=4.09667206 tuned_ms=4.06398392 default_TF=23.5890896 tuned_TF=23.7788254 default_sustained_ms=780.464554 tuned_sustained_ms=742.401962 full_NMSE=0 maxabs=0 FP64_samples=64 FP64_default_NMSE=1.73143786295e-06 FP64_tuned_NMSE=1.73143786295e-06 finite=1
+[Inferior 1 (process 289094) exited normally]
