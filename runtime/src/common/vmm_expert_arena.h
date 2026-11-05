@@ -212,39 +212,70 @@ public:
           throw std::overflow_error("VMM tail overflow");
         s.spans[i] += s.granularity;
       }
-      check(hipMemAddressReserve(&s.base[i], s.spans[i], 0, nullptr, 0));
-      s.parent_owned[i] = true;
     }
-    if (segmented) {
+    // Before publication there are no physical groups or external pointers.
+    // A requested address is only a hint: another allocator can occupy the
+    // gap after parent release. Retry the entire unpublished layout, never a
+    // published Group/recycle address, and release every partial reservation.
+    constexpr unsigned max_attempts = 8;
+    bool reserved = false;
+    for (unsigned attempt = 0; attempt < max_attempts && !reserved; ++attempt) {
+      for (size_t i = 0; i < 3; ++i) {
+        check(hipMemAddressReserve(&s.base[i], s.spans[i], 0, nullptr, 0));
+        s.parent_owned[i] = true;
+      }
+      if (!segmented) { reserved = true; break; }
+      s.segmented = true;
       s.reservations.resize(s.groups);
-      // No payload mapped yet. Carve reservations while preserving exact VA.
-      for (size_t i = 0; i < 3; i++) {
+      for (size_t i = 0; i < 3; ++i) {
         check(hipMemAddressFree(s.base[i], s.spans[i]));
         s.parent_owned[i] = false;
       }
-      s.segmented = true;
-      for (size_t group = 0; group < s.groups; group++)
-        for (size_t i = 0; i < 3; i++) {
+#if defined(DS41_VMM_CONSTRUCTOR_TEST_HOOK)
+      DS41_VMM_CONSTRUCTOR_TEST_HOOK(s.base, s.spans);
+#endif
+      bool mismatch = false;
+      for (size_t group = 0; group < s.groups && !mismatch; ++group)
+        for (size_t i = 0; i < 3; ++i) {
           const size_t n = bytes[i] * group_experts;
           void *wanted = static_cast<char *>(s.base[i]) + group * n;
           void *actual = nullptr;
           check(hipMemAddressReserve(&actual, n, 0, wanted, 0));
           s.reservations[group][i] = actual;
-          if (actual != wanted)
-            throw std::runtime_error("VMM exact adjacent reservation failed");
+          if (actual != wanted) {
+            std::fprintf(stderr, "VMM unpublished reservation retry attempt=%u/%u group=%zu projection=%zu bytes=%zu wanted=%p actual=%p\n",
+                         attempt + 1, max_attempts, group, i, n, wanted, actual);
+            mismatch = true;
+            break;
+          }
+        }
+      for (size_t i = 0; i < 3 && !mismatch; ++i)
+        if (s.guard_bytes[i]) {
+          void *wanted = static_cast<char *>(s.base[i]) + bytes[i] * experts;
+          check(hipMemAddressReserve(&s.guard[i], s.guard_bytes[i], 0, wanted, 0));
+          s.guard_reserved[i] = true;
+          if (s.guard[i] != wanted) {
+            std::fprintf(stderr, "VMM unpublished tail retry attempt=%u/%u projection=%zu wanted=%p actual=%p\n",
+                         attempt + 1, max_attempts, i, wanted, s.guard[i]);
+            mismatch = true;
+          }
+        }
+      if (!mismatch) { reserved = true; break; }
+      for (auto &r : s.reservations)
+        for (size_t i = 0; i < 3; ++i)
+          if (r[i]) { check(hipMemAddressFree(r[i], bytes[i] * group_experts)); r[i] = nullptr; }
+      for (size_t i = 0; i < 3; ++i)
+        if (s.guard_reserved[i]) {
+          check(hipMemAddressFree(s.guard[i], s.guard_bytes[i]));
+          s.guard_reserved[i] = false; s.guard[i] = nullptr;
         }
     }
+    if (!reserved)
+      throw std::runtime_error("VMM unpublished adjacent reservation retries exhausted");
     for (size_t i = 0; i < 3; i++)
       if (s.guard_bytes[i]) {
         void *wanted = static_cast<char *>(s.base[i]) + bytes[i] * experts;
-        if (segmented) {
-          void *actual = nullptr;
-          check(hipMemAddressReserve(&actual, s.guard_bytes[i], 0, wanted, 0));
-          s.guard[i] = actual;
-          s.guard_reserved[i] = true;
-          if (actual != wanted)
-            throw std::runtime_error("VMM exact tail reservation failed");
-        } else
+        if (!segmented)
           s.guard[i] = wanted;
         check(hipMemCreate(&s.guard_handles[i], s.guard_bytes[i], &p, 0));
         s.guard_created[i] = true;
