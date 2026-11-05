@@ -36,6 +36,6 @@ __global__ void nibble_pack(const uint8_t*g,const uint8_t*u,size_t eb,NibbleBloc
 }
 __global__ void nibble_decode_oracle(const NibbleBlock*packed,uint16_t*out,size_t blocks){size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;if(i>=blocks*32)return;const uint2 table=packed[i/32].table[(i%32)/4];nibble_store8(packed[i/32].codes[i%32],table,out+i*8);}
 // All 64 pairs including padding slots. Host oracle directly selects 16-bit words.
-__global__ void nibble_perm_oracle(uint32_t*out){unsigned i=threadIdx.x;if(i>=64)return;uint16_t values[8];uint32_t code=(i&7)|((i>>3&7)<<4);nibble_store8(code,make_uint2(0x12340080u,0x00003f80u),values);out[i]=uint32_t(values[0])|uint32_t(values[1])<<16;}
+__global__ void nibble_perm_oracle(uint32_t*out){unsigned i=threadIdx.x;if(i>=64)return;alignas(4) uint16_t values[8];uint32_t code=(i&7)|((i>>3&7)<<4);nibble_store8(code,make_uint2(0x12340080u,0x00003f80u),values);out[i]=uint32_t(values[0])|uint32_t(values[1])<<16;}
 struct NibbleSynthetic {uint32_t code;uint2 table;};
 __global__ void nibble_synthetic_oracle(const NibbleSynthetic*in,uint16_t*out,size_t n){size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;if(i<n){const uint2 table=in[i].table;nibble_store8(in[i].code,table,out+i*8);}}
