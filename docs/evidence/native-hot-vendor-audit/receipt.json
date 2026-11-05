@@ -1,0 +1,249 @@
+{
+  "scope": "20 actual band65536 layer0..19 invocations; partial128Krun, not fullrun timings",
+  "inputs": [
+    {
+      "file": "band65536-layer0.json",
+      "sha256": "722fe0c6fffff678cdf8d82f857f562c9e0fb013a33026e6dab8cf9a607a61aa",
+      "layer": 0,
+      "native_expert_observations": 8,
+      "native_routes": 9773,
+      "max_native_q": 1689,
+      "compact_routes": 39379
+    },
+    {
+      "file": "band65536-layer1.json",
+      "sha256": "3b03076a752469e35ad389ebf8396a70b41200759095d83bfa7d1d91a4c236d6",
+      "layer": 1,
+      "native_expert_observations": 3,
+      "native_routes": 3378,
+      "max_native_q": 1416,
+      "compact_routes": 45774
+    },
+    {
+      "file": "band65536-layer10.json",
+      "sha256": "6dcd09211e4fce513e332e65afe4acc78638c0048441a6dcbf88ae05a23b5fa8",
+      "layer": 10,
+      "native_expert_observations": 14,
+      "native_routes": 16121,
+      "max_native_q": 2412,
+      "compact_routes": 33031
+    },
+    {
+      "file": "band65536-layer11.json",
+      "sha256": "c551f19934fd410260e17a38e48622cb5617a2871c4a7132d6512517fd441040",
+      "layer": 11,
+      "native_expert_observations": 7,
+      "native_routes": 7814,
+      "max_native_q": 1610,
+      "compact_routes": 41338
+    },
+    {
+      "file": "band65536-layer12.json",
+      "sha256": "f816a55e66461ca8dec3e867245ae05a6b3335d6e7b02302d0078f0736a8e534",
+      "layer": 12,
+      "native_expert_observations": 11,
+      "native_routes": 17600,
+      "max_native_q": 3275,
+      "compact_routes": 31552
+    },
+    {
+      "file": "band65536-layer13.json",
+      "sha256": "b3324854463fc170506f9c95f3ff1ffe1d4667d538123d1eb57c9dd64b179ad6",
+      "layer": 13,
+      "native_expert_observations": 9,
+      "native_routes": 16369,
+      "max_native_q": 7353,
+      "compact_routes": 32783
+    },
+    {
+      "file": "band65536-layer14.json",
+      "sha256": "93882c308c52da89bccb9bf633af1d42f02e097abaf4b80df77367296f10b9f0",
+      "layer": 14,
+      "native_expert_observations": 14,
+      "native_routes": 25804,
+      "max_native_q": 4613,
+      "compact_routes": 23348
+    },
+    {
+      "file": "band65536-layer15.json",
+      "sha256": "e2de32591dc5b7c7ed6fcaac25247bef57b6f56913547cd800c2f60ef94c05df",
+      "layer": 15,
+      "native_expert_observations": 7,
+      "native_routes": 10779,
+      "max_native_q": 3886,
+      "compact_routes": 38373
+    },
+    {
+      "file": "band65536-layer16.json",
+      "sha256": "033cbfbd84ef63a1b5d3d4085e80dbf37cfabbb145c93fe22d34b3a0e3ab80a5",
+      "layer": 16,
+      "native_expert_observations": 12,
+      "native_routes": 19961,
+      "max_native_q": 3571,
+      "compact_routes": 29191
+    },
+    {
+      "file": "band65536-layer17.json",
+      "sha256": "253828054a2eba6ac0af17b800506c8781b58dffd3a4436ed5a5d87e48198968",
+      "layer": 17,
+      "native_expert_observations": 13,
+      "native_routes": 22287,
+      "max_native_q": 3865,
+      "compact_routes": 26865
+    },
+    {
+      "file": "band65536-layer18.json",
+      "sha256": "66ac1614f54828b7376da11e2a4b499017dd3cb52daea0c120fa8a3985c98918",
+      "layer": 18,
+      "native_expert_observations": 15,
+      "native_routes": 21895,
+      "max_native_q": 3075,
+      "compact_routes": 27257
+    },
+    {
+      "file": "band65536-layer19.json",
+      "sha256": "a23558d27e1365a4bd6bf732390a2cfa8c06c9c293453c7d261c88ee51c823ad",
+      "layer": 19,
+      "native_expert_observations": 10,
+      "native_routes": 12512,
+      "max_native_q": 2640,
+      "compact_routes": 36640
+    },
+    {
+      "file": "band65536-layer2.json",
+      "sha256": "f4c0a9135fd242fe045a408966234206b54dc1e678276783ac2b6ec275d82645",
+      "layer": 2,
+      "native_expert_observations": 10,
+      "native_routes": 11337,
+      "max_native_q": 1877,
+      "compact_routes": 37815
+    },
+    {
+      "file": "band65536-layer3.json",
+      "sha256": "4bfb6dd0e8988e91922f796997d97b8f122793d82570af4df03b544059b25e29",
+      "layer": 3,
+      "native_expert_observations": 10,
+      "native_routes": 10960,
+      "max_native_q": 2062,
+      "compact_routes": 38192
+    },
+    {
+      "file": "band65536-layer4.json",
+      "sha256": "821080da0c9a378e3baa16f9ea01d92ecdf6133302840f0be1e64823b7ed253d",
+      "layer": 4,
+      "native_expert_observations": 9,
+      "native_routes": 16207,
+      "max_native_q": 4447,
+      "compact_routes": 32945
+    },
+    {
+      "file": "band65536-layer5.json",
+      "sha256": "40116ce652ae962f1d19934713242becec535702a74bdd1cbaa10f6ce5ff97c5",
+      "layer": 5,
+      "native_expert_observations": 7,
+      "native_routes": 9466,
+      "max_native_q": 2272,
+      "compact_routes": 39686
+    },
+    {
+      "file": "band65536-layer6.json",
+      "sha256": "c2df0d18ca4ee876a6f4287f9523074d52047e35702657678947fa60ba18193e",
+      "layer": 6,
+      "native_expert_observations": 11,
+      "native_routes": 15050,
+      "max_native_q": 3789,
+      "compact_routes": 34102
+    },
+    {
+      "file": "band65536-layer7.json",
+      "sha256": "b421be252a4ae2ea68bb2a7d154acb262aff00997bf1abd91e1a050d0f965c55",
+      "layer": 7,
+      "native_expert_observations": 10,
+      "native_routes": 9353,
+      "max_native_q": 2199,
+      "compact_routes": 39799
+    },
+    {
+      "file": "band65536-layer8.json",
+      "sha256": "6691b7c7b1994247f8f945affce7869329706b259c76dcfc2c435ab27d120e99",
+      "layer": 8,
+      "native_expert_observations": 9,
+      "native_routes": 12071,
+      "max_native_q": 2829,
+      "compact_routes": 37081
+    },
+    {
+      "file": "band65536-layer9.json",
+      "sha256": "3eee84fab66f50e21f82d570023a5963b12a3383be471e7b35560a838b55519e",
+      "layer": 9,
+      "native_expert_observations": 10,
+      "native_routes": 12358,
+      "max_native_q": 2303,
+      "compact_routes": 36794
+    }
+  ],
+  "native": {
+    "expert_observations": 199,
+    "routes": 281095,
+    "max_q": 7353,
+    "hot": {
+      "256": {
+        "experts": 193,
+        "routes": 279895,
+        "fraction": 0.9957309806293246
+      },
+      "512": {
+        "experts": 180,
+        "routes": 274817,
+        "fraction": 0.9776659136590832
+      },
+      "1024": {
+        "experts": 113,
+        "routes": 221039,
+        "fraction": 0.7863498105622654
+      },
+      "2048": {
+        "experts": 34,
+        "routes": 102138,
+        "fraction": 0.3633575837350362
+      },
+      "4096": {
+        "experts": 3,
+        "routes": 16413,
+        "fraction": 0.05838951244241271
+      }
+    }
+  },
+  "compact": {
+    "expert_observations": 7481,
+    "routes": 701945,
+    "max_q": 2344,
+    "hot": {
+      "256": {
+        "experts": 795,
+        "routes": 379853,
+        "fraction": 0.5411435368867932
+      },
+      "512": {
+        "experts": 256,
+        "routes": 188385,
+        "fraction": 0.2683757274430333
+      },
+      "1024": {
+        "experts": 25,
+        "routes": 34042,
+        "fraction": 0.048496677090085406
+      },
+      "2048": {
+        "experts": 1,
+        "routes": 2344,
+        "fraction": 0.0033392929645485047
+      },
+      "4096": {
+        "experts": 0,
+        "routes": 0,
+        "fraction": 0.0
+      }
+    }
+  }
+}
