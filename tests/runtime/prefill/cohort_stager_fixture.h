@@ -17,6 +17,26 @@ struct PrefillCohortFixtureAccess {
 }
 static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend,
  const std::shared_ptr<MandatoryWorkspaceBank>&bank,const std::vector<uint64_t>&ptr,int hot) {
+ // Test-only preserved attention context BEFORE HC/FFN or phase retirement.
+ // Existing graph fixture marks it output, preventing allocator reuse.
+ if(const char*path=std::getenv("DS41_COHORT_ATTENTION_DUMP")){
+  std::ofstream truncate(path,std::ios::binary|std::ios::trunc);need(bool(truncate),"attentiondumpopen");
+  setenv("DS41_COHORT_CAPTURE_BOUNDARIES","1",1);
+  ds41_test_prefill_attention_observer=[](ggml_backend_t backend,ggml_cgraph*graph,int layer,int position,int rows){
+   if(layer!=0 || position!=1024 || rows!=1024)return;
+   using Counter=size_t(*)();auto counter=reinterpret_cast<Counter>(dlsym(RTLD_DEFAULT,"ggml_backend_cuda_get_mla_prefill_two_pass_launch_count"));
+   const size_t launches=counter?counter():0;
+   if(std::getenv("DS41_REQUIRE_TWO_PASS"))need(launches>0,"actualstager1024twopassdispatch");
+   ggml_tensor*context=nullptr;for(int i=0;i<ggml_graph_n_nodes(graph);i++){
+    auto*t=ggml_graph_node(graph,i);if(!std::strcmp(t->name,"cohort_debug_rotated"))context=t;}
+   need(context&&context->type==GGML_TYPE_F32&&ggml_is_contiguous(context),"preservedattentioncontext");
+   std::vector<float>values(ggml_nelements(context));ggml_backend_tensor_get(context,values.data(),0,values.size()*4);
+   const uint64_t header[6]={0x4154544e53544147ull,uint64_t(layer),uint64_t(position),uint64_t(rows),values.size(),launches};
+   std::ofstream dump(std::getenv("DS41_COHORT_ATTENTION_DUMP"),std::ios::binary|std::ios::app);
+   dump.write(reinterpret_cast<const char*>(header),sizeof(header));dump.write(reinterpret_cast<const char*>(values.data()),values.size()*4);need(bool(dump),"attentiondumpcomplete");
+   printf("STAGER_ATTENTION layer%d position%d rows%d elements%zu actual_two_pass_total%zu\n",layer,position,rows,values.size(),launches);
+  };
+ }
  // Optional diagnostic preload observes real mapping syscalls, without
  // changing allocation policy or adding any production metrics.
  const auto mapping_checkpoint=[](const char *label){
@@ -192,6 +212,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   for(int e=0;e<6;++e)need(committed[il*stride+6+e]==uint64_t(e<hot?members*executed_rows(il):0),"cohortnativecounterauthority");
   auto*tail=reinterpret_cast<const ds41_sample_tail*>(committed.data()+il*stride+12);
   need(tail->counter==uint64_t(members*executed_rows(il)),"cohortrequestrowpublication");}
+ printf("STAGER_AUTHORITY members%d rows%d layers%d committed_routes_exact=1 native_counts_exact=1 perrequest_journals_exact=1\n",members,N,layers);
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
  mapping_checkpoint("normal_cohort_retired");
  clear_journal();

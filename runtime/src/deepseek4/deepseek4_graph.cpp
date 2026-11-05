@@ -12361,6 +12361,7 @@ void deepseek4_retire_prefill_phase_metadata(const std::shared_ptr<AdaptivePrefi
 #if defined(DS41_PREFILL_METADATA_OWNER_TEST)
 // Private fixture-only ownership control; absent from production builds.
 static thread_local bool ds41_test_per_member_metadata = false;
+static thread_local void (*ds41_test_prefill_attention_observer)(ggml_backend_t,ggml_cgraph*,int,int,int)=nullptr;
 #endif
 static ReusableGraphMetadata &ds4_prefill_metadata_owner(DeepSeek4Cache&cache){
     const auto *band=cache.layer_major_band;
@@ -15040,6 +15041,10 @@ static bool ds4_step_layer_range_impl(
                 if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                 return false;
             }
+#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
+            if(ds41_test_prefill_attention_observer)
+                ds41_test_prefill_attention_observer(backend,gf,il,kv_start,n_tokens);
+#endif
             if (const char * prefix = std::getenv("LUCE_DS41_INDEXER_STATE_PREFIX")) {
                 if (il == 24 && n_tokens > 1) for (int ni = 0; ni < ggml_graph_n_nodes(gf); ++ni) {
                     ggml_tensor * tensor = ggml_graph_node(gf, ni);

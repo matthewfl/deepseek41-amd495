@@ -1,6 +1,7 @@
 #include "deepseek4/paged_target_feature_storage.h"
 // Actual DS4 graph implementation, bounded synthetic one-layer weights, no model/NVMe.
 #define DS41_PREFILL_METADATA_OWNER_TEST 1
+#define DS41_COHORT_GRAPH_FIXTURE 1
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_snapshot.h"
 #include <random>

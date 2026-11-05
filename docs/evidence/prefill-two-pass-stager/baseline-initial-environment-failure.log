@@ -1,0 +1,28 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot0
+[New Thread 0x7fffa21ff6c0 (LWP 287131) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 287132) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 287133) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 287133) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=MXFP8
+SHARED_CODEC projection0 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684738442699
+SHARED_CODEC projection1 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684945561304
+SHARED_CODEC projection2 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684404263303
+[New Thread 0x7ffe713ff6c0 (LWP 287138) (id 5)]
+[New Thread 0x7ffe70bfe6c0 (LWP 287139) (id 6)]
+[deepseek4] KV cache: 180.4 MB for ctx=131072
+[Thread 0x7ffe70bfe6c0 (LWP 287139) (id 6) exited]
+[Thread 0x7ffe713ff6c0 (LWP 287138) (id 5) exited]
+FAIL cohortserialbegin
+[Thread 0x7fffa21ff6c0 (LWP 287131) (id 2) exited]
+[Thread 0x7fffa19fe6c0 (LWP 287132) (id 3) exited]
+[Inferior 1 (process 287127) exited with code 01]
