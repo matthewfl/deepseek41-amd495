@@ -1,0 +1,36 @@
+{
+  "compile_session": 18722,
+  "compile_exit": 0,
+  "GPU_run": false,
+  "artifact": "/home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-probe",
+  "resources": {
+    "logical_VGPR": 237,
+    "allocated_VGPR24granule": 240,
+    "SGPR": 42,
+    "LDS_bytes": 61440,
+    "private_bytes": 0,
+    "spills": 0,
+    "max_workgroup_size": 384,
+    "wave_size": 32,
+    "WGP_mode": 1
+  },
+  "static_WMMA": 16,
+  "static_barriers": 2,
+  "scratch_instructions": 0,
+  "ISA": {
+    "seed_barrier": "0x2bb4",
+    "common_stage_barrier": "0x2bec",
+    "stage_count": 160,
+    "accumulator_registers": "v1:v128 remain live through producer path",
+    "consumer_fragment_examples": "v133:v180",
+    "producer_payload_examples": "v129+; returns132/167/168/176, temps through236",
+    "lifetime_conclusion": "Accumulator registers are NOT reused by producer; fragment registers are reused.237total still fits theoretical2CTA/WGP at24waves."
+  },
+  "sha256": {
+    "probe.o": "0a9bafa4bbea409a96b9b0b441589315ca4e5ff0f2e39a48032af770f17af859",
+    "gfx1151.hsaco": "6755c6b5e4c9c38a103d8463fd62a8502dc8d1114a673bd50269215da87780d5",
+    "isa.txt": "9ac4b8ac88a599483351811a8610401d518210d979eea9af8c392029b4482210",
+    "resources.txt": "ede6f910185ef36659b3bbbc99aeeb0a932da1370eac05704ea63ee5a3a4c676"
+  },
+  "source_sha256": "1303281d029bc124411e9786f58dae618b5776e3a662e10a2a8793b7c27eb02e"
+}

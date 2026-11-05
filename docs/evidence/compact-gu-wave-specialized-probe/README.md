@@ -1,0 +1,9 @@
+# Wave-specialized compact GU: first compile gate
+
+ONE privateNT384 probe: four producerwaves fill alternateBK32 LDS bank while eight consumerwaves compute current canonicalIQ2/BF16 GU. BM128/BN128/WTM32/WTN64, K5120, pitch40half/80B alignedrows; two banks61,440B. Shared lexical seedbarrier plus160stagebarriers, no barriers in divergent role branches. One stage barrier both publishes next bank and retires current reads. Next stage cannot overwrite a still-read bank. No asynchronous-copy/undef/metadata manipulation.
+
+Compile18722 normal0, no GPU:237VGPR→240allocated,42SGPR,0private/spill/scratch, WGPmode1/wave32. Theoretical2workgroups/WGP uses24waves/6SIMDwaves×240=1440≤1536registers/SIMD and122,880≤131,072B LDS. This is a bound, not measured occupancy. ISA has16static WMMA instructions rolled across twoK16steps×160stages=5120calls/consumerwave. Producerwaves issue none.
+
+Consumeraccumulatorsv1:v128 remain live during producerbranch; the compiler did NOT achieve max-only accumulator/decoder allocation. Decoder reuses consumerfragment registers instead, and the total still meets the resource threshold. Commonbarriers at0x2bb4(seed)/0x2bec(stage), stagecount160. This is distinct from closed9161d7e same-wave two-bank K32: that implementation made everywave decode andmatrix, and spilled344privatebytes/181VGPR. Pitch36 is not a safe replacement:72B rowpitch violates existing16B uint4 alignment.
+
+Outputs here are raw F32gate/up matrices solely to keep all accumulation observable. This is compile/resource evidence only; no numerical, timing, SWIGLU/hidden, production admission or serverTPS claim. Next gate is matched normal K64 reference arithmetic plus canonical CPU decode/FP64 spots, then many-independent-tile timings with owner/cache scope explicit. Root separately qualified common-barrier synchronization in1865085f.
