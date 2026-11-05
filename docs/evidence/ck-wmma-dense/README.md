@@ -20,3 +20,21 @@ python3 bench/run_ck_wmma_dense.py --run --output ~/.cache/ds41-runs/ck-wmma-den
 Driver acquires the shared lock nonblocking. One header-heavy HIP TU, expected30–100s compile, then bounded GDB four-shape control (~5s event windows plus validation). Compile timeout100s/run90s. No build/GPU execution occurred during preparation.
 
 Local evidence avoids repeating rejected paths: `docs/evidence/amd-bf16-stage8-2026-11-04` tested AMD blog stage8 BF16 adaptation and found19.56TF/s versus19.67TF/s rocBLAS on outputB2048; square-only gain did not qualify it. Existing rocBLAS/Tensile and exhaustive Lt controls are already measured; Tensile is not an independent new engine. rocWMMA supportsgfx1151 in current bundled headers but is a fragment API, not automatically a tuned GEMM. CK offers an actual reusable LDS/prefetch/C-shuffle GEMM pipeline; source support does NOT establish35TF/s or speedup.
+
+One conditional v3 alternate (source only)
+
+The old v1 example is not a representative negative test of all CK pipelines. Official [BF16 v3 example](https://github.com/ROCm/composable_kernel/blob/develop/example/01_gemm/gemm_wmma_bf16_v3.cpp) uses128×128×32,256threads/eight waves, MRepeat4/NRepeat2 and compute-optimized intrawave v3. Installed `blockwise_gemm_pipeline_wmmaops_v3.hpp` documents two global prefetch stages, one local prefill/fetch stage, one LDS buffer, and explicit compiler scheduling groups interleaving VMEM/LDS/WMMA. This is a justified structural alternative to v1, not a geometry sweep.
+
+Prepared `--pipeline v3` compiles ONLY that class; default `--pipeline v1` retains ONLY the original class. Try v3 only if v1 is uncompetitive. Unlike the upstream ColA/RowB example, our physical buffers require RowA/ColB, so global transfers are adapted explicitly:
+
+- A logical[M,K] row-major, physical offset `m*K+k`, factors `[AK0,M,AK1]` with AK1=8.
+- B logical[K,N] column-major, physical offset `n*K+k`, factors `[BK0,N,BK1]` with BK1=8.
+- Both global sources therefore have K1 contiguous, despite opposite logical layouts. Both use cluster `[4,8,8]`, traversal `[row,K0,K1]`, source-vector dimension2, eight BF16 scalars per vector, eight-element LDS K1 store. Cluster product256 equals block size; K0=32/8=4, M/Ntile128 each divide cluster-row8. Each thread loads16halves per input per BK32 (two16B packets); no strided global transpose or extra buffer.
+- WMMA64FP32 accumulator values/thread from MRepeat4×NRepeat2; two M-waves×four N-waves equals eight waves. Nominal A+B LDS16KiB before padding/C-shuffle; actual resources require compiler evidence. Keep F32 C-shuffle, as v1, before final BF16 store (official v3 uses BF16 C-shuffle). Split-K fixed1, no atomic path or new arithmetic precision.
+
+```
+# Only after a slow v1 result and explicit exclusive window release:
+python3 bench/run_ck_wmma_dense.py --pipeline v3 --run --output ~/.cache/ds41-runs/ck-wmma-dense-v3
+```
+
+No compile or GPU run for either source option during this preparation. A compilation/support/quality failure remains an honest failed test; it is not permission to change layouts, precision, guards, or test thresholds.

@@ -1,6 +1,13 @@
 // Diagnostic only: existing installed CK BF16 GEMM, no runtime integration.
 #include <ck/ck.hpp>
+#ifndef DS41_CK_PIPELINE_V3
+#define DS41_CK_PIPELINE_V3 0
+#endif
+#if DS41_CK_PIPELINE_V3
+#include <ck/tensor_operation/gpu/device/impl/device_gemm_wmma_cshuffle_v3.hpp>
+#else
 #include <ck/tensor_operation/gpu/device/impl/device_gemm_wmma.hpp>
+#endif
 #include <ck/tensor_operation/gpu/element/element_wise_operation.hpp>
 #include <hip/hip_runtime.h>
 #include <hipblas/hipblas.h>
@@ -19,6 +26,21 @@ using Row=ck::tensor_layout::gemm::RowMajor;
 using Col=ck::tensor_layout::gemm::ColumnMajor;
 using Pass=ck::tensor_operation::element_wise::PassThrough;
 template<ck::index_t... I>using S=ck::Sequence<I...>;
+#if DS41_CK_PIPELINE_V3
+// Official BF16 v3 geometry; source transfers adapted to physical K-contiguous
+// RowA [M,K] and ColB [K,N]. Both factor as [K0,M-or-N,K1].
+// K1=8, K0=4 at BK32. Cluster [4,8,8] owns K0/row/K1; order
+// [row,K0,K1], vector dimension2 yields aligned 8-half K packets.
+// Output has no transpose and split-K=1 forbids gfx11 BF16 atomics.
+using Gemm=ck::tensor_operation::device::DeviceGemm_Wmma_CShuffleV3<
+ Row,Col,Row,ck::bhalf_t,ck::bhalf_t,ck::bhalf_t,float,float,Pass,Pass,Pass,
+ ck::tensor_operation::device::GemmSpecialization::Default,
+ 256,128,128,32,8,8,16,16,4,2,
+ S<4,8,8>,S<1,0,2>,S<1,0,2>,2,8,8,true,
+ S<4,8,8>,S<1,0,2>,S<1,0,2>,2,8,8,true,
+ 1,1,S<1,32,1,8>,8,
+ ck::BlockGemmPipelineScheduler::Intrawave,ck::BlockGemmPipelineVersion::v3>;
+#else
 // Official example/01_gemm/gemm_wmma_bf16.cpp instance, unchanged geometry.
 using Gemm=ck::tensor_operation::device::DeviceGemmWmma_CShuffle<
  Row,Col,Row,ck::bhalf_t,ck::bhalf_t,ck::bhalf_t,float,float,Pass,Pass,Pass,
@@ -27,6 +49,7 @@ using Gemm=ck::tensor_operation::device::DeviceGemmWmma_CShuffle<
  S<4,32,1>,S<1,0,2>,S<1,0,2>,2,2,2,true,
  S<4,32,1>,S<1,0,2>,S<1,0,2>,2,2,2,true,
  1,1,S<1,32,1,4>,8>;
+#endif
 uint16_t bf16(float v){uint32_t u;std::memcpy(&u,&v,4);return uint16_t((u+0x7fff+((u>>16)&1))>>16);}
 float fp32(uint16_t b){uint32_t u=uint32_t(b)<<16;float f;std::memcpy(&f,&u,4);return f;}
 double time_ms(const std::function<void()>&fn){
@@ -47,7 +70,11 @@ int main(int argc,char**argv){
   void *dx,*dw,*dy;HIP_OK(hipMalloc(&dx,nx*2));HIP_OK(hipMalloc(&dw,nw*2));HIP_OK(hipMalloc(&dy,ny*2));
   HIP_OK(hipMemcpy(dx,x.data(),nx*2,hipMemcpyHostToDevice));HIP_OK(hipMemcpy(dw,w.data(),nw*2,hipMemcpyHostToDevice));
   // CK C[row,output] equals GGML C[output,row] physical memory. No transpose/copy.
-  auto arg=gemm.MakeArgumentPointer(dx,dw,dy,rows,out,k,k,k,out,Pass{},Pass{},Pass{});
+  auto arg=gemm.MakeArgumentPointer(dx,dw,dy,rows,out,k,k,k,out,
+#if DS41_CK_PIPELINE_V3
+   1, // No split-K or atomic accumulation.
+#endif
+   Pass{},Pass{},Pass{});
   printf("CK_ARGUMENT rows%d out%d k%d supported%d instance=%s device_bytes%zu host_bytes%zu\n",rows,out,k,int(gemm.IsSupportedArgument(arg.get())),gemm.GetTypeString().c_str(),(nx+nw+ny)*2,(nx+nw+2*ny)*2);
   assert(gemm.IsSupportedArgument(arg.get()));auto invoker=gemm.MakeInvokerPointer();
   auto candidate=[&](){invoker->Run(arg.get(),StreamConfig{nullptr,false});};
