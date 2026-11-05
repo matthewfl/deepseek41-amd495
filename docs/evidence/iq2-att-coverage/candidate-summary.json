@@ -1,0 +1,44 @@
+{
+  "scope": "candidate selected CU1 SIMD0 ONLY; not physical/global busy",
+  "identities": [
+    [
+      1,
+      0
+    ]
+  ],
+  "observed_waves": 16,
+  "begin": 323742,
+  "end": 4313559,
+  "envelope_cycles": 3989817,
+  "presence_union": 3989748,
+  "sum_wave_lifetimes": 15958235,
+  "nonIMMED_execution_token_union": 1818082,
+  "nonIMMED_execution_token_complement": 2171735,
+  "by_category_execution_union": {
+    "1": 256,
+    "2": 206192,
+    "9": 144698,
+    "8": 57024,
+    "7": 36384,
+    "6": 1160344,
+    "3": 34289,
+    "4": 25564,
+    "5": 142818,
+    "11": 495925
+  },
+  "timeline_state_union": {
+    "1": 2967,
+    "2": 3564081,
+    "3": 1848673,
+    "4": 2567772
+  },
+  "wmma_count": 81920,
+  "wmma_duration_minus_stall_hist": {
+    "1": 81920
+  },
+  "other_simd_categories_counts": {
+    "4": 20480,
+    "3": 28784,
+    "5": 98048
+  }
+}
