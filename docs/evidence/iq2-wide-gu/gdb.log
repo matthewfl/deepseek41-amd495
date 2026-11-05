@@ -1,0 +1,23 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9fbff6c0 (LWP 346755) (id 2)]
+[New Thread 0x7fff9f3fe6c0 (LWP 346756) (id 3)]
+[New Thread 0x7fff9e8ff6c0 (LWP 346757) (id 4)]
+[Thread 0x7fff9e8ff6c0 (LWP 346757) (id 4) exited]
+RESOURCE BM64BN256packed VGPR256 LDS55296 local0 active_blocks_CU1
+RESOURCE BM128BN128gather VGPR253 LDS55296 local0 active_blocks_CU1
+CHECK total16384 Q256 real4stream_uniform1 hidden_words4718592 full_bitexact1 CPUverified_BF16_weight_words188743680 packed_input_words10485760 packet_copy_exact1 packed_bytes20971520 old_weightNtiles16 new_weightNtiles8 mathP16_perexpert256
+WIDE total16384 Q256 baseline_GU_ms5.62623978 packed_GU_ms4.80556011 gather_plus_GU_ms4.875 gather_only_ms0.0631999969 primary_ratio1.15410047 secondary_ratio1.17077711 GU_ops96636764160 no_time_subtraction1 no_server_claim1
+RESOURCE BM64BN256packed VGPR256 LDS55296 local0 active_blocks_CU1
+RESOURCE BM128BN128gather VGPR253 LDS55296 local0 active_blocks_CU1
+CHECK total32768 Q512 real4stream_uniform1 hidden_words9437184 full_bitexact1 CPUverified_BF16_weight_words188743680 packed_input_words20971520 packet_copy_exact1 packed_bytes41943040 old_weightNtiles32 new_weightNtiles16 mathP16_perexpert512
+WIDE total32768 Q512 baseline_GU_ms10.5328398 packed_GU_ms9.2173996 gather_plus_GU_ms9.38236046 gather_only_ms0.214200005 primary_ratio1.12262152 secondary_ratio1.14271272 GU_ops193273528320 no_time_subtraction1 no_server_claim1
+[Thread 0x7fff9fbff6c0 (LWP 346755) (id 2) exited]
+[Thread 0x7fff9f3fe6c0 (LWP 346756) (id 3) exited]
+[Inferior 1 (process 346750) exited normally]

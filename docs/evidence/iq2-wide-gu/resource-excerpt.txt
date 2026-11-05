@@ -1,0 +1,13 @@
+.name:           _Z14packed_wide_guPKhS0_mPKtPtPKiS5_PKjii
+    .private_segment_fixed_size: 0
+    .sgpr_count:     37
+    .sgpr_spill_count: 0
+    .symbol:         _Z14packed_wide_guPKhS0_mPKtPtPKiS5_PKjii.kd
+    .uniform_work_group_size: 1
+    .uses_dynamic_stack: false
+    .vgpr_count:     256
+    .vgpr_spill_count: 0
+    .wavefront_size: 32
+    .workgroup_processor_mode: 1
+  - .args:
+

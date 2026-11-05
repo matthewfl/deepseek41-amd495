@@ -1,0 +1,8 @@
+/home/llm-server/.cache/ds41-runs/iq2-wide-gu/wide-gu.cu:1522:5: error: expected a for, while, or do-while loop to follow '#pragma unroll'
+ 1522 |     int weight_ks = 0;
+      |     ^
+In file included from /home/llm-server/.cache/ds41-runs/iq2-wide-gu/wide-gu.cu:1774:
+/home/llm-server/ds41-ck-wmma-dense/bench/iq2_wide_gu_control.inc:12:98: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   12 | struct Allocation{void*p=nullptr;Allocation(size_t bytes){CK(hipMalloc(&p,bytes));}~Allocation(){hipFree(p);}};
+      |                                                                                                  ^~~~~~~~~~
+1 warning and 1 error generated when compiling for gfx1151.

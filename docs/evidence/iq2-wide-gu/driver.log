@@ -1,0 +1,17 @@
+W1105 11:02:18.844661  346786 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.160504 sec
+W1105 11:02:18.861783  346786 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-wide-gu/wide-gu' ::     0.000000 sec
+W1105 11:02:19.067953  346786 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+RESOURCE BM64BN256packed VGPR256 LDS55296 local0 active_blocks_CU1
+RESOURCE BM128BN128gather VGPR253 LDS55296 local0 active_blocks_CU1
+CHECK total16384 Q256 real4stream_uniform1 hidden_words4718592 full_bitexact1 CPUverified_BF16_weight_words188743680 packed_input_words10485760 packet_copy_exact1 packed_bytes20971520 old_weightNtiles16 new_weightNtiles8 mathP16_perexpert256
+COUNTER_ONLY total16384 Q256 qualified_before_timing1
+RESOURCE BM64BN256packed VGPR256 LDS55296 local0 active_blocks_CU1
+RESOURCE BM128BN128gather VGPR253 LDS55296 local0 active_blocks_CU1
+CHECK total32768 Q512 real4stream_uniform1 hidden_words9437184 full_bitexact1 CPUverified_BF16_weight_words188743680 packed_input_words20971520 packet_copy_exact1 packed_bytes41943040 old_weightNtiles32 new_weightNtiles16 mathP16_perexpert512
+COUNTER_ONLY total32768 Q512 qualified_before_timing1
+W1105 11:02:20.352474  346786 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-wide-gu/wide-gu' ::     1.490689 sec
+E1105 11:02:20.356923  346786 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-wide-gu/counters/counts_kernel_trace.csv
+E1105 11:02:20.360280  346786 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-wide-gu/counters/counts_counter_collection.csv
+E1105 11:02:20.361653  346786 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-wide-gu/counters/counts_agent_info.csv
+W1105 11:02:20.363490  346786 simple_timer.cpp:55] [rocprofv3] output generation ::     0.008931 sec
+W1105 11:02:20.363773  346786 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.009251 sec
