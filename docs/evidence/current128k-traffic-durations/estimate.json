@@ -46,26 +46,27 @@
     },
     {
       "name": "Indexer scoring",
-      "bytes_low": 4363259101568,
-      "bytes_high": 8037582555520,
+      "bytes_low": 22275585939584,
+      "bytes_high": 22275585939584,
       "seconds": 49.559818526,
       "MB_per_prompt_token": [
-        8.322256281982423,
-        15.330472098388672
+        42.48730838696289,
+        42.48730838696289
       ],
       "active_GB_per_s": [
-        88.04025582294966,
-        162.17941862122305
-      ]
+        449.46867446453246,
+        449.46867446453246
+      ],
+      "variant": "DIRECT_B=true,CACHE_B=false,F16_Q=false; 388 logical bytes/rectangle pair"
     }
   ],
   "modeled_subtotal": {
-    "bytes_low": 141195052037290.66,
-    "bytes_high": 144869375491242.66,
+    "bytes_low": 159107378875306.66,
+    "bytes_high": 159107378875306.66,
     "seconds": 963.799396481,
     "active_GB_per_s": [
-      146.49838187574971,
-      150.3107140554207
+      165.0835012516458,
+      165.0835012516458
     ]
   },
   "remaining_GPU_seconds": 191.40571594499988,
@@ -73,8 +74,8 @@
   "HTTP_wall_seconds": 1350.421419454,
   "closure_seconds": 0.0,
   "whole_wall_modeled_payload_GB_per_s": [
-    104.55628887638527,
-    107.27716059910838
+    117.82053852466045,
+    117.82053852466045
   ],
   "limitations": [
     "Do not sum active GB/s values: sum bytes and disjoint active times, then divide.",
@@ -82,6 +83,7 @@
     "Routed denominator includes prep/combine to cover those modeled byte components, unlike prior routed-kernel-only normalization.",
     "Name-based time scopes approximate byte-model roles: dense BF16 tiling and attention fallback models are not a census of all executed loads.",
     "Other GPU operations have unestimated traffic; they are not zero-byte operations.",
-    "Caches, cache-line overfetch and repeated load instructions distinguish these payload proxies from physical DDR bytes."
+    "Caches, cache-line overfetch and repeated load instructions distinguish these payload proxies from physical DDR bytes.",
+    "Corrected actual indexer CACHE_B=false/F32 query variant supersedes earlier cached-B range. Repeated logical loads can hit caches."
   ]
 }
