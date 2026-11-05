@@ -8,6 +8,19 @@ to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
 
 ## Current status
 
+The source now includes an owned two-pass attention path for the qualified
+1024-row indexed geometry. Actual captured-operator timing against production
+HG2/PAD8 was **21.565 → 16.842 ms (1.280×)**, including selection and RoPE work.
+Both query layouts, changed-input capture/replay, partial selections and
+FP64 checks passed. The request is 240.25 MiB and its charged full operator
+pool is 258.08 MiB. Production rebuild, fresh admission and stager qualification
+are still pending while the frozen 2048-row configuration screen runs.
+See [integration evidence](evidence/prefill-two-pass-integration/README.md).
+
+The smaller compact BIG gate/up tile genuinely doubled theoretical occupancy
+but did not improve the matched full FFN pipeline; it is not enabled.
+See [measured rejection](evidence/compact-big-gu-bm32-measured/README.md).
+
 The 1600 TPS target remains unverified. The latest unprofiled four-by-16K PAD8 screen reached **408.75 aggregate TPS / 160.33 seconds**, with one four-member cohort and zero cached tokens or process swap. This remains a short diagnostic, not 128K qualification or a controlled gain over the instrumented prior run. See [screen evidence](evidence/four-stream-pad8-screen-16k/README.md).
 
 The newer one-member synchronized
