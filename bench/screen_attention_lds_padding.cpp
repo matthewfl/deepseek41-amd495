@@ -21,7 +21,10 @@ __global__ void evict_attention(unsigned*p,size_t n){for(size_t i=blockIdx.x*blo
 int main(){
  checked(hipSetDevice(0));
  Device<unsigned> eviction((size_t(64)<<20)/4);checked(hipMemset(eviction.p,0,eviction.n*4));
- for(int queries:{512,2048})for(int history:{65536,131072}){
+ const int requested=std::getenv("DS41_ATTENTION_LDS_QUERIES")?std::atoi(std::getenv("DS41_ATTENTION_LDS_QUERIES")):0;
+ if(requested&&requested!=512&&requested!=1024&&requested!=2048){std::fprintf(stderr,"unsupported query count\n");return 2;}
+ for(int queries:{512,1024,2048})for(int history:{65536,131072}){
+  if(requested&&queries!=requested)continue;
   constexpr int D=512,H=64,keep=512;
   int raw=queries+127,nkv=raw+history;
   std::vector<float>q(size_t(queries)*H*D),sinks(H),coeff(size_t(queries)*64);

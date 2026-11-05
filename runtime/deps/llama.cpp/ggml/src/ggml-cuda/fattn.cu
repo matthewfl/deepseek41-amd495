@@ -4022,7 +4022,7 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                         // Decoder/direct-paged and all other shapes keep their
                         // original kernel specialization and LDS footprint.
                         if (!paged_wmma && kv_f16 && n_heads == 64 &&
-                            (n_tokens == 512 || n_tokens == 2048))
+                            (n_tokens == 512 || n_tokens == 1024 || n_tokens == 2048))
                             launch_padding(std::integral_constant<int, 8>{});
                         else launch_padding(std::integral_constant<int, 0>{});
                     } else launch_padding(std::integral_constant<int, 0>{});
