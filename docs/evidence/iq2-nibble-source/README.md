@@ -26,3 +26,12 @@ python bench/prepare_iq2_nibble_actual.py \
 ```
 
 `plan.json` records exact baseline/generated/include hashes and inherited compiler/link arguments. Compilation is deliberately absent from the generator. A later coordinated driver must acquire nonblocking `~/.cache/ds41-gpu.lock`, copy the immutable baseline library pair into the private output, execute those argument arrays, inspect resources/ISA, and only then run GDB with the saved actual roster and baseline-layer8 dataset. No production library or full model is involved.
+
+
+## Single-build static qualification
+
+Parent build37477 completed0; no second build or GPU execution by this agent. Generated-source hash matches plan. The candidate is247 logical VGPR versus253 for the same-binary original, both55,296B LDS, private0, compiler spills0, WGP mode1, wave32. Actual disassembly contains zero scratch instructions in both. This does not claim an occupancy increase.
+
+Both bodies contain16 static WMMA and32 `ds_load_b128` instructions; the helper's arithmetic/K-loop/epilogue source was retained. Candidate has32 `v_perm_b32` instructions with register/immediate byte tables, no `flat_load*`, no grid `global_load_b64`, and no sign `global_load_d16_u8`. Original has16 grid b64 and16 sign d16_u8 instructions plus16 compressed flat_b64 and16 flat_d16 scale loads. Candidate payload and precomputed F32 scales use global_b32, including explicit scale offset128. It has128 signed-int-to-F32 conversions and96 signed bitfield extracts versus original144 byte-to-F32 conversions and16 half-to-F32 conversions. These are complete-function STATIC counts across initialization/loop/epilogue, not dynamic instruction counts or percentages of runtime.
+
+BF16 rounding still uses the original `q4x_f2bf` integer-add/bitshift expression. Canonical decoding/full output proofs remain outstanding until parent-authorized GDB execution. Static receipts at `~/.cache/ds41-runs/actual-iq2-nibble-source/{kernels.hsaco,resources.txt,resource-summary.json,isa.txt,baseline.s,nibble.s,isa-summary.json}`. No performance result follows from this gate.
