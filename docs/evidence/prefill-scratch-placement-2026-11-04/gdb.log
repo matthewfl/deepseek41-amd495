@@ -1,0 +1,19 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+placement=hipMalloc tokens=8192 distribution=0 scratch_bytes=1627790896 median_ms=242.256 bitexact=1
+placement=host_noncoherent tokens=8192 distribution=0 scratch_bytes=1627790896 median_ms=243.616 bitexact=1
+placement=hipMalloc tokens=8192 distribution=1 scratch_bytes=1627790896 median_ms=238.902 bitexact=1
+placement=host_noncoherent tokens=8192 distribution=1 scratch_bytes=1627790896 median_ms=232.332 bitexact=1
+placement=hipMalloc tokens=8192 distribution=2 scratch_bytes=1627790896 median_ms=229.547 bitexact=1
+placement=host_noncoherent tokens=8192 distribution=2 scratch_bytes=1627790896 median_ms=232.377 bitexact=1
+placement=hipMalloc tokens=8192 distribution=3 scratch_bytes=1627790896 median_ms=258.526 bitexact=1
+placement=host_noncoherent tokens=8192 distribution=3 scratch_bytes=1627790896 median_ms=259.935 bitexact=1
+[Inferior 1 (process 232533) exited normally]

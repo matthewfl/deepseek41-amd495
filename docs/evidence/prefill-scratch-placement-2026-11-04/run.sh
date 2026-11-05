@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+/usr/bin/c++ -O3 -std=c++17 -D__HIP_PLATFORM_AMD__ -I/home/llm-server/ds41-bulk-placement/runtime/deps/llama.cpp/ggml/src -I/home/llm-server/ds41-bulk-placement/runtime/deps/llama.cpp/ggml/include -I/home/llm-server/ds41-bulk-placement/runtime/deps/llama.cpp/ggml/src/ggml-cuda -I/opt/rocm/include /home/llm-server/ds41-bulk-placement/bench/bulk_tiles.cpp -o /home/llm-server/ds41-bulk-placement/placement-probe -L/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src -L/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip -L/opt/rocm/lib -lggml -lggml-base -lggml-hip -lamdhip64 -Wl,-rpath,/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src -Wl,-rpath,/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip -Wl,-rpath,/opt/rocm/lib
+
+DS41_BULK_PLACEMENT=1 timeout 120 /home/llm-server/ds41-bulk-placement/placement-probe 5120 2304 8192 384 5
