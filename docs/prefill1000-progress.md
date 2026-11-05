@@ -14,6 +14,16 @@ Source and baseline ISA inspection identify a concrete serial operand chain: com
 
 A separate read-only review assesses the overlap and persistent ready-task architecture. GPU/build work remains serialized. No full-model serving rewrite will be justified solely by a smaller instruction count or an unmeasured overlap assumption.
 
+### Early-lookup result: rejected after measurement
+
+The first implementation moved the loads but introduced one register spill, so it was not timed. The targeted refinement retained half scales and losslessly packed metadata into unused grid-byte bits. It matched the baseline's 253 logical VGPR, 55,296-byte LDS and zero spills. Generated code confirmed the lookup loads actually moved before WMMA. Exhaustive metadata checks and complete BF16 hidden outputs passed.
+
+Despite that, uniform GU regressed from 2.704520 to 3.097439 ms and hot GU from 7.111680 to 8.230760 ms. A single diagnostic counter pass showed 39.27% more VALU instructions, 10.75% fewer instruction-issue waits, but 26.38% more wait-count activity. These are raw counters, not wall-time fractions. The result rejects this implementation: moving one wait earlier is insufficient when maintaining its live payload adds instruction/dependency work. No production change was made. [Evidence](evidence/iq2-early-lookup-halfscale-measured/README.md).
+
+The non-FFN audit located real redundant query/context promotion and packing, but even eliminating all conversion, copy and Qpack time from the traced run would give under 1.10× overall. It is deferred as a supporting improvement, not pursued as the primary path to 1000. [Materialization audit](evidence/four-stream-prefill/cohort2048-marker-profile-v2/producer-consumer-materialization-audit.md).
+
+The next controls separate operand delivery/decoding from WMMA execution at matched tile geometry, while explicitly tracking resource changes and preventing dead-code elimination. A source audit also checks whether the measured external-interface traffic is explained by repeated activation reads across output tiles rather than assuming it represents repeated weight reads. These discriminators determine whether to pursue a different staging/reuse architecture or instruction pipeline; no blind geometry sweep is queued.
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
