@@ -1,0 +1,27 @@
+{
+  "state": "live startup, not benchmark completion",
+  "launcher_exec_session": 49353,
+  "controller_exec_session": 25279,
+  "native_pid": 365447,
+  "controller_pid": 365459,
+  "artifact_directory": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1",
+  "gpu_serialization": "launcher holds shared ds41-gpu.lock",
+  "target": "four fresh131072 prompts; full kernel and marker profile",
+  "power": "balanced; no clock/power change",
+  "resource_limits": {
+    "RLIMIT_NOFILE_before": [
+      4096,
+      524288
+    ],
+    "RLIMIT_NOFILE_applied": [
+      524288,
+      524288
+    ],
+    "RLIMIT_MEMLOCK": [
+      -1,
+      -1
+    ]
+  },
+  "startup_observation": "native PID365447 live, 63s elapsed; VmSwap0; mapped/locked weights loading; health readiness not yet reached",
+  "qualification": "No new throughput result; last authoritative unprofiled4x128K401.849TPS"
+}
