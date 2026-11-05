@@ -1,0 +1,13 @@
+{
+  "compile_session": 38206,
+  "compile_link_exit": 0,
+  "gpu_run": false,
+  "codeobject_sha256": "c0138d9fb1abc2510aeb64e3dfdcf58dcf6f65e2d9acc3be6ff541255bf470a0",
+  "generated_source_sha256": "19a2e7eca2e83033de5602fce108c0b9ee1daff52c4e9a2585ea006c6bc5a13e",
+  "weight_consumer_before_epilogue_line": 1750,
+  "weight_consumer_float_cvt_mul_round": 0,
+  "candidate_static_WMMA": 16,
+  "candidate_static_perm": 64,
+  "candidate_static_scratch": 0,
+  "scope": "static only, numeric/performance outstanding"
+}

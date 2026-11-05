@@ -21,3 +21,12 @@ python bench/prepare_iq2_nibble_actual.py --bf16-tables \
 ```
 
 Generated `nibble-actual.cu`, `bf16table-actual.inc` and plan hashes are isolated in that new directory. Original F32 control artifact directory/includes remain untouched. New device source is `bench/iq2_bf16table_device.inc`; generation reuses the maintained actual-roster harness and helper rather than copying another framework. Build/GPU await source review and coordinated release.
+
+
+## Single compile/resource/ISA gate
+
+Alignment fix27500e6 gives the local small-oracle output explicit4B alignment before uint32 writes. Build/link38206 completed0 under exclusive flock (180s/45s limits); no GPU execution by this agent. Candidate255 logical VGPR,55,296B LDS, private0, spills0 and zero actual scratch instructions; original253 logical VGPR with identical LDS/private0. Resource metadata is preserved here. No occupancy increase is claimed.
+
+The candidate's initialization and K-loop, through candidate.s line1749, contain zero F32 conversions/multiplication and no software BF16 rounding sequence. First F32 multiply occurs at line1750/PC0x9d6f0 in the unchanged activation epilogue. An earlier single integer add3 serves selector/address work, not RNE. Across the full static function, candidate has64perm,16WMMA and129add3 instructions versus original0perm,16WMMA and256add3. Original has weight F16/byte-to-F32 conversions; candidate does not. Total static instructions5537 versus7311 are not dynamic workload ratios or a performance claim. Both retain the same ascending-K16 source and WMMA arithmetic. Whole-function F32 epilogue operations remain required and are deliberately not treated as weight decode.
+
+Immutable local artifact directory includes source/plan/library pair, object/codeobject, compile.log, resources.txt, resource-summary.json, isa.txt, candidate.s, baseline.s and isa-summary.json. Source hash matches plan. Parent must still qualify the small primitive/canonical weight/full hidden+final oracles before timing. No source edits are needed or planned for this gate.
