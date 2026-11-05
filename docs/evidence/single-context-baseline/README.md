@@ -178,3 +178,13 @@ a valid end-to-end four-client result but does not measure one four-member
 cohort, nor128K scaling. The following128K screen independently logged a
 four-member cohort; its outcome remains pending. See
 `four16k-cohort1024-three-plus-one.json`.
+
+The1024 four-by128K screen was subsequently interrupted after52seconds:
+stopping its parent follow-up controller terminated the child benchmark
+clients too. All requests drained, and the authenticated native server was
+then stopped normally (launcher exit0). **No completed TPS or target bound is
+claimed for this aborted run.** Its four-member formation log is diagnostic
+only. This supersedes the pending-screen statements above; the completed
+isolated128K and four-client16K measurements remain valid. See
+`cohort1024-interrupted-screen.json`. Kernel qualification is the next action
+before another long full-model run.
