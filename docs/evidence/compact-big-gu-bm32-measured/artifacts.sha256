@@ -1,0 +1,7 @@
+be28de834628b93a28d56b000b61b2d51da8cc761cb73b9e8e1c587b7facf64e  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/baseline/lib/ggml-hip/libggml-hip.so
+b3b7f05a34d0b4d25e337b2868c571a8429769dd705e59a377c9173928dcc8f7  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/variant/lib/ggml-hip/libggml-hip.so
+be13619294d698571da8280c102c159f1ec538dc6803c3ba5213f5a76bf8366d  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/baseline-output.bin
+be13619294d698571da8280c102c159f1ec538dc6803c3ba5213f5a76bf8366d  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/variant-output.bin
+7f255a0151e5303d53a45fda4891a1023bf821b40be78b4530f33a553f7f0005  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/mmb-bm32.o
+14a494eb7d7a293d796bc47a8a27d7e45e724a906a2470661c31249275590494  /home/llm-server/.cache/ds41-runs/compact-big-gu-bm32/active-isa.txt
+1d38a60b6190ae53c5be1ab6f8ba362a5ec1686d0c404d0df389e2b203a128a8  /home/llm-server/ds41-compact-big-gu-bm32/bench/prefill_ffn_four_chunks.cpp
