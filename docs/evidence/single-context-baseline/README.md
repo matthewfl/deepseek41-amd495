@@ -102,3 +102,55 @@ Next work focuses on structural batching: one-to-four-member synchronized
 execution for a matched faster isolated baseline, shared dense FFN projections,
 and the serial grouped MXFP8 output projection. These source changes require
 numerical, allocation and timing qualification; they are not credited as gains.
+
+## Larger isolated chunk: source audit before measurement
+
+The historical506.338307TPS pooled64K result is not a matched baseline for the
+current four-slot401408-capacity server. Its recorded source was b10fc57 and
+launch arguments were `--max-ctx 73728 --chunk 8192 --max-concurrency 2`, with
+one live request and an MTP draft. The four65536-token cases ran sequentially.
+Authoritative launch: machine-local
+`~/.cache/ds41-runs/decode17-b2-blockwalk-diverse64k-v1/provenance.json`;
+summary: `docs/performance/blockwalk-diverse64k-qualified-evidence.json`.
+Changing the current server to that historical capacity/slot configuration
+would invalidate the requested matched401408/four-slot comparison.
+
+A clean current isolated baseline can first request existing admitted4096-row
+AR execution (`--chunk 4096`, unchanged401408 capacity/four slots), using the
+same frozen numerical policy and runtime as the512-row control. This is a
+planned comparison, not a measured gain. Full startup and post-upload physical
+readmission must both succeed; requesting4096 does not authorize ignoring an
+allocation or host-headroom rejection. No numerical precision change is needed.
+
+Current source seams:
+
+- `runtime/src/deepseek4/deepseek4_loader.cpp` dispatches requested512/1024/2048
+  to the cohort sizing producer and other widths to the AR sizing producer.
+- `startup_execution_working_set.cpp`, `size_startup_ar_execution_working_set`,
+  permits128/256/512/2048/3072/4096 with exact401408/four-slot provenance. It
+  does not permit8192. The same sizing producer is rerun by
+  `DeepSeek4Backend::readmit_materialized_workspace` after actual weights load.
+- `adaptive_prefill_stager.cpp` takes its ordinary maximum from
+  `w.admitted_prefill_max_rows`; cohort generation instead takes its separately
+  admitted member ceiling. `adaptive_prefill_policy.h` caps ordinary chunks at
+  the admitted ceiling, or512 while foreground decoders are active.
+- Underlying `deepseek4_size_prefill_owner_envelope` accepts ceilings through
+ 8192. Thus a future8192 experiment requires explicit AR profile extension and
+  actual producer-derived allocation proof, not an environment override or
+  changing only the stager limit. No such extension is included in this audit.
+
+Existing full401408-history metadata illustrates the memory cost, not an exact
+receipt for the latest frozen binary: `../four-stream-prefill/ar-envelopes.json`
+records native prefill owners11,072,184,320B at2048 versus20,253,392,896B at4096;
+complete execution floors17,542,787,072B versus27,385,667,584B, plus fixed
+canonical owners5,235,064,832B. Native attention/FFN arena alone increases
+8,635,129,856B. These older conservative simultaneous owner receipts cannot be
+relabelled as current shared-arena or8192 measurements. An8192 floor has not
+been produced here; linear extrapolation is not admission. Keeping configured
+capacity401408 and four slots while executing only one128K request still
+requires the configured fallback/cache ownership contract, or an explicit new
+bounded-history execution proof preserving that fallback. First test the
+existing admitted4096 profile; defer8192 extension until that result is known.
+
+This audit performed source/JSON reads only: no build, GPU work, launch, admission
+bypass, or production behavior change.
