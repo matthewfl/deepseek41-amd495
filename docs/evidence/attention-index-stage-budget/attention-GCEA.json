@@ -1,0 +1,106 @@
+{
+  "counter_units_bytes": 32,
+  "scope": "ActualdownstreamGCEArequests,notautomaticallyphysicalDDR. Profileperturbeddurationsnotproductiontimings.",
+  "dispatches": {
+    "5": {
+      "name": "ds4_prefill_two_pass::softmax(__half*, float*, float const*, float const*)",
+      "grid": 33554432,
+      "workgroup": 256,
+      "LDS": 512,
+      "VGPR": 16,
+      "ms": 4.55044,
+      "raw": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 10486139.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 5240698.0
+      },
+      "read_bytes": 335556448.0,
+      "write_bytes": 167702336.0,
+      "trace_grid": {
+        "Grid_Size_X": 33554432,
+        "Grid_Size_Y": 1,
+        "Grid_Size_Z": 1,
+        "Workgroup_Size_X": 256,
+        "Workgroup_Size_Y": 1,
+        "Workgroup_Size_Z": 1
+      },
+      "request_GBps_profiled": 110.59563119170893
+    },
+    "6": {
+      "name": "ds4_prefill_two_pass::pv_tiled(float*, __half const*, float const*, __half const*, int const*, int const*, int const*, int, float const*, bool)",
+      "grid": 2097152,
+      "workgroup": 128,
+      "LDS": 18432,
+      "VGPR": 104,
+      "ms": 11.611719,
+      "raw": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 39798875.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 8365895.0
+      },
+      "read_bytes": 1273564000.0,
+      "write_bytes": 267708640.0,
+      "trace_grid": {
+        "Grid_Size_X": 256,
+        "Grid_Size_Y": 8192,
+        "Grid_Size_Z": 1,
+        "Workgroup_Size_X": 32,
+        "Workgroup_Size_Y": 4,
+        "Workgroup_Size_Z": 1
+      },
+      "request_GBps_profiled": 132.73423512918285
+    },
+    "8": {
+      "name": "baseline_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+      "grid": 33554432,
+      "workgroup": 256,
+      "LDS": 0,
+      "VGPR": 16,
+      "ms": 2.3894,
+      "raw": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 9437766.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 4177738.0
+      },
+      "read_bytes": 302008512.0,
+      "write_bytes": 133687616.0,
+      "trace_grid": {
+        "Grid_Size_X": 33554432,
+        "Grid_Size_Y": 1,
+        "Grid_Size_Z": 1,
+        "Workgroup_Size_X": 256,
+        "Workgroup_Size_Y": 1,
+        "Workgroup_Size_Z": 1
+      },
+      "request_GBps_profiled": 182.34541223738177
+    },
+    "9": {
+      "name": "baseline_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+      "grid": 2621440,
+      "workgroup": 128,
+      "LDS": 18432,
+      "VGPR": 112,
+      "ms": 14.554679,
+      "raw": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 40566753.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 10540671.0
+      },
+      "read_bytes": 1298136096.0,
+      "write_bytes": 337301472.0,
+      "trace_grid": {
+        "Grid_Size_X": 320,
+        "Grid_Size_Y": 8192,
+        "Grid_Size_Z": 1,
+        "Workgroup_Size_X": 32,
+        "Workgroup_Size_Y": 4,
+        "Workgroup_Size_Z": 1
+      },
+      "request_GBps_profiled": 112.36507297756275
+    }
+  },
+  "total_read_bytes": 3209265056.0,
+  "total_write_bytes": 906400064.0,
+  "input_sha256": {
+    "/home/llm-server/.cache/ds41-runs/attention-stage-gcea/stages_agent_info.csv": "ebf348dad8f4a886fe5e432ee0cfbf84f65dcab2321d19c4ff660a59b1de33d8",
+    "/home/llm-server/.cache/ds41-runs/attention-stage-gcea/stages_kernel_trace.csv": "ba47e802bad8b911333d5948ea85e9fc736a6ed5c87d674ca4720cec6ac877bf",
+    "/home/llm-server/.cache/ds41-runs/attention-stage-gcea/stages_counter_collection.csv": "a6be0a0c51ea37683aa8c6a360df1a1b43de3e31d9e3b385ec52c8127f8db9b7"
+  },
+  "total_request_bytes": 4115665120.0
+}

@@ -28,19 +28,24 @@
     "causal_TFps": 9.35258380504536,
     "rectangle_TFps": 9.489778089302986,
     "logical_payload_bytes_range": [
-      4363259101568.0,
-      8037582555520.0
+      22275585939584.0,
+      22275585939584.0
     ],
     "logical_GBps_over_stage_range": [
-      88.039933445682,
-      162.17882476836158
+      449.4670286437449,
+      449.4670286437449
     ],
     "illustrative_proportional_1000TPS_seconds": 19.24119462004812,
     "causal_TFps_at_that_budget": 24.089671277223886,
     "rectangle_TFps_at_that_budget": 24.443045839566473,
     "logical_GBps_at_that_budget_range": [
-      226.76653855066553,
-      417.7278341722786
-    ]
+      1157.7028547060293,
+      1157.7028547060293
+    ],
+    "superseded_hypothetical_CACHE_B_bytes_range": [
+      4363259101568.0,
+      8037582555520.0
+    ],
+    "actual_variant": "DIRECT_B=true,CACHE_B=false,F16_Q=false;388B/rectanglepair excludingfragmentreplication/weights/masks"
   }
 }

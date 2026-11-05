@@ -60,14 +60,21 @@
       "MB_per_prompt_token": 65.788038,
       "GBps_at1000_tokens_per_s": 65.788038
     },
-    "indexer_F16_query_cached_keys": {
+    "indexer_actual_direct_uncached_F32_query": {
+      "bytes": 22275585939584,
+      "TB_decimal": 22.275585939584,
+      "GBps_at_observed_wall": 16.495289942606046,
+      "MB_per_prompt_token": 42.48730838696289,
+      "GBps_at1000_tokens_per_s": 42.48730838696289
+    },
+    "indexer_hypothetical_F16_query_cached_keys": {
       "bytes": 4363259101568,
       "TB_decimal": 4.363259101568,
       "GBps_at_observed_wall": 3.2310361743248954,
       "MB_per_prompt_token": 8.322256281982423,
       "GBps_at1000_tokens_per_s": 8.322256281982423
     },
-    "indexer_F32_query_cached_keys": {
+    "indexer_hypothetical_F32_query_cached_keys": {
       "bytes": 8037582555520,
       "TB_decimal": 8.03758255552,
       "GBps_at_observed_wall": 5.95190874217744,
@@ -146,23 +153,23 @@
     }
   },
   "nonrouted_range_GBps": [
-    75.05663184628793,
-    77.77750441414047
+    88.32088561456908,
+    88.32088561456908
   ],
   "with_external_routed_range_GBps": [
-    104.55663184628793,
-    107.27750441414047
+    117.82088561456908,
+    117.82088561456908
   ],
   "with_external_routed_range_GBps_at1000": [
-    269.30898920916746,
-    276.3172050255737
+    303.47404131414794,
+    303.47404131414794
   ],
   "assumptions": [
     "Dense BF16128x128 tiling is representative, NOT all actual GEMMs: groupedoutputA, actualrocBLASgeometry, packedshared batching and nonBF16weightcodecs/conversions are not reproduced.",
     "Once-per-binding dense proxy is arithmetic bookkeeping, NOT actualprecisiontraffic or physicalminimum.",
     "Attention applies qualified two-pass source geometry to plan fullrows: QKsharesKV across64heads; PV8tiles partitionD512 but reloadallprobabilities. Fixed640scorecapacity includesmaskedscore/probslots.",
     "Early/rawonly and short-tail fusedattention fallbacks differ; this is a qualified approximation, not exactexecutedkernelcount.",
-    "Indexer32queryx128key tiles CACHE_B reusekeys across32heads; queryF16/F32 endpoints. WMMAfragment replication, padding, visibilitymask, weights, selection and topk not counted.",
+    "ACTUALindexerDIRECT_B=true,CACHE_B=false,F16_Q=false reloadsBF16keysperhead:256B/pairkeys+128Bquery+4Bscore. HypotheticalCACHE_B8B/pairkeymetricsretainedforcomparisonONLY. Fragmentreplication,padding,masks,weights,selection/topknotcounted; weightsadd1B/pair.",
     "Cachecanreduce source requests reachingDDR. No interCTA-cache assumption for representative dense; actualattentionKVreuse acrossqueries mayreduceDDR.",
     "Otherconversions/selection/normalization/copies/Engramlookup/controltraffic are omitted.",
     "External routed29.5GBps is independently supplied estimate, not derived here; no claim that sum approaches hardwarebandwidthroof."
