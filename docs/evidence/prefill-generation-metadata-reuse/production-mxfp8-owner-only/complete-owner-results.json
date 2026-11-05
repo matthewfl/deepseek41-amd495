@@ -1,0 +1,165 @@
+{
+  "scope": "owner-only equivalence; serial numerical qualification FAILED",
+  "fixture_sha256": "a680cc184c5a33fe1fc3a8a8b256869693d92e9e5403f7242b48369c547174e7",
+  "results": [
+    {
+      "case": "two-causal",
+      "mode": "per_member",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 51277480,
+      "sha256": "9db3e89d4018b5525624f1864e384ffe681a83f5e12da66c75118b92ef59e2c2"
+    },
+    {
+      "case": "two-causal",
+      "mode": "generation",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 51277480,
+      "sha256": "9db3e89d4018b5525624f1864e384ffe681a83f5e12da66c75118b92ef59e2c2"
+    },
+    {
+      "case": "three-engram",
+      "mode": "per_member",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 67367872,
+      "sha256": "d468f26cf1398e958f39be75d53578e6359b1e8f8288b2d8b179324eb541a10b"
+    },
+    {
+      "case": "three-engram",
+      "mode": "generation",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 67367872,
+      "sha256": "d468f26cf1398e958f39be75d53578e6359b1e8f8288b2d8b179324eb541a10b"
+    },
+    {
+      "case": "four-mixed",
+      "mode": "per_member",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 179138344,
+      "sha256": "fe64fc456ca5817b5de16e030a9adfac0d6c9156635a85601d02b9fffbbd0b63"
+    },
+    {
+      "case": "four-mixed",
+      "mode": "generation",
+      "exit": 1,
+      "serial_quality": "FAILED; unchanged thresholds",
+      "complete_lifecycle": true,
+      "state_bytes": 179138344,
+      "sha256": "fe64fc456ca5817b5de16e030a9adfac0d6c9156635a85601d02b9fffbbd0b63"
+    },
+    {
+      "case": "direct-mapping",
+      "measurements": [
+        {
+          "mode": "per_member",
+          "checkpoints": {
+            "serial_references_retired": {
+              "mmap": 8,
+              "munmap": 8,
+              "mlock": 8,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 126949
+            },
+            "normal_cohort_retired": {
+              "mmap": 24,
+              "munmap": 24,
+              "mlock": 24,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 137503
+            },
+            "cancelled_cohort_retired": {
+              "mmap": 37,
+              "munmap": 37,
+              "mlock": 37,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 144082
+            },
+            "all_cohort_owners_retired": {
+              "mmap": 37,
+              "munmap": 37,
+              "mlock": 37,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 144142
+            },
+            "process_exit": {
+              "mmap": 37,
+              "munmap": 37,
+              "mlock": 37,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 144143
+            }
+          }
+        },
+        {
+          "mode": "generation",
+          "checkpoints": {
+            "serial_references_retired": {
+              "mmap": 8,
+              "munmap": 8,
+              "mlock": 8,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 124915
+            },
+            "normal_cohort_retired": {
+              "mmap": 9,
+              "munmap": 9,
+              "mlock": 9,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 134125
+            },
+            "cancelled_cohort_retired": {
+              "mmap": 10,
+              "munmap": 10,
+              "mlock": 10,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 138937
+            },
+            "all_cohort_owners_retired": {
+              "mmap": 10,
+              "munmap": 10,
+              "mlock": 10,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 138997
+            },
+            "process_exit": {
+              "mmap": 10,
+              "munmap": 10,
+              "mlock": 10,
+              "munlock": 0,
+              "live": 0,
+              "peak": 1,
+              "minor_faults": 138999
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

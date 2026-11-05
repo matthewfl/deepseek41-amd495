@@ -1,0 +1,552 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot0
+[New Thread 0x7fffa21ff6c0 (LWP 259265) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 259266) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 259267) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 259267) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=per_member shared_codec=MXFP8
+SHARED_CODEC projection0 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684738442699
+SHARED_CODEC projection1 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684945561304
+SHARED_CODEC projection2 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684404263303
+[New Thread 0x7ffe6d7ff6c0 (LWP 259273) (id 5)]
+[New Thread 0x7ffe617ff6c0 (LWP 259278) (id 6)]
+[New Thread 0x7ffe60ffe6c0 (LWP 259279) (id 7)]
+[New Thread 0x7ffe5afff6c0 (LWP 259280) (id 8)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe591dc6c0 (LWP 259281) (id 9)]
+[New Thread 0x7ffe589db6c0 (LWP 259282) (id 10)]
+[New Thread 0x7ffe465ff6c0 (LWP 259283) (id 11)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259284) (id 12)]
+[Thread 0x7ffe589db6c0 (LWP 259282) (id 10) exited]
+[New Thread 0x7ffe455fd6c0 (LWP 259285) (id 13)]
+[Thread 0x7ffe591dc6c0 (LWP 259281) (id 9) exited]
+[New Thread 0x7ffe44dfc6c0 (LWP 259286) (id 14)]
+[Thread 0x7ffe465ff6c0 (LWP 259283) (id 11) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 259287) (id 15)]
+[Thread 0x7ffe455fd6c0 (LWP 259285) (id 13) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259284) (id 12) exited]
+[Thread 0x7ffe44dfc6c0 (LWP 259286) (id 14) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 259287) (id 15) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259288) (id 16)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[Thread 0x7fffa25ff6c0 (LWP 259288) (id 16) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 259290) (id 17)]
+[Thread 0x7ffe3ffff6c0 (LWP 259290) (id 17) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[New Thread 0x7ffe3ffff6c0 (LWP 259291) (id 18)]
+[New Thread 0x7ffe44dfc6c0 (LWP 259292) (id 19)]
+[New Thread 0x7ffe455fd6c0 (LWP 259293) (id 20)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259294) (id 21)]
+[Thread 0x7ffe3ffff6c0 (LWP 259291) (id 18) exited]
+[New Thread 0x7ffe591dc6c0 (LWP 259295) (id 22)]
+[Thread 0x7ffe44dfc6c0 (LWP 259292) (id 19) exited]
+[New Thread 0x7ffe589db6c0 (LWP 259296) (id 23)]
+[Thread 0x7ffe455fd6c0 (LWP 259293) (id 20) exited]
+[New Thread 0x7ffe465ff6c0 (LWP 259297) (id 24)]
+[Thread 0x7ffe45dfe6c0 (LWP 259294) (id 21) exited]
+[Thread 0x7ffe591dc6c0 (LWP 259295) (id 22) exited]
+[Thread 0x7ffe589db6c0 (LWP 259296) (id 23) exited]
+[Thread 0x7ffe465ff6c0 (LWP 259297) (id 24) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259298) (id 25)]
+[Thread 0x7fffa25ff6c0 (LWP 259298) (id 25) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[New Thread 0x7fffa25ff6c0 (LWP 259300) (id 26)]
+[Thread 0x7fffa25ff6c0 (LWP 259300) (id 26) exited]
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe465ff6c0 (LWP 259302) (id 27)]
+[New Thread 0x7ffe589db6c0 (LWP 259303) (id 28)]
+[New Thread 0x7ffe591dc6c0 (LWP 259304) (id 29)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259305) (id 30)]
+[New Thread 0x7ffe455fd6c0 (LWP 259306) (id 31)]
+[New Thread 0x7ffe44dfc6c0 (LWP 259307) (id 32)]
+[Thread 0x7ffe45dfe6c0 (LWP 259305) (id 30) exited]
+[Thread 0x7ffe591dc6c0 (LWP 259304) (id 29) exited]
+[Thread 0x7ffe589db6c0 (LWP 259303) (id 28) exited]
+[Thread 0x7ffe465ff6c0 (LWP 259302) (id 27) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 259308) (id 33)]
+[Thread 0x7ffe455fd6c0 (LWP 259306) (id 31) exited]
+[Thread 0x7ffe44dfc6c0 (LWP 259307) (id 32) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 259308) (id 33) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259309) (id 34)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[Thread 0x7fffa25ff6c0 (LWP 259309) (id 34) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[New Thread 0x7ffe3ffff6c0 (LWP 259311) (id 35)]
+[New Thread 0x7ffe44dfc6c0 (LWP 259312) (id 36)]
+[New Thread 0x7ffe455fd6c0 (LWP 259313) (id 37)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259314) (id 38)]
+[New Thread 0x7ffe58ddc6c0 (LWP 259315) (id 39)]
+[Thread 0x7ffe44dfc6c0 (LWP 259312) (id 36) exited]
+[Thread 0x7ffe455fd6c0 (LWP 259313) (id 37) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 259311) (id 35) exited]
+[New Thread 0x7ffe49bff6c0 (LWP 259316) (id 40)]
+[New Thread 0x7ffe469ff6c0 (LWP 259317) (id 41)]
+[Thread 0x7ffe58ddc6c0 (LWP 259315) (id 39) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259314) (id 38) exited]
+[Thread 0x7ffe49bff6c0 (LWP 259316) (id 40) exited]
+[Thread 0x7ffe469ff6c0 (LWP 259317) (id 41) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259318) (id 42)]
+[Thread 0x7fffa25ff6c0 (LWP 259318) (id 42) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[New Thread 0x7fffa25ff6c0 (LWP 259320) (id 43)]
+[Thread 0x7fffa25ff6c0 (LWP 259320) (id 43) exited]
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe469ff6c0 (LWP 259322) (id 44)]
+[New Thread 0x7ffe49bff6c0 (LWP 259323) (id 45)]
+[New Thread 0x7ffe58ddc6c0 (LWP 259324) (id 46)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259325) (id 47)]
+[New Thread 0x7ffe509ff6c0 (LWP 259326) (id 48)]
+[Thread 0x7ffe469ff6c0 (LWP 259322) (id 44) exited]
+[New Thread 0x7ffe501fe6c0 (LWP 259327) (id 49)]
+[New Thread 0x7ffe4f9fd6c0 (LWP 259328) (id 50)]
+[Thread 0x7ffe49bff6c0 (LWP 259323) (id 45) exited]
+[Thread 0x7ffe58ddc6c0 (LWP 259324) (id 46) exited]
+[Thread 0x7ffe4f9fd6c0 (LWP 259328) (id 50) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259325) (id 47) exited]
+[Thread 0x7ffe509ff6c0 (LWP 259326) (id 48) exited]
+[Thread 0x7ffe501fe6c0 (LWP 259327) (id 49) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259329) (id 51)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[Thread 0x7fffa25ff6c0 (LWP 259329) (id 51) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[New Thread 0x7ffe4f9fd6c0 (LWP 259331) (id 52)]
+[New Thread 0x7ffe501fe6c0 (LWP 259332) (id 53)]
+[New Thread 0x7ffe509ff6c0 (LWP 259333) (id 54)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259334) (id 55)]
+[New Thread 0x7ffe58ddc6c0 (LWP 259335) (id 56)]
+[New Thread 0x7ffe53fff6c0 (LWP 259336) (id 57)]
+[Thread 0x7ffe45dfe6c0 (LWP 259334) (id 55) exited]
+[Thread 0x7ffe509ff6c0 (LWP 259333) (id 54) exited]
+[Thread 0x7ffe501fe6c0 (LWP 259332) (id 53) exited]
+[Thread 0x7ffe4f9fd6c0 (LWP 259331) (id 52) exited]
+[New Thread 0x7ffe537fe6c0 (LWP 259337) (id 58)]
+[Thread 0x7ffe58ddc6c0 (LWP 259335) (id 56) exited]
+[Thread 0x7ffe53fff6c0 (LWP 259336) (id 57) exited]
+[Thread 0x7ffe537fe6c0 (LWP 259337) (id 58) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259338) (id 59)]
+[Thread 0x7fffa25ff6c0 (LWP 259338) (id 59) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[New Thread 0x7fffa25ff6c0 (LWP 259340) (id 60)]
+[Thread 0x7fffa25ff6c0 (LWP 259340) (id 60) exited]
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe537fe6c0 (LWP 259342) (id 61)]
+[New Thread 0x7ffe53fff6c0 (LWP 259343) (id 62)]
+[New Thread 0x7ffe58ddc6c0 (LWP 259344) (id 63)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259345) (id 64)]
+[New Thread 0x7ffe52ffd6c0 (LWP 259346) (id 65)]
+[Thread 0x7ffe537fe6c0 (LWP 259342) (id 61) exited]
+[New Thread 0x7ffe4e7ff6c0 (LWP 259347) (id 66)]
+[New Thread 0x7ffe4dffe6c0 (LWP 259348) (id 67)]
+[Thread 0x7ffe53fff6c0 (LWP 259343) (id 62) exited]
+[Thread 0x7ffe58ddc6c0 (LWP 259344) (id 63) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259345) (id 64) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 259346) (id 65) exited]
+[Thread 0x7ffe4e7ff6c0 (LWP 259347) (id 66) exited]
+[Thread 0x7ffe4dffe6c0 (LWP 259348) (id 67) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259349) (id 68)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4dffe6c0 (LWP 259351) (id 69)]
+[New Thread 0x7ffe4e7ff6c0 (LWP 259352) (id 70)]
+[New Thread 0x7ffe52ffd6c0 (LWP 259353) (id 71)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259354) (id 72)]
+[New Thread 0x7ffe588dc6c0 (LWP 259355) (id 73)]
+[New Thread 0x7ffe4c1dc6c0 (LWP 259356) (id 74)]
+[New Thread 0x7ffe4b9db6c0 (LWP 259357) (id 75)]
+[Thread 0x7ffe4dffe6c0 (LWP 259351) (id 69) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259354) (id 72) exited]
+[Thread 0x7ffe4e7ff6c0 (LWP 259352) (id 70) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 259353) (id 71) exited]
+[Thread 0x7ffe588dc6c0 (LWP 259355) (id 73) exited]
+[Thread 0x7ffe4c1dc6c0 (LWP 259356) (id 74) exited]
+[Thread 0x7ffe4b9db6c0 (LWP 259357) (id 75) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259349) (id 68) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259358) (id 76)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4b9db6c0 (LWP 259360) (id 77)]
+[New Thread 0x7ffe4c1dc6c0 (LWP 259361) (id 78)]
+[New Thread 0x7ffe588dc6c0 (LWP 259362) (id 79)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259363) (id 80)]
+[Thread 0x7ffe4b9db6c0 (LWP 259360) (id 77) exited]
+[New Thread 0x7ffe4a7b76c0 (LWP 259364) (id 81)]
+[New Thread 0x7ffe49fb66c0 (LWP 259365) (id 82)]
+[Thread 0x7ffe588dc6c0 (LWP 259362) (id 79) exited]
+[New Thread 0x7ffe497b56c0 (LWP 259366) (id 83)]
+[Thread 0x7ffe4a7b76c0 (LWP 259364) (id 81) exited]
+[Thread 0x7ffe4c1dc6c0 (LWP 259361) (id 78) exited]
+[Thread 0x7ffe49fb66c0 (LWP 259365) (id 82) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259363) (id 80) exited]
+[Thread 0x7ffe497b56c0 (LWP 259366) (id 83) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259358) (id 76) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259367) (id 84)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[Thread 0x7fffa25ff6c0 (LWP 259367) (id 84) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161721.8->161721.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 161721.8->161721.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 161721.8->161721.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[New Thread 0x7ffe497b56c0 (LWP 259370) (id 85)]
+[New Thread 0x7ffe49fb66c0 (LWP 259371) (id 86)]
+[Thread 0x7ffe497b56c0 (LWP 259370) (id 85) exited]
+[New Thread 0x7ffe4a7b76c0 (LWP 259372) (id 87)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259373) (id 88)]
+[New Thread 0x7ffe51dff6c0 (LWP 259374) (id 89)]
+[Thread 0x7ffe49fb66c0 (LWP 259371) (id 86) exited]
+[New Thread 0x7ffe515fe6c0 (LWP 259375) (id 90)]
+[New Thread 0x7ffe50dfd6c0 (LWP 259376) (id 91)]
+[Thread 0x7ffe4a7b76c0 (LWP 259372) (id 87) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259373) (id 88) exited]
+[Thread 0x7ffe51dff6c0 (LWP 259374) (id 89) exited]
+[Thread 0x7ffe515fe6c0 (LWP 259375) (id 90) exited]
+[Thread 0x7ffe50dfd6c0 (LWP 259376) (id 91) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259377) (id 92)]
+[New Thread 0x7ffe50dfd6c0 (LWP 259379) (id 93)]
+[New Thread 0x7ffe515fe6c0 (LWP 259380) (id 94)]
+[New Thread 0x7ffe51dff6c0 (LWP 259381) (id 95)]
+[Thread 0x7ffe50dfd6c0 (LWP 259379) (id 93) exited]
+[New Thread 0x7ffe45dfe6c0 (LWP 259382) (id 96)]
+[Thread 0x7ffe51dff6c0 (LWP 259381) (id 95) exited]
+[New Thread 0x7ffe4f7ff6c0 (LWP 259383) (id 97)]
+[New Thread 0x7ffe4a7b76c0 (LWP 259384) (id 98)]
+[Thread 0x7ffe515fe6c0 (LWP 259380) (id 94) exited]
+[New Thread 0x7ffe49fb66c0 (LWP 259385) (id 99)]
+[Thread 0x7ffe4f7ff6c0 (LWP 259383) (id 97) exited]
+[Thread 0x7ffe49fb66c0 (LWP 259385) (id 99) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259382) (id 96) exited]
+[Thread 0x7ffe4a7b76c0 (LWP 259384) (id 98) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259377) (id 92) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259386) (id 100)]
+[New Thread 0x7ffe49fb66c0 (LWP 259388) (id 101)]
+[New Thread 0x7ffe4a7b76c0 (LWP 259389) (id 102)]
+[New Thread 0x7ffe4f7ff6c0 (LWP 259390) (id 103)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259391) (id 104)]
+[Thread 0x7ffe4a7b76c0 (LWP 259389) (id 102) exited]
+[Thread 0x7ffe49fb66c0 (LWP 259388) (id 101) exited]
+[New Thread 0x7ffe588dc6c0 (LWP 259392) (id 105)]
+[New Thread 0x7ffe4c1dc6c0 (LWP 259393) (id 106)]
+[New Thread 0x7ffe4b9db6c0 (LWP 259394) (id 107)]
+[Thread 0x7ffe45dfe6c0 (LWP 259391) (id 104) exited]
+[Thread 0x7ffe4f7ff6c0 (LWP 259390) (id 103) exited]
+[Thread 0x7ffe4c1dc6c0 (LWP 259393) (id 106) exited]
+[Thread 0x7ffe4b9db6c0 (LWP 259394) (id 107) exited]
+[Thread 0x7ffe588dc6c0 (LWP 259392) (id 105) exited]
+[New Thread 0x7ffe791ff6c0 (LWP 259395) (id 108)]
+[Thread 0x7fffa25ff6c0 (LWP 259386) (id 100) exited]
+[Thread 0x7ffe791ff6c0 (LWP 259395) (id 108) exited]
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[New Thread 0x7ffe791ff6c0 (LWP 259397) (id 109)]
+[Thread 0x7ffe791ff6c0 (LWP 259397) (id 109) exited]
+[New Thread 0x7ffe791ff6c0 (LWP 259399) (id 110)]
+[Thread 0x7ffe791ff6c0 (LWP 259399) (id 110) exited]
+[New Thread 0x7ffe791ff6c0 (LWP 259401) (id 111)]
+[Thread 0x7ffe791ff6c0 (LWP 259401) (id 111) exited]
+[deepseek4] released prefill scratch: primary free 161551.4->161551.4 MiB
+[deepseek4] released prefill scratch: primary free 161551.4->161551.4 MiB
+[deepseek4] released prefill scratch: primary free 161551.4->161551.4 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+[deepseek4] released prefill scratch: primary free 161547.4->161547.4 MiB
+[deepseek4] released prefill scratch: primary free 161547.4->161547.4 MiB
+[deepseek4] released prefill scratch: primary free 161547.4->161547.4 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+[deepseek4] released prefill scratch: primary free 161549.8->161549.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact0 nmse6.58146288e-08 maxabs0.00415039062 refmax2.98242188
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse4.67048514e-09 maxabs0.0029296875 refmax3.1328125
+COHORT state7 exact0 nmse8.6238947e-06 maxabs0.5 refmax3
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse1.0725401e-06 maxabs0.0038479045 refmax3.68927598
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse1.08500431e-06 maxabs0.00419831276 refmax4.38102341
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse3.9714304e-08 maxabs0.0406732559 refmax17.4909058
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact0 nmse6.38804337e-08 maxabs0.0048828125 refmax2.98046875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse4.68866506e-09 maxabs0.00244140625 refmax3.14257812
+COHORT state7 exact0 nmse1.0551832e-05 maxabs0.5 refmax3
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse1.21697542e-06 maxabs0.00434181094 refmax3.70496058
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse1.07308121e-06 maxabs0.00582706928 refmax4.31133556
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse4.16420305e-08 maxabs0.0446243286 refmax17.5054569
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact0 nmse6.5629391e-08 maxabs0.00390625 refmax2.98242188
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse4.10896892e-09 maxabs0.00256347656 refmax3.1328125
+COHORT state7 exact0 nmse2.39642415e-05 maxabs0.5 refmax3
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse1.1815219e-06 maxabs0.00415582955 refmax3.68696427
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse1.1990837e-06 maxabs0.00425899029 refmax4.41141176
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse5.03084971e-08 maxabs0.0536718369 refmax17.4989891
+NUMERICAL_FAILURE serial-state10 owner_compare1
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4b9db6c0 (LWP 259406) (id 112)]
+[New Thread 0x7ffe4c1dc6c0 (LWP 259407) (id 113)]
+[New Thread 0x7ffe588dc6c0 (LWP 259408) (id 114)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259409) (id 115)]
+[Thread 0x7ffe4b9db6c0 (LWP 259406) (id 112) exited]
+[New Thread 0x7ffe53fff6c0 (LWP 259410) (id 116)]
+[New Thread 0x7ffe537fe6c0 (LWP 259411) (id 117)]
+[Thread 0x7ffe4c1dc6c0 (LWP 259407) (id 113) exited]
+[New Thread 0x7ffe52ffd6c0 (LWP 259412) (id 118)]
+[Thread 0x7ffe588dc6c0 (LWP 259408) (id 114) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259409) (id 115) exited]
+[Thread 0x7ffe53fff6c0 (LWP 259410) (id 116) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 259412) (id 118) exited]
+[Thread 0x7ffe537fe6c0 (LWP 259411) (id 117) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259413) (id 119)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe52ffd6c0 (LWP 259415) (id 120)]
+[New Thread 0x7ffe537fe6c0 (LWP 259416) (id 121)]
+[New Thread 0x7ffe53fff6c0 (LWP 259417) (id 122)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259418) (id 123)]
+[New Thread 0x7ffe588dc6c0 (LWP 259419) (id 124)]
+[New Thread 0x7ffe471ff6c0 (LWP 259420) (id 125)]
+[Thread 0x7ffe52ffd6c0 (LWP 259415) (id 120) exited]
+[New Thread 0x7ffe469fe6c0 (LWP 259421) (id 126)]
+[Thread 0x7ffe537fe6c0 (LWP 259416) (id 121) exited]
+[Thread 0x7ffe471ff6c0 (LWP 259420) (id 125) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259418) (id 123) exited]
+[Thread 0x7ffe53fff6c0 (LWP 259417) (id 122) exited]
+[Thread 0x7ffe588dc6c0 (LWP 259419) (id 124) exited]
+[Thread 0x7ffe469fe6c0 (LWP 259421) (id 126) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259413) (id 119) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259422) (id 127)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe469fe6c0 (LWP 259424) (id 128)]
+[New Thread 0x7ffe471ff6c0 (LWP 259425) (id 129)]
+[New Thread 0x7ffe588dc6c0 (LWP 259426) (id 130)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259427) (id 131)]
+[Thread 0x7fffa25ff6c0 (LWP 259422) (id 127) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 259428) (id 132)]
+[Thread 0x7ffe469fe6c0 (LWP 259424) (id 128) exited]
+[New Thread 0x7ffe3adff6c0 (LWP 259429) (id 133)]
+[Thread 0x7ffe471ff6c0 (LWP 259425) (id 129) exited]
+[New Thread 0x7ffe3a5fe6c0 (LWP 259430) (id 134)]
+[Thread 0x7ffe45dfe6c0 (LWP 259427) (id 131) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 259428) (id 132) exited]
+[Thread 0x7ffe588dc6c0 (LWP 259426) (id 130) exited]
+[Thread 0x7ffe3a5fe6c0 (LWP 259430) (id 134) exited]
+[Thread 0x7ffe3adff6c0 (LWP 259429) (id 133) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259431) (id 135)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[Thread 0x7fffa25ff6c0 (LWP 259431) (id 135) exited]
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161397.8->161397.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[New Thread 0x7ffe3a5fe6c0 (LWP 259433) (id 136)]
+[New Thread 0x7ffe3adff6c0 (LWP 259434) (id 137)]
+[New Thread 0x7ffe3ffff6c0 (LWP 259435) (id 138)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259436) (id 139)]
+[New Thread 0x7ffe4e7ff6c0 (LWP 259437) (id 140)]
+[Thread 0x7ffe3a5fe6c0 (LWP 259433) (id 136) exited]
+[Thread 0x7ffe3adff6c0 (LWP 259434) (id 137) exited]
+[New Thread 0x7ffe4dffe6c0 (LWP 259438) (id 141)]
+[Thread 0x7ffe3ffff6c0 (LWP 259435) (id 138) exited]
+[New Thread 0x7ffe4d7fd6c0 (LWP 259439) (id 142)]
+[Thread 0x7ffe45dfe6c0 (LWP 259436) (id 139) exited]
+[Thread 0x7ffe4e7ff6c0 (LWP 259437) (id 140) exited]
+[Thread 0x7ffe4dffe6c0 (LWP 259438) (id 141) exited]
+[Thread 0x7ffe4d7fd6c0 (LWP 259439) (id 142) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259440) (id 143)]
+[New Thread 0x7ffe4d7fd6c0 (LWP 259442) (id 144)]
+[New Thread 0x7ffe4dffe6c0 (LWP 259443) (id 145)]
+[New Thread 0x7ffe4e7ff6c0 (LWP 259444) (id 146)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259445) (id 147)]
+[New Thread 0x7ffe4c1ff6c0 (LWP 259446) (id 148)]
+[Thread 0x7ffe4d7fd6c0 (LWP 259442) (id 144) exited]
+[New Thread 0x7ffe4b9fe6c0 (LWP 259447) (id 149)]
+[Thread 0x7ffe4dffe6c0 (LWP 259443) (id 145) exited]
+[Thread 0x7ffe4e7ff6c0 (LWP 259444) (id 146) exited]
+[New Thread 0x7ffe4b1fd6c0 (LWP 259448) (id 150)]
+[Thread 0x7ffe45dfe6c0 (LWP 259445) (id 147) exited]
+[Thread 0x7ffe4c1ff6c0 (LWP 259446) (id 148) exited]
+[Thread 0x7ffe4b1fd6c0 (LWP 259448) (id 150) exited]
+[Thread 0x7ffe4b9fe6c0 (LWP 259447) (id 149) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259440) (id 143) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259449) (id 151)]
+[Thread 0x7fffa25ff6c0 (LWP 259449) (id 151) exited]
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[deepseek4] released prefill scratch: primary free 161611.8->161611.8 MiB
+[New Thread 0x7fffa25ff6c0 (LWP 259451) (id 152)]
+[Thread 0x7fffa25ff6c0 (LWP 259451) (id 152) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259453) (id 153)]
+[Thread 0x7fffa25ff6c0 (LWP 259453) (id 153) exited]
+[deepseek4] released prefill scratch: primary free 161715.4->161715.4 MiB
+[deepseek4] released prefill scratch: primary free 161715.4->161715.4 MiB
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prefill scratch: primary free 161711.4->161711.4 MiB
+[deepseek4] released prefill scratch: primary free 161711.4->161711.4 MiB
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+[deepseek4] released prefill scratch: primary free 161713.8->161713.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact0 nmse6.46664112e-08 maxabs0.00415039062 refmax2.98242188
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse4.20017872e-09 maxabs0.0029296875 refmax3.1328125
+COHORT state7 exact0 nmse6.70747366e-06 maxabs0.5 refmax3
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse1.0725401e-06 maxabs0.0038479045 refmax3.68927598
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse1.08500431e-06 maxabs0.00419831276 refmax4.38102341
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse1.8212456e-08 maxabs0.042016983 refmax17.4909058
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact0 nmse6.4428588e-08 maxabs0.00390625 refmax2.98242188
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse3.78812238e-09 maxabs0.00256347656 refmax3.1328125
+COHORT state7 exact0 nmse1.24614056e-05 maxabs0.5 refmax3
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse1.1815219e-06 maxabs0.00415582955 refmax3.68696427
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse1.1990837e-06 maxabs0.00425899029 refmax4.41141176
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.52431094e-08 maxabs0.0505228043 refmax17.4989891
+NUMERICAL_FAILURE serial-state10 owner_compare1
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+[New Thread 0x7fffa25ff6c0 (LWP 259455) (id 154)]
+[Thread 0x7fffa25ff6c0 (LWP 259455) (id 154) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4b1fd6c0 (LWP 259456) (id 155)]
+[New Thread 0x7ffe4b9fe6c0 (LWP 259457) (id 156)]
+[New Thread 0x7ffe4c1ff6c0 (LWP 259458) (id 157)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259459) (id 158)]
+[Thread 0x7ffe4b1fd6c0 (LWP 259456) (id 155) exited]
+[New Thread 0x7ffe58ddc6c0 (LWP 259460) (id 159)]
+[New Thread 0x7ffe53fff6c0 (LWP 259461) (id 160)]
+[Thread 0x7ffe4b9fe6c0 (LWP 259457) (id 156) exited]
+[New Thread 0x7ffe537fe6c0 (LWP 259462) (id 161)]
+[Thread 0x7ffe4c1ff6c0 (LWP 259458) (id 157) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259459) (id 158) exited]
+[Thread 0x7ffe58ddc6c0 (LWP 259460) (id 159) exited]
+[Thread 0x7ffe537fe6c0 (LWP 259462) (id 161) exited]
+[Thread 0x7ffe53fff6c0 (LWP 259461) (id 160) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259463) (id 162)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe537fe6c0 (LWP 259465) (id 163)]
+[New Thread 0x7ffe53fff6c0 (LWP 259466) (id 164)]
+[New Thread 0x7ffe58ddc6c0 (LWP 259467) (id 165)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259468) (id 166)]
+[New Thread 0x7ffe49dff6c0 (LWP 259469) (id 167)]
+[Thread 0x7ffe537fe6c0 (LWP 259465) (id 163) exited]
+[New Thread 0x7ffe471ff6c0 (LWP 259470) (id 168)]
+[Thread 0x7ffe45dfe6c0 (LWP 259468) (id 166) exited]
+[Thread 0x7ffe53fff6c0 (LWP 259466) (id 164) exited]
+[New Thread 0x7ffe469fe6c0 (LWP 259471) (id 169)]
+[Thread 0x7ffe58ddc6c0 (LWP 259467) (id 165) exited]
+[Thread 0x7ffe49dff6c0 (LWP 259469) (id 167) exited]
+[Thread 0x7ffe469fe6c0 (LWP 259471) (id 169) exited]
+[Thread 0x7ffe471ff6c0 (LWP 259470) (id 168) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259463) (id 162) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259472) (id 170)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe469fe6c0 (LWP 259474) (id 171)]
+[New Thread 0x7ffe471ff6c0 (LWP 259475) (id 172)]
+[New Thread 0x7ffe49dff6c0 (LWP 259476) (id 173)]
+[New Thread 0x7ffe45dfe6c0 (LWP 259477) (id 174)]
+[New Thread 0x7ffe3ffff6c0 (LWP 259478) (id 175)]
+[New Thread 0x7ffe3a3ff6c0 (LWP 259479) (id 176)]
+[New Thread 0x7ffe375ff6c0 (LWP 259480) (id 177)]
+[Thread 0x7ffe3ffff6c0 (LWP 259478) (id 175) exited]
+[Thread 0x7ffe49dff6c0 (LWP 259476) (id 173) exited]
+[Thread 0x7ffe469fe6c0 (LWP 259474) (id 171) exited]
+[Thread 0x7ffe45dfe6c0 (LWP 259477) (id 174) exited]
+[Thread 0x7ffe471ff6c0 (LWP 259475) (id 172) exited]
+[Thread 0x7ffe375ff6c0 (LWP 259480) (id 177) exited]
+[Thread 0x7ffe3a3ff6c0 (LWP 259479) (id 176) exited]
+[Thread 0x7fffa25ff6c0 (LWP 259472) (id 170) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 259481) (id 178)]
+[Thread 0x7fffa25ff6c0 (LWP 259481) (id 178) exited]
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+[New Thread 0x7fffa25ff6c0 (LWP 259483) (id 179)]
+[Thread 0x7fffa25ff6c0 (LWP 259483) (id 179) exited]
+[Thread 0x7ffe60ffe6c0 (LWP 259279) (id 7) exited]
+[Thread 0x7ffe5afff6c0 (LWP 259280) (id 8) exited]
+[Thread 0x7ffe617ff6c0 (LWP 259278) (id 6) exited]
+[Thread 0x7ffe6d7ff6c0 (LWP 259273) (id 5) exited]
+PASS real Engram table/nonzero projection, per-member async readers/history, multi-band cancel and retired child tickets
+OWNER_COMPARE complete numerical_failures25; serial quality remains FAILED
+FAIL cohortstatenumericbudget
+[Thread 0x7fffa21ff6c0 (LWP 259265) (id 2) exited]
+[Thread 0x7fffa19fe6c0 (LWP 259266) (id 3) exited]
+[Inferior 1 (process 259262) exited with code 01]

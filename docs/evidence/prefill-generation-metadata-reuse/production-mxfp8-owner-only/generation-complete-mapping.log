@@ -1,0 +1,274 @@
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot3
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=MXFP8
+SHARED_CODEC projection0 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684738442699
+SHARED_CODEC projection1 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684945561304
+SHARED_CODEC projection2 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684404263303
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+METADATA_MAPPING label=serial_references_retired bytes=50331648 mmap=8 munmap=8 mlock=8 munlock=0 live=0 peak=1 minor_faults=124915
+METADATA_MAPPING label=serial_references_retired bytes=67108864 mmap=1 munmap=0 mlock=0 munlock=0 live=1 peak=1 minor_faults=124915
+METADATA_MAPPING label=serial_references_retired bytes=83886080 mmap=0 munmap=0 mlock=0 munlock=0 live=0 peak=0 minor_faults=124915
+METADATA_MAPPING label=serial_references_retired bytes=117440512 mmap=8 munmap=8 mlock=8 munlock=0 live=0 peak=1 minor_faults=124915
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 160552.8->160552.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160552.8->160552.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160552.8->160552.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160552.8->160552.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158482.8->158482.8 MiB
+[deepseek4] released prefill scratch: primary free 158482.8->158482.8 MiB
+[deepseek4] released prefill scratch: primary free 158482.8->158482.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159288.4->159288.4 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+[deepseek4] released prefill scratch: primary free 159286.8->159286.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact0 nmse2.49098403e-06 maxabs0.0244140625 refmax3.875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.57237148e-07 maxabs0.0263671875 refmax4.38671875
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse7.49105497e-05 maxabs1 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.2553362e-05 maxabs0.0250608325 refmax3.76548052
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.69075606e-05 maxabs0.0272212029 refmax4.71780586
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.53065661e-05 maxabs0.092690764 refmax5.04561424
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact0 nmse2.41059113e-06 maxabs0.0288085938 refmax3.8046875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.56059266e-07 maxabs0.0249023438 refmax3.90039062
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse8.67852286e-05 maxabs1 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse4.79199984e-05 maxabs0.0251541138 refmax3.69824457
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.42548023e-05 maxabs0.0239642859 refmax4.5782752
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.7057111e-05 maxabs0.0997885913 refmax5.06376171
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact0 nmse2.45842759e-06 maxabs0.0280761719 refmax3.875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.63012941e-07 maxabs0.0224609375 refmax3.796875
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse6.25706275e-05 maxabs1 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.18986475e-05 maxabs0.0261636376 refmax3.36584306
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.56881365e-05 maxabs0.0226320028 refmax4.30151081
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.19015899e-05 maxabs0.116019487 refmax5.05519199
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact0 nmse2.44701675e-06 maxabs0.0249023438 refmax3.8359375
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.66382094e-07 maxabs0.0288085938 refmax3.89257812
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse6.41938138e-05 maxabs0.5 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.38564899e-05 maxabs0.0345899612 refmax3.42399645
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.62153075e-05 maxabs0.0239009261 refmax4.08787823
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse3.00290731e-05 maxabs0.101816641 refmax5.04642296
+NUMERICAL_FAILURE serial-state10 owner_compare1
+METADATA_MAPPING label=normal_cohort_retired bytes=50331648 mmap=16 munmap=16 mlock=16 munlock=0 live=0 peak=1 minor_faults=134125
+METADATA_MAPPING label=normal_cohort_retired bytes=67108864 mmap=1 munmap=0 mlock=0 munlock=0 live=1 peak=1 minor_faults=134125
+METADATA_MAPPING label=normal_cohort_retired bytes=83886080 mmap=0 munmap=0 mlock=0 munlock=0 live=0 peak=0 minor_faults=134125
+METADATA_MAPPING label=normal_cohort_retired bytes=117440512 mmap=9 munmap=9 mlock=9 munlock=0 live=0 peak=1 minor_faults=134125
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 160406.8->160406.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160406.8->160406.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160406.8->160406.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160406.8->160406.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158480.8->158480.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158844.8->158844.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 158846.8->158846.8 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159450.4->159450.4 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+[deepseek4] released prefill scratch: primary free 159448.8->159448.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact0 nmse2.49098403e-06 maxabs0.0244140625 refmax3.875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.57237148e-07 maxabs0.0263671875 refmax4.38671875
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse7.49105497e-05 maxabs1 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.2553362e-05 maxabs0.0250608325 refmax3.76548052
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.69075606e-05 maxabs0.0272212029 refmax4.71780586
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.53065661e-05 maxabs0.092690764 refmax5.04561424
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact0 nmse2.45842759e-06 maxabs0.0280761719 refmax3.875
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.63012941e-07 maxabs0.0224609375 refmax3.796875
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse6.25706275e-05 maxabs1 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.18986475e-05 maxabs0.0261636376 refmax3.36584306
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.56881365e-05 maxabs0.0226320028 refmax4.30151081
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse2.19015899e-05 maxabs0.116019487 refmax5.05519199
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact0 nmse2.44701675e-06 maxabs0.0249023438 refmax3.8359375
+NUMERICAL_FAILURE serial-state5 owner_compare1
+COHORT state6 exact0 nmse1.66382094e-07 maxabs0.0288085938 refmax3.89257812
+NUMERICAL_FAILURE serial-state6 owner_compare1
+COHORT state7 exact0 nmse6.41938138e-05 maxabs0.5 refmax4
+NUMERICAL_FAILURE serial-state7 owner_compare1
+COHORT state8 exact0 nmse5.38564899e-05 maxabs0.0345899612 refmax3.42399645
+NUMERICAL_FAILURE serial-state8 owner_compare1
+COHORT state9 exact0 nmse2.62153075e-05 maxabs0.0239009261 refmax4.08787823
+NUMERICAL_FAILURE serial-state9 owner_compare1
+COHORT state10 exact0 nmse3.00290731e-05 maxabs0.101816641 refmax5.04642296
+NUMERICAL_FAILURE serial-state10 owner_compare1
+METADATA_MAPPING label=cancelled_cohort_retired bytes=50331648 mmap=22 munmap=22 mlock=22 munlock=0 live=0 peak=1 minor_faults=138937
+METADATA_MAPPING label=cancelled_cohort_retired bytes=67108864 mmap=1 munmap=0 mlock=0 munlock=0 live=1 peak=1 minor_faults=138937
+METADATA_MAPPING label=cancelled_cohort_retired bytes=83886080 mmap=0 munmap=0 mlock=0 munlock=0 live=0 peak=0 minor_faults=138937
+METADATA_MAPPING label=cancelled_cohort_retired bytes=117440512 mmap=10 munmap=10 mlock=10 munlock=0 live=0 peak=1 minor_faults=138937
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+METADATA_MAPPING label=all_cohort_owners_retired bytes=50331648 mmap=22 munmap=22 mlock=22 munlock=0 live=0 peak=1 minor_faults=138997
+METADATA_MAPPING label=all_cohort_owners_retired bytes=67108864 mmap=1 munmap=0 mlock=0 munlock=0 live=1 peak=1 minor_faults=138997
+METADATA_MAPPING label=all_cohort_owners_retired bytes=83886080 mmap=0 munmap=0 mlock=0 munlock=0 live=0 peak=0 minor_faults=138997
+METADATA_MAPPING label=all_cohort_owners_retired bytes=117440512 mmap=10 munmap=10 mlock=10 munlock=0 live=0 peak=1 minor_faults=138997
+OWNER_COMPARE complete numerical_failures42; serial quality remains FAILED
+FAIL cohortstatenumericbudget
+METADATA_MAPPING label=process_exit bytes=50331648 mmap=22 munmap=22 mlock=22 munlock=0 live=0 peak=1 minor_faults=138999
+METADATA_MAPPING label=process_exit bytes=67108864 mmap=1 munmap=0 mlock=0 munlock=0 live=1 peak=1 minor_faults=138999
+METADATA_MAPPING label=process_exit bytes=83886080 mmap=0 munmap=0 mlock=0 munlock=0 live=0 peak=0 minor_faults=138999
+METADATA_MAPPING label=process_exit bytes=117440512 mmap=10 munmap=10 mlock=10 munlock=0 live=0 peak=1 minor_faults=138999
