@@ -1,0 +1,20 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+OWNERS GPU_bytes5887135496 cap8589934592 diagnostic_not_production1 weights_baseline_GGUF_not_authenticated_versions1
+[New Thread 0x7fff9d9ff6c0 (LWP 358368) (id 2)]
+[New Thread 0x7fff9d1fe6c0 (LWP 358369) (id 3)]
+[New Thread 0x7fff97fff6c0 (LWP 358370) (id 4)]
+[Thread 0x7fff97fff6c0 (LWP 358370) (id 4) exited]
+CPU_DECODE role0 exact_BF16_words40960
+CPU_DECODE role1 exact_BF16_words40960
+CPU_DECODE role2 exact_BF16_words18432
+ERROR candidate full routed notbitexact
+[Thread 0x7fff9d9ff6c0 (LWP 358368) (id 2) exited]
+[Thread 0x7fff9d1fe6c0 (LWP 358369) (id 3) exited]
+[Inferior 1 (process 358364) exited with code 01]
