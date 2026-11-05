@@ -1,0 +1,23 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+MAPPED_POLICY graph_only_native_free=171794460672 carve_reserve=172331331584 host_cap=1073741824
+MAPPED_GRAPH live_locked_bytes=370147328
+POINTER encoded_weight=0x7ffe7dc00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+POINTER F32_input_storage=0x7ffe7fd00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+SHAPE W[4096,1024,8] X[4096,2048,8] strides=4,131072,16384 Y[1024,2048,8]
+POINTER F32_output=0x7ffe8fd00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+PROFILE_FIRST actual GGML outputA eight distinct MXFP8 weights/permuted F32input; legacy pool, not admitted serving arena
+POINTER reference_BF16_weight=0x7ffe48e00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_input=0x7ffe40c00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_output=0x7ffe3ea00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+QUALITY elements=16777216 unequal=0 NMSE=0 maxabs=0 FP64_BF16_sample_maxabs=0
+PASS actual GGML outputA control
+[Inferior 1 (process 392558) exited normally]
