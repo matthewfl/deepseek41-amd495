@@ -35,31 +35,31 @@
     "--offload-arch=gfx1151",
     "-fPIC",
     "-o",
-    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final/control.o",
+    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated/control.o",
     "-x",
     "hip",
     "-c",
-    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final/native-vendor-gu.cu",
+    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated/native-vendor-gu.cu",
     "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda"
   ],
   "compile_cwd": "/home/llm-server/ds41-adaptive-runtime/build/server",
   "link": [
     "/opt/rocm/lib/llvm/bin/clang++",
     "--offload-arch=gfx1151",
-    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final/control.o",
-    "-L/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final",
+    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated/control.o",
+    "-L/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated",
     "-l:libggml-hip.so.0",
     "-l:libggml-base.so.0",
     "-L/opt/rocm/lib",
     "-lhipblas",
     "-lhipblaslt",
     "-lamdhip64",
-    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final:/opt/rocm/lib",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated:/opt/rocm/lib",
     "-o",
-    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-final/control"
+    "/home/llm-server/.cache/ds41-runs/native-hot-vendor-gu-source-gated/control"
   ],
   "source_sha256": "9a54ca847250fab0b9af3a522c484dff386a11b56ddb147e7107d340f5061e20",
-  "harness_sha256": "3e8527df29689eaaa2e3d29e8b2eedc9ebade33d0d2e598f511fe486e3c839b2",
+  "harness_sha256": "8670545b7fb91ac77642ba32ec406ef1f6a1260f033e223fba732f362c26ed33",
   "payload_manifest_sha256": "7d2ff036fd9971d459ba64b0b34ffe88e3a62ce859ce5e71500001b89e9281ca",
   "official_payloads": [
     {
