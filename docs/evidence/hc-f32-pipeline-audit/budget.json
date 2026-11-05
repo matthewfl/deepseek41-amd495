@@ -42,8 +42,9 @@
     "unused_pre_mix": 9.583747492,
     "split": 2.532633252
   },
-  "HC_core_plus_norm_upper_s": 94.49558412600001,
+  "HC_core_plus_norm_upper_s": 94.498205564,
   "post_collapse_norm_upper_s": 47.310712679000005,
   "hypothetical_2x_fusion_plus_dead_mix_save_s": 33.2391038315,
-  "hypothetical_TPS": 463.6125361877736
+  "hypothetical_TPS": 463.6125361877736,
+  "other_HC_kernel_s": 0.002621437999998477
 }
