@@ -1,0 +1,109 @@
+{
+  "scope": "existingcompletebaselineGUATT 16observedwaves, originalcompiledIQ2prefetch path; no newGPU/build",
+  "stats_sha256": "0011d3fd933ffb07344bfa860ff28044d0f83eac67c18dca5e6001236c5e1291",
+  "opcode_counts": {
+    "global_load_b64": {
+      "static_sites": 16,
+      "observed_hits": 10240
+    },
+    "global_load_d16_u8": {
+      "static_sites": 16,
+      "observed_hits": 10240
+    },
+    "flat_load_b64": {
+      "static_sites": 16,
+      "observed_hits": 10240
+    },
+    "ds_store_b16": {
+      "static_sites": 0,
+      "observed_hits": 0
+    },
+    "ds_store_b16_d16_hi": {
+      "static_sites": 0,
+      "observed_hits": 0
+    },
+    "ds_store_b32": {
+      "static_sites": 0,
+      "observed_hits": 0
+    },
+    "ds_store_b64": {
+      "static_sites": 0,
+      "observed_hits": 0
+    },
+    "ds_store_b128": {
+      "static_sites": 24,
+      "observed_hits": 15360
+    }
+  },
+  "packet_expectations": {
+    "observed_waves": 16,
+    "K64_stages_per_wave": 80,
+    "weight_packets_per_stage": 8,
+    "activation_packets_per_stage": 4,
+    "expected_grid_load_hits": 10240,
+    "expected_LDS128_store_hits": 15360
+  },
+  "selected_PC_rows": [
+    {
+      "CodeObj": "2",
+      "Vaddr": "5339692",
+      "Instruction": "global_load_b64 v[23:24], v15, s[2:3]",
+      "Hitcount": "16",
+      "Latency": "16",
+      "Stall": "0",
+      "Idle": "247",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5339708",
+      "Instruction": "global_load_d16_u8 v22, v28, s[0:1]",
+      "Hitcount": "16",
+      "Latency": "16",
+      "Stall": "0",
+      "Idle": "243",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346176",
+      "Instruction": "ds_store_b128 v237, v[181:184]",
+      "Hitcount": "1264",
+      "Latency": "7149",
+      "Stall": "829",
+      "Idle": "10129",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346184",
+      "Instruction": "ds_store_b128 v238, v[177:180]",
+      "Hitcount": "1264",
+      "Latency": "6811",
+      "Stall": "491",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346192",
+      "Instruction": "ds_store_b128 v239, v[189:192]",
+      "Hitcount": "1264",
+      "Latency": "7285",
+      "Stall": "965",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346200",
+      "Instruction": "ds_store_b128 v240, v[185:188]",
+      "Hitcount": "1264",
+      "Latency": "7128",
+      "Stall": "808",
+      "Idle": "0",
+      "Source": ""
+    }
+  ],
+  "decision": "No missing64bit grid packet or128bit BF16 LDS store opportunity: compiler already combines scalar-looking source."
+}
