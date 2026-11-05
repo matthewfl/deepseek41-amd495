@@ -1,0 +1,42 @@
+[
+  {
+    "arm": "baseline",
+    "seconds": 19.13508118901518,
+    "output_sha256": "73837d4ba19ba6084ffb732a1287e98a194d4af4c31f7dba3d8b56c719bd2c96",
+    "results": [
+      "RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=128 group_max=128 split4x2048_ms=477.004486 packed8192_ms=250.040268 speedup=1.9077 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=56 group_max=342 split4x2048_ms=536.497437 packed8192_ms=322.256378 speedup=1.6648 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=128 group_max=128 split4x2048_ms=237.869522 packed8192_ms=245.959595 speedup=0.9671 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0"
+    ]
+  },
+  {
+    "arm": "candidate",
+    "seconds": 19.172887538996292,
+    "output_sha256": "73837d4ba19ba6084ffb732a1287e98a194d4af4c31f7dba3d8b56c719bd2c96",
+    "results": [
+      "RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=128 group_max=128 split4x2048_ms=499.116516 packed8192_ms=241.180588 speedup=2.0695 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=56 group_max=342 split4x2048_ms=543.527710 packed8192_ms=331.181915 speedup=1.6412 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=128 group_max=128 split4x2048_ms=248.048462 packed8192_ms=256.182892 speedup=0.9682 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0"
+    ]
+  },
+  {
+    "arm": "candidate",
+    "seconds": 19.083343861013418,
+    "output_sha256": "73837d4ba19ba6084ffb732a1287e98a194d4af4c31f7dba3d8b56c719bd2c96",
+    "results": [
+      "RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=128 group_max=128 split4x2048_ms=504.444519 packed8192_ms=235.948059 speedup=2.1379 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=56 group_max=342 split4x2048_ms=572.100647 packed8192_ms=340.780029 speedup=1.6788 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=128 group_max=128 split4x2048_ms=252.842941 packed8192_ms=267.859436 speedup=0.9439 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0"
+    ]
+  },
+  {
+    "arm": "baseline",
+    "seconds": 19.1006861810165,
+    "output_sha256": "73837d4ba19ba6084ffb732a1287e98a194d4af4c31f7dba3d8b56c719bd2c96",
+    "results": [
+      "RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=128 group_max=128 split4x2048_ms=479.880707 packed8192_ms=236.167191 speedup=2.0320 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=56 group_max=342 split4x2048_ms=579.983154 packed8192_ms=354.215454 speedup=1.6374 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0",
+      "RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=128 group_max=128 split4x2048_ms=242.380859 packed8192_ms=259.179871 speedup=0.9352 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0"
+    ]
+  }
+]

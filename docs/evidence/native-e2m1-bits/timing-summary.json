@@ -1,0 +1,41 @@
+{
+  "uniform": {
+    "baseline": [
+      250.040268,
+      236.167191
+    ],
+    "candidate": [
+      241.180588,
+      235.948059
+    ],
+    "baseline_mean": 243.1037295,
+    "candidate_mean": 238.5643235,
+    "ratio": 1.0190280169867896
+  },
+  "common_hot_skew": {
+    "baseline": [
+      322.256378,
+      354.215454
+    ],
+    "candidate": [
+      331.181915,
+      340.780029
+    ],
+    "baseline_mean": 338.235916,
+    "candidate_mean": 335.980972,
+    "ratio": 1.0067115229370787
+  },
+  "disjoint_stream96": {
+    "baseline": [
+      245.959595,
+      259.179871
+    ],
+    "candidate": [
+      256.182892,
+      267.859436
+    ],
+    "baseline_mean": 252.56973299999999,
+    "candidate_mean": 262.021164,
+    "ratio": 0.9639287496639012
+  }
+}
