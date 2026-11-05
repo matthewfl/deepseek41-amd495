@@ -130,6 +130,34 @@ template <int BM>
 __device__ __forceinline__ void mmb_load_native_fp4_tile(
         const uint8_t *weights, const uint8_t *scales, int rows, int ks,
         int K, uint16_t *tile) {
+    // Qualified native DS41 dimensions/full M tiles. Preserve the scalar
+    // decoder for other shapes or noncanonical pointer alignment.
+    if ((K == 5120 || K == 2304) && rows >= BM &&
+            (reinterpret_cast<uintptr_t>(weights) & 3u) == 0 &&
+            (reinterpret_cast<uintptr_t>(tile) & 15u) == 0 && MMB_LDS_STRIDE % 8 == 0) {
+        constexpr float levels[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+        for (int row = threadIdx.x / 8; row < BM; row += blockDim.x / 8) {
+            const int column = (threadIdx.x % 8) * 8;
+            uint4 result = make_uint4(0, 0, 0, 0);
+            if (row < rows) {
+                const int k = ks * MMB_BK + column;
+                const uint32_t packet = *reinterpret_cast<const uint32_t *>(weights + size_t(row) * (K / 2) + k / 2);
+                const unsigned exponent = scales[size_t(row) * (K / 32) + k / 32];
+                const float scale = __uint_as_float(exponent == 255 ? 0x7fc00000u : exponent ? exponent << 23 : 0x00400000u);
+                uint32_t pairs[4];
+    #pragma unroll
+                for (int j = 0; j < 4; ++j) {
+                    const unsigned a = (packet >> (8*j)) & 15, b = (packet >> (8*j+4)) & 15;
+                    const float x = scale * ((a & 8) ? -levels[a & 7] : levels[a & 7]);
+                    const float y = scale * ((b & 8) ? -levels[b & 7] : levels[b & 7]);
+                    pairs[j] = uint32_t(q4x_f2bf(x)) | (uint32_t(q4x_f2bf(y)) << 16);
+                }
+                result = make_uint4(pairs[0], pairs[1], pairs[2], pairs[3]);
+            }
+            *reinterpret_cast<uint4 *>(tile + row * MMB_LDS_STRIDE + column) = result;
+        }
+        return;
+    }
     constexpr float levels[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
     for (int row = threadIdx.x / 8; row < BM; row += blockDim.x / 8) {
         for (int column = threadIdx.x % 8; column < MMB_BK; column += 8) {
