@@ -1,0 +1,75 @@
+1: define amdgpu_kernel void @_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi128ELi128ELi32ELi64ELi148ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_(ptr addrspace(1) noalias noundef readonly captures(address) %0, ptr addrspace(1) noalias noundef readonly captures(address) %1, ptr addrspace(1) noalias noundef readonly captures(address_is_null) %2, ptr addrspace(1) noalias noundef readonly captures(address_is_null) %3, i64 noundef %4, ptr addrspace(1) noalias noundef readonly captures(none) %5, ptr addrspace(1) noalias noundef writeonly %6, ptr addrspace(1) noalias noundef writeonly %7, i1 noundef %8, ptr addrspace(1) noalias noundef readonly captures(none) %9, ptr addrspace(1) noalias noundef readonly captures(none) %10, ptr addrspace(1) noalias noundef readonly captures(none) %11, ptr addrspace(1) noalias noundef readonly captures(none) %12, i32 noundef %13, i32 noundef %14, float noundef %15, ptr addrspace(1) noundef readonly captures(address_is_null) %16) local_unnamed_addr #18 comdat {
+2:   %18 = alloca i32, align 4, addrspace(5)
+3:   %19 = alloca i32, align 8, addrspace(5)
+4:   %20 = alloca i32, align 4, addrspace(5)
+5:   %21 = alloca i32, align 4, addrspace(5)
+6:   %22 = alloca i32, align 8, addrspace(5)
+7:   %23 = alloca i32, align 4, addrspace(5)
+8:   %24 = tail call noundef i32 @llvm.amdgcn.workgroup.id.y()
+9:   %25 = zext i32 %24 to i64
+10:   %26 = getelementptr inbounds nuw i32, ptr addrspace(1) %12, i64 %25
+272:   store i32 %213, ptr addrspace(5) %18, align 4, !tbaa !18, !noalias !18093
+273:   %214 = load i16, ptr %203, align 2, !tbaa !14, !alias.scope !18082, !noalias !18092
+274:   %215 = zext i16 %214 to i32
+275:   br label %216
+276: 
+277: 216:                                              ; preds = %199, %198
+278:   %217 = phi i64 [ %211, %199 ], [ 0, %198 ]
+279:   %218 = phi i64 [ %210, %199 ], [ 0, %198 ]
+280:   %219 = phi ptr addrspace(5) [ %21, %199 ], [ %18, %198 ]
+281:   %220 = phi i32 [ %215, %199 ], [ 0, %198 ]
+282:   store i32 %220, ptr addrspace(5) %219, align 4, !tbaa !18, !noalias !18093
+283:   %221 = add nuw nsw i32 %120, 64
+284:   %222 = icmp samesign ult i32 %117, 512
+308:   store i32 %240, ptr addrspace(5) %19, align 8, !tbaa !18, !noalias !18093
+309:   %241 = load i16, ptr %230, align 2, !tbaa !14, !alias.scope !18082, !noalias !18092
+310:   %242 = zext i16 %241 to i32
+311:   br label %243
+312: 
+313: 243:                                              ; preds = %226, %225
+314:   %244 = phi i64 [ %238, %226 ], [ 0, %225 ]
+315:   %245 = phi i64 [ %237, %226 ], [ 0, %225 ]
+316:   %246 = phi ptr addrspace(5) [ %22, %226 ], [ %19, %225 ]
+317:   %247 = phi i32 [ %242, %226 ], [ 0, %225 ]
+318:   store i32 %247, ptr addrspace(5) %246, align 8, !tbaa !18, !noalias !18093
+319:   %248 = add nuw nsw i32 %120, 96
+320:   %249 = icmp samesign ult i32 %117, 256
+344:   store i32 %267, ptr addrspace(5) %20, align 4, !tbaa !18, !noalias !18093
+345:   %268 = load i16, ptr %257, align 2, !tbaa !14, !alias.scope !18082, !noalias !18092
+346:   %269 = zext i16 %268 to i32
+347:   br label %270
+348: 
+349: 270:                                              ; preds = %253, %252
+350:   %271 = phi i64 [ %265, %253 ], [ 0, %252 ]
+351:   %272 = phi i64 [ %264, %253 ], [ 0, %252 ]
+352:   %273 = phi ptr addrspace(5) [ %23, %253 ], [ %20, %252 ]
+353:   %274 = phi i32 [ %269, %253 ], [ 0, %252 ]
+354:   store i32 %274, ptr addrspace(5) %273, align 4, !tbaa !18, !noalias !18093
+355:   %275 = icmp sgt i32 %128, -1
+356:   br i1 %275, label %276, label %292
+671:   %568 = trunc nuw <2 x i32> %567 to <2 x i16>
+672:   store <2 x i16> %568, ptr addrspace(3) %548, align 4, !tbaa !14, !noalias !18093
+673:   br i1 %195, label %569, label %772
+674: 
+675: 569:                                              ; preds = %358
+676:   %570 = trunc i64 %218 to i32
+677:   %571 = lshr i64 %218, 32
+678:   %572 = trunc nuw i64 %571 to i32
+679:   %573 = load i32, ptr addrspace(5) %18, align 4, !tbaa !18, !noalias !18093
+680:   %574 = tail call i32 asm sideeffect "", "=v,0"(i32 %573) #23, !noalias !18090, !srcloc !18095
+681:   %575 = trunc i32 %574 to i16
+682:   %576 = bitcast i16 %575 to half
+683:   %577 = lshr i32 %570, %370
+1629:   store i32 %1450, ptr addrspace(5) %18, align 4, !tbaa !18, !noalias !18093
+1630:   %1451 = load i16, ptr %1440, align 2, !tbaa !14, !alias.scope !18082, !noalias !18092
+1631:   %1452 = zext i16 %1451 to i32
+1632:   br label %1453
+1633: 
+1634: 1453:                                             ; preds = %1438, %1437
+1635:   %1454 = phi i64 [ %1448, %1438 ], [ 0, %1437 ]
+1636:   %1455 = phi i64 [ %1447, %1438 ], [ 0, %1437 ]
+1637:   %1456 = phi ptr addrspace(5) [ %21, %1438 ], [ %18, %1437 ]
+1638:   %1457 = phi i32 [ %1452, %1438 ], [ 0, %1437 ]
+1639:   store i32 %1457, ptr addrspace(5) %1456, align 4, !tbaa !18, !noalias !18093
+1640:   br i1 %224, label %1459, label %1458
+1641: 
