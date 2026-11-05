@@ -1,0 +1,12 @@
+{
+  "runtime_production_commit": "1cd8f8fbf9256d48f6af1b2521fc4de176892176",
+  "verified_build_session": 10369,
+  "current_source_commit": "ab0f7c6e3031252c704122d4b145793fe208679f",
+  "files": {
+    "ds41-server": "f5287e2170251a60f3add74714044b8a58be4fb02c8c4f5dd4d13a8aa7692e97",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "libggml-hip.so.0": "88bd13a05e70910c7bfe91b65330b1499334d81ab96aa8773434d9bebd86ab09"
+  }
+}

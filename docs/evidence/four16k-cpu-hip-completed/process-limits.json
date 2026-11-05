@@ -1,0 +1,14 @@
+{
+  "nofile_before": [
+    4096,
+    524288
+  ],
+  "nofile_effective": [
+    524288,
+    524288
+  ],
+  "memlock": [
+    -1,
+    -1
+  ]
+}
