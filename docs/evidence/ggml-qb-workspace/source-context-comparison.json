@@ -1,0 +1,29 @@
+{
+  "generator": {
+    "identical": true,
+    "bytes": 534,
+    "sha256": "28a0584933131ef9ea018f8292805f6153c389ebbe46c5a90e5ccf33d7e26ce5"
+  },
+  "reference": {
+    "identical": true,
+    "bytes": 929,
+    "sha256": "24369090992292296b71c52f32c4954ded3170df091f88fda6b2eac7b4431e2c"
+  },
+  "quality": {
+    "identical": true,
+    "bytes": 826,
+    "sha256": "76e1e9a2ff2c4325afb4f982e9943747b5f594fa7e2e3319c9912b85917d6d7a"
+  },
+  "HIP_runtime": {
+    "current_control_opt72": {
+      "resolved": "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+      "sha256": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91"
+    },
+    "old_SDKprofile_714": {
+      "resolved": "/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7",
+      "sha256": "6f3c9fe6b655a611e04a9a5a157cb46c425717e2873973f11a67bb6bbf6587b5"
+    }
+  },
+  "scope": "source/read-only runtimehash audit; noadditionalGPU/build",
+  "timing_scope_difference": "old6.598ms firstactualGGMLSDKkernelinterval; current8.23ms sustainedsamepoolGEMMafterfulloracle/warmups"
+}
