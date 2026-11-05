@@ -40,6 +40,8 @@ A follow-up ATT capture confirms the leading waits actually disappeared, while L
 
 The next architecture control widens each expert query tile128→256 at genuinely256/512 routed rows per expert, to amortize decoding work. It holds the accumulator/LDS geometry budget and tests contiguous expert input gathering explicitly. Primary timing includes gather+GU; current fixed-BN128 larger-batch results do not test this change. No server rewrite is justified until a material operator gain is measured.
 
+The same instruction-level profiling now covers the existing winning rocBLAS Q-B projection at32768×2048×1280. Its largest sampled stall is a global-load completion wait immediately before LDS staging and WMMA; resources are256VGPR,50KiB LDS,128threads and no scratch. The capture has an unattributed cutoff warning, so completeness and any whole-device idle interpretation remain unresolved. This extends the investigation beyond MoE without repeating library tuning. [Dense projection trace](evidence/dense-qb-rocblas-att/README.md). The [ATT coverage audit](evidence/iq2-att-coverage/README.md) explicitly distinguishes sampled wave waits from GPU-wide idle; missing issue tokens do not establish idle matrix hardware.
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
