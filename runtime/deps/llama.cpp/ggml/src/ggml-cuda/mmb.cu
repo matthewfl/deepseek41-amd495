@@ -167,7 +167,10 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
     // weight reads into its register-prefetch stage without an expanded shadow.
 #if defined(DS41_MMB_Q2_PREFETCH)
     constexpr int Q2_ROWS = (BM + MMB_NT / 8 - 1) / (MMB_NT / 8);
-    uint32_t q2_q[Q2_ROWS], q2_dm[Q2_ROWS], q2_scales[Q2_ROWS];
+    // Keep packets as SSA values: conditional array writes otherwise create
+    // addressable private storage in the gfx1151 compiler.
+    using q2_packet = uint32_t __attribute__((ext_vector_type(Q2_ROWS)));
+    q2_packet q2_q{}, q2_dm{}, q2_scales{};
 #endif
 #if defined(DS41_MMB_IQ2_PREFETCH)
     constexpr int IQ2_ROWS = (BM + MMB_NT / 8 - 1) / (MMB_NT / 8);
@@ -182,14 +185,18 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
 #pragma unroll
             for (int i = 0; i < Q2_ROWS; ++i) {
                 const int row = tid / 8 + i * (MMB_NT / 8);
+                uint32_t next_q = 0, next_dm = 0, next_scales = 0;
                 if (row < BM && row < a_rows) {
                     const auto * block = (const block_q2_K *)(Wbase + (size_t)row * wrow_bytes) + ks / 4;
                     const int n = (ks & 3) / 2, l = (tid & 7) * 4;
-                    q2_q[i] = *(const uint32_t *)(block->qs + 32 * n + l);
+                    next_q = *(const uint32_t *)(block->qs + 32 * n + l);
                     const int is = 8 * n + l / 16 + 4 * (ks & 1);
-                    q2_scales[i] = uint32_t(block->scales[is]) | uint32_t(block->scales[is + 2]) << 8;
-                    q2_dm[i] = __builtin_bit_cast(uint32_t, block->dm);
-                } else { q2_q[i] = q2_dm[i] = q2_scales[i] = 0; }
+                    next_scales = uint32_t(block->scales[is]) | uint32_t(block->scales[is + 2]) << 8;
+                    next_dm = __builtin_bit_cast(uint32_t, block->dm);
+                }
+                q2_q[i] = next_q;
+                q2_dm[i] = next_dm;
+                q2_scales[i] = next_scales;
             }
         }
 #endif
@@ -246,7 +253,10 @@ __device__ __forceinline__ void mmb_tile_gemm(const uint8_t * __restrict__ Wbase
             for (int i = 0; i < Q2_ROWS; ++i) {
                 const int row = tid / 8 + i * (MMB_NT / 8);
                 if (row < BM) {
-                    const half2 dm = __builtin_bit_cast(half2, q2_dm[i]);
+                    // Materialize the vector component before bitcast: a direct
+                    // component-lvalue bitcast can incorrectly reuse lane zero.
+                    const uint32_t dm_bits = q2_dm[i];
+                    const half2 dm = __builtin_bit_cast(half2, dm_bits);
                     const float dall = __low2half(dm), dmin = __high2half(dm);
 #pragma unroll
                     for (int j = 0; j < 4; ++j) {
