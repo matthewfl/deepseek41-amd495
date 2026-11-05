@@ -1,0 +1,39 @@
+{
+  "scope": "Completed30-sample read-only observation during STILL LIVE instrumented4x128K run; no serving TPS result",
+  "monotonic_begin_ns": 146839005960022,
+  "monotonic_end_ns": 146868137276904,
+  "samples": 30,
+  "gpu_metrics_ABI": {
+    "bytes": 264,
+    "header_hex": "08010300",
+    "decoder": "bench/run_hip_wait_modes.py offsets; raw hex retained"
+  },
+  "statistics": {
+    "socket_mw": {
+      "min": 53154,
+      "median": 53924.5,
+      "max": 54013
+    },
+    "gfx_mw": {
+      "min": 21637,
+      "median": 22753.5,
+      "max": 23677
+    },
+    "core_mw": {
+      "min": 13736,
+      "median": 14393.0,
+      "max": 15816
+    },
+    "gfx_mhz": {
+      "min": 1458,
+      "median": 1505.5,
+      "max": 1579
+    }
+  },
+  "limitations": [
+    "Observed power allocation and clocks do not establish causal throttling or an engineering speedup.",
+    "The active SDK/GDB instrumentation may create threads and alter power use; unidentified thread runtimes are not production attribution.",
+    "Raw WMMA and full-system runs have different operands, schedules and reported clocks.",
+    "CPU perf attach denied; software self-stat worked, but no CPU function profile was collected."
+  ]
+}
