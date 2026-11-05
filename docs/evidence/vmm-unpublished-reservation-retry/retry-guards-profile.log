@@ -1,0 +1,25 @@
+W1104 23:47:18.593359  322470 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.000590 sec
+W1104 23:47:18.593535  322470 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/vmm-reservation-only/retry' ::     0.000000 sec
+W1104 23:47:18.608495  322470 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+VMM unpublished reservation retry attempt=1/8 group=95 projection=1 bytes=6082560 wanted=0x7fc353313000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=1/8 group=95 projection=1 bytes=6082560 wanted=0x7fc353313000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=2/8 group=95 projection=1 bytes=6082560 wanted=0x7fc32ff13000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=3/8 group=95 projection=1 bytes=6082560 wanted=0x7fc30cb13000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=4/8 group=95 projection=1 bytes=6082560 wanted=0x7fc2e9713000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=5/8 group=95 projection=1 bytes=6082560 wanted=0x7fc2c6313000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=6/8 group=95 projection=1 bytes=6082560 wanted=0x7fc2a2f13000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=7/8 group=95 projection=1 bytes=6082560 wanted=0x7fc27fb13000 actual=0x7fc3c3000000
+VMM unpublished reservation retry attempt=8/8 group=95 projection=1 bytes=6082560 wanted=0x7fc25c713000 actual=0x7fc3c3000000
+VMM unpublished tail retry attempt=1/8 projection=1 wanted=0x7fc3765c0000 actual=0x7fc4e8c71000
+W1104 23:47:18.704025  322470 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/vmm-reservation-only/retry' ::     0.110488 sec
+E1104 23:47:18.708322  322470 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/vmm-reservation-only/retry-profile-guards/retry_kernel_trace.csv
+E1104 23:47:18.710068  322470 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/vmm-reservation-only/retry-profile-guards/retry_agent_info.csv
+W1104 23:47:18.711217  322470 simple_timer.cpp:55] [rocprofv3] output generation ::     0.005859 sec
+W1104 23:47:18.711257  322470 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.005930 sec
+CASE mode=0 attempts=1 live_reservations=0 PASS
+CASE mode=1 attempts=2 live_reservations=0 PASS
+EXPECTED VMM unpublished adjacent reservation retries exhausted
+CASE mode=2 attempts=8 live_reservations=0 PASS
+CASE mode=3 attempts=2 live_reservations=0 PASS
+CASE mode=4 attempts=0 live_reservations=0 PASS
+PASS actual_constructor layers40 payload_bytes0 kernels0 all_reservations_released

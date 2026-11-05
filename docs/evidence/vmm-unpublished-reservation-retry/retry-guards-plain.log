@@ -1,0 +1,17 @@
+VMM unpublished reservation retry attempt=1/8 group=95 projection=1 bytes=6082560 wanted=0x7f8573313000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=1/8 group=95 projection=1 bytes=6082560 wanted=0x7f8573313000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=2/8 group=95 projection=1 bytes=6082560 wanted=0x7f854ff13000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=3/8 group=95 projection=1 bytes=6082560 wanted=0x7f852cb13000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=4/8 group=95 projection=1 bytes=6082560 wanted=0x7f8509713000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=5/8 group=95 projection=1 bytes=6082560 wanted=0x7f84e6313000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=6/8 group=95 projection=1 bytes=6082560 wanted=0x7f84c2f13000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=7/8 group=95 projection=1 bytes=6082560 wanted=0x7f849fb13000 actual=0x7f86f2800000
+VMM unpublished reservation retry attempt=8/8 group=95 projection=1 bytes=6082560 wanted=0x7f847c713000 actual=0x7f86f2800000
+VMM unpublished tail retry attempt=1/8 projection=1 wanted=0x7f85965c0000 actual=0x7f86fdaa1000
+CASE mode=0 attempts=1 live_reservations=0 PASS
+CASE mode=1 attempts=2 live_reservations=0 PASS
+EXPECTED VMM unpublished adjacent reservation retries exhausted
+CASE mode=2 attempts=8 live_reservations=0 PASS
+CASE mode=3 attempts=2 live_reservations=0 PASS
+CASE mode=4 attempts=0 live_reservations=0 PASS
+PASS actual_constructor layers40 payload_bytes0 kernels0 all_reservations_released
