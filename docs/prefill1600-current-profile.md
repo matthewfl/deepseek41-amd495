@@ -25,4 +25,21 @@ Next bounded investigations are: an exact compact-weight layout/pipeline control
 
 The same-size K-major IQ2 layout preserved encoded bytes, decoded values and full GU output, but improved the selected stage only2–3%; no production integration. The production-format fixed prepare graph then obtained a complete161,300,480-byte scratch proof and performed one actual capture/two warm replays, matching416,376,888bytes of restored tensor state. Warm eager33.523ms versus replay33.387/32.969ms provides only about1% sampled improvement, not a robust serving speedup. The outer fixture subsequently exceeded its unchanged256MiB pool on a different398,565,376-byte request, so complete lifecycle qualification failed. Neither result justifies a large serving rewrite. [Replay evidence](evidence/four-stream-prefill/fixed-prepare-replay-control/README.md), [layout evidence](evidence/iq2-soa-gu-control/README.md).
 
-Current exact bounded investigations have not established a credible route to the remaining3.982× full-context improvement. That is not a proof of hardware impossibility. A question about permitting explicitly quality-screened lower-precision activation experiments is pending; no such precision change has been made. No completion notification has been sent.
+Current exact bounded investigations have not established a credible route to the remaining3.982× full-context improvement. That is not a proof of hardware impossibility. The user has confirmed that activation precision must remain unchanged; lower-precision activation experiments are excluded. No such precision change has been made. No completion notification has been sent.
+
+## Same-precision roofline interpretation
+
+The completed single-stream128K measurement is331.042TPS/395.938seconds, zero cached tokens. It predates the latest2048/two-pass changes and used1024-row bands; therefore331 versus401.849 aggregate is not a same-build scaling A/B. A latest-build single-stream128K result has not been collected.
+
+The exact executed schedule requires approximately18.416GF of useful dots per prompt token. The current four-stream result corresponds to7.40 useful TF/s. Sustained representative BF16 library GEMMs measured19.5–24.4TF/s; the matched register-only WMMA operand-ring control measured about43.5TF/s. All retain the existing power policy. The raw control omits loads, decoding, routing and other model work.
+
+| Conditional arithmetic reference | Aggregate prompt TPS |
+|---|---:|
+| All useful dots at19.5TF/s, no other work |1059|
+| All useful dots at24.4TF/s, no other work |1325|
+| All useful dots at43.5TF/s, no other work |2362|
+|19.5–24.4TF/s dot rate with20–35% time for other work |688–1060|
+
+These are arithmetic scenarios, not measured serving rates or hard physical bounds. The last row is a rough700–1000TPS planning envelope requiring substantial improvements, not an established achievable maximum.1600TPS requires29.47 useful TF/s averaged over the entire run; reserving20% of time for non-dot work raises the required dot-kernel rate to36.83TF/s, and30% raises it to42.09TF/s. That is much closer to the register-only result than existing full GEMMs, while actual model operators also incur irregular access, codec and scalar costs.1600 is not currently justified as an engineering forecast at unchanged precision/power, although these results do not prove it physically impossible.
+
+This is a compute-side roofline/work budget, not a complete measured memory roofline. A defensible exact maximum still requires actual per-component DRAM traffic/cache reuse and matched sustained bandwidth at these shapes; nominal model bytes cannot substitute for those measurements. Attention/KV histories are independent across streams. Existing large dense GEMMs already show flat or small throughput gains when widened2048→8192, so four streams cannot be assumed to multiply single-stream prefill throughput by four. [Arithmetic schedule](prefill-dot-budget.md), [sustained GEMMs](evidence/bf16-compute-roofline-2026-11-04/README.md), [raw WMMA](evidence/raw-wmma-operand-ring/README.md).
