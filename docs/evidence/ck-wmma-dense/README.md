@@ -29,7 +29,7 @@ Prepared `--pipeline v3` compiles ONLY that class; default `--pipeline v1` retai
 
 - A logical[M,K] row-major, physical offset `m*K+k`, factors `[AK0,M,AK1]` with AK1=8.
 - B logical[K,N] column-major, physical offset `n*K+k`, factors `[BK0,N,BK1]` with BK1=8.
-- Both global sources therefore have K1 contiguous, despite opposite logical layouts. Both use cluster `[4,8,8]`, traversal `[row,K0,K1]`, source-vector dimension2, eight BF16 scalars per vector, eight-element LDS K1 store. Cluster product256 equals block size; K0=32/8=4, M/Ntile128 each divide cluster-row8. Each thread loads16halves per input per BK32 (two16B packets); no strided global transpose or extra buffer.
+- Both global sources therefore have K1 contiguous, despite opposite logical layouts. Both use cluster `[4,64,1]`, traversal `[row,K0,K1]`, source-vector dimension2, eight BF16 scalars per vector, eight-element LDS K1 store. Cluster product256 equals block size; K0=32/8=4, M/Ntile128 each divide cluster-row64. Each thread loads16halves per input per BK32 (two16B packets); no strided global transpose or extra buffer.
 - WMMA64FP32 accumulator values/thread from MRepeat4×NRepeat2; two M-waves×four N-waves equals eight waves. Nominal A+B LDS16KiB before padding/C-shuffle; actual resources require compiler evidence. Keep F32 C-shuffle, as v1, before final BF16 store (official v3 uses BF16 C-shuffle). Split-K fixed1, no atomic path or new arithmetic precision.
 
 ```
@@ -37,4 +37,22 @@ Prepared `--pipeline v3` compiles ONLY that class; default `--pipeline v1` retai
 python3 bench/run_ck_wmma_dense.py --pipeline v3 --run --output ~/.cache/ds41-runs/ck-wmma-dense-v3
 ```
 
-No compile or GPU run for either source option during this preparation. A compilation/support/quality failure remains an honest failed test; it is not permission to change layouts, precision, guards, or test thresholds.
+At the source-preparation checkpoint neither option had been compiled or run; completed results follow below. A compilation/support/quality failure remains an honest failed test; it is not permission to change layouts, precision, guards, or test thresholds.
+
+
+Completed bounded controls (2026-11-04)
+
+Server PID304113 first disappeared and both launcher/control JSON returncodes were0. Only then CKv1 session74520 acquired the shared lock; v3 corrected session57716 followed. Both ended0 with normal GDB exits; all jobs terminal and lock released. No main artifacts modified, installation, model payload or further CK candidate.
+
+| rows | projection | rocBLAS TF/s (v1 control) | CKv1 TF/s | CKv1 ratio | rocBLAS TF/s (v3 control) | CKv3 TF/s | CKv3 ratio |
+|---|---|---:|---:|---:|---:|---:|---:|
+|2048|Q-B|23.67|18.05|0.763|23.59|18.59|0.788|
+|2048|output-B|19.61|16.74|0.854|19.68|10.53|0.535|
+|8192|Q-B|23.65|18.93|0.801|24.39|18.25|0.748|
+|8192|output-B|20.78|17.89|0.861|20.73|9.94|0.479|
+
+Ratios use average paired ABBA event means, not an absolute hardware ceiling. Different shape runs have separate warmed controls. All full outputs finite, full reference NMSE<=2.93e-10,64 independent FP64 dots rounded BF16 exact per shape. BF16 differences at isolated output-rounding boundaries max0.125/0.25 are explicitly retained, not bitexact claims; outputB8192 was bitexact. These checks cover synthetic dyadic inputs, not model quality.
+
+The first v3 compile86666 failed BEFORE GPU: cluster[4,8,8] split eight K1 values among eight threads, leaving each thread one value, incompatible with requested vector8. Correct cluster[4,64,1] assigns each thread all eight K1 values and two rows; source-vector packet stays16B, geometry/math unchanged. Failed compilation retained. Corrected candidate compiled and passed all checks without changing precision/layout/quality thresholds. The initial descriptor error was ours, not CK unsupported hardware.
+
+Neither tested pipeline improves either actual projection. Reject production integration of these instances. This does not exhaust CK or establish a universal20–24TF ceiling; it provides no demonstrated35TF/s alternative. Additional blind instance tuning is not justified by these controls.

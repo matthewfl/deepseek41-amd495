@@ -29,15 +29,15 @@ template<ck::index_t... I>using S=ck::Sequence<I...>;
 #if DS41_CK_PIPELINE_V3
 // Official BF16 v3 geometry; source transfers adapted to physical K-contiguous
 // RowA [M,K] and ColB [K,N]. Both factor as [K0,M-or-N,K1].
-// K1=8, K0=4 at BK32. Cluster [4,8,8] owns K0/row/K1; order
+// K1=8, K0=4 at BK32. Cluster [4,64,1] owns K0/row/K1; order
 // [row,K0,K1], vector dimension2 yields aligned 8-half K packets.
 // Output has no transpose and split-K=1 forbids gfx11 BF16 atomics.
 using Gemm=ck::tensor_operation::device::DeviceGemm_Wmma_CShuffleV3<
  Row,Col,Row,ck::bhalf_t,ck::bhalf_t,ck::bhalf_t,float,float,Pass,Pass,Pass,
  ck::tensor_operation::device::GemmSpecialization::Default,
  256,128,128,32,8,8,16,16,4,2,
- S<4,8,8>,S<1,0,2>,S<1,0,2>,2,8,8,true,
- S<4,8,8>,S<1,0,2>,S<1,0,2>,2,8,8,true,
+ S<4,64,1>,S<1,0,2>,S<1,0,2>,2,8,8,true,
+ S<4,64,1>,S<1,0,2>,S<1,0,2>,2,8,8,true,
  1,1,S<1,32,1,8>,8,
  ck::BlockGemmPipelineScheduler::Intrawave,ck::BlockGemmPipelineVersion::v3>;
 #else

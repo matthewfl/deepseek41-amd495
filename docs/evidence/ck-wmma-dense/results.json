@@ -1,0 +1,25 @@
+{
+  "v1": {
+    "actual_terminal_returncode": 0,
+    "binary_sha256": "c09ba22d35be90f4a909845d4aa3b85b76b0020d1973f1f5d16b0283add7f41f",
+    "results": [
+      "ABBA rows2048 out32768 k1280 blas_ms7.61131678,6.9055564 ck_ms9.57888696,9.4530571 blas_TF23.6688286 ck_TF18.0537197 ratio0.762763548",
+      "ABBA rows2048 out5120 k8192 blas_ms8.83894294,8.68585717 ck_ms10.4533026,10.0662184 blas_TF19.6063511 ck_TF16.7449027 ratio0.854055026",
+      "ABBA rows8192 out32768 k1280 blas_ms28.2826365,29.8397034 ck_ms37.2880127,35.3159454 blas_TF23.6464935 ck_TF18.9299533 ratio0.800539549",
+      "ABBA rows8192 out5120 k8192 blas_ms33.491037,32.6602234 ck_ms38.4608749,38.3424713 blas_TF20.7764679 ck_TF17.8949174 ratio0.861307008"
+    ],
+    "gdb_normal_exit": true
+  },
+  "v3": {
+    "actual_terminal_returncode": 0,
+    "binary_sha256": "47eee0fd31e27d7f04ef5350fe2c7f29e2bec383e28ff107f6ed6ede844921f0",
+    "results": [
+      "ABBA rows2048 out32768 k1280 blas_ms7.56360712,7.00066223 ck_ms9.45916094,9.02563902 blas_TF23.5918037 ck_TF18.588104 ratio0.787905165",
+      "ABBA rows2048 out5120 k8192 blas_ms8.80407998,8.65163999 ck_ms16.2243221,16.4118477 blas_TF19.6839422 ck_TF10.5281161 ratio0.534858106",
+      "ABBA rows8192 out32768 k1280 blas_ms27.6158498,28.7242421 ck_ms36.0412552,39.2867264 blas_TF24.3945206 ck_TF18.245405 ratio0.747930461",
+      "ABBA rows8192 out5120 k8192 blas_ms33.4547836,32.8444717 ck_ms69.8437561,68.4518188 blas_TF20.7300901 ck_TF9.93805865 ratio0.47940258"
+    ],
+    "gdb_normal_exit": true
+  },
+  "source_sha256": "dc0d997b24ba2b6e0fc5d06825ab76c2c0dab39d3bd94ac43e5e5e68d00c20dd"
+}
