@@ -1,0 +1,6 @@
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=0 cpu_ms=19.342
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=0 cap=1 cache_hit=0 cpu_ms=0.005
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=1 cpu_ms=0.013
+CANONICAL_ARENA payload_highwater=2617640576 payload_cap=2617640576 mapped_charge_bound=2617643008 bank_stager_highwater=81920 bank_used=1073164288 bank_capacity=17179869184 tail=6 chunks_guard=1
+OWNER_COMPARE complete numerical_failures42; serial quality remains FAILED
+[Inferior 1 (process 298111) exited with code 01]
