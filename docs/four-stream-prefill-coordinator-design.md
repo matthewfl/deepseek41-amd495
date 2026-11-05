@@ -275,3 +275,68 @@ capture keys, and releases its metadata owner. `PinnedGraphMetadata` then
 unmaps the storage before retiring its physical reservation. The explicit
 retirement therefore either ends the member's attention mapping before the
 next member or fails; it does not silently credit a retained context.
+
+### Proposed packed attention boundary (source audit only)
+
+The current `build_mla_qkv_projection` already separates Q-A, normalized Q-LoRA,
+Q-B, and normalized KV from `build_mla_attention_lane_core`. The lane core
+accepts a prepared projection and can return an unprojected context;
+`build_mla_output_projection` is separate. A prefill-specific range slicer must
+accept `(first,count)` because the existing `ds4_slice_projected_lane` is
+one-column-only. Four contiguous private lane bindings must retain their own
+raw/compressed KV, compressor counters, selection store, source identity, and
+position. Packing projections does not require packing or block-diagonalizing
+attention scores.
+
+The first candidate should be one actual GGML DAG: packed normalized member
+inputs -> packed projections -> four independent attention cores -> packed
+output projections -> per-member views. Define explicit rotation states rather
+than inferring them from pointer presence: current prepared projections imply
+KV is already rotated; production flash prefill may leave Q unrotated for
+kernel-fused RoPE; the context return hook suppresses standalone inverse RoPE,
+while some kernels already fuse that inverse. The descriptor must distinguish
+unrotated Q/fused-Q-RoPE, rotated KV, and pre-/post-inverse-RoPE contexts. Preserve
+the selected production rounding boundary before any output quantization.
+
+Runtime hooks would split the existing composite prepare into
+`stage_attention_inputs` (layer0/Engram/HCpre-attention), combined graph
+evaluation, and `stage_ffn_inputs` (HCpost-attention/HCpre-FFN). The latter
+produces the existing retained FFN boundary. Existing packed FFN and finish APIs
+then remain usable. Counters advance once per actual member core; all member
+boundaries finish before canonical publication or next-layer work.
+
+At four2048-row members, F32 Q and context each occupy1GiB; Q-LoRA40MiB,
+KV16MiB, normalized member inputs160MiB, and output-A's low-rank result256MiB.
+The current serial attention keeps only one256MiB Q/context member live.
+A shared gallocr can own the combined graph, but current per-member phase
+retirement cannot occur while later graph nodes borrow its projections. The
+existing serial-phase maximum is not an admission proof for this graph.
+
+Q/context aliasing is not currently justified. The allocator tracks shared
+base-tensor liveness, so the packed Q base remains live until the last member
+core, even if earlier member slices have no readers. Flash attention is not a
+generic in-place GGML operation. Explicit aliasing would need proof that every
+Q reader, including separate QK/PV passes, fused RoPE, and any indexer branch,
+finishes before the corresponding context stores. Multiple blocks or passes
+can share query rows; same shape alone proves nothing. Safe first admission
+must allow both Q and context live, measured with the actual builder.
+
+A lower-memory variant retains packed Q but immediately runs output-A for each
+member context, retaining only the256MiB packed low-rank result for one shared
+output-B projection. This bounds live contexts to one256MiB member plus the
+low-rank plane, at the cost of foregoing shared output-A. It still needs actual
+last-use allocation proof; core graph order alone does not imply suballocation
+aliasing. Another independent option is a logical wide FFN band assembled from
+smaller chronological attention tiles: retain collapsed FFN inputs/splits and
+carried coefficients across tiles, then run one wide packed FFN and tiled
+HCpost. Selection offsets remain band-local and cache/counter writes remain
+chronological. This decouples FFN width from attention scratch, but requires a
+logical-band transaction API; calling the current prepare multiple times and
+committing each tile changes the intended layer ordering.
+
+The measured36.65s dense category is an upper bound on attention projection
+savings, not a forecast: it includes other roles and existing2048-column GEMMs
+may already be compute-limited. Choose between combined attention and tiled
+logical bands only after metadata peaks and existing role timings establish
+that the additional retained planes fit and address a substantial bottleneck.
+No implementation or admission change is included in this proposal.
