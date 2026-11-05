@@ -8,7 +8,9 @@ to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
 
 ## Current status
 
-The 1600 TPS target remains unverified. The newer one-member synchronized
+The 1600 TPS target remains unverified. The latest unprofiled four-by-16K PAD8 screen reached **408.75 aggregate TPS / 160.33 seconds**, with one four-member cohort and zero cached tokens or process swap. This remains a short diagnostic, not 128K qualification or a controlled gain over the instrumented prior run. See [screen evidence](evidence/four-stream-pad8-screen-16k/README.md).
+
+The newer one-member synchronized
 1024-row path completed a fresh 128K prompt at **331.04 TPS / 395.94 seconds**,
 with configured capacity and all four slots retained. This is the current
 isolated reference; it is not a chunk-only ablation against the older path.

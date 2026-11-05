@@ -1,0 +1,2 @@
+[ds41-prefill-cohort-plan] members=4 history=131072 member_rows=1024 generation_exclusive=1 full_capacity=401408 slots=4
+[ds41-prefill-cohort] formed=1 members=4 prefixes=16383,16383,16383,16383 member_rows=1024 history=131072
