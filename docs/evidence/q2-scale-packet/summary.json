@@ -1,0 +1,62 @@
+{
+  "DOWN": {
+    "arms": {
+      "0": {
+        "values_ms": [
+          92.562927,
+          78.277824,
+          79.182625,
+          84.828133
+        ],
+        "median_ms": 82.005379,
+        "min_ms": 78.277824,
+        "max_ms": 92.562927
+      },
+      "1": {
+        "values_ms": [
+          79.756706,
+          70.798264,
+          81.545441,
+          81.350777
+        ],
+        "median_ms": 80.5537415,
+        "min_ms": 70.798264,
+        "max_ms": 81.545441
+      }
+    },
+    "baseline_over_candidate_median": 1.018020733400695
+  },
+  "whole_routed_FFN": {
+    "arms": {
+      "0": {
+        "values_ms": [
+          247.629257,
+          243.569656,
+          230.253677,
+          232.96907
+        ],
+        "median_ms": 238.269363,
+        "min_ms": 230.253677,
+        "max_ms": 247.629257
+      },
+      "1": {
+        "values_ms": [
+          219.204544,
+          231.593277,
+          233.594238,
+          233.838745
+        ],
+        "median_ms": 232.59375749999998,
+        "min_ms": 219.204544,
+        "max_ms": 233.838745
+      }
+    },
+    "baseline_over_candidate_median": 1.0244013664038254
+  },
+  "terminal": {
+    "exec_session": 71741,
+    "exit_code": 0,
+    "gdb_normal": true
+  },
+  "scope": "one actual layer/band fullFFN fixture, qualified baselineSSA botharms, no production change; variable timing requires confirmation"
+}
