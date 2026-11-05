@@ -101,7 +101,11 @@ public:
         write(path/"native-input.bf16",read<uint16_t>(op_->src[5],w.native_input,size_t(tokens)*dim));
         std::ofstream f(path/"manifest.json");
         f<<"{\n\"schema\":1,\"diagnostic_only\":true,\"members\":4,\"layer\":"<<layer_<<",\"position\":"<<position_<<",\"epoch\":"<<epoch_<<",\"lease_address\":"<<reinterpret_cast<uintptr_t>(lease_.get())<<",\"lease_held_through_sync_and_dump\":true,\"weights_saved\":false,\"offline_replay_ready\":false,\"addresses_process_local\":true,\"dim\":"<<dim<<",\"tokens\":"<<tokens<<",\"routes\":"<<routes<<",\"experts\":"<<experts<<",\"intermediate\":"<<inter<<",\"threshold\":"<<threshold<<",\"valid_big\":"<<validation.valid_big<<",\"valid_small\":"<<validation.valid_small<<",\"retained_workspace_bytes\":"<<w.bytes<<",\"quant_paths\":{\"16\":\"IQ2_XXS/IQ2_XXS/Q2_K compact BF16 edge\",\"4\":\"native FP4 with native FP8-rounded BF16 input edge\"},\"expert_counts\":[";
-        for(int e=0;e<experts;e++)f<<(e?",":"")<<validation.counts[e];f<<"]\n}\n";if(!f)throw std::runtime_error("roster manifest write failed");
+        for (int e = 0; e < experts; ++e) {
+            f << (e ? "," : "") << validation.counts[e];
+        }
+        f << "]\n}\n";
+        if (!f) throw std::runtime_error("roster manifest write failed");
     }
 };
 } // namespace luce::common
