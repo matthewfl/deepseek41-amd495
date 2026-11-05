@@ -1,0 +1,10 @@
+[ds41-prefill-cohort-plan] members=4 history=131072 member_rows=1024 generation_exclusive=1 full_capacity=401408 slots=4
+[server] chat START chatcmpl_000000000000008e format=chat stream=true prompt_tokens=16384 max_tokens=1 live=0 parallel
+[server] chat START chatcmpl_000000000000008f format=chat stream=true prompt_tokens=16384 max_tokens=1 live=1 parallel
+[server] chat START chatcmpl_0000000000000091 format=chat stream=true prompt_tokens=16384 max_tokens=1 live=2 parallel
+[server] chat START chatcmpl_0000000000000090 format=chat stream=true prompt_tokens=16384 max_tokens=1 live=3 parallel
+[ds41-prefill-cohort] formed=1 members=4 prefixes=16383,16383,16383,16383 member_rows=1024 history=131072
+[server] chat DONE chatcmpl_000000000000008e ok=true in=16384 out=1 188.7s 0.0 tok/s finish=length slot=0 prefill=188.7s decode=0.0s(907.6tok/s) parallel
+[server] chat DONE chatcmpl_000000000000008f ok=true in=16384 out=1 188.7s 0.0 tok/s finish=length slot=1 prefill=188.7s decode=0.0s(916.4tok/s) parallel
+[server] chat DONE chatcmpl_0000000000000091 ok=true in=16384 out=1 188.7s 0.0 tok/s finish=length slot=2 prefill=188.7s decode=0.0s(1033.3tok/s) parallel
+[server] chat DONE chatcmpl_0000000000000090 ok=true in=16384 out=1 188.7s 0.0 tok/s finish=length slot=3 prefill=188.7s decode=0.0s(1094.1tok/s) parallel

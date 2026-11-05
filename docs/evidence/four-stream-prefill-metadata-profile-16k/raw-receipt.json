@@ -1,0 +1,25 @@
+{
+  "raw_root": "/home/llm-server/ds41-benchmarks/prefill1600/cohort1024-metadata-profile-v1",
+  "files": {
+    "sdk/cohort-prefill16k4_kernel_trace.csv": {
+      "bytes": 119192409,
+      "sha256": "b767fc6c4c132a9c26a3da4831ecba91d7a5b391e4176194d9d612e856c4d24b"
+    },
+    "sdk/cohort-prefill16k4_hip_api_trace.csv": {
+      "bytes": 294197359,
+      "sha256": "3875f709cfe1569920984724f6798f339b91a967099474dcb366b33835717db9"
+    },
+    "server.log": {
+      "bytes": 316577,
+      "sha256": "85e3f1b56b7d1ba0e125de180b4493fac90a1fa06440e08f34e6dcee9c80d56f"
+    },
+    "control16k/summary.json": {
+      "bytes": 376641,
+      "sha256": "6fc44bd2e525e48bad7beb27b2382ee174e6c8e69b0ac40e6924b69497ad4d32"
+    },
+    "control16k/telemetry.jsonl": {
+      "bytes": 1916073,
+      "sha256": "6497198d2ff6d9b460dbc198498a005f43dfb15a4dd816ace7fb26ae5d9f49e9"
+    }
+  }
+}

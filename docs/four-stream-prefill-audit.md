@@ -8,7 +8,17 @@ to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
 
 ## Current status
 
-The 1600 TPS target remains unverified. A matched fresh-context pair on the
+The 1600 TPS target remains unverified. The newer one-member synchronized
+1024-row path completed a fresh 128K prompt at **331.04 TPS / 395.94 seconds**,
+with configured capacity and all four slots retained. This is the current
+isolated reference; it is not a chunk-only ablation against the older path.
+A subsequent instrumented four-member cohort completed four fresh 16K prompts
+at **347.28 aggregate TPS / 188.71 seconds**. That short profile establishes
+component costs, not four-by-128K qualification. Routed FFN consumed 75.90s,
+dense GEMMs 34.87s, attention 33.13s, other GPU work 26.73s and time outside
+kernel intervals 18.09s. See the [current component profile and target budget](evidence/four-stream-prefill-metadata-profile-16k/README.md).
+
+The earlier matched-context baseline on the older path remains useful: A matched fresh-context pair on the
 frozen shared-arena implementation measured **285.17 TPS at 128K** and
 **287.47 TPS at 64K**, both using the ordinary 512-row path. The 0.8% difference
 does not show a large context penalty in that configuration. The historical
@@ -23,8 +33,11 @@ process swap and expert demand-I/O waits were zero. See
 
 New source now allows one to four requests through synchronized prefill and
 packs shared-expert dense projections across their columns. Small actual
-coordinator tests passed initial counts one to three; actual MXFP8 numerical
-tests passed all counts at 512 and 2048 rows per member, including replay.
+coordinator tests passed initial counts one to three; isolated shared-projection
+MXFP8 operator tests passed all counts at 512 and 2048 rows per member, including
+replay. The broader serial-versus-packed coordinator numerical gate still
+fails; metadata-owner equivalence passes byte for byte independently. These
+different qualification scopes must not be conflated.
 The fresh 8,211-graph memory proof preserves 401408 capacity and four slots.
 These changes have **not yet been credited with a full-model TPS gain**.
 See [shared-projection qualification](packed-shared-prefill-ffn.md).

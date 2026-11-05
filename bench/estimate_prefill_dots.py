@@ -3,8 +3,10 @@
 No tensor payloads, backend, inference, or throughput measurement.
 """
 import argparse,csv,json,math,pathlib,collections,sys
-p=argparse.ArgumentParser();p.add_argument('--descriptors',required=True);p.add_argument('--plan',required=True);p.add_argument('--output',required=True);a=p.parse_args()
-N=131071;PROMPT=131072;STREAMS=4
+p=argparse.ArgumentParser();p.add_argument('--descriptors',required=True);p.add_argument('--plan',required=True);p.add_argument('--output',required=True)
+p.add_argument('--prompt-tokens',type=int,default=131072);p.add_argument('--chunk-rows',type=int,default=2048);a=p.parse_args()
+if a.prompt_tokens<7 or not 6<=a.chunk_rows<=8192:p.error('invalid prompt/chunk geometry')
+PROMPT=a.prompt_tokens;N=PROMPT-1;STREAMS=4
 descriptor=json.load(open(a.descriptors));weights=descriptor['tensors'];byname={t['name']:t for t in weights}
 D=byname['blk.0.attn_kv.weight']['shape'][1]
 H=byname['blk.0.attn_q_b.weight']['shape'][1]//D
@@ -12,6 +14,15 @@ ID=byname['blk.2.indexer.attn_k.weight']['shape'][1]
 IH=byname['blk.2.indexer.attn_q_b.weight']['shape'][1]//ID
 assert (D,H,ID,IH)==(512,64,128,32)
 intervals=[list(map(int,r)) for r in csv.reader(open(a.plan))]
+assert intervals and all(len(r)==7 for r in intervals)
+assert all(0<=layer<40 and 0<=pos<N and 0<band<=a.chunk_rows and
+           pos+band<=N and pos<=first and 0<count<=band and
+           first+count<=pos+band and kv in (0,1)
+           for layer,pos,band,first,count,kv,floor in intervals)
+initial=[r for r in intervals if r[0]==0]
+assert initial[0][1]==0 and initial[-1][1]+initial[-1][2]==N
+assert sum(r[4] for r in initial)==N
+assert all(x[1]+x[2]==y[1] for x,y in zip(initial,initial[1:]))
 ratios=descriptor['metadata']['deepseek41.compress_ratios']
 sources=set(descriptor['metadata']['deepseek41.kv_source_layer_ids']);index_sources=set(descriptor['metadata']['deepseek41.index_source_layer_ids'])
 assert len(ratios)==40 and max(sources)==20 and descriptor['metadata']['deepseek41.num_experts_per_tok']==6
@@ -68,7 +79,7 @@ for layer,pos,band,first,count,kv,floor in intervals:
   components['indexer_rectangle_dots']+=2*IH*ID*rectangle
 base={k:v for k,v in components.items() if k not in ('indexer_causal_dots','indexer_rectangle_dots')}
 logical_total=sum(base.values())+components['indexer_causal_dots']
-result={'scope':'Per-stream fresh prefix131071, checkpoint0, chunk2048, decoder-cut20,40layers; four streams are4x. Useful dot FLOPs only (FMA=2), no precision/throughput claim.','prompt_tokens':PROMPT,'prefill_tokens':N,'streams':STREAMS,'layers':rows,'components':{},'roles':roles,'total_causal_dot_flops':logical_total,'total_rectangle_index_dot_flops':sum(base.values())+components['indexer_rectangle_dots']}
+result={'scope':f'Per-stream fresh prefix{N}, checkpoint0, chunk{a.chunk_rows}, decoder-cut20,40layers; four streams are4x. Useful dot FLOPs only (FMA=2), no precision/throughput claim.','prompt_tokens':PROMPT,'prefill_tokens':N,'chunk_rows':a.chunk_rows,'streams':STREAMS,'layers':rows,'components':{},'roles':roles,'total_causal_dot_flops':logical_total,'total_rectangle_index_dot_flops':sum(base.values())+components['indexer_rectangle_dots']}
 for k,v in components.items():result['components'][k]={'per_stream_flops':v,'four_stream_flops':4*v,'GF_per_prompt_token':v/PROMPT/1e9,'required_TFps_at1600':v/PROMPT*1600/1e12}
 result['total_GF_per_prompt_token']=logical_total/PROMPT/1e9;result['required_causal_dot_TFps_at1600']=logical_total/PROMPT*1600/1e12
 # Separate final ordinary one-token target step, after prefix publication.
