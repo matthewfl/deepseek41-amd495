@@ -1,0 +1,1580 @@
+W1105 18:47:21.595502  428644 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.000435 sec
+W1105 18:47:21.595722  428644 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/bound /home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/histogram.tsv' ::     0.000000 sec
+W1105 18:47:21.750511  428644 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+SOLUTION qk1 U832 batch8 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch8 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch22 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch22 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch29 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch29 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch56 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch56 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch82 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch82 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch59 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch59 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U832 batch8 candidate0 returned0 workspace0 median_ms0.172810003 samples0.169039994,0.172810003,0.179319993
+HEURISTIC QK U832 batch8 candidate1 returned1 workspace0 median_ms0.218759999 samples0.206039995,0.218759999,0.22608
+HEURISTIC QK U832 batch8 candidate2 returned2 workspace0 median_ms0.224120006 samples0.212599993,0.224120006,0.237880006
+HEURISTIC QK U832 batch8 candidate3 returned3 workspace0 median_ms0.299919993 samples0.291999996,0.299919993,0.30783999
+HEURISTIC QK U832 batch8 candidate4 returned4 workspace0 median_ms0.0779599994 samples0.0744000003,0.0779599994,0.0799200013
+HEURISTIC QK U832 batch8 candidate5 returned5 workspace0 median_ms0.0798000023 samples0.0785600021,0.0798000023,0.0849199966
+HEURISTIC QK U832 batch8 candidate6 returned6 workspace0 median_ms0.0900800005 samples0.0897200033,0.0900800005,0.0909999982
+SELECTED QK U832 batch8 candidate4 returned4 workspace0 median_ms0.0779599994
+HEURISTIC PV U832 batch8 candidate0 returned0 workspace0 median_ms0.169039994 samples0.162159994,0.169039994,0.170279995
+HEURISTIC PV U832 batch8 candidate1 returned1 workspace0 median_ms0.164680004 samples0.155520007,0.164680004,0.182840005
+HEURISTIC PV U832 batch8 candidate2 returned2 workspace0 median_ms0.253239989 samples0.243000001,0.253239989,0.253600001
+HEURISTIC PV U832 batch8 candidate3 returned3 workspace0 median_ms0.251679987 samples0.248679996,0.251679987,0.279920012
+HEURISTIC PV U832 batch8 candidate4 returned4 workspace0 median_ms0.106559999 samples0.100359999,0.106559999,0.111280002
+HEURISTIC PV U832 batch8 candidate5 returned5 workspace0 median_ms0.0899600014 samples0.0871599987,0.0899600014,0.0906800032
+HEURISTIC PV U832 batch8 candidate6 returned6 workspace0 median_ms0.107160002 samples0.105679996,0.107160002,0.115319997
+HEURISTIC PV U832 batch8 candidate7 returned7 workspace0 median_ms0.114199996 samples0.110399999,0.114199996,0.119000003
+SELECTED PV U832 batch8 candidate5 returned5 workspace0 median_ms0.0899600014
+HEURISTIC QK U896 batch22 candidate0 returned0 workspace0 median_ms0.664399981 samples0.658879995,0.664399981,0.679080009
+HEURISTIC QK U896 batch22 candidate1 returned1 workspace0 median_ms0.887080014 samples0.883679986,0.887080014,0.888119996
+HEURISTIC QK U896 batch22 candidate2 returned2 workspace0 median_ms0.860319972 samples0.854759991,0.860319972,0.884840012
+HEURISTIC QK U896 batch22 candidate3 returned3 workspace0 median_ms1.04108 samples1.03172004,1.04108,1.06327999
+HEURISTIC QK U896 batch22 candidate4 returned4 workspace0 median_ms0.208000004 samples0.199440002,0.208000004,0.211999997
+HEURISTIC QK U896 batch22 candidate5 returned5 workspace0 median_ms0.235119998 samples0.232480004,0.235119998,0.244719997
+HEURISTIC QK U896 batch22 candidate6 returned6 workspace0 median_ms0.317999989 samples0.303319991,0.317999989,0.318599999
+SELECTED QK U896 batch22 candidate4 returned4 workspace0 median_ms0.208000004
+HEURISTIC PV U896 batch22 candidate0 returned0 workspace0 median_ms0.552839994 samples0.552240014,0.552839994,0.558600008
+HEURISTIC PV U896 batch22 candidate1 returned1 workspace0 median_ms0.544879973 samples0.538879991,0.544879973,0.558640003
+HEURISTIC PV U896 batch22 candidate2 returned2 workspace0 median_ms0.795520008 samples0.781960011,0.795520008,0.798759997
+HEURISTIC PV U896 batch22 candidate3 returned3 workspace0 median_ms0.726480007 samples0.715759993,0.726480007,0.73299998
+HEURISTIC PV U896 batch22 candidate4 returned4 workspace0 median_ms0.196720004 samples0.193039998,0.196720004,0.202480003
+HEURISTIC PV U896 batch22 candidate5 returned5 workspace0 median_ms0.209000006 samples0.207479998,0.209000006,0.21288
+HEURISTIC PV U896 batch22 candidate6 returned6 workspace0 median_ms0.234200001 samples0.233040005,0.234200001,0.245440006
+HEURISTIC PV U896 batch22 candidate7 returned7 workspace0 median_ms0.306600004 samples0.306039989,0.306600004,0.308120012
+SELECTED PV U896 batch22 candidate4 returned4 workspace0 median_ms0.196720004
+HEURISTIC QK U960 batch29 candidate0 returned0 workspace0 median_ms1.09052002 samples1.07584,1.09052002,1.12207997
+HEURISTIC QK U960 batch29 candidate1 returned1 workspace0 median_ms1.25943995 samples1.24451995,1.25943995,1.27795994
+HEURISTIC QK U960 batch29 candidate2 returned2 workspace0 median_ms1.19672 samples1.19552004,1.19672,1.20096004
+HEURISTIC QK U960 batch29 candidate3 returned3 workspace0 median_ms1.46951997 samples1.45788002,1.46951997,1.47811997
+HEURISTIC QK U960 batch29 candidate4 returned4 workspace0 median_ms0.400200993 samples0.367720008,0.400200993,0.497839987
+HEURISTIC QK U960 batch29 candidate5 returned5 workspace0 median_ms0.385360003 samples0.351000011,0.385360003,0.39568001
+HEURISTIC QK U960 batch29 candidate6 returned6 workspace0 median_ms0.469119996 samples0.461580008,0.469119996,0.480479985
+SELECTED QK U960 batch29 candidate5 returned5 workspace0 median_ms0.385360003
+HEURISTIC PV U960 batch29 candidate0 returned0 workspace0 median_ms0.813319981 samples0.793959975,0.813319981,0.828481019
+HEURISTIC PV U960 batch29 candidate1 returned1 workspace0 median_ms0.762480021 samples0.730440021,0.762480021,0.788160026
+HEURISTIC PV U960 batch29 candidate2 returned2 workspace0 median_ms1.09972 samples1.07219994,1.09972,1.11067998
+HEURISTIC PV U960 batch29 candidate3 returned3 workspace0 median_ms0.955519974 samples0.952719986,0.955519974,0.978160024
+HEURISTIC PV U960 batch29 candidate4 returned4 workspace0 median_ms0.27263999 samples0.267199993,0.27263999,0.275759995
+HEURISTIC PV U960 batch29 candidate5 returned5 workspace0 median_ms0.296880007 samples0.283719987,0.296880007,0.303600013
+HEURISTIC PV U960 batch29 candidate6 returned6 workspace0 median_ms0.355560005 samples0.349640012,0.355560005,0.358720005
+HEURISTIC PV U960 batch29 candidate7 returned7 workspace0 median_ms0.464679986 samples0.457720011,0.464679986,0.476000011
+SELECTED PV U960 batch29 candidate4 returned4 workspace0 median_ms0.27263999
+HEURISTIC QK U1024 batch56 candidate0 returned0 workspace0 median_ms1.93084002 samples1.88052094,1.93084002,2.0258801
+HEURISTIC QK U1024 batch56 candidate1 returned1 workspace0 median_ms2.32943988 samples2.32491994,2.32943988,2.4026401
+HEURISTIC QK U1024 batch56 candidate2 returned2 workspace0 median_ms2.36847997 samples2.36644006,2.36847997,2.36872005
+HEURISTIC QK U1024 batch56 candidate3 returned3 workspace0 median_ms2.88863993 samples2.86475992,2.88863993,2.88967991
+HEURISTIC QK U1024 batch56 candidate4 returned4 workspace0 median_ms0.968039989 samples0.926720023,0.968039989,1.01971996
+HEURISTIC QK U1024 batch56 candidate5 returned5 workspace0 median_ms0.723918974 samples0.70796001,0.723918974,0.747680008
+HEURISTIC QK U1024 batch56 candidate6 returned6 workspace0 median_ms0.927160025 samples0.890439987,0.927160025,0.941839993
+SELECTED QK U1024 batch56 candidate5 returned5 workspace0 median_ms0.723918974
+HEURISTIC PV U1024 batch56 candidate0 returned0 workspace0 median_ms1.51020002 samples1.46739995,1.51020002,1.53392005
+HEURISTIC PV U1024 batch56 candidate1 returned1 workspace0 median_ms1.39100003 samples1.39039803,1.39100003,1.40344
+HEURISTIC PV U1024 batch56 candidate2 returned2 workspace0 median_ms2.06904006 samples2.06767988,2.06904006,2.08595991
+HEURISTIC PV U1024 batch56 candidate3 returned3 workspace0 median_ms1.91603994 samples1.89895999,1.91603994,1.99544001
+HEURISTIC PV U1024 batch56 candidate4 returned4 workspace0 median_ms0.615639985 samples0.605400026,0.615639985,0.618520021
+HEURISTIC PV U1024 batch56 candidate5 returned5 workspace0 median_ms0.672839999 samples0.65575999,0.672839999,0.678680003
+HEURISTIC PV U1024 batch56 candidate6 returned6 workspace0 median_ms0.75128001 samples0.745480001,0.75128001,0.755079985
+HEURISTIC PV U1024 batch56 candidate7 returned7 workspace0 median_ms0.951520026 samples0.948719978,0.951520026,0.956239998
+SELECTED PV U1024 batch56 candidate4 returned4 workspace0 median_ms0.615639985
+HEURISTIC QK U1088 batch82 candidate0 returned0 workspace0 median_ms2.91583991 samples2.87872005,2.91583991,2.98024011
+HEURISTIC QK U1088 batch82 candidate1 returned1 workspace0 median_ms3.65980005 samples3.6552,3.65980005,3.72375989
+HEURISTIC QK U1088 batch82 candidate2 returned2 workspace0 median_ms3.61351991 samples3.58556008,3.61351991,3.63879991
+HEURISTIC QK U1088 batch82 candidate3 returned3 workspace0 median_ms4.51204014 samples4.49003983,4.51204014,4.51616001
+HEURISTIC QK U1088 batch82 candidate4 returned4 workspace0 median_ms1.24828005 samples1.10207999,1.24828005,1.26367998
+HEURISTIC QK U1088 batch82 candidate5 returned5 workspace0 median_ms1.15716004 samples1.15348005,1.15716004,1.18939996
+HEURISTIC QK U1088 batch82 candidate6 returned6 workspace0 median_ms1.46511996 samples1.44747996,1.46511996,1.46563995
+SELECTED QK U1088 batch82 candidate5 returned5 workspace0 median_ms1.15716004
+HEURISTIC PV U1088 batch82 candidate0 returned0 workspace0 median_ms2.15131998 samples2.14820004,2.15131998,2.23799992
+HEURISTIC PV U1088 batch82 candidate1 returned1 workspace0 median_ms2.21700001 samples2.1758399,2.21700001,2.30503988
+HEURISTIC PV U1088 batch82 candidate2 returned2 workspace0 median_ms3.21368003 samples3.19043994,3.21368003,3.22968006
+HEURISTIC PV U1088 batch82 candidate3 returned3 workspace0 median_ms2.95479989 samples2.91975999,2.95479989,2.9902401
+HEURISTIC PV U1088 batch82 candidate4 returned4 workspace0 median_ms0.866439998 samples0.814840019,0.866439998,0.912559986
+HEURISTIC PV U1088 batch82 candidate5 returned5 workspace0 median_ms1.05879998 samples1.05128002,1.05879998,1.06812
+HEURISTIC PV U1088 batch82 candidate6 returned6 workspace0 median_ms1.18908 samples1.18871999,1.18908,1.21203995
+HEURISTIC PV U1088 batch82 candidate7 returned7 workspace0 median_ms1.49039996 samples1.47344005,1.49039996,1.53864002
+SELECTED PV U1088 batch82 candidate4 returned4 workspace0 median_ms0.866439998
+HEURISTIC QK U1152 batch59 candidate0 returned0 workspace0 median_ms2.22652006 samples2.19160008,2.22652006,2.33552003
+HEURISTIC QK U1152 batch59 candidate1 returned1 workspace0 median_ms2.88080001 samples2.81504011,2.88080001,2.88204002
+HEURISTIC QK U1152 batch59 candidate2 returned2 workspace0 median_ms2.80820107 samples2.79144001,2.80820107,2.83400011
+HEURISTIC QK U1152 batch59 candidate3 returned3 workspace0 median_ms3.45851994 samples3.44136,3.45851994,3.49916005
+HEURISTIC QK U1152 batch59 candidate4 returned4 workspace0 median_ms1.13691998 samples0.971920013,1.13691998,1.13940001
+HEURISTIC QK U1152 batch59 candidate5 returned5 workspace0 median_ms0.814119995 samples0.777440012,0.814119995,0.872079968
+HEURISTIC QK U1152 batch59 candidate6 returned6 workspace0 median_ms1.10484004 samples1.08764005,1.10484004,1.11435997
+SELECTED QK U1152 batch59 candidate5 returned5 workspace0 median_ms0.814119995
+HEURISTIC PV U1152 batch59 candidate0 returned0 workspace0 median_ms1.70604002 samples1.67623997,1.70604002,1.7658
+HEURISTIC PV U1152 batch59 candidate1 returned1 workspace0 median_ms1.72811997 samples1.69376004,1.72811997,1.75523996
+HEURISTIC PV U1152 batch59 candidate2 returned2 workspace0 median_ms2.48199892 samples2.47788,2.48199892,2.49067998
+HEURISTIC PV U1152 batch59 candidate3 returned3 workspace0 median_ms2.33859992 samples2.32179999,2.33859992,2.34719992
+HEURISTIC PV U1152 batch59 candidate4 returned4 workspace0 median_ms0.614520013 samples0.597720027,0.614520013,0.646400988
+HEURISTIC PV U1152 batch59 candidate5 returned5 workspace0 median_ms0.76511997 samples0.761439979,0.76511997,0.77143997
+HEURISTIC PV U1152 batch59 candidate6 returned6 workspace0 median_ms0.890240014 samples0.888161004,0.890240014,0.895999968
+HEURISTIC PV U1152 batch59 candidate7 returned7 workspace0 median_ms1.13111997 samples1.13072002,1.13111997,1.13528001
+SELECTED PV U1152 batch59 candidate4 returned4 workspace0 median_ms0.614520013
+CHECK U832 batch8 finite_all FP64spots32 maxabs4.47034836e-08
+CHECK U896 batch22 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U960 batch29 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1024 batch56 finite_all FP64spots32 maxabs7.4505806e-08
+CHECK U1088 batch82 finite_all FP64spots32 maxabs3.35276127e-08
+CHECK U1152 batch59 finite_all FP64spots32 maxabs1.67638063e-08
+RESULT stream-0-source-14-frontier-65536 queries512 buckets6 owner_bytes615792640 QK_ms3.83200002 PV_ms3.4175601 set_ms7.31459999 issued_TF_s9.63108442 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch9 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch9 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch25 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch25 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch58 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch58 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch34 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch34 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch70 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch70 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch56 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch56 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch4 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch4 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch9 candidate0 returned0 workspace0 median_ms0.179159999 samples0.175040007,0.179159999,0.180040002
+HEURISTIC QK U768 batch9 candidate1 returned1 workspace0 median_ms0.227840006 samples0.218960002,0.227840006,0.233319998
+HEURISTIC QK U768 batch9 candidate2 returned2 workspace0 median_ms0.236320004 samples0.232160002,0.236320004,0.241520002
+HEURISTIC QK U768 batch9 candidate3 returned3 workspace0 median_ms0.326480001 samples0.316439986,0.326480001,0.335399985
+HEURISTIC QK U768 batch9 candidate4 returned4 workspace0 median_ms0.0870800018 samples0.08292,0.0870800018,0.0980800018
+HEURISTIC QK U768 batch9 candidate5 returned5 workspace0 median_ms0.0810000002 samples0.0806000009,0.0810000002,0.0816000029
+HEURISTIC QK U768 batch9 candidate6 returned6 workspace0 median_ms0.0983199999 samples0.0980399996,0.0983199999,0.103079997
+SELECTED QK U768 batch9 candidate5 returned5 workspace0 median_ms0.0810000002
+HEURISTIC PV U768 batch9 candidate0 returned0 workspace0 median_ms0.177640006 samples0.168280005,0.177640006,0.183479995
+HEURISTIC PV U768 batch9 candidate1 returned1 workspace0 median_ms0.182439998 samples0.169479996,0.182439998,0.186199993
+HEURISTIC PV U768 batch9 candidate2 returned2 workspace0 median_ms0.260919988 samples0.247679994,0.260919988,0.266959995
+HEURISTIC PV U768 batch9 candidate3 returned3 workspace0 median_ms0.255600005 samples0.248600006,0.255600005,0.268000007
+HEURISTIC PV U768 batch9 candidate4 returned4 workspace0 median_ms0.108800001 samples0.103399999,0.108800001,0.111599997
+HEURISTIC PV U768 batch9 candidate5 returned5 workspace0 median_ms0.0900399983 samples0.0898400024,0.0900399983,0.0926799998
+HEURISTIC PV U768 batch9 candidate6 returned6 workspace0 median_ms0.105039999 samples0.0989599973,0.105039999,0.10548
+HEURISTIC PV U768 batch9 candidate7 returned7 workspace0 median_ms0.111440003 samples0.110799998,0.111440003,0.111479998
+SELECTED PV U768 batch9 candidate5 returned5 workspace0 median_ms0.0900399983
+HEURISTIC QK U832 batch25 candidate0 returned0 workspace0 median_ms0.770600021 samples0.76827997,0.770600021,0.781840026
+HEURISTIC QK U832 batch25 candidate1 returned1 workspace0 median_ms0.922959983 samples0.892839968,0.922959983,0.944679976
+HEURISTIC QK U832 batch25 candidate2 returned2 workspace0 median_ms0.906400025 samples0.890760005,0.906400025,0.925520003
+HEURISTIC QK U832 batch25 candidate3 returned3 workspace0 median_ms1.09495997 samples1.07464004,1.09495997,1.10772002
+HEURISTIC QK U832 batch25 candidate4 returned4 workspace0 median_ms0.217879996 samples0.212760001,0.217879996,0.219119996
+HEURISTIC QK U832 batch25 candidate5 returned5 workspace0 median_ms0.251639992 samples0.243359998,0.251639992,0.255519986
+HEURISTIC QK U832 batch25 candidate6 returned6 workspace0 median_ms0.339080006 samples0.327279985,0.339080006,0.339439988
+SELECTED QK U832 batch25 candidate4 returned4 workspace0 median_ms0.217879996
+HEURISTIC PV U832 batch25 candidate0 returned0 workspace0 median_ms0.581439972 samples0.57595998,0.581439972,0.583079994
+HEURISTIC PV U832 batch25 candidate1 returned1 workspace0 median_ms0.534399986 samples0.529640019,0.534399986,0.560039997
+HEURISTIC PV U832 batch25 candidate2 returned2 workspace0 median_ms0.842999995 samples0.842760026,0.842999995,0.866400003
+HEURISTIC PV U832 batch25 candidate3 returned3 workspace0 median_ms0.764400005 samples0.761879981,0.764400005,0.801679969
+HEURISTIC PV U832 batch25 candidate4 returned4 workspace0 median_ms0.214719996 samples0.212960005,0.214719996,0.216240004
+HEURISTIC PV U832 batch25 candidate5 returned5 workspace0 median_ms0.228839993 samples0.221880004,0.228839993,0.232600003
+HEURISTIC PV U832 batch25 candidate6 returned6 workspace0 median_ms0.265520006 samples0.263280004,0.265520006,0.267120004
+HEURISTIC PV U832 batch25 candidate7 returned7 workspace0 median_ms0.328640014 samples0.323680013,0.328640014,0.339239985
+SELECTED PV U832 batch25 candidate4 returned4 workspace0 median_ms0.214719996
+HEURISTIC QK U896 batch58 candidate0 returned0 workspace0 median_ms1.80467796 samples1.77279997,1.80467796,1.88919997
+HEURISTIC QK U896 batch58 candidate1 returned1 workspace0 median_ms2.18339992 samples2.18056011,2.18339992,2.20424008
+HEURISTIC QK U896 batch58 candidate2 returned2 workspace0 median_ms2.22839999 samples2.18763995,2.22839999,2.23607993
+HEURISTIC QK U896 batch58 candidate3 returned3 workspace0 median_ms2.68515992 samples2.67540002,2.68515992,2.71539998
+HEURISTIC QK U896 batch58 candidate4 returned4 workspace0 median_ms0.781040013 samples0.744759977,0.781040013,0.865920007
+HEURISTIC QK U896 batch58 candidate5 returned5 workspace0 median_ms0.685159981 samples0.63191998,0.685159981,0.699440002
+HEURISTIC QK U896 batch58 candidate6 returned6 workspace0 median_ms0.867039979 samples0.846520007,0.867039979,0.876479983
+SELECTED QK U896 batch58 candidate5 returned5 workspace0 median_ms0.685159981
+HEURISTIC PV U896 batch58 candidate0 returned0 workspace0 median_ms1.39619994 samples1.36728001,1.39619994,1.43447995
+HEURISTIC PV U896 batch58 candidate1 returned1 workspace0 median_ms1.35344005 samples1.32316005,1.35344005,1.35643804
+HEURISTIC PV U896 batch58 candidate2 returned2 workspace0 median_ms1.95055997 samples1.94503999,1.95055997,2.00832009
+HEURISTIC PV U896 batch58 candidate3 returned3 workspace0 median_ms1.83848 samples1.77520001,1.83848,1.87460005
+HEURISTIC PV U896 batch58 candidate4 returned4 workspace0 median_ms0.492760003 samples0.484560013,0.492760003,0.513480008
+HEURISTIC PV U896 batch58 candidate5 returned5 workspace0 median_ms0.594680011 samples0.570680022,0.594680011,0.609040022
+HEURISTIC PV U896 batch58 candidate6 returned6 workspace0 median_ms0.713679969 samples0.708800018,0.713679969,0.716639996
+HEURISTIC PV U896 batch58 candidate7 returned7 workspace0 median_ms0.887040019 samples0.886919975,0.887040019,0.89003998
+SELECTED PV U896 batch58 candidate4 returned4 workspace0 median_ms0.492760003
+HEURISTIC QK U960 batch34 candidate0 returned0 workspace0 median_ms1.23583996 samples1.19003999,1.23583996,1.29975998
+HEURISTIC QK U960 batch34 candidate1 returned1 workspace0 median_ms1.38300002 samples1.37616003,1.38300002,1.43587995
+HEURISTIC QK U960 batch34 candidate2 returned2 workspace0 median_ms1.38095999 samples1.36676002,1.38095999,1.4016
+HEURISTIC QK U960 batch34 candidate3 returned3 workspace0 median_ms1.70143998 samples1.68908,1.70143998,1.71384001
+HEURISTIC QK U960 batch34 candidate4 returned4 workspace0 median_ms0.527279973 samples0.509880006,0.527279973,0.529600024
+HEURISTIC QK U960 batch34 candidate5 returned5 workspace0 median_ms0.484759986 samples0.444799989,0.484759986,0.497999996
+HEURISTIC QK U960 batch34 candidate6 returned6 workspace0 median_ms0.481359988 samples0.475519985,0.481359988,0.500800014
+SELECTED QK U960 batch34 candidate6 returned6 workspace0 median_ms0.481359988
+HEURISTIC PV U960 batch34 candidate0 returned0 workspace0 median_ms0.897480011 samples0.885439992,0.897480011,0.903919995
+HEURISTIC PV U960 batch34 candidate1 returned1 workspace0 median_ms0.863680005 samples0.840240002,0.863680005,0.867879987
+HEURISTIC PV U960 batch34 candidate2 returned2 workspace0 median_ms1.22844005 samples1.22503996,1.22844005,1.24624002
+HEURISTIC PV U960 batch34 candidate3 returned3 workspace0 median_ms1.18452001 samples1.14963901,1.18452001,1.19635999
+HEURISTIC PV U960 batch34 candidate4 returned4 workspace0 median_ms0.312519997 samples0.310799986,0.312519997,0.325560004
+HEURISTIC PV U960 batch34 candidate5 returned5 workspace0 median_ms0.347600013 samples0.347479999,0.347600013,0.365399987
+HEURISTIC PV U960 batch34 candidate6 returned6 workspace0 median_ms0.4208 samples0.414119989,0.4208,0.422800004
+HEURISTIC PV U960 batch34 candidate7 returned7 workspace0 median_ms0.568840027 samples0.563199997,0.568840027,0.572440028
+SELECTED PV U960 batch34 candidate4 returned4 workspace0 median_ms0.312519997
+HEURISTIC QK U1024 batch70 candidate0 returned0 workspace0 median_ms2.40312004 samples2.3617599,2.40312004,2.50191998
+HEURISTIC QK U1024 batch70 candidate1 returned1 workspace0 median_ms3.00740004 samples2.94615793,3.00740004,3.01383996
+HEURISTIC QK U1024 batch70 candidate2 returned2 workspace0 median_ms2.96192002 samples2.95300007,2.96192002,3.00307989
+HEURISTIC QK U1024 batch70 candidate3 returned3 workspace0 median_ms3.62012005 samples3.60380006,3.62012005,3.64323997
+HEURISTIC QK U1024 batch70 candidate4 returned4 workspace0 median_ms1.23684001 samples0.945599973,1.23684001,1.3312
+HEURISTIC QK U1024 batch70 candidate5 returned5 workspace0 median_ms0.955359995 samples0.92711997,0.955359995,0.967880011
+HEURISTIC QK U1024 batch70 candidate6 returned6 workspace0 median_ms1.17688 samples1.17680001,1.17688,1.18268001
+SELECTED QK U1024 batch70 candidate5 returned5 workspace0 median_ms0.955359995
+HEURISTIC PV U1024 batch70 candidate0 returned0 workspace0 median_ms1.82091999 samples1.77823997,1.82091999,1.88940001
+HEURISTIC PV U1024 batch70 candidate1 returned1 workspace0 median_ms1.84448004 samples1.83311999,1.84448004,1.84695995
+HEURISTIC PV U1024 batch70 candidate2 returned2 workspace0 median_ms2.60172009 samples2.59272003,2.60172009,2.60547996
+HEURISTIC PV U1024 batch70 candidate3 returned3 workspace0 median_ms2.4721601 samples2.45047998,2.4721601,2.51112008
+HEURISTIC PV U1024 batch70 candidate4 returned4 workspace0 median_ms0.763679981 samples0.739639997,0.763679981,0.774720013
+HEURISTIC PV U1024 batch70 candidate5 returned5 workspace0 median_ms0.871159971 samples0.855279982,0.871159971,0.877799988
+HEURISTIC PV U1024 batch70 candidate6 returned6 workspace0 median_ms0.951279998 samples0.925639987,0.951279998,0.989480019
+HEURISTIC PV U1024 batch70 candidate7 returned7 workspace0 median_ms1.19115996 samples1.18076003,1.19115996,1.19255996
+SELECTED PV U1024 batch70 candidate4 returned4 workspace0 median_ms0.763679981
+HEURISTIC QK U1088 batch56 candidate0 returned0 workspace0 median_ms2.07263994 samples2.02959991,2.07263994,2.1724
+HEURISTIC QK U1088 batch56 candidate1 returned1 workspace0 median_ms2.56168008 samples2.5548799,2.56168008,2.56839991
+HEURISTIC QK U1088 batch56 candidate2 returned2 workspace0 median_ms2.52087998 samples2.50544,2.52087998,2.54292011
+HEURISTIC QK U1088 batch56 candidate3 returned3 workspace0 median_ms3.13971996 samples3.10279989,3.13971996,3.14596009
+HEURISTIC QK U1088 batch56 candidate4 returned4 workspace0 median_ms0.896759987 samples0.86935997,0.896759987,0.898999989
+HEURISTIC QK U1088 batch56 candidate5 returned5 workspace0 median_ms0.837080002 samples0.796119988,0.837080002,0.86015898
+HEURISTIC QK U1088 batch56 candidate6 returned6 workspace0 median_ms0.991999984 samples0.984439969,0.991999984,0.992600024
+SELECTED QK U1088 batch56 candidate5 returned5 workspace0 median_ms0.837080002
+HEURISTIC PV U1088 batch56 candidate0 returned0 workspace0 median_ms1.57120001 samples1.52839994,1.57120001,1.62191999
+HEURISTIC PV U1088 batch56 candidate1 returned1 workspace0 median_ms1.53796005 samples1.50883996,1.53796005,1.53911996
+HEURISTIC PV U1088 batch56 candidate2 returned2 workspace0 median_ms2.24164009 samples2.21903992,2.24164009,2.33696008
+HEURISTIC PV U1088 batch56 candidate3 returned3 workspace0 median_ms2.06820011 samples2.0480001,2.06820011,2.08484006
+HEURISTIC PV U1088 batch56 candidate4 returned4 workspace0 median_ms0.565159976 samples0.561479986,0.565159976,0.583440006
+HEURISTIC PV U1088 batch56 candidate5 returned5 workspace0 median_ms0.681760013 samples0.671999991,0.681760013,0.696439981
+HEURISTIC PV U1088 batch56 candidate6 returned6 workspace0 median_ms0.823440015 samples0.806919992,0.823440015,0.824559987
+HEURISTIC PV U1088 batch56 candidate7 returned7 workspace0 median_ms1.04400003 samples1.03768003,1.04400003,1.05180001
+SELECTED PV U1088 batch56 candidate4 returned4 workspace0 median_ms0.565159976
+HEURISTIC QK U1152 batch4 candidate0 returned0 workspace0 median_ms0.241239995 samples0.239879996,0.241239995,0.247920007
+HEURISTIC QK U1152 batch4 candidate1 returned1 workspace0 median_ms0.272159994 samples0.258839995,0.272159994,0.280640006
+HEURISTIC QK U1152 batch4 candidate2 returned2 workspace0 median_ms0.266680002 samples0.240879998,0.266680002,0.267439991
+HEURISTIC QK U1152 batch4 candidate3 returned3 workspace0 median_ms0.279280007 samples0.269360006,0.279280007,0.28512001
+HEURISTIC QK U1152 batch4 candidate4 returned4 workspace0 median_ms0.0815600008 samples0.079839997,0.0815600008,0.0838799998
+HEURISTIC QK U1152 batch4 candidate5 returned5 workspace0 median_ms0.0666000023 samples0.066200003,0.0666000023,0.0693600029
+HEURISTIC QK U1152 batch4 candidate6 returned6 workspace0 median_ms0.0771199986 samples0.0771199986,0.0771199986,0.077320002
+SELECTED QK U1152 batch4 candidate5 returned5 workspace0 median_ms0.0666000023
+HEURISTIC PV U1152 batch4 candidate0 returned0 workspace0 median_ms0.126640007 samples0.116159998,0.126640007,0.130720004
+HEURISTIC PV U1152 batch4 candidate1 returned1 workspace0 median_ms0.141959995 samples0.141680002,0.141959995,0.142440006
+HEURISTIC PV U1152 batch4 candidate2 returned2 workspace0 median_ms0.175239995 samples0.168840006,0.175239995,0.180720001
+HEURISTIC PV U1152 batch4 candidate3 returned3 workspace0 median_ms0.176080003 samples0.172800004,0.176080003,0.183960006
+HEURISTIC PV U1152 batch4 candidate4 returned4 workspace0 median_ms0.053679999 samples0.053199999,0.053679999,0.0537200011
+HEURISTIC PV U1152 batch4 candidate5 returned5 workspace0 median_ms0.0562799983 samples0.0562000014,0.0562799983,0.0573999994
+HEURISTIC PV U1152 batch4 candidate6 returned6 workspace0 median_ms0.086240001 samples0.0670000017,0.086240001,0.0883999988
+HEURISTIC PV U1152 batch4 candidate7 returned7 workspace0 median_ms0.0770799965 samples0.0769200027,0.0770799965,0.0804800019
+SELECTED PV U1152 batch4 candidate4 returned4 workspace0 median_ms0.053679999
+CHECK U768 batch9 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U832 batch25 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U896 batch58 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U960 batch34 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1024 batch70 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1088 batch56 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1152 batch4 finite_all FP64spots32 maxabs5.96046448e-08
+RESULT stream-0-source-2-frontier-65536 queries512 buckets7 owner_bytes581386240 QK_ms3.7862401 PV_ms3.30175996 set_ms7.04216003 issued_TF_s9.28896317 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch3 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch3 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch53 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch53 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch90 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch90 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch58 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch58 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch40 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch40 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch9 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch9 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch3 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch3 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch3 candidate0 returned0 workspace0 median_ms0.0920400023 samples0.0832000002,0.0920400023,0.33039999
+HEURISTIC QK U768 batch3 candidate1 returned1 workspace0 median_ms0.0911199972 samples0.0784400031,0.0911199972,0.0926000029
+HEURISTIC QK U768 batch3 candidate2 returned2 workspace0 median_ms0.0813999996 samples0.080839999,0.0813999996,0.0913600028
+HEURISTIC QK U768 batch3 candidate3 returned3 workspace0 median_ms0.104439996 samples0.104160003,0.104439996,0.107879996
+HEURISTIC QK U768 batch3 candidate4 returned4 workspace0 median_ms0.0260400008 samples0.0260000005,0.0260400008,0.0288999993
+HEURISTIC QK U768 batch3 candidate5 returned5 workspace0 median_ms0.0355199985 samples0.0347199999,0.0355199985,0.0362400003
+HEURISTIC QK U768 batch3 candidate6 returned6 workspace0 median_ms0.03816 samples0.0357600003,0.03816,0.0604799986
+SELECTED QK U768 batch3 candidate4 returned4 workspace0 median_ms0.0260400008
+HEURISTIC PV U768 batch3 candidate0 returned0 workspace0 median_ms0.0518799983 samples0.0504000001,0.0518799983,0.0555199981
+HEURISTIC PV U768 batch3 candidate1 returned1 workspace0 median_ms0.0608800016 samples0.0537599996,0.0608800016,0.0611199997
+HEURISTIC PV U768 batch3 candidate2 returned2 workspace0 median_ms0.0779199973 samples0.0776799992,0.0779199973,0.0810799971
+HEURISTIC PV U768 batch3 candidate3 returned3 workspace0 median_ms0.0819600001 samples0.0799600035,0.0819600001,0.0858799964
+HEURISTIC PV U768 batch3 candidate4 returned4 workspace0 median_ms0.02936 samples0.0284400005,0.02936,0.0295199994
+HEURISTIC PV U768 batch3 candidate5 returned5 workspace0 median_ms0.0275199991 samples0.0274400003,0.0275199991,0.0282799993
+HEURISTIC PV U768 batch3 candidate6 returned6 workspace0 median_ms0.0311999992 samples0.0309599992,0.0311999992,0.031440001
+HEURISTIC PV U768 batch3 candidate7 returned7 workspace0 median_ms0.0339999981 samples0.0339200012,0.0339999981,0.0349199995
+SELECTED PV U768 batch3 candidate5 returned5 workspace0 median_ms0.0275199991
+HEURISTIC QK U832 batch53 candidate0 returned0 workspace0 median_ms1.49728 samples1.45860004,1.49728,1.51119995
+HEURISTIC QK U832 batch53 candidate1 returned1 workspace0 median_ms1.90804005 samples1.89751995,1.90804005,1.94260001
+HEURISTIC QK U832 batch53 candidate2 returned2 workspace0 median_ms1.88556099 samples1.87907994,1.88556099,1.89023995
+HEURISTIC QK U832 batch53 candidate3 returned3 workspace0 median_ms2.33204007 samples2.30907989,2.33204007,2.34484005
+HEURISTIC QK U832 batch53 candidate4 returned4 workspace0 median_ms0.647360027 samples0.640280008,0.647360027,0.742439985
+HEURISTIC QK U832 batch53 candidate5 returned5 workspace0 median_ms0.569679976 samples0.551119983,0.569679976,0.596480012
+HEURISTIC QK U832 batch53 candidate6 returned6 workspace0 median_ms0.711681008 samples0.70796001,0.711681008,0.734640002
+SELECTED QK U832 batch53 candidate5 returned5 workspace0 median_ms0.569679976
+HEURISTIC PV U832 batch53 candidate0 returned0 workspace0 median_ms1.25204003 samples1.21487999,1.25204003,1.30744004
+HEURISTIC PV U832 batch53 candidate1 returned1 workspace0 median_ms1.19420004 samples1.16735995,1.19420004,1.199
+HEURISTIC PV U832 batch53 candidate2 returned2 workspace0 median_ms1.73003995 samples1.72712004,1.73003995,1.76856005
+HEURISTIC PV U832 batch53 candidate3 returned3 workspace0 median_ms1.65375996 samples1.62279999,1.65375996,1.66840005
+HEURISTIC PV U832 batch53 candidate4 returned4 workspace0 median_ms0.436839998 samples0.436080009,0.436839998,0.456279993
+HEURISTIC PV U832 batch53 candidate5 returned5 workspace0 median_ms0.509559989 samples0.504320025,0.509559989,0.543280005
+HEURISTIC PV U832 batch53 candidate6 returned6 workspace0 median_ms0.641080022 samples0.628920019,0.641080022,0.655040026
+HEURISTIC PV U832 batch53 candidate7 returned7 workspace0 median_ms0.771600008 samples0.766359985,0.771600008,0.787599981
+SELECTED PV U832 batch53 candidate4 returned4 workspace0 median_ms0.436839998
+HEURISTIC QK U896 batch90 candidate0 returned0 workspace0 median_ms2.65560007 samples2.62791991,2.65560007,2.75112009
+HEURISTIC QK U896 batch90 candidate1 returned1 workspace0 median_ms3.34719992 samples3.34531999,3.34719992,3.35759997
+HEURISTIC QK U896 batch90 candidate2 returned2 workspace0 median_ms3.37564111 samples3.37319994,3.37564111,3.41760111
+HEURISTIC QK U896 batch90 candidate3 returned3 workspace0 median_ms4.1424408 samples4.13028097,4.1424408,4.17719984
+HEURISTIC QK U896 batch90 candidate4 returned4 workspace0 median_ms1.09832001 samples0.983240008,1.09832001,1.20096099
+HEURISTIC QK U896 batch90 candidate5 returned5 workspace0 median_ms1.08396006 samples1.0632,1.08396006,1.11847997
+HEURISTIC QK U896 batch90 candidate6 returned6 workspace0 median_ms1.33712006 samples1.33332002,1.33712006,1.33896005
+SELECTED QK U896 batch90 candidate5 returned5 workspace0 median_ms1.08396006
+HEURISTIC PV U896 batch90 candidate0 returned0 workspace0 median_ms2.11583996 samples2.10748005,2.11583996,2.15743995
+HEURISTIC PV U896 batch90 candidate1 returned1 workspace0 median_ms2.34640002 samples2.27724004,2.34640002,2.49571991
+HEURISTIC PV U896 batch90 candidate2 returned2 workspace0 median_ms3.13807988 samples2.99535894,3.13807988,3.27728009
+HEURISTIC PV U896 batch90 candidate3 returned3 workspace0 median_ms2.78467989 samples2.77983999,2.78467989,2.78839993
+HEURISTIC PV U896 batch90 candidate4 returned4 workspace0 median_ms0.778720021 samples0.740360022,0.778720021,0.828119993
+HEURISTIC PV U896 batch90 candidate5 returned5 workspace0 median_ms0.997479975 samples0.986360013,0.997479975,1.00004005
+HEURISTIC PV U896 batch90 candidate6 returned6 workspace0 median_ms1.10484004 samples1.07683897,1.10484004,1.11355996
+HEURISTIC PV U896 batch90 candidate7 returned7 workspace0 median_ms1.42879999 samples1.42631805,1.42879999,1.42928004
+SELECTED PV U896 batch90 candidate4 returned4 workspace0 median_ms0.778720021
+HEURISTIC QK U960 batch58 candidate0 returned0 workspace0 median_ms1.92159998 samples1.86679995,1.92159998,2.04823995
+HEURISTIC QK U960 batch58 candidate1 returned1 workspace0 median_ms2.30240011 samples2.28800011,2.30240011,2.3322401
+HEURISTIC QK U960 batch58 candidate2 returned2 workspace0 median_ms2.33744001 samples2.30439997,2.33744001,2.34651995
+HEURISTIC QK U960 batch58 candidate3 returned3 workspace0 median_ms2.88327909 samples2.87996006,2.88327909,2.89484
+HEURISTIC QK U960 batch58 candidate4 returned4 workspace0 median_ms0.93276 samples0.92531997,0.93276,0.99000001
+HEURISTIC QK U960 batch58 candidate5 returned5 workspace0 median_ms0.686240017 samples0.651480019,0.686240017,0.707199991
+HEURISTIC QK U960 batch58 candidate6 returned6 workspace0 median_ms0.88727802 samples0.870440006,0.88727802,0.902719975
+SELECTED QK U960 batch58 candidate5 returned5 workspace0 median_ms0.686240017
+HEURISTIC PV U960 batch58 candidate0 returned0 workspace0 median_ms1.46728003 samples1.42296004,1.46728003,1.50111997
+HEURISTIC PV U960 batch58 candidate1 returned1 workspace0 median_ms1.44392002 samples1.44224,1.44392002,1.46715999
+HEURISTIC PV U960 batch58 candidate2 returned2 workspace0 median_ms2.07667994 samples2.02823997,2.07667994,2.08699989
+HEURISTIC PV U960 batch58 candidate3 returned3 workspace0 median_ms1.95835996 samples1.94275999,1.95835996,1.96376002
+HEURISTIC PV U960 batch58 candidate4 returned4 workspace0 median_ms0.532800019 samples0.529120028,0.532800019,0.565479994
+HEURISTIC PV U960 batch58 candidate5 returned5 workspace0 median_ms0.659560025 samples0.651239991,0.659560025,0.696560025
+HEURISTIC PV U960 batch58 candidate6 returned6 workspace0 median_ms0.772799969 samples0.766080022,0.772799969,0.800559998
+HEURISTIC PV U960 batch58 candidate7 returned7 workspace0 median_ms0.982559979 samples0.980239987,0.982559979,0.982599974
+SELECTED PV U960 batch58 candidate4 returned4 workspace0 median_ms0.532800019
+HEURISTIC QK U1024 batch40 candidate0 returned0 workspace0 median_ms1.47420001 samples1.41535997,1.47420001,1.56791997
+HEURISTIC QK U1024 batch40 candidate1 returned1 workspace0 median_ms1.70140004 samples1.68980002,1.70140004,1.70387995
+HEURISTIC QK U1024 batch40 candidate2 returned2 workspace0 median_ms1.71847999 samples1.70539999,1.71847999,1.72179997
+HEURISTIC QK U1024 batch40 candidate3 returned3 workspace0 median_ms2.13127995 samples2.13123989,2.13127995,2.14648008
+HEURISTIC QK U1024 batch40 candidate4 returned4 workspace0 median_ms0.721880019 samples0.570800006,0.721880019,0.796559989
+HEURISTIC QK U1024 batch40 candidate5 returned5 workspace0 median_ms0.544920027 samples0.528439999,0.544920027,0.551479995
+HEURISTIC QK U1024 batch40 candidate6 returned6 workspace0 median_ms0.643360019 samples0.624759972,0.643360019,0.667360008
+SELECTED QK U1024 batch40 candidate5 returned5 workspace0 median_ms0.544920027
+HEURISTIC PV U1024 batch40 candidate0 returned0 workspace0 median_ms1.097 samples1.07628,1.097,1.10816002
+HEURISTIC PV U1024 batch40 candidate1 returned1 workspace0 median_ms1.04447997 samples1.02315998,1.04447997,1.04791999
+HEURISTIC PV U1024 batch40 candidate2 returned2 workspace0 median_ms1.50015998 samples1.48616004,1.50015998,1.50583994
+HEURISTIC PV U1024 batch40 candidate3 returned3 workspace0 median_ms1.40199995 samples1.37971997,1.40199995,1.41848004
+HEURISTIC PV U1024 batch40 candidate4 returned4 workspace0 median_ms0.468439996 samples0.456119984,0.468439996,0.494760007
+HEURISTIC PV U1024 batch40 candidate5 returned5 workspace0 median_ms0.450120002 samples0.445919991,0.450120002,0.457120001
+HEURISTIC PV U1024 batch40 candidate6 returned6 workspace0 median_ms0.533200026 samples0.521520019,0.533200026,0.533399999
+HEURISTIC PV U1024 batch40 candidate7 returned7 workspace0 median_ms0.688120008 samples0.678240001,0.688120008,0.689480007
+SELECTED PV U1024 batch40 candidate5 returned5 workspace0 median_ms0.450120002
+HEURISTIC QK U1088 batch9 candidate0 returned0 workspace0 median_ms0.43976 samples0.431160003,0.43976,0.444240004
+HEURISTIC QK U1088 batch9 candidate1 returned1 workspace0 median_ms0.477519989 samples0.456039995,0.477519989,0.502120018
+HEURISTIC QK U1088 batch9 candidate2 returned2 workspace0 median_ms0.438320011 samples0.426319987,0.438320011,0.462119997
+HEURISTIC QK U1088 batch9 candidate3 returned3 workspace0 median_ms0.508000016 samples0.499760002,0.508000016,0.514119983
+HEURISTIC QK U1088 batch9 candidate4 returned4 workspace0 median_ms0.10644 samples0.104000002,0.10644,0.107759997
+HEURISTIC QK U1088 batch9 candidate5 returned5 workspace0 median_ms0.117959999 samples0.117320001,0.117959999,0.122960001
+HEURISTIC QK U1088 batch9 candidate6 returned6 workspace0 median_ms0.14384 samples0.1426,0.14384,0.144360006
+SELECTED QK U1088 batch9 candidate4 returned4 workspace0 median_ms0.10644
+HEURISTIC PV U1088 batch9 candidate0 returned0 workspace0 median_ms0.270440012 samples0.269560009,0.270440012,0.275000006
+HEURISTIC PV U1088 batch9 candidate1 returned1 workspace0 median_ms0.257360011 samples0.255279988,0.257360011,0.26820001
+HEURISTIC PV U1088 batch9 candidate2 returned2 workspace0 median_ms0.367040008 samples0.366919994,0.367040008,0.369800001
+HEURISTIC PV U1088 batch9 candidate3 returned3 workspace0 median_ms0.357039988 samples0.349680007,0.357039988,0.372559994
+HEURISTIC PV U1088 batch9 candidate4 returned4 workspace0 median_ms0.143680006 samples0.142120004,0.143680006,0.148880005
+HEURISTIC PV U1088 batch9 candidate5 returned5 workspace0 median_ms0.11964 samples0.116039999,0.11964,0.120200001
+HEURISTIC PV U1088 batch9 candidate6 returned6 workspace0 median_ms0.13572 samples0.127920002,0.13572,0.136559993
+HEURISTIC PV U1088 batch9 candidate7 returned7 workspace0 median_ms0.166840002 samples0.157440007,0.166840002,0.167280003
+SELECTED PV U1088 batch9 candidate5 returned5 workspace0 median_ms0.11964
+HEURISTIC QK U1152 batch3 candidate0 returned0 workspace0 median_ms0.147839993 samples0.146760002,0.147839993,0.149039999
+HEURISTIC QK U1152 batch3 candidate1 returned1 workspace0 median_ms0.170599997 samples0.169320002,0.170599997,0.185599998
+HEURISTIC QK U1152 batch3 candidate2 returned2 workspace0 median_ms0.164959997 samples0.156079993,0.164959997,0.169520006
+HEURISTIC QK U1152 batch3 candidate3 returned3 workspace0 median_ms0.203360006 samples0.199560001,0.203360006,0.204080001
+HEURISTIC QK U1152 batch3 candidate4 returned4 workspace0 median_ms0.04428 samples0.044160001,0.04428,0.0464400016
+HEURISTIC QK U1152 batch3 candidate5 returned5 workspace0 median_ms0.0471200012 samples0.0468400009,0.0471200012,0.0478399992
+HEURISTIC QK U1152 batch3 candidate6 returned6 workspace0 median_ms0.0584399998 samples0.0579599999,0.0584399998,0.0639600009
+SELECTED QK U1152 batch3 candidate4 returned4 workspace0 median_ms0.04428
+HEURISTIC PV U1152 batch3 candidate0 returned0 workspace0 median_ms0.0994800031 samples0.099440001,0.0994800031,0.100919999
+HEURISTIC PV U1152 batch3 candidate1 returned1 workspace0 median_ms0.115319997 samples0.100359999,0.115319997,0.13064
+HEURISTIC PV U1152 batch3 candidate2 returned2 workspace0 median_ms0.137319997 samples0.132679999,0.137319997,0.145720005
+HEURISTIC PV U1152 batch3 candidate3 returned3 workspace0 median_ms0.138520002 samples0.136920005,0.138520002,0.139880002
+HEURISTIC PV U1152 batch3 candidate4 returned4 workspace0 median_ms0.0458000004 samples0.0452399999,0.0458000004,0.0471200012
+HEURISTIC PV U1152 batch3 candidate5 returned5 workspace0 median_ms0.0413599983 samples0.0411200002,0.0413599983,0.042679999
+HEURISTIC PV U1152 batch3 candidate6 returned6 workspace0 median_ms0.0459600016 samples0.0455599986,0.0459600016,0.047079999
+HEURISTIC PV U1152 batch3 candidate7 returned7 workspace0 median_ms0.0527600013 samples0.0524000004,0.0527600013,0.0527600013
+SELECTED PV U1152 batch3 candidate5 returned5 workspace0 median_ms0.0413599983
+CHECK U768 batch3 finite_all FP64spots32 maxabs8.19563866e-08
+CHECK U832 batch53 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U896 batch90 finite_all FP64spots32 maxabs1.49011612e-08
+CHECK U960 batch58 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1024 batch40 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1088 batch9 finite_all FP64spots32 maxabs2.23517418e-08
+CHECK U1152 batch3 finite_all FP64spots32 maxabs5.96046448e-08
+RESULT stream-0-source-8-frontier-65536 queries512 buckets7 owner_bytes558792704 QK_ms3.45244002 PV_ms3.09311891 set_ms6.57244015 issued_TF_s9.44995348 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U832 batch4 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch4 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch25 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch25 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch39 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch39 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch71 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch71 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch84 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch84 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch33 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch33 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U832 batch4 candidate0 returned0 workspace0 median_ms0.110760003 samples0.105360001,0.110760003,0.115079999
+HEURISTIC QK U832 batch4 candidate1 returned1 workspace0 median_ms0.117239997 samples0.109399997,0.117239997,0.12692
+HEURISTIC QK U832 batch4 candidate2 returned2 workspace0 median_ms0.12692 samples0.113959998,0.12692,0.130799994
+HEURISTIC QK U832 batch4 candidate3 returned3 workspace0 median_ms0.152079999 samples0.142480001,0.152079999,0.17148
+HEURISTIC QK U832 batch4 candidate4 returned4 workspace0 median_ms0.0455200002 samples0.0404400006,0.0455200002,0.0529999994
+HEURISTIC QK U832 batch4 candidate5 returned5 workspace0 median_ms0.0388399996 samples0.0379600003,0.0388399996,0.0388800018
+HEURISTIC QK U832 batch4 candidate6 returned6 workspace0 median_ms0.0465999991 samples0.0458000004,0.0465999991,0.0474399999
+SELECTED QK U832 batch4 candidate5 returned5 workspace0 median_ms0.0388399996
+HEURISTIC PV U832 batch4 candidate0 returned0 workspace0 median_ms0.079400003 samples0.0779199973,0.079400003,0.083039999
+HEURISTIC PV U832 batch4 candidate1 returned1 workspace0 median_ms0.0882799998 samples0.0880400017,0.0882799998,0.092840001
+HEURISTIC PV U832 batch4 candidate2 returned2 workspace0 median_ms0.114600003 samples0.110480003,0.114600003,0.11496
+HEURISTIC PV U832 batch4 candidate3 returned3 workspace0 median_ms0.112599999 samples0.110480003,0.112599999,0.131119996
+HEURISTIC PV U832 batch4 candidate4 returned4 workspace0 median_ms0.0396800004 samples0.0382400006,0.0396800004,0.0403200015
+HEURISTIC PV U832 batch4 candidate5 returned5 workspace0 median_ms0.0401600003 samples0.0399999991,0.0401600003,0.0401600003
+HEURISTIC PV U832 batch4 candidate6 returned6 workspace0 median_ms0.0545599982 samples0.0502399988,0.0545599982,0.0546000004
+HEURISTIC PV U832 batch4 candidate7 returned7 workspace0 median_ms0.0538400002 samples0.0511199981,0.0538400002,0.0546000004
+SELECTED PV U832 batch4 candidate4 returned4 workspace0 median_ms0.0396800004
+HEURISTIC QK U896 batch25 candidate0 returned0 workspace0 median_ms0.78075999 samples0.774720013,0.78075999,0.785359979
+HEURISTIC QK U896 batch25 candidate1 returned1 workspace0 median_ms0.992240012 samples0.972720027,0.992240012,1.00536001
+HEURISTIC QK U896 batch25 candidate2 returned2 workspace0 median_ms0.966440022 samples0.919879973,0.966440022,0.967639983
+HEURISTIC QK U896 batch25 candidate3 returned3 workspace0 median_ms1.18908 samples1.17348003,1.18908,1.19895995
+HEURISTIC QK U896 batch25 candidate4 returned4 workspace0 median_ms0.231439993 samples0.226720005,0.231439993,0.2324
+HEURISTIC QK U896 batch25 candidate5 returned5 workspace0 median_ms0.268440008 samples0.268119991,0.268440008,0.269760013
+HEURISTIC QK U896 batch25 candidate6 returned6 workspace0 median_ms0.32407999 samples0.305000007,0.32407999,0.330720007
+SELECTED QK U896 batch25 candidate4 returned4 workspace0 median_ms0.231439993
+HEURISTIC PV U896 batch25 candidate0 returned0 workspace0 median_ms0.612039983 samples0.610759974,0.612039983,0.612720013
+HEURISTIC PV U896 batch25 candidate1 returned1 workspace0 median_ms0.599479973 samples0.579320014,0.599479973,0.620039999
+HEURISTIC PV U896 batch25 candidate2 returned2 workspace0 median_ms0.904439986 samples0.870920002,0.904439986,0.918039978
+HEURISTIC PV U896 batch25 candidate3 returned3 workspace0 median_ms0.824840009 samples0.815039992,0.824840009,0.827359974
+HEURISTIC PV U896 batch25 candidate4 returned4 workspace0 median_ms0.222159997 samples0.22044,0.222159997,0.225480005
+HEURISTIC PV U896 batch25 candidate5 returned5 workspace0 median_ms0.250200003 samples0.248559996,0.250200003,0.251320004
+HEURISTIC PV U896 batch25 candidate6 returned6 workspace0 median_ms0.290120006 samples0.289480001,0.290120006,0.300480008
+HEURISTIC PV U896 batch25 candidate7 returned7 workspace0 median_ms0.324999988 samples0.324919999,0.324999988,0.328759998
+SELECTED PV U896 batch25 candidate4 returned4 workspace0 median_ms0.222159997
+HEURISTIC QK U960 batch39 candidate0 returned0 workspace0 median_ms1.30340004 samples1.27452004,1.30340004,1.33907998
+HEURISTIC QK U960 batch39 candidate1 returned1 workspace0 median_ms1.51852 samples1.51756001,1.51852,1.53504002
+HEURISTIC QK U960 batch39 candidate2 returned2 workspace0 median_ms1.52672005 samples1.51447999,1.52672005,1.53103995
+HEURISTIC QK U960 batch39 candidate3 returned3 workspace0 median_ms1.88347995 samples1.8506,1.88347995,1.90644002
+HEURISTIC QK U960 batch39 candidate4 returned4 workspace0 median_ms0.587960005 samples0.569239974,0.587960005,0.685720026
+HEURISTIC QK U960 batch39 candidate5 returned5 workspace0 median_ms0.471080005 samples0.455760002,0.471080005,0.48300001
+HEURISTIC QK U960 batch39 candidate6 returned6 workspace0 median_ms0.57407999 samples0.564360023,0.57407999,0.584599972
+SELECTED QK U960 batch39 candidate5 returned5 workspace0 median_ms0.471080005
+HEURISTIC PV U960 batch39 candidate0 returned0 workspace0 median_ms0.999960005 samples0.990119994,0.999960005,1.01227999
+HEURISTIC PV U960 batch39 candidate1 returned1 workspace0 median_ms0.941760004 samples0.937160015,0.941760004,0.943319976
+HEURISTIC PV U960 batch39 candidate2 returned2 workspace0 median_ms1.37792003 samples1.33755994,1.37792003,1.38543999
+HEURISTIC PV U960 batch39 candidate3 returned3 workspace0 median_ms1.31291902 samples1.27548003,1.31291902,1.33127999
+HEURISTIC PV U960 batch39 candidate4 returned4 workspace0 median_ms0.35552001 samples0.347119987,0.35552001,0.362599999
+HEURISTIC PV U960 batch39 candidate5 returned5 workspace0 median_ms0.413720012 samples0.408600003,0.413720012,0.421799988
+HEURISTIC PV U960 batch39 candidate6 returned6 workspace0 median_ms0.464839995 samples0.460880011,0.464839995,0.480280012
+HEURISTIC PV U960 batch39 candidate7 returned7 workspace0 median_ms0.621879995 samples0.616959989,0.621879995,0.625039995
+SELECTED PV U960 batch39 candidate4 returned4 workspace0 median_ms0.35552001
+HEURISTIC QK U1024 batch71 candidate0 returned0 workspace0 median_ms2.55780005 samples2.55008006,2.55780005,2.72763991
+HEURISTIC QK U1024 batch71 candidate1 returned1 workspace0 median_ms2.9732399 samples2.91084003,2.9732399,3.06523991
+HEURISTIC QK U1024 batch71 candidate2 returned2 workspace0 median_ms2.93120003 samples2.90423989,2.93120003,2.93903899
+HEURISTIC QK U1024 batch71 candidate3 returned3 workspace0 median_ms3.61236 samples3.6092,3.61236,3.6551199
+HEURISTIC QK U1024 batch71 candidate4 returned4 workspace0 median_ms1.16739798 samples1.13947999,1.16739798,1.30579996
+HEURISTIC QK U1024 batch71 candidate5 returned5 workspace0 median_ms0.876640022 samples0.86680001,0.876640022,0.927999973
+HEURISTIC QK U1024 batch71 candidate6 returned6 workspace0 median_ms1.15048003 samples1.14496005,1.15048003,1.15276003
+SELECTED QK U1024 batch71 candidate5 returned5 workspace0 median_ms0.876640022
+HEURISTIC PV U1024 batch71 candidate0 returned0 workspace0 median_ms1.79263997 samples1.77944005,1.79263997,1.84928
+HEURISTIC PV U1024 batch71 candidate1 returned1 workspace0 median_ms1.80263996 samples1.79032004,1.80263996,1.85179996
+HEURISTIC PV U1024 batch71 candidate2 returned2 workspace0 median_ms2.64172006 samples2.6266799,2.64172006,2.66948009
+HEURISTIC PV U1024 batch71 candidate3 returned3 workspace0 median_ms2.45804 samples2.45564008,2.45804,2.52455997
+HEURISTIC PV U1024 batch71 candidate4 returned4 workspace0 median_ms0.74812001 samples0.728799999,0.74812001,0.792280018
+HEURISTIC PV U1024 batch71 candidate5 returned5 workspace0 median_ms0.840600014 samples0.833920002,0.840600014,0.84859997
+HEURISTIC PV U1024 batch71 candidate6 returned6 workspace0 median_ms0.932959974 samples0.926999986,0.932959974,0.943679988
+HEURISTIC PV U1024 batch71 candidate7 returned7 workspace0 median_ms1.17423999 samples1.17315996,1.17423999,1.17548001
+SELECTED PV U1024 batch71 candidate4 returned4 workspace0 median_ms0.74812001
+HEURISTIC QK U1088 batch84 candidate0 returned0 workspace0 median_ms2.9533999 samples2.95244002,2.9533999,2.99796009
+HEURISTIC QK U1088 batch84 candidate1 returned1 workspace0 median_ms3.68156004 samples3.6770401,3.68156004,3.72939992
+HEURISTIC QK U1088 batch84 candidate2 returned2 workspace0 median_ms3.67711997 samples3.62576008,3.67711997,3.68555999
+HEURISTIC QK U1088 batch84 candidate3 returned3 workspace0 median_ms4.51955986 samples4.5156002,4.51955986,4.54243994
+HEURISTIC QK U1088 batch84 candidate4 returned4 workspace0 median_ms1.26160002 samples1.06079996,1.26160002,1.42463994
+HEURISTIC QK U1088 batch84 candidate5 returned5 workspace0 median_ms1.12723994 samples1.10795903,1.12723994,1.16307998
+HEURISTIC QK U1088 batch84 candidate6 returned6 workspace0 median_ms1.44164002 samples1.4332,1.44164002,1.44659996
+SELECTED QK U1088 batch84 candidate5 returned5 workspace0 median_ms1.12723994
+HEURISTIC PV U1088 batch84 candidate0 returned0 workspace0 median_ms2.19264007 samples2.17996001,2.19264007,2.25871992
+HEURISTIC PV U1088 batch84 candidate1 returned1 workspace0 median_ms2.30491996 samples2.24632001,2.30491996,2.31760001
+HEURISTIC PV U1088 batch84 candidate2 returned2 workspace0 median_ms3.19140005 samples3.19023991,3.19140005,3.24672008
+HEURISTIC PV U1088 batch84 candidate3 returned3 workspace0 median_ms3.04947996 samples3.03676009,3.04947996,3.09380007
+HEURISTIC PV U1088 batch84 candidate4 returned4 workspace0 median_ms0.857599974 samples0.824239969,0.857599974,0.901679993
+HEURISTIC PV U1088 batch84 candidate5 returned5 workspace0 median_ms1.04936004 samples1.04048002,1.04936004,1.07335997
+HEURISTIC PV U1088 batch84 candidate6 returned6 workspace0 median_ms1.16312003 samples1.13036001,1.16312003,1.16395998
+HEURISTIC PV U1088 batch84 candidate7 returned7 workspace0 median_ms1.49347997 samples1.49012005,1.49347997,1.50295997
+SELECTED PV U1088 batch84 candidate4 returned4 workspace0 median_ms0.857599974
+HEURISTIC QK U1152 batch33 candidate0 returned0 workspace0 median_ms1.37003994 samples1.30752003,1.37003994,1.44016004
+HEURISTIC QK U1152 batch33 candidate1 returned1 workspace0 median_ms1.57192004 samples1.54628003,1.57192004,1.57648003
+HEURISTIC QK U1152 batch33 candidate2 returned2 workspace0 median_ms1.55183995 samples1.53980005,1.55183995,1.55420005
+HEURISTIC QK U1152 batch33 candidate3 returned3 workspace0 median_ms1.94804001 samples1.94296002,1.94804001,1.99808002
+HEURISTIC QK U1152 batch33 candidate4 returned4 workspace0 median_ms0.688000023 samples0.422639996,0.688000023,0.742919981
+HEURISTIC QK U1152 batch33 candidate5 returned5 workspace0 median_ms0.46608001 samples0.43156001,0.46608001,0.472920001
+HEURISTIC QK U1152 batch33 candidate6 returned6 workspace0 median_ms0.554840028 samples0.54083997,0.554840028,0.564599991
+SELECTED QK U1152 batch33 candidate5 returned5 workspace0 median_ms0.46608001
+HEURISTIC PV U1152 batch33 candidate0 returned0 workspace0 median_ms1.03980005 samples1.00427902,1.03980005,1.06368005
+HEURISTIC PV U1152 batch33 candidate1 returned1 workspace0 median_ms1.01732004 samples0.958840013,1.01732004,1.04919994
+HEURISTIC PV U1152 batch33 candidate2 returned2 workspace0 median_ms1.41612005 samples1.41307998,1.41612005,1.41796005
+HEURISTIC PV U1152 batch33 candidate3 returned3 workspace0 median_ms1.32676005 samples1.28292,1.32676005,1.33832002
+HEURISTIC PV U1152 batch33 candidate4 returned4 workspace0 median_ms0.350879997 samples0.343400002,0.350879997,0.355120003
+HEURISTIC PV U1152 batch33 candidate5 returned5 workspace0 median_ms0.4014 samples0.389719993,0.4014,0.403840005
+HEURISTIC PV U1152 batch33 candidate6 returned6 workspace0 median_ms0.489239991 samples0.488680005,0.489239991,0.50247997
+HEURISTIC PV U1152 batch33 candidate7 returned7 workspace0 median_ms0.636919975 samples0.628440022,0.636919975,0.654160023
+SELECTED PV U1152 batch33 candidate4 returned4 workspace0 median_ms0.350879997
+CHECK U832 batch4 finite_all FP64spots32 maxabs7.4505806e-09
+CHECK U896 batch25 finite_all FP64spots32 maxabs3.35276127e-08
+CHECK U960 batch39 finite_all FP64spots32 maxabs4.47034836e-08
+CHECK U1024 batch71 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1088 batch84 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1152 batch33 finite_all FP64spots32 maxabs2.98023224e-08
+RESULT stream-1-source-14-frontier-65536 queries512 buckets6 owner_bytes609599488 QK_ms3.67224002 PV_ms3.27959991 set_ms6.94475985 issued_TF_s10.0135299 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U704 batch6 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U704 batch6 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U768 batch106 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch106 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch68 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch68 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch27 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch27 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch31 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch31 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch10 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch10 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch8 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch8 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U704 batch6 candidate0 returned0 workspace0 median_ms0.120439999 samples0.117880002,0.120439999,0.122879997
+HEURISTIC QK U704 batch6 candidate1 returned1 workspace0 median_ms0.152359992 samples0.149199992,0.152359992,0.164440006
+HEURISTIC QK U704 batch6 candidate2 returned2 workspace0 median_ms0.148719996 samples0.144960001,0.148719996,0.1514
+HEURISTIC QK U704 batch6 candidate3 returned3 workspace0 median_ms0.180199996 samples0.173160002,0.180199996,0.183960006
+HEURISTIC QK U704 batch6 candidate4 returned4 workspace0 median_ms0.0599600002 samples0.0592800006,0.0599600002,0.0629599988
+HEURISTIC QK U704 batch6 candidate5 returned5 workspace0 median_ms0.0527600013 samples0.0526800007,0.0527600013,0.0551600009
+HEURISTIC QK U704 batch6 candidate6 returned6 workspace0 median_ms0.0577999987 samples0.0555199981,0.0577999987,0.0579599999
+SELECTED QK U704 batch6 candidate5 returned5 workspace0 median_ms0.0527600013
+HEURISTIC PV U704 batch6 candidate0 returned0 workspace0 median_ms0.0987600014 samples0.0921999961,0.0987600014,0.102480002
+HEURISTIC PV U704 batch6 candidate1 returned1 workspace0 median_ms0.110320002 samples0.105839998,0.110320002,0.110320002
+HEURISTIC PV U704 batch6 candidate2 returned2 workspace0 median_ms0.141200006 samples0.136480004,0.141200006,0.143319994
+HEURISTIC PV U704 batch6 candidate3 returned3 workspace0 median_ms0.152280003 samples0.142480001,0.152280003,0.1558
+HEURISTIC PV U704 batch6 candidate4 returned4 workspace0 median_ms0.0462399982 samples0.0449200012,0.0462399982,0.0505600013
+HEURISTIC PV U704 batch6 candidate5 returned5 workspace0 median_ms0.0691599995 samples0.0682400018,0.0691599995,0.0693999976
+HEURISTIC PV U704 batch6 candidate6 returned6 workspace0 median_ms0.0572399981 samples0.0566399992,0.0572399981,0.0575600006
+HEURISTIC PV U704 batch6 candidate7 returned7 workspace0 median_ms0.0644399971 samples0.0642800033,0.0644399971,0.0649600029
+SELECTED PV U704 batch6 candidate4 returned4 workspace0 median_ms0.0462399982
+HEURISTIC QK U768 batch106 candidate0 returned0 workspace0 median_ms2.65256 samples2.64535999,2.65256,2.6566
+HEURISTIC QK U768 batch106 candidate1 returned1 workspace0 median_ms3.32904005 samples3.28843999,3.32904005,3.37012005
+HEURISTIC QK U768 batch106 candidate2 returned2 workspace0 median_ms3.31523991 samples3.31288004,3.31523991,3.34976006
+HEURISTIC QK U768 batch106 candidate3 returned3 workspace0 median_ms4.05751991 samples4.03832006,4.05751991,4.1374402
+HEURISTIC QK U768 batch106 candidate4 returned4 workspace0 median_ms1.40331995 samples1.27408004,1.40331995,1.45112002
+HEURISTIC QK U768 batch106 candidate5 returned5 workspace0 median_ms0.966319978 samples0.961480021,0.966319978,1.02983999
+HEURISTIC QK U768 batch106 candidate6 returned6 workspace0 median_ms1.31731999 samples1.31543994,1.31731999,1.32076001
+SELECTED QK U768 batch106 candidate5 returned5 workspace0 median_ms0.966319978
+HEURISTIC PV U768 batch106 candidate0 returned0 workspace0 median_ms2.05451989 samples2.0299201,2.05451989,2.12375998
+HEURISTIC PV U768 batch106 candidate1 returned1 workspace0 median_ms2.04155993 samples2.03480005,2.04155993,2.06552005
+HEURISTIC PV U768 batch106 candidate2 returned2 workspace0 median_ms2.9154799 samples2.91303802,2.9154799,2.91664004
+HEURISTIC PV U768 batch106 candidate3 returned3 workspace0 median_ms2.71747994 samples2.70984006,2.71747994,2.81328011
+HEURISTIC PV U768 batch106 candidate4 returned4 workspace0 median_ms0.809679985 samples0.776920021,0.809679985,0.852280021
+HEURISTIC PV U768 batch106 candidate5 returned5 workspace0 median_ms1.00839996 samples0.995959997,1.00839996,1.01908004
+HEURISTIC PV U768 batch106 candidate6 returned6 workspace0 median_ms1.09399998 samples1.06724,1.09399998,1.11635995
+HEURISTIC PV U768 batch106 candidate7 returned7 workspace0 median_ms1.36520004 samples1.36047995,1.36520004,1.36699998
+SELECTED PV U768 batch106 candidate4 returned4 workspace0 median_ms0.809679985
+HEURISTIC QK U832 batch68 candidate0 returned0 workspace0 median_ms1.89696002 samples1.84088004,1.89696002,1.99720001
+HEURISTIC QK U832 batch68 candidate1 returned1 workspace0 median_ms2.28755999 samples2.26196003,2.28755999,2.31171989
+HEURISTIC QK U832 batch68 candidate2 returned2 workspace0 median_ms2.31956005 samples2.31419992,2.31956005,2.32292008
+HEURISTIC QK U832 batch68 candidate3 returned3 workspace0 median_ms2.80656004 samples2.77584004,2.80656004,2.81288004
+HEURISTIC QK U832 batch68 candidate4 returned4 workspace0 median_ms0.971440017 samples0.769079983,0.971440017,1.05975997
+HEURISTIC QK U832 batch68 candidate5 returned5 workspace0 median_ms0.688359976 samples0.671280026,0.688359976,0.691200018
+HEURISTIC QK U832 batch68 candidate6 returned6 workspace0 median_ms0.889519989 samples0.886600018,0.889519989,0.899680018
+SELECTED QK U832 batch68 candidate5 returned5 workspace0 median_ms0.688359976
+HEURISTIC PV U832 batch68 candidate0 returned0 workspace0 median_ms1.46775997 samples1.4332,1.46775997,1.50287998
+HEURISTIC PV U832 batch68 candidate1 returned1 workspace0 median_ms1.43731999 samples1.42483997,1.43731999,1.44560003
+HEURISTIC PV U832 batch68 candidate2 returned2 workspace0 median_ms2.01968002 samples2.01740003,2.01968002,2.06480002
+HEURISTIC PV U832 batch68 candidate3 returned3 workspace0 median_ms1.92680001 samples1.91968,1.92680001,1.95887995
+HEURISTIC PV U832 batch68 candidate4 returned4 workspace0 median_ms0.570439994 samples0.53836,0.570439994,0.576279998
+HEURISTIC PV U832 batch68 candidate5 returned5 workspace0 median_ms0.650439978 samples0.637279987,0.650439978,0.667079985
+HEURISTIC PV U832 batch68 candidate6 returned6 workspace0 median_ms0.762440026 samples0.755879998,0.762440026,0.768239975
+HEURISTIC PV U832 batch68 candidate7 returned7 workspace0 median_ms0.950839996 samples0.947480023,0.950839996,0.952000022
+SELECTED PV U832 batch68 candidate4 returned4 workspace0 median_ms0.570439994
+HEURISTIC QK U896 batch27 candidate0 returned0 workspace0 median_ms0.96164 samples0.948960006,0.96164,1.00808001
+HEURISTIC QK U896 batch27 candidate1 returned1 workspace0 median_ms1.04504001 samples1.04331994,1.04504001,1.04851997
+HEURISTIC QK U896 batch27 candidate2 returned2 workspace0 median_ms0.99247998 samples0.982200027,0.99247998,1.01036
+HEURISTIC QK U896 batch27 candidate3 returned3 workspace0 median_ms1.25531995 samples1.221439,1.25531995,1.25567997
+HEURISTIC QK U896 batch27 candidate4 returned4 workspace0 median_ms0.254640013 samples0.242359996,0.254640013,0.327639997
+HEURISTIC QK U896 batch27 candidate5 returned5 workspace0 median_ms0.292800009 samples0.289279997,0.292800009,0.310359985
+HEURISTIC QK U896 batch27 candidate6 returned6 workspace0 median_ms0.383159995 samples0.35868001,0.383159995,0.387400001
+SELECTED QK U896 batch27 candidate4 returned4 workspace0 median_ms0.254640013
+HEURISTIC PV U896 batch27 candidate0 returned0 workspace0 median_ms0.678759992 samples0.668720007,0.678759992,0.68088001
+HEURISTIC PV U896 batch27 candidate1 returned1 workspace0 median_ms0.618359983 samples0.611800015,0.618359983,0.63440001
+HEURISTIC PV U896 batch27 candidate2 returned2 workspace0 median_ms0.914120018 samples0.910679996,0.914120018,0.930040002
+HEURISTIC PV U896 batch27 candidate3 returned3 workspace0 median_ms0.853799999 samples0.851360023,0.853799999,0.866079986
+HEURISTIC PV U896 batch27 candidate4 returned4 workspace0 median_ms0.231759995 samples0.226999998,0.231759995,0.233600006
+HEURISTIC PV U896 batch27 candidate5 returned5 workspace0 median_ms0.260280013 samples0.259759992,0.260280013,0.268119991
+HEURISTIC PV U896 batch27 candidate6 returned6 workspace0 median_ms0.325560004 samples0.318599999,0.325560004,0.328040004
+HEURISTIC PV U896 batch27 candidate7 returned7 workspace0 median_ms0.400240004 samples0.394400001,0.400240004,0.403759986
+SELECTED PV U896 batch27 candidate4 returned4 workspace0 median_ms0.231759995
+HEURISTIC QK U960 batch31 candidate0 returned0 workspace0 median_ms1.07167995 samples1.04496002,1.07167995,1.11028004
+HEURISTIC QK U960 batch31 candidate1 returned1 workspace0 median_ms1.25627995 samples1.23855996,1.25627995,1.27307999
+HEURISTIC QK U960 batch31 candidate2 returned2 workspace0 median_ms1.29535997 samples1.26836002,1.29535997,1.31931996
+HEURISTIC QK U960 batch31 candidate3 returned3 workspace0 median_ms1.51540005 samples1.51411998,1.51540005,1.53735995
+HEURISTIC QK U960 batch31 candidate4 returned4 workspace0 median_ms0.509599984 samples0.368200004,0.509599984,0.523159981
+HEURISTIC QK U960 batch31 candidate5 returned5 workspace0 median_ms0.410640001 samples0.406720012,0.410640001,0.415080011
+HEURISTIC QK U960 batch31 candidate6 returned6 workspace0 median_ms0.440999985 samples0.438120008,0.440999985,0.441839993
+SELECTED QK U960 batch31 candidate5 returned5 workspace0 median_ms0.410640001
+HEURISTIC PV U960 batch31 candidate0 returned0 workspace0 median_ms0.779799998 samples0.753960013,0.779799998,0.784039974
+HEURISTIC PV U960 batch31 candidate1 returned1 workspace0 median_ms0.747399986 samples0.744759977,0.747399986,0.753040016
+HEURISTIC PV U960 batch31 candidate2 returned2 workspace0 median_ms1.11512005 samples1.09404004,1.11512005,1.12688005
+HEURISTIC PV U960 batch31 candidate3 returned3 workspace0 median_ms1.05680001 samples1.03939998,1.05680001,1.06052005
+HEURISTIC PV U960 batch31 candidate4 returned4 workspace0 median_ms0.280360013 samples0.279599994,0.280360013,0.286599994
+HEURISTIC PV U960 batch31 candidate5 returned5 workspace0 median_ms0.333719999 samples0.318839997,0.333719999,0.33651799
+HEURISTIC PV U960 batch31 candidate6 returned6 workspace0 median_ms0.374599993 samples0.371160001,0.374599993,0.375919998
+HEURISTIC PV U960 batch31 candidate7 returned7 workspace0 median_ms0.488079995 samples0.485119998,0.488079995,0.496719986
+SELECTED PV U960 batch31 candidate4 returned4 workspace0 median_ms0.280360013
+HEURISTIC QK U1024 batch10 candidate0 returned0 workspace0 median_ms0.437720001 samples0.436199993,0.437720001,0.441199988
+HEURISTIC QK U1024 batch10 candidate1 returned1 workspace0 median_ms0.507719994 samples0.499199986,0.507719994,0.516839981
+HEURISTIC QK U1024 batch10 candidate2 returned2 workspace0 median_ms0.440999985 samples0.434359998,0.440999985,0.473919988
+HEURISTIC QK U1024 batch10 candidate3 returned3 workspace0 median_ms0.526120007 samples0.525200009,0.526120007,0.530439973
+HEURISTIC QK U1024 batch10 candidate4 returned4 workspace0 median_ms0.107519999 samples0.107079998,0.107519999,0.112400003
+HEURISTIC QK U1024 batch10 candidate5 returned5 workspace0 median_ms0.118079998 samples0.115079999,0.118079998,0.124119997
+HEURISTIC QK U1024 batch10 candidate6 returned6 workspace0 median_ms0.143120006 samples0.142039999,0.143120006,0.143680006
+SELECTED QK U1024 batch10 candidate4 returned4 workspace0 median_ms0.107519999
+HEURISTIC PV U1024 batch10 candidate0 returned0 workspace0 median_ms0.242119998 samples0.240319997,0.242119998,0.245079994
+HEURISTIC PV U1024 batch10 candidate1 returned1 workspace0 median_ms0.25564 samples0.254399985,0.25564,0.257759988
+HEURISTIC PV U1024 batch10 candidate2 returned2 workspace0 median_ms0.374280006 samples0.36996001,0.374280006,0.378199995
+HEURISTIC PV U1024 batch10 candidate3 returned3 workspace0 median_ms0.372759998 samples0.356599987,0.372759998,0.393839985
+HEURISTIC PV U1024 batch10 candidate4 returned4 workspace0 median_ms0.121519998 samples0.120920002,0.121519998,0.123439997
+HEURISTIC PV U1024 batch10 candidate5 returned5 workspace0 median_ms0.10396 samples0.103320003,0.10396,0.107840002
+HEURISTIC PV U1024 batch10 candidate6 returned6 workspace0 median_ms0.120920002 samples0.119400002,0.120920002,0.122560002
+HEURISTIC PV U1024 batch10 candidate7 returned7 workspace0 median_ms0.152160004 samples0.150040001,0.152160004,0.156039998
+SELECTED PV U1024 batch10 candidate5 returned5 workspace0 median_ms0.10396
+HEURISTIC QK U1088 batch8 candidate0 returned0 workspace0 median_ms0.344040006 samples0.34176001,0.344040006,0.344080001
+HEURISTIC QK U1088 batch8 candidate1 returned1 workspace0 median_ms0.413439989 samples0.403239995,0.413439989,0.422239989
+HEURISTIC QK U1088 batch8 candidate2 returned2 workspace0 median_ms0.383439988 samples0.380919993,0.383439988,0.384559989
+HEURISTIC QK U1088 batch8 candidate3 returned3 workspace0 median_ms0.446639985 samples0.445039988,0.446639985,0.453720003
+HEURISTIC QK U1088 batch8 candidate4 returned4 workspace0 median_ms0.100120001 samples0.0995199978,0.100120001,0.100999996
+HEURISTIC QK U1088 batch8 candidate5 returned5 workspace0 median_ms0.102239996 samples0.100560002,0.102239996,0.102279998
+HEURISTIC QK U1088 batch8 candidate6 returned6 workspace0 median_ms0.123520002 samples0.120159999,0.123520002,0.128360003
+SELECTED QK U1088 batch8 candidate4 returned4 workspace0 median_ms0.100120001
+HEURISTIC PV U1088 batch8 candidate0 returned0 workspace0 median_ms0.207800001 samples0.205840006,0.207800001,0.211480007
+HEURISTIC PV U1088 batch8 candidate1 returned1 workspace0 median_ms0.215759993 samples0.208240002,0.215759993,0.224240005
+HEURISTIC PV U1088 batch8 candidate2 returned2 workspace0 median_ms0.306279987 samples0.304800004,0.306279987,0.306840003
+HEURISTIC PV U1088 batch8 candidate3 returned3 workspace0 median_ms0.321639985 samples0.305920005,0.321639985,0.325839996
+HEURISTIC PV U1088 batch8 candidate4 returned4 workspace0 median_ms0.115879998 samples0.111999996,0.115879998,0.123839997
+HEURISTIC PV U1088 batch8 candidate5 returned5 workspace0 median_ms0.106239997 samples0.106080003,0.106239997,0.106399998
+HEURISTIC PV U1088 batch8 candidate6 returned6 workspace0 median_ms0.113640003 samples0.11276,0.113640003,0.113918997
+HEURISTIC PV U1088 batch8 candidate7 returned7 workspace0 median_ms0.138160005 samples0.136600003,0.138160005,0.139919996
+SELECTED PV U1088 batch8 candidate5 returned5 workspace0 median_ms0.106239997
+CHECK U704 batch6 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U768 batch106 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U832 batch68 finite_all FP64spots32 maxabs3.7252903e-09
+CHECK U896 batch27 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U960 batch31 finite_all FP64spots32 maxabs7.07805157e-08
+CHECK U1024 batch10 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1088 batch8 finite_all FP64spots32 maxabs1.3038516e-08
+RESULT stream-1-source-2-frontier-65536 queries512 buckets7 owner_bytes519684096 QK_ms3.09531999 PV_ms2.77952003 set_ms5.93111992 issued_TF_s9.50717971 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch11 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch11 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch53 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch53 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch73 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch73 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch61 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch61 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch57 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch57 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch1 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch1 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch11 candidate0 returned0 workspace0 median_ms0.216920003 samples0.216399997,0.216920003,0.217840001
+HEURISTIC QK U768 batch11 candidate1 returned1 workspace0 median_ms0.281560004 samples0.27888,0.281560004,0.284640014
+HEURISTIC QK U768 batch11 candidate2 returned2 workspace0 median_ms0.316280007 samples0.295120001,0.316280007,0.320479989
+HEURISTIC QK U768 batch11 candidate3 returned3 workspace0 median_ms0.416189998 samples0.404520005,0.416189998,0.421039999
+HEURISTIC QK U768 batch11 candidate4 returned4 workspace0 median_ms0.107840002 samples0.103040002,0.107840002,0.108759999
+HEURISTIC QK U768 batch11 candidate5 returned5 workspace0 median_ms0.0984399989 samples0.0970000029,0.0984399989,0.100960001
+HEURISTIC QK U768 batch11 candidate6 returned6 workspace0 median_ms0.11688 samples0.116080001,0.11688,0.117679998
+SELECTED QK U768 batch11 candidate5 returned5 workspace0 median_ms0.0984399989
+HEURISTIC PV U768 batch11 candidate0 returned0 workspace0 median_ms0.204919994 samples0.202360004,0.204919994,0.207320005
+HEURISTIC PV U768 batch11 candidate1 returned1 workspace0 median_ms0.209399998 samples0.205919996,0.209399998,0.209560007
+HEURISTIC PV U768 batch11 candidate2 returned2 workspace0 median_ms0.297520012 samples0.294319987,0.297520012,0.303680003
+HEURISTIC PV U768 batch11 candidate3 returned3 workspace0 median_ms0.298920006 samples0.274159998,0.298920006,0.309839994
+HEURISTIC PV U768 batch11 candidate4 returned4 workspace0 median_ms0.0984399989 samples0.0981199965,0.0984399989,0.0997200012
+HEURISTIC PV U768 batch11 candidate5 returned5 workspace0 median_ms0.106959999 samples0.101120003,0.106959999,0.107519999
+HEURISTIC PV U768 batch11 candidate6 returned6 workspace0 median_ms0.113519996 samples0.108400002,0.113519996,0.118440002
+HEURISTIC PV U768 batch11 candidate7 returned7 workspace0 median_ms0.127800003 samples0.126479998,0.127800003,0.128999993
+SELECTED PV U768 batch11 candidate4 returned4 workspace0 median_ms0.0984399989
+HEURISTIC QK U832 batch53 candidate0 returned0 workspace0 median_ms1.55744004 samples1.52828002,1.55744004,1.56392002
+HEURISTIC QK U832 batch53 candidate1 returned1 workspace0 median_ms1.86767995 samples1.85107994,1.86767995,1.95508003
+HEURISTIC QK U832 batch53 candidate2 returned2 workspace0 median_ms1.87880003 samples1.82827997,1.87880003,1.89199996
+HEURISTIC QK U832 batch53 candidate3 returned3 workspace0 median_ms2.22715998 samples2.22131991,2.22715998,2.24176002
+HEURISTIC QK U832 batch53 candidate4 returned4 workspace0 median_ms0.707159996 samples0.701719999,0.707159996,0.758040011
+HEURISTIC QK U832 batch53 candidate5 returned5 workspace0 median_ms0.551919997 samples0.547800004,0.551919997,0.577799976
+HEURISTIC QK U832 batch53 candidate6 returned6 workspace0 median_ms0.691079974 samples0.681079984,0.691079974,0.697600007
+SELECTED QK U832 batch53 candidate5 returned5 workspace0 median_ms0.551919997
+HEURISTIC PV U832 batch53 candidate0 returned0 workspace0 median_ms1.20596004 samples1.16131997,1.20596004,1.20604002
+HEURISTIC PV U832 batch53 candidate1 returned1 workspace0 median_ms1.14172006 samples1.11608005,1.14172006,1.15476
+HEURISTIC PV U832 batch53 candidate2 returned2 workspace0 median_ms1.67620003 samples1.67512,1.67620003,1.69496
+HEURISTIC PV U832 batch53 candidate3 returned3 workspace0 median_ms1.55320001 samples1.52535999,1.55320001,1.58824003
+HEURISTIC PV U832 batch53 candidate4 returned4 workspace0 median_ms0.426679999 samples0.423200011,0.426679999,0.444359988
+HEURISTIC PV U832 batch53 candidate5 returned5 workspace0 median_ms0.504480004 samples0.486999989,0.504480004,0.523479998
+HEURISTIC PV U832 batch53 candidate6 returned6 workspace0 median_ms0.597199976 samples0.596279979,0.597199976,0.605239987
+HEURISTIC PV U832 batch53 candidate7 returned7 workspace0 median_ms0.763759971 samples0.759440005,0.763759971,0.773079991
+SELECTED PV U832 batch53 candidate4 returned4 workspace0 median_ms0.426679999
+HEURISTIC QK U896 batch73 candidate0 returned0 workspace0 median_ms2.18583989 samples2.1454401,2.18583989,2.29024005
+HEURISTIC QK U896 batch73 candidate1 returned1 workspace0 median_ms2.6907599 samples2.68319988,2.6907599,2.72655988
+HEURISTIC QK U896 batch73 candidate2 returned2 workspace0 median_ms2.72164011 samples2.70212007,2.72164011,2.72512007
+HEURISTIC QK U896 batch73 candidate3 returned3 workspace0 median_ms3.2959199 samples3.28828001,3.2959199,3.32380009
+HEURISTIC QK U896 batch73 candidate4 returned4 workspace0 median_ms0.947999001 samples0.794839978,0.947999001,0.986800015
+HEURISTIC QK U896 batch73 candidate5 returned5 workspace0 median_ms0.83987999 samples0.837119997,0.83987999,0.847599983
+HEURISTIC QK U896 batch73 candidate6 returned6 workspace0 median_ms1.06568003 samples1.06327999,1.06568003,1.06752002
+SELECTED QK U896 batch73 candidate5 returned5 workspace0 median_ms0.83987999
+HEURISTIC PV U896 batch73 candidate0 returned0 workspace0 median_ms1.67107999 samples1.62647998,1.67107999,1.71803999
+HEURISTIC PV U896 batch73 candidate1 returned1 workspace0 median_ms1.62660003 samples1.62507999,1.62660003,1.637918
+HEURISTIC PV U896 batch73 candidate2 returned2 workspace0 median_ms2.42775989 samples2.42571998,2.42775989,2.47072005
+HEURISTIC PV U896 batch73 candidate3 returned3 workspace0 median_ms2.25812006 samples2.23216009,2.25812006,2.31256008
+HEURISTIC PV U896 batch73 candidate4 returned4 workspace0 median_ms0.617120028 samples0.612399995,0.617120028,0.649959981
+HEURISTIC PV U896 batch73 candidate5 returned5 workspace0 median_ms0.766279995 samples0.74684,0.766279995,0.769599974
+HEURISTIC PV U896 batch73 candidate6 returned6 workspace0 median_ms0.866320014 samples0.85115999,0.866320014,0.902239978
+HEURISTIC PV U896 batch73 candidate7 returned7 workspace0 median_ms1.09816003 samples1.09747899,1.09816003,1.10764003
+SELECTED PV U896 batch73 candidate4 returned4 workspace0 median_ms0.617120028
+HEURISTIC QK U960 batch61 candidate0 returned0 workspace0 median_ms2.00359988 samples1.95467997,2.00359988,2.09739995
+HEURISTIC QK U960 batch61 candidate1 returned1 workspace0 median_ms2.43863988 samples2.43319988,2.43863988,2.45363998
+HEURISTIC QK U960 batch61 candidate2 returned2 workspace0 median_ms2.42716002 samples2.40447998,2.42716002,2.42851996
+HEURISTIC QK U960 batch61 candidate3 returned3 workspace0 median_ms2.98171997 samples2.96284008,2.98171997,3.0132401
+HEURISTIC QK U960 batch61 candidate4 returned4 workspace0 median_ms0.955519974 samples0.926959991,0.955519974,1.00440001
+HEURISTIC QK U960 batch61 candidate5 returned5 workspace0 median_ms0.720560014 samples0.653039992,0.720560014,0.728919983
+HEURISTIC QK U960 batch61 candidate6 returned6 workspace0 median_ms0.963760018 samples0.921320021,0.963760018,0.972159982
+SELECTED QK U960 batch61 candidate5 returned5 workspace0 median_ms0.720560014
+HEURISTIC PV U960 batch61 candidate0 returned0 workspace0 median_ms1.48087895 samples1.47016001,1.48087895,1.54164004
+HEURISTIC PV U960 batch61 candidate1 returned1 workspace0 median_ms1.47795999 samples1.45340002,1.47795999,1.48064005
+HEURISTIC PV U960 batch61 candidate2 returned2 workspace0 median_ms2.13619995 samples2.11039996,2.13619995,2.16172004
+HEURISTIC PV U960 batch61 candidate3 returned3 workspace0 median_ms1.97099996 samples1.94099998,1.97099996,2.02523994
+HEURISTIC PV U960 batch61 candidate4 returned4 workspace0 median_ms0.556800008 samples0.538240016,0.556800008,0.558879972
+HEURISTIC PV U960 batch61 candidate5 returned5 workspace0 median_ms0.680040002 samples0.659600019,0.680040002,0.717400014
+HEURISTIC PV U960 batch61 candidate6 returned6 workspace0 median_ms0.785600007 samples0.771520019,0.785600007,0.825519979
+HEURISTIC PV U960 batch61 candidate7 returned7 workspace0 median_ms0.97924 samples0.96983999,0.97924,0.98052001
+SELECTED PV U960 batch61 candidate4 returned4 workspace0 median_ms0.556800008
+HEURISTIC QK U1024 batch57 candidate0 returned0 workspace0 median_ms1.96308005 samples1.91475999,1.96308005,2.04735994
+HEURISTIC QK U1024 batch57 candidate1 returned1 workspace0 median_ms2.39043999 samples2.37032008,2.39043999,2.40696001
+HEURISTIC QK U1024 batch57 candidate2 returned2 workspace0 median_ms2.40215993 samples2.37624002,2.40215993,2.41075993
+HEURISTIC QK U1024 batch57 candidate3 returned3 workspace0 median_ms2.96431994 samples2.95844007,2.96431994,3.05356002
+HEURISTIC QK U1024 batch57 candidate4 returned4 workspace0 median_ms1.03955996 samples0.992320001,1.03955996,1.07219994
+HEURISTIC QK U1024 batch57 candidate5 returned5 workspace0 median_ms0.728839993 samples0.703480005,0.728839993,0.738319993
+HEURISTIC QK U1024 batch57 candidate6 returned6 workspace0 median_ms0.943599999 samples0.911119998,0.943599999,0.952560008
+SELECTED QK U1024 batch57 candidate5 returned5 workspace0 median_ms0.728839993
+HEURISTIC PV U1024 batch57 candidate0 returned0 workspace0 median_ms1.47215998 samples1.43384004,1.47215998,1.53072
+HEURISTIC PV U1024 batch57 candidate1 returned1 workspace0 median_ms1.42612004 samples1.41688001,1.42612004,1.43612003
+HEURISTIC PV U1024 batch57 candidate2 returned2 workspace0 median_ms2.08915997 samples2.05099988,2.08915997,2.10552001
+HEURISTIC PV U1024 batch57 candidate3 returned3 workspace0 median_ms1.99300003 samples1.96360004,1.99300003,2.01539993
+HEURISTIC PV U1024 batch57 candidate4 returned4 workspace0 median_ms0.638040006 samples0.628359973,0.638040006,0.647880018
+HEURISTIC PV U1024 batch57 candidate5 returned5 workspace0 median_ms0.683560014 samples0.674880028,0.683560014,0.684119999
+HEURISTIC PV U1024 batch57 candidate6 returned6 workspace0 median_ms0.747079968 samples0.742200017,0.747079968,0.747600019
+HEURISTIC PV U1024 batch57 candidate7 returned7 workspace0 median_ms0.958920002 samples0.951319993,0.958920002,0.970640004
+SELECTED PV U1024 batch57 candidate4 returned4 workspace0 median_ms0.638040006
+HEURISTIC QK U1088 batch1 candidate0 returned0 workspace0 median_ms0.0590399988 samples0.0589199997,0.0590399988,0.059080001
+HEURISTIC QK U1088 batch1 candidate1 returned1 workspace0 median_ms0.0868399963 samples0.077519998,0.0868399963,0.0876799971
+HEURISTIC QK U1088 batch1 candidate2 returned2 workspace0 median_ms0.087240003 samples0.0868000016,0.087240003,0.0903199986
+HEURISTIC QK U1088 batch1 candidate3 returned3 workspace0 median_ms0.105559997 samples0.0996799991,0.105559997,0.111039996
+HEURISTIC QK U1088 batch1 candidate4 returned4 workspace0 median_ms0.0347199999 samples0.0344000012,0.0347199999,0.0348399989
+HEURISTIC QK U1088 batch1 candidate5 returned5 workspace0 median_ms0.0282799993 samples0.0282000005,0.0282799993,0.0294000003
+HEURISTIC QK U1088 batch1 candidate6 returned6 workspace0 median_ms0.0296400003 samples0.0296400003,0.0296400003,0.0311200004
+SELECTED QK U1088 batch1 candidate5 returned5 workspace0 median_ms0.0282799993
+HEURISTIC PV U1088 batch1 candidate0 returned0 workspace0 median_ms0.0449200012 samples0.0399600007,0.0449200012,0.04648
+HEURISTIC PV U1088 batch1 candidate1 returned1 workspace0 median_ms0.0438399985 samples0.0437199995,0.0438399985,0.0438800007
+HEURISTIC PV U1088 batch1 candidate2 returned2 workspace0 median_ms0.05748 samples0.0573999994,0.05748,0.0580400005
+HEURISTIC PV U1088 batch1 candidate3 returned3 workspace0 median_ms0.0578799993 samples0.0493599996,0.0578799993,0.0587200001
+HEURISTIC PV U1088 batch1 candidate4 returned4 workspace0 median_ms0.0308400001 samples0.0296400003,0.0308400001,0.0309999995
+HEURISTIC PV U1088 batch1 candidate5 returned5 workspace0 median_ms0.0397999994 samples0.0392800011,0.0397999994,0.0399600007
+HEURISTIC PV U1088 batch1 candidate6 returned6 workspace0 median_ms0.02984 samples0.0282799993,0.02984,0.0299200006
+HEURISTIC PV U1088 batch1 candidate7 returned7 workspace0 median_ms0.0264800005 samples0.0264400002,0.0264800005,0.0266399998
+SELECTED PV U1088 batch1 candidate7 returned7 workspace0 median_ms0.0264800005
+CHECK U768 batch11 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U832 batch53 finite_all FP64spots32 maxabs3.7252903e-08
+CHECK U896 batch73 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U960 batch61 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1024 batch57 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1088 batch1 finite_all FP64spots32 maxabs2.98023224e-08
+RESULT stream-1-source-8-frontier-65536 queries512 buckets6 owner_bytes557072384 QK_ms3.3764801 PV_ms2.97659993 set_ms6.35051918 issued_TF_s9.74055721 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U832 batch3 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch3 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch6 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch6 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch44 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch44 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch65 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch65 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch83 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch83 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch55 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch55 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U832 batch3 candidate0 returned0 workspace0 median_ms0.0787200034 samples0.0781999975,0.0787200034,0.0824000016
+HEURISTIC QK U832 batch3 candidate1 returned1 workspace0 median_ms0.0925199986 samples0.0815199986,0.0925199986,0.0987600014
+HEURISTIC QK U832 batch3 candidate2 returned2 workspace0 median_ms0.0892399997 samples0.0846799985,0.0892399997,0.0924799964
+HEURISTIC QK U832 batch3 candidate3 returned3 workspace0 median_ms0.107960001 samples0.10368,0.107960001,0.131640002
+HEURISTIC QK U832 batch3 candidate4 returned4 workspace0 median_ms0.02788 samples0.0277999993,0.02788,0.0285599995
+HEURISTIC QK U832 batch3 candidate5 returned5 workspace0 median_ms0.0361200012 samples0.0355999991,0.0361200012,0.0365200005
+HEURISTIC QK U832 batch3 candidate6 returned6 workspace0 median_ms0.0431200005 samples0.038279999,0.0431200005,0.0432000011
+SELECTED QK U832 batch3 candidate4 returned4 workspace0 median_ms0.02788
+HEURISTIC PV U832 batch3 candidate0 returned0 workspace0 median_ms0.0565599985 samples0.0562000014,0.0565599985,0.0573199987
+HEURISTIC PV U832 batch3 candidate1 returned1 workspace0 median_ms0.0679999962 samples0.0623599999,0.0679999962,0.0788000003
+HEURISTIC PV U832 batch3 candidate2 returned2 workspace0 median_ms0.0811199993 samples0.0797600001,0.0811199993,0.0816399977
+HEURISTIC PV U832 batch3 candidate3 returned3 workspace0 median_ms0.0828000009 samples0.0826800019,0.0828000009,0.0841199979
+HEURISTIC PV U832 batch3 candidate4 returned4 workspace0 median_ms0.0305199996 samples0.0302799996,0.0305199996,0.0306400005
+HEURISTIC PV U832 batch3 candidate5 returned5 workspace0 median_ms0.0281199999 samples0.0280399993,0.0281199999,0.0284000002
+HEURISTIC PV U832 batch3 candidate6 returned6 workspace0 median_ms0.03156 samples0.0307599995,0.03156,0.0322799981
+HEURISTIC PV U832 batch3 candidate7 returned7 workspace0 median_ms0.0340799987 samples0.0339200012,0.0340799987,0.0355999991
+SELECTED PV U832 batch3 candidate5 returned5 workspace0 median_ms0.0281199999
+HEURISTIC QK U896 batch6 candidate0 returned0 workspace0 median_ms0.160280004 samples0.156079993,0.160280004,0.160679996
+HEURISTIC QK U896 batch6 candidate1 returned1 workspace0 median_ms0.211160004 samples0.208440006,0.211160004,0.214880005
+HEURISTIC QK U896 batch6 candidate2 returned2 workspace0 median_ms0.227320001 samples0.210920006,0.227320001,0.227799997
+HEURISTIC QK U896 batch6 candidate3 returned3 workspace0 median_ms0.266279995 samples0.26256001,0.266279995,0.275480002
+HEURISTIC QK U896 batch6 candidate4 returned4 workspace0 median_ms0.0769200027 samples0.0765599981,0.0769200027,0.0773599967
+HEURISTIC QK U896 batch6 candidate5 returned5 workspace0 median_ms0.0631999969 samples0.0628399998,0.0631999969,0.0647199973
+HEURISTIC QK U896 batch6 candidate6 returned6 workspace0 median_ms0.0815600008 samples0.0807999969,0.0815600008,0.0820000023
+SELECTED QK U896 batch6 candidate5 returned5 workspace0 median_ms0.0631999969
+HEURISTIC PV U896 batch6 candidate0 returned0 workspace0 median_ms0.148760006 samples0.134759992,0.148760006,0.154520005
+HEURISTIC PV U896 batch6 candidate1 returned1 workspace0 median_ms0.134320006 samples0.124679998,0.134320006,0.143519998
+HEURISTIC PV U896 batch6 candidate2 returned2 workspace0 median_ms0.187439993 samples0.186839998,0.187439993,0.188040003
+HEURISTIC PV U896 batch6 candidate3 returned3 workspace0 median_ms0.200159997 samples0.194279999,0.200159997,0.201159999
+HEURISTIC PV U896 batch6 candidate4 returned4 workspace0 median_ms0.0566000007 samples0.0564800017,0.0566000007,0.0567599982
+HEURISTIC PV U896 batch6 candidate5 returned5 workspace0 median_ms0.0820000023 samples0.0803999975,0.0820000023,0.0826800019
+HEURISTIC PV U896 batch6 candidate6 returned6 workspace0 median_ms0.0782800019 samples0.0772399977,0.0782800019,0.0783599988
+HEURISTIC PV U896 batch6 candidate7 returned7 workspace0 median_ms0.0858799964 samples0.0850000009,0.0858799964,0.087240003
+SELECTED PV U896 batch6 candidate4 returned4 workspace0 median_ms0.0566000007
+HEURISTIC QK U960 batch44 candidate0 returned0 workspace0 median_ms1.43783998 samples1.41996002,1.43783998,1.45544004
+HEURISTIC QK U960 batch44 candidate1 returned1 workspace0 median_ms1.71896005 samples1.70627999,1.71896005,1.74064004
+HEURISTIC QK U960 batch44 candidate2 returned2 workspace0 median_ms1.73231995 samples1.72704005,1.73231995,1.73736
+HEURISTIC QK U960 batch44 candidate3 returned3 workspace0 median_ms2.09904003 samples2.08468008,2.09904003,2.14339995
+HEURISTIC QK U960 batch44 candidate4 returned4 workspace0 median_ms0.620599985 samples0.61875999,0.620599985,0.841279984
+HEURISTIC QK U960 batch44 candidate5 returned5 workspace0 median_ms0.581520021 samples0.540799975,0.581520021,0.589359999
+HEURISTIC QK U960 batch44 candidate6 returned6 workspace0 median_ms0.674799979 samples0.646120012,0.674799979,0.68712002
+SELECTED QK U960 batch44 candidate5 returned5 workspace0 median_ms0.581520021
+HEURISTIC PV U960 batch44 candidate0 returned0 workspace0 median_ms1.13080001 samples1.10259998,1.13080001,1.15287995
+HEURISTIC PV U960 batch44 candidate1 returned1 workspace0 median_ms1.04024005 samples1.02336001,1.04024005,1.05856001
+HEURISTIC PV U960 batch44 candidate2 returned2 workspace0 median_ms1.56288004 samples1.54908001,1.56288004,1.60836005
+HEURISTIC PV U960 batch44 candidate3 returned3 workspace0 median_ms1.44728005 samples1.42548001,1.44728005,1.45456004
+HEURISTIC PV U960 batch44 candidate4 returned4 workspace0 median_ms0.403039992 samples0.398759991,0.403039992,0.427920014
+HEURISTIC PV U960 batch44 candidate5 returned5 workspace0 median_ms0.47428 samples0.462040007,0.47428,0.486479998
+HEURISTIC PV U960 batch44 candidate6 returned6 workspace0 median_ms0.563679993 samples0.56032002,0.563679993,0.567520022
+HEURISTIC PV U960 batch44 candidate7 returned7 workspace0 median_ms0.707239985 samples0.70539999,0.707239985,0.70735997
+SELECTED PV U960 batch44 candidate4 returned4 workspace0 median_ms0.403039992
+HEURISTIC QK U1024 batch65 candidate0 returned0 workspace0 median_ms2.21323991 samples2.15700006,2.21323991,2.29359889
+HEURISTIC QK U1024 batch65 candidate1 returned1 workspace0 median_ms2.68212008 samples2.66064,2.68212008,2.7414
+HEURISTIC QK U1024 batch65 candidate2 returned2 workspace0 median_ms2.72803998 samples2.68388009,2.72803998,2.73995996
+HEURISTIC QK U1024 batch65 candidate3 returned3 workspace0 median_ms3.33387995 samples3.32931995,3.33387995,3.34987998
+HEURISTIC QK U1024 batch65 candidate4 returned4 workspace0 median_ms1.14927995 samples1.09171999,1.14927995,1.15812004
+HEURISTIC QK U1024 batch65 candidate5 returned5 workspace0 median_ms0.818159997 samples0.801079988,0.818159997,0.840560019
+HEURISTIC QK U1024 batch65 candidate6 returned6 workspace0 median_ms1.04263997 samples1.03564,1.04263997,1.04884005
+SELECTED QK U1024 batch65 candidate5 returned5 workspace0 median_ms0.818159997
+HEURISTIC PV U1024 batch65 candidate0 returned0 workspace0 median_ms1.61484003 samples1.57224,1.61484003,1.67312002
+HEURISTIC PV U1024 batch65 candidate1 returned1 workspace0 median_ms1.59280002 samples1.58039999,1.59280002,1.61287999
+HEURISTIC PV U1024 batch65 candidate2 returned2 workspace0 median_ms2.31335998 samples2.30387998,2.31335998,2.36436009
+HEURISTIC PV U1024 batch65 candidate3 returned3 workspace0 median_ms2.19731998 samples2.18352008,2.19731998,2.20596004
+HEURISTIC PV U1024 batch65 candidate4 returned4 workspace0 median_ms0.686320007 samples0.678680003,0.686320007,0.72043997
+HEURISTIC PV U1024 batch65 candidate5 returned5 workspace0 median_ms0.744400024 samples0.743239999,0.744400024,0.764519989
+HEURISTIC PV U1024 batch65 candidate6 returned6 workspace0 median_ms0.840200007 samples0.831759989,0.840200007,0.84483999
+HEURISTIC PV U1024 batch65 candidate7 returned7 workspace0 median_ms1.10288 samples1.08563995,1.10288,1.10648
+SELECTED PV U1024 batch65 candidate4 returned4 workspace0 median_ms0.686320007
+HEURISTIC QK U1088 batch83 candidate0 returned0 workspace0 median_ms2.89344001 samples2.88919997,2.89344001,2.96711993
+HEURISTIC QK U1088 batch83 candidate1 returned1 workspace0 median_ms3.6709199 samples3.63643789,3.6709199,3.68167996
+HEURISTIC QK U1088 batch83 candidate2 returned2 workspace0 median_ms3.61015987 samples3.60127997,3.61015987,3.61904001
+HEURISTIC QK U1088 batch83 candidate3 returned3 workspace0 median_ms4.50227976 samples4.49291992,4.50227976,4.54075909
+HEURISTIC QK U1088 batch83 candidate4 returned4 workspace0 median_ms1.21379995 samples1.20060003,1.21379995,1.29411995
+HEURISTIC QK U1088 batch83 candidate5 returned5 workspace0 median_ms1.13683999 samples1.10228002,1.13683999,1.16336
+HEURISTIC QK U1088 batch83 candidate6 returned6 workspace0 median_ms1.42856002 samples1.42779803,1.42856002,1.44016004
+SELECTED QK U1088 batch83 candidate5 returned5 workspace0 median_ms1.13683999
+HEURISTIC PV U1088 batch83 candidate0 returned0 workspace0 median_ms2.15167999 samples2.14215994,2.15167999,2.24639988
+HEURISTIC PV U1088 batch83 candidate1 returned1 workspace0 median_ms2.21320009 samples2.17964005,2.21320009,2.21560001
+HEURISTIC PV U1088 batch83 candidate2 returned2 workspace0 median_ms3.17723989 samples3.1767199,3.17723989,3.25388002
+HEURISTIC PV U1088 batch83 candidate3 returned3 workspace0 median_ms3.00875998 samples2.93147993,3.00875998,3.00903988
+HEURISTIC PV U1088 batch83 candidate4 returned4 workspace0 median_ms0.840839982 samples0.80467999,0.840839982,0.879920006
+HEURISTIC PV U1088 batch83 candidate5 returned5 workspace0 median_ms1.03335798 samples1.02403903,1.03335798,1.03364003
+HEURISTIC PV U1088 batch83 candidate6 returned6 workspace0 median_ms1.12443995 samples1.11647999,1.12443995,1.13680005
+HEURISTIC PV U1088 batch83 candidate7 returned7 workspace0 median_ms1.46720004 samples1.45552003,1.46720004,1.47132003
+SELECTED PV U1088 batch83 candidate4 returned4 workspace0 median_ms0.840839982
+HEURISTIC QK U1152 batch55 candidate0 returned0 workspace0 median_ms2.10220003 samples2.0632,2.10220003,2.18519998
+HEURISTIC QK U1152 batch55 candidate1 returned1 workspace0 median_ms2.56383991 samples2.56019998,2.56383991,2.58960009
+HEURISTIC QK U1152 batch55 candidate2 returned2 workspace0 median_ms2.60764003 samples2.5769999,2.60764003,2.6577599
+HEURISTIC QK U1152 batch55 candidate3 returned3 workspace0 median_ms3.15507793 samples3.15260005,3.15507793,3.16251993
+HEURISTIC QK U1152 batch55 candidate4 returned4 workspace0 median_ms1.02251995 samples0.895359993,1.02251995,1.03064001
+HEURISTIC QK U1152 batch55 candidate5 returned5 workspace0 median_ms0.744599998 samples0.693000019,0.744599998,0.749239981
+HEURISTIC QK U1152 batch55 candidate6 returned6 workspace0 median_ms1.03628004 samples1.00647998,1.03628004,1.0402
+SELECTED QK U1152 batch55 candidate5 returned5 workspace0 median_ms0.744599998
+HEURISTIC PV U1152 batch55 candidate0 returned0 workspace0 median_ms1.57395995 samples1.55239999,1.57395995,1.60344005
+HEURISTIC PV U1152 batch55 candidate1 returned1 workspace0 median_ms1.53491998 samples1.53175998,1.53491998,1.54015994
+HEURISTIC PV U1152 batch55 candidate2 returned2 workspace0 median_ms2.26503992 samples2.25864005,2.26503992,2.27351999
+HEURISTIC PV U1152 batch55 candidate3 returned3 workspace0 median_ms2.11940002 samples2.11231995,2.11940002,2.17176008
+HEURISTIC PV U1152 batch55 candidate4 returned4 workspace0 median_ms0.579320014 samples0.568480015,0.579320014,0.595160007
+HEURISTIC PV U1152 batch55 candidate5 returned5 workspace0 median_ms0.675080001 samples0.663680017,0.675080001,0.698000014
+HEURISTIC PV U1152 batch55 candidate6 returned6 workspace0 median_ms0.788039982 samples0.779240012,0.788039982,0.790960014
+HEURISTIC PV U1152 batch55 candidate7 returned7 workspace0 median_ms1.02075994 samples1.01292002,1.02075994,1.02564001
+SELECTED PV U1152 batch55 candidate4 returned4 workspace0 median_ms0.579320014
+CHECK U832 batch3 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U896 batch6 finite_all FP64spots32 maxabs2.23517418e-08
+CHECK U960 batch44 finite_all FP64spots32 maxabs1.67638063e-08
+CHECK U1024 batch65 finite_all FP64spots32 maxabs3.53902578e-08
+CHECK U1088 batch83 finite_all FP64spots32 maxabs1.49011612e-08
+CHECK U1152 batch55 finite_all FP64spots32 maxabs5.96046448e-08
+RESULT stream-2-source-14-frontier-65536 queries512 buckets6 owner_bytes618659840 QK_ms3.68616009 PV_ms3.32895994 set_ms7.09923983 issued_TF_s9.9823308 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U704 batch3 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U704 batch3 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch40 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch40 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch44 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch44 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch51 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch51 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch74 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch74 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch36 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch36 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch8 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch8 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U704 batch3 candidate0 returned0 workspace0 median_ms0.078639999 samples0.0780799985,0.078639999,0.0796800032
+HEURISTIC QK U704 batch3 candidate1 returned1 workspace0 median_ms0.0806400031 samples0.0765200034,0.0806400031,0.0855600014
+HEURISTIC QK U704 batch3 candidate2 returned2 workspace0 median_ms0.0838000029 samples0.0773999989,0.0838000029,0.0892399997
+HEURISTIC QK U704 batch3 candidate3 returned3 workspace0 median_ms0.0975600034 samples0.0912799984,0.0975600034,0.0994800031
+HEURISTIC QK U704 batch3 candidate4 returned4 workspace0 median_ms0.0278399996 samples0.0275999997,0.0278399996,0.0281600002
+HEURISTIC QK U704 batch3 candidate5 returned5 workspace0 median_ms0.0337999985 samples0.0335999988,0.0337999985,0.0366800018
+HEURISTIC QK U704 batch3 candidate6 returned6 workspace0 median_ms0.0377199985 samples0.0368000008,0.0377199985,0.0380799994
+SELECTED QK U704 batch3 candidate4 returned4 workspace0 median_ms0.0278399996
+HEURISTIC PV U704 batch3 candidate0 returned0 workspace0 median_ms0.0484800003 samples0.0483999997,0.0484800003,0.0489600003
+HEURISTIC PV U704 batch3 candidate1 returned1 workspace0 median_ms0.0647199973 samples0.0548,0.0647199973,0.0776000023
+HEURISTIC PV U704 batch3 candidate2 returned2 workspace0 median_ms0.0775600001 samples0.066519998,0.0775600001,0.0776799992
+HEURISTIC PV U704 batch3 candidate3 returned3 workspace0 median_ms0.0737000033 samples0.0531600006,0.0737000033,0.077519998
+HEURISTIC PV U704 batch3 candidate4 returned4 workspace0 median_ms0.0282799993 samples0.027999999,0.0282799993,0.0286400001
+HEURISTIC PV U704 batch3 candidate5 returned5 workspace0 median_ms0.0272799991 samples0.0260000005,0.0272799991,0.0276800003
+HEURISTIC PV U704 batch3 candidate6 returned6 workspace0 median_ms0.0285599995 samples0.02788,0.0285599995,0.0294799991
+HEURISTIC PV U704 batch3 candidate7 returned7 workspace0 median_ms0.0317999981 samples0.0313600004,0.0317999981,0.0325199999
+SELECTED PV U704 batch3 candidate5 returned5 workspace0 median_ms0.0272799991
+HEURISTIC QK U832 batch40 candidate0 returned0 workspace0 median_ms1.09739995 samples1.05151999,1.09739995,1.12652004
+HEURISTIC QK U832 batch40 candidate1 returned1 workspace0 median_ms1.43444002 samples1.42460001,1.43444002,1.45648003
+HEURISTIC QK U832 batch40 candidate2 returned2 workspace0 median_ms1.41004002 samples1.39263999,1.41004002,1.41056001
+HEURISTIC QK U832 batch40 candidate3 returned3 workspace0 median_ms1.73119998 samples1.69835997,1.73119998,1.73267996
+HEURISTIC QK U832 batch40 candidate4 returned4 workspace0 median_ms0.631999969 samples0.575399995,0.631999969,0.652480006
+HEURISTIC QK U832 batch40 candidate5 returned5 workspace0 median_ms0.435880005 samples0.433079988,0.435880005,0.444480002
+HEURISTIC QK U832 batch40 candidate6 returned6 workspace0 median_ms0.546760023 samples0.535399973,0.546760023,0.553879976
+SELECTED QK U832 batch40 candidate5 returned5 workspace0 median_ms0.435880005
+HEURISTIC PV U832 batch40 candidate0 returned0 workspace0 median_ms0.911920011 samples0.910399973,0.911920011,0.924239993
+HEURISTIC PV U832 batch40 candidate1 returned1 workspace0 median_ms0.85680002 samples0.818040013,0.85680002,0.859200001
+HEURISTIC PV U832 batch40 candidate2 returned2 workspace0 median_ms1.31851995 samples1.30299997,1.31851995,1.32516003
+HEURISTIC PV U832 batch40 candidate3 returned3 workspace0 median_ms1.22319996 samples1.20736003,1.22319996,1.22484004
+HEURISTIC PV U832 batch40 candidate4 returned4 workspace0 median_ms0.317400008 samples0.315919995,0.317400008,0.327520013
+HEURISTIC PV U832 batch40 candidate5 returned5 workspace0 median_ms0.357320011 samples0.353280008,0.357320011,0.376239985
+HEURISTIC PV U832 batch40 candidate6 returned6 workspace0 median_ms0.446280003 samples0.439880013,0.446280003,0.451799989
+HEURISTIC PV U832 batch40 candidate7 returned7 workspace0 median_ms0.579479992 samples0.573759973,0.579479992,0.593999982
+SELECTED PV U832 batch40 candidate4 returned4 workspace0 median_ms0.317400008
+HEURISTIC QK U896 batch44 candidate0 returned0 workspace0 median_ms1.41608 samples1.37515998,1.41608,1.48479998
+HEURISTIC QK U896 batch44 candidate1 returned1 workspace0 median_ms1.63655996 samples1.61619997,1.63655996,1.70195997
+HEURISTIC QK U896 batch44 candidate2 returned2 workspace0 median_ms1.63836002 samples1.61451995,1.63836002,1.63847995
+HEURISTIC QK U896 batch44 candidate3 returned3 workspace0 median_ms2.03828001 samples2.03035998,2.03828001,2.04907894
+HEURISTIC QK U896 batch44 candidate4 returned4 workspace0 median_ms0.672479987 samples0.577600002,0.672479987,0.673080027
+HEURISTIC QK U896 batch44 candidate5 returned5 workspace0 median_ms0.521600008 samples0.511080027,0.521600008,0.529240012
+HEURISTIC QK U896 batch44 candidate6 returned6 workspace0 median_ms0.618359983 samples0.614719987,0.618359983,0.624239981
+SELECTED QK U896 batch44 candidate5 returned5 workspace0 median_ms0.521600008
+HEURISTIC PV U896 batch44 candidate0 returned0 workspace0 median_ms1.06068003 samples1.03480005,1.06068003,1.08423996
+HEURISTIC PV U896 batch44 candidate1 returned1 workspace0 median_ms1.00232005 samples0.984719992,1.00232005,1.01056004
+HEURISTIC PV U896 batch44 candidate2 returned2 workspace0 median_ms1.48332 samples1.47319996,1.48332,1.49963999
+HEURISTIC PV U896 batch44 candidate3 returned3 workspace0 median_ms1.39256001 samples1.36907995,1.39256001,1.42156005
+HEURISTIC PV U896 batch44 candidate4 returned4 workspace0 median_ms0.387160003 samples0.386680007,0.387160003,0.391200006
+HEURISTIC PV U896 batch44 candidate5 returned5 workspace0 median_ms0.43847999 samples0.438279986,0.43847999,0.443679988
+HEURISTIC PV U896 batch44 candidate6 returned6 workspace0 median_ms0.52579999 samples0.522119999,0.52579999,0.525879979
+HEURISTIC PV U896 batch44 candidate7 returned7 workspace0 median_ms0.690559983 samples0.681999981,0.690559983,0.692520022
+SELECTED PV U896 batch44 candidate4 returned4 workspace0 median_ms0.387160003
+HEURISTIC QK U960 batch51 candidate0 returned0 workspace0 median_ms1.71047997 samples1.65848005,1.71047997,1.77795994
+HEURISTIC QK U960 batch51 candidate1 returned1 workspace0 median_ms2.01683998 samples2.00295997,2.01683998,2.02236009
+HEURISTIC QK U960 batch51 candidate2 returned2 workspace0 median_ms2.04243994 samples2.0111599,2.04243994,2.0552001
+HEURISTIC QK U960 batch51 candidate3 returned3 workspace0 median_ms2.48611999 samples2.48140001,2.48611999,2.49148011
+HEURISTIC QK U960 batch51 candidate4 returned4 workspace0 median_ms0.729080021 samples0.726119995,0.729080021,0.756120026
+HEURISTIC QK U960 batch51 candidate5 returned5 workspace0 median_ms0.640519977 samples0.635320008,0.640519977,0.648559988
+HEURISTIC QK U960 batch51 candidate6 returned6 workspace0 median_ms0.777480006 samples0.777119994,0.777480006,0.785279989
+SELECTED QK U960 batch51 candidate5 returned5 workspace0 median_ms0.640519977
+HEURISTIC PV U960 batch51 candidate0 returned0 workspace0 median_ms1.28524005 samples1.27240002,1.28524005,1.32247996
+HEURISTIC PV U960 batch51 candidate1 returned1 workspace0 median_ms1.20027995 samples1.19796002,1.20027995,1.20547998
+HEURISTIC PV U960 batch51 candidate2 returned2 workspace0 median_ms1.81931996 samples1.79112005,1.81931996,1.82423997
+HEURISTIC PV U960 batch51 candidate3 returned3 workspace0 median_ms1.70695996 samples1.69299996,1.70695996,1.73219895
+HEURISTIC PV U960 batch51 candidate4 returned4 workspace0 median_ms0.471799999 samples0.468120009,0.471799999,0.490159988
+HEURISTIC PV U960 batch51 candidate5 returned5 workspace0 median_ms0.56595999 samples0.553560019,0.56595999,0.57603997
+HEURISTIC PV U960 batch51 candidate6 returned6 workspace0 median_ms0.693120003 samples0.673720002,0.693120003,0.698559999
+HEURISTIC PV U960 batch51 candidate7 returned7 workspace0 median_ms0.809880018 samples0.809199989,0.809880018,0.81151998
+SELECTED PV U960 batch51 candidate4 returned4 workspace0 median_ms0.471799999
+HEURISTIC QK U1024 batch74 candidate0 returned0 workspace0 median_ms2.51828003 samples2.44228005,2.51828003,2.61644006
+HEURISTIC QK U1024 batch74 candidate1 returned1 workspace0 median_ms3.12980008 samples3.11980009,3.12980008,3.16364002
+HEURISTIC QK U1024 batch74 candidate2 returned2 workspace0 median_ms3.14736009 samples3.11308002,3.14736009,3.15452003
+HEURISTIC QK U1024 batch74 candidate3 returned3 workspace0 median_ms3.8778801 samples3.87655997,3.8778801,3.98864007
+HEURISTIC QK U1024 batch74 candidate4 returned4 workspace0 median_ms1.27196002 samples1.1286,1.27196002,1.30483997
+HEURISTIC QK U1024 batch74 candidate5 returned5 workspace0 median_ms0.953079998 samples0.932720006,0.953079998,0.964760005
+HEURISTIC QK U1024 batch74 candidate6 returned6 workspace0 median_ms1.24847996 samples1.22979999,1.24847996,1.25144005
+SELECTED QK U1024 batch74 candidate5 returned5 workspace0 median_ms0.953079998
+HEURISTIC PV U1024 batch74 candidate0 returned0 workspace0 median_ms1.89763999 samples1.83036005,1.89763999,1.94156003
+HEURISTIC PV U1024 batch74 candidate1 returned1 workspace0 median_ms1.85308003 samples1.84703994,1.85308003,1.87319994
+HEURISTIC PV U1024 batch74 candidate2 returned2 workspace0 median_ms2.67827988 samples2.65912008,2.67827988,2.67883992
+HEURISTIC PV U1024 batch74 candidate3 returned3 workspace0 median_ms2.57155991 samples2.55956006,2.57155991,2.63003898
+HEURISTIC PV U1024 batch74 candidate4 returned4 workspace0 median_ms0.793600023 samples0.756760001,0.793600023,0.836520016
+HEURISTIC PV U1024 batch74 candidate5 returned5 workspace0 median_ms0.915120006 samples0.914279997,0.915120006,0.916960001
+HEURISTIC PV U1024 batch74 candidate6 returned6 workspace0 median_ms0.995719969 samples0.965879977,0.995719969,1.01875997
+HEURISTIC PV U1024 batch74 candidate7 returned7 workspace0 median_ms1.23300004 samples1.23160005,1.23300004,1.24331999
+SELECTED PV U1024 batch74 candidate4 returned4 workspace0 median_ms0.793600023
+HEURISTIC QK U1088 batch36 candidate0 returned0 workspace0 median_ms1.40587997 samples1.37448001,1.40587997,1.48311996
+HEURISTIC QK U1088 batch36 candidate1 returned1 workspace0 median_ms1.61868 samples1.60391998,1.61868,1.64543998
+HEURISTIC QK U1088 batch36 candidate2 returned2 workspace0 median_ms1.64219999 samples1.63235998,1.64219999,1.66455996
+HEURISTIC QK U1088 batch36 candidate3 returned3 workspace0 median_ms2.00379992 samples1.99163997,2.00379992,2.0111599
+HEURISTIC QK U1088 batch36 candidate4 returned4 workspace0 median_ms0.628679991 samples0.516160011,0.628679991,0.63252002
+HEURISTIC QK U1088 batch36 candidate5 returned5 workspace0 median_ms0.512719989 samples0.488759995,0.512719989,0.533640027
+HEURISTIC QK U1088 batch36 candidate6 returned6 workspace0 median_ms0.629920006 samples0.617240012,0.629920006,0.638719976
+SELECTED QK U1088 batch36 candidate5 returned5 workspace0 median_ms0.512719989
+HEURISTIC PV U1088 batch36 candidate0 returned0 workspace0 median_ms1.04647803 samples1.02971995,1.04647803,1.06024003
+HEURISTIC PV U1088 batch36 candidate1 returned1 workspace0 median_ms0.998839974 samples0.993160009,0.998839974,1.01075995
+HEURISTIC PV U1088 batch36 candidate2 returned2 workspace0 median_ms1.41395998 samples1.38207996,1.41395998,1.42768002
+HEURISTIC PV U1088 batch36 candidate3 returned3 workspace0 median_ms1.30480003 samples1.30268002,1.30480003,1.32340002
+HEURISTIC PV U1088 batch36 candidate4 returned4 workspace0 median_ms0.381760001 samples0.37184,0.381760001,0.384000003
+HEURISTIC PV U1088 batch36 candidate5 returned5 workspace0 median_ms0.410560012 samples0.391959995,0.410560012,0.422320008
+HEURISTIC PV U1088 batch36 candidate6 returned6 workspace0 median_ms0.492639989 samples0.47367999,0.492639989,0.495999992
+HEURISTIC PV U1088 batch36 candidate7 returned7 workspace0 median_ms0.654280007 samples0.646920025,0.654280007,0.655640006
+SELECTED PV U1088 batch36 candidate4 returned4 workspace0 median_ms0.381760001
+HEURISTIC QK U1152 batch8 candidate0 returned0 workspace0 median_ms0.40772 samples0.389679998,0.40772,0.409159988
+HEURISTIC QK U1152 batch8 candidate1 returned1 workspace0 median_ms0.480720013 samples0.435359985,0.480720013,0.487320006
+HEURISTIC QK U1152 batch8 candidate2 returned2 workspace0 median_ms0.432639003 samples0.398200005,0.432639003,0.433880001
+HEURISTIC QK U1152 batch8 candidate3 returned3 workspace0 median_ms0.497040004 samples0.481440008,0.497040004,0.500280023
+HEURISTIC QK U1152 batch8 candidate4 returned4 workspace0 median_ms0.104520001 samples0.104520001,0.104520001,0.10492
+HEURISTIC QK U1152 batch8 candidate5 returned5 workspace0 median_ms0.104759999 samples0.104359999,0.104759999,0.105599999
+HEURISTIC QK U1152 batch8 candidate6 returned6 workspace0 median_ms0.138520002 samples0.134599999,0.138520002,0.139479995
+SELECTED QK U1152 batch8 candidate4 returned4 workspace0 median_ms0.104520001
+HEURISTIC PV U1152 batch8 candidate0 returned0 workspace0 median_ms0.22304 samples0.222039998,0.22304,0.223360002
+HEURISTIC PV U1152 batch8 candidate1 returned1 workspace0 median_ms0.230680004 samples0.208240002,0.230680004,0.240559995
+HEURISTIC PV U1152 batch8 candidate2 returned2 workspace0 median_ms0.331880003 samples0.323680013,0.331880003,0.332599998
+HEURISTIC PV U1152 batch8 candidate3 returned3 workspace0 median_ms0.321960002 samples0.313679993,0.321960002,0.340680003
+HEURISTIC PV U1152 batch8 candidate4 returned4 workspace0 median_ms0.120480001 samples0.118919998,0.120480001,0.130239993
+HEURISTIC PV U1152 batch8 candidate5 returned5 workspace0 median_ms0.1118 samples0.110959999,0.1118,0.1118
+HEURISTIC PV U1152 batch8 candidate6 returned6 workspace0 median_ms0.121040002 samples0.120200001,0.121040002,0.127639994
+HEURISTIC PV U1152 batch8 candidate7 returned7 workspace0 median_ms0.146720007 samples0.145840004,0.146720007,0.147039995
+SELECTED PV U1152 batch8 candidate5 returned5 workspace0 median_ms0.1118
+CHECK U704 batch3 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U832 batch40 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U896 batch44 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U960 batch51 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1024 batch74 finite_all FP64spots32 maxabs1.49011612e-08
+CHECK U1088 batch36 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1152 batch8 finite_all FP64spots32 maxabs1.49011612e-08
+RESULT stream-2-source-2-frontier-65536 queries512 buckets7 owner_bytes578519040 QK_ms3.57240009 PV_ms3.15608001 set_ms6.71348 issued_TF_s9.68125843 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch11 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch11 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch60 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch60 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch73 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch73 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch61 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch61 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch44 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch44 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch7 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch7 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch11 candidate0 returned0 workspace0 median_ms0.219870001 samples0.21672,0.219870001,0.229519993
+HEURISTIC QK U768 batch11 candidate1 returned1 workspace0 median_ms0.290360004 samples0.277079999,0.290360004,0.290960014
+HEURISTIC QK U768 batch11 candidate2 returned2 workspace0 median_ms0.306919992 samples0.306239992,0.306919992,0.31279999
+HEURISTIC QK U768 batch11 candidate3 returned3 workspace0 median_ms0.407159984 samples0.400999993,0.407159984,0.41080001
+HEURISTIC QK U768 batch11 candidate4 returned4 workspace0 median_ms0.107720003 samples0.104680002,0.107720003,0.110679999
+HEURISTIC QK U768 batch11 candidate5 returned5 workspace0 median_ms0.0976400003 samples0.0943199992,0.0976400003,0.0987600014
+HEURISTIC QK U768 batch11 candidate6 returned6 workspace0 median_ms0.114639997 samples0.113920003,0.114639997,0.119319998
+SELECTED QK U768 batch11 candidate5 returned5 workspace0 median_ms0.0976400003
+HEURISTIC PV U768 batch11 candidate0 returned0 workspace0 median_ms0.204040006 samples0.202959999,0.204040006,0.213239998
+HEURISTIC PV U768 batch11 candidate1 returned1 workspace0 median_ms0.204999998 samples0.202240005,0.204999998,0.2104
+HEURISTIC PV U768 batch11 candidate2 returned2 workspace0 median_ms0.308039993 samples0.303959996,0.308039993,0.315120012
+HEURISTIC PV U768 batch11 candidate3 returned3 workspace0 median_ms0.311399996 samples0.291079998,0.311399996,0.317000002
+HEURISTIC PV U768 batch11 candidate4 returned4 workspace0 median_ms0.102279998 samples0.100840002,0.102279998,0.102839999
+HEURISTIC PV U768 batch11 candidate5 returned5 workspace0 median_ms0.109119996 samples0.108999997,0.109119996,0.109640002
+HEURISTIC PV U768 batch11 candidate6 returned6 workspace0 median_ms0.114 samples0.113200001,0.114,0.116800003
+HEURISTIC PV U768 batch11 candidate7 returned7 workspace0 median_ms0.134120002 samples0.134039998,0.134120002,0.135199994
+SELECTED PV U768 batch11 candidate4 returned4 workspace0 median_ms0.102279998
+HEURISTIC QK U832 batch60 candidate0 returned0 workspace0 median_ms1.71780002 samples1.68695998,1.71780002,1.74712002
+HEURISTIC QK U832 batch60 candidate1 returned1 workspace0 median_ms2.0773201 samples2.05067992,2.0773201,2.11051989
+HEURISTIC QK U832 batch60 candidate2 returned2 workspace0 median_ms2.11035991 samples2.10224009,2.11035991,2.12127995
+HEURISTIC QK U832 batch60 candidate3 returned3 workspace0 median_ms2.53040004 samples2.5299201,2.53040004,2.53976011
+HEURISTIC QK U832 batch60 candidate4 returned4 workspace0 median_ms0.754079998 samples0.738200009,0.754079998,0.872879982
+HEURISTIC QK U832 batch60 candidate5 returned5 workspace0 median_ms0.626760006 samples0.595040023,0.626760006,0.637520015
+HEURISTIC QK U832 batch60 candidate6 returned6 workspace0 median_ms0.784079969 samples0.772199988,0.784079969,0.802839994
+SELECTED QK U832 batch60 candidate5 returned5 workspace0 median_ms0.626760006
+HEURISTIC PV U832 batch60 candidate0 returned0 workspace0 median_ms1.34687996 samples1.30952001,1.34687996,1.35388005
+HEURISTIC PV U832 batch60 candidate1 returned1 workspace0 median_ms1.26644003 samples1.24787998,1.26644003,1.28380001
+HEURISTIC PV U832 batch60 candidate2 returned2 workspace0 median_ms1.85567999 samples1.85083997,1.85567999,1.90639997
+HEURISTIC PV U832 batch60 candidate3 returned3 workspace0 median_ms1.75028002 samples1.73984003,1.75028002,1.77012002
+HEURISTIC PV U832 batch60 candidate4 returned4 workspace0 median_ms0.475400001 samples0.474000007,0.475400001,0.480919987
+HEURISTIC PV U832 batch60 candidate5 returned5 workspace0 median_ms0.542280018 samples0.539719999,0.542280018,0.562399983
+HEURISTIC PV U832 batch60 candidate6 returned6 workspace0 median_ms0.663839996 samples0.66079998,0.663839996,0.677959025
+HEURISTIC PV U832 batch60 candidate7 returned7 workspace0 median_ms0.848919988 samples0.846920013,0.848919988,0.852959991
+SELECTED PV U832 batch60 candidate4 returned4 workspace0 median_ms0.475400001
+HEURISTIC QK U896 batch73 candidate0 returned0 workspace0 median_ms2.17511988 samples2.13975811,2.17511988,2.27124
+HEURISTIC QK U896 batch73 candidate1 returned1 workspace0 median_ms2.70564008 samples2.68928003,2.70564008,2.71352005
+HEURISTIC QK U896 batch73 candidate2 returned2 workspace0 median_ms2.68831992 samples2.66987991,2.68831992,2.71323991
+HEURISTIC QK U896 batch73 candidate3 returned3 workspace0 median_ms3.32739997 samples3.31644011,3.32739997,3.3448391
+HEURISTIC QK U896 batch73 candidate4 returned4 workspace0 median_ms1.00448 samples0.97803998,1.00448,1.01484001
+HEURISTIC QK U896 batch73 candidate5 returned5 workspace0 median_ms0.823119998 samples0.81536001,0.823119998,0.855880022
+HEURISTIC QK U896 batch73 candidate6 returned6 workspace0 median_ms1.06587994 samples1.05791998,1.06587994,1.09039998
+SELECTED QK U896 batch73 candidate5 returned5 workspace0 median_ms0.823119998
+HEURISTIC PV U896 batch73 candidate0 returned0 workspace0 median_ms1.65787995 samples1.60516,1.65787995,1.72519994
+HEURISTIC PV U896 batch73 candidate1 returned1 workspace0 median_ms1.61852002 samples1.61819994,1.61852002,1.64844
+HEURISTIC PV U896 batch73 candidate2 returned2 workspace0 median_ms2.41332006 samples2.38955998,2.41332006,2.41391993
+HEURISTIC PV U896 batch73 candidate3 returned3 workspace0 median_ms2.22884011 samples2.2158401,2.22884011,2.25232005
+HEURISTIC PV U896 batch73 candidate4 returned4 workspace0 median_ms0.62628001 samples0.590719998,0.62628001,0.636919975
+HEURISTIC PV U896 batch73 candidate5 returned5 workspace0 median_ms0.765160024 samples0.753480017,0.765160024,0.806119978
+HEURISTIC PV U896 batch73 candidate6 returned6 workspace0 median_ms0.851719975 samples0.842920005,0.851719975,0.866959989
+HEURISTIC PV U896 batch73 candidate7 returned7 workspace0 median_ms1.07667994 samples1.06035995,1.07667994,1.08068001
+SELECTED PV U896 batch73 candidate4 returned4 workspace0 median_ms0.62628001
+HEURISTIC QK U960 batch61 candidate0 returned0 workspace0 median_ms1.95503998 samples1.89600003,1.95503998,2.07444
+HEURISTIC QK U960 batch61 candidate1 returned1 workspace0 median_ms2.39579988 samples2.38195992,2.39579988,2.41215992
+HEURISTIC QK U960 batch61 candidate2 returned2 workspace0 median_ms2.41592002 samples2.40644002,2.41592002,2.44275999
+HEURISTIC QK U960 batch61 candidate3 returned3 workspace0 median_ms2.92824006 samples2.92208004,2.92824006,2.9686799
+HEURISTIC QK U960 batch61 candidate4 returned4 workspace0 median_ms0.902840018 samples0.889760017,0.902840018,1.03960001
+HEURISTIC QK U960 batch61 candidate5 returned5 workspace0 median_ms0.693000019 samples0.663320005,0.693000019,0.695519984
+HEURISTIC QK U960 batch61 candidate6 returned6 workspace0 median_ms0.886879981 samples0.882920027,0.886879981,0.902079999
+SELECTED QK U960 batch61 candidate5 returned5 workspace0 median_ms0.693000019
+HEURISTIC PV U960 batch61 candidate0 returned0 workspace0 median_ms1.5158 samples1.49236,1.5158,1.53051996
+HEURISTIC PV U960 batch61 candidate1 returned1 workspace0 median_ms1.45296001 samples1.43592,1.45296001,1.45639801
+HEURISTIC PV U960 batch61 candidate2 returned2 workspace0 median_ms2.14075994 samples2.12768006,2.14075994,2.14732003
+HEURISTIC PV U960 batch61 candidate3 returned3 workspace0 median_ms1.98388004 samples1.97251999,1.98388004,2.00124002
+HEURISTIC PV U960 batch61 candidate4 returned4 workspace0 median_ms0.555480003 samples0.547839999,0.555480003,0.575680017
+HEURISTIC PV U960 batch61 candidate5 returned5 workspace0 median_ms0.696039975 samples0.657999992,0.696039975,0.70660001
+HEURISTIC PV U960 batch61 candidate6 returned6 workspace0 median_ms0.804880023 samples0.774079978,0.804880023,0.832040012
+HEURISTIC PV U960 batch61 candidate7 returned7 workspace0 median_ms0.98643899 samples0.984520018,0.98643899,0.998600006
+SELECTED PV U960 batch61 candidate4 returned4 workspace0 median_ms0.555480003
+HEURISTIC QK U1024 batch44 candidate0 returned0 workspace0 median_ms1.57895994 samples1.52779996,1.57895994,1.65828001
+HEURISTIC QK U1024 batch44 candidate1 returned1 workspace0 median_ms1.83803999 samples1.81956005,1.83803999,1.86883998
+HEURISTIC QK U1024 batch44 candidate2 returned2 workspace0 median_ms1.88119996 samples1.85379994,1.88119996,1.88872004
+HEURISTIC QK U1024 batch44 candidate3 returned3 workspace0 median_ms2.29464006 samples2.28207994,2.29464006,2.29703999
+HEURISTIC QK U1024 batch44 candidate4 returned4 workspace0 median_ms0.804480016 samples0.758599997,0.804480016,0.822839975
+HEURISTIC QK U1024 batch44 candidate5 returned5 workspace0 median_ms0.590040028 samples0.589559972,0.590040028,0.598320007
+HEURISTIC QK U1024 batch44 candidate6 returned6 workspace0 median_ms0.691399992 samples0.68848002,0.691399992,0.693679988
+SELECTED QK U1024 batch44 candidate5 returned5 workspace0 median_ms0.590040028
+HEURISTIC PV U1024 batch44 candidate0 returned0 workspace0 median_ms1.18384004 samples1.13183999,1.18384004,1.19136
+HEURISTIC PV U1024 batch44 candidate1 returned1 workspace0 median_ms1.14996004 samples1.14095998,1.14996004,1.16675997
+HEURISTIC PV U1024 batch44 candidate2 returned2 workspace0 median_ms1.62103999 samples1.60943997,1.62103999,1.63655996
+HEURISTIC PV U1024 batch44 candidate3 returned3 workspace0 median_ms1.50680006 samples1.50528002,1.50680006,1.54268003
+HEURISTIC PV U1024 batch44 candidate4 returned4 workspace0 median_ms0.509920001 samples0.482239991,0.509920001,0.518360019
+HEURISTIC PV U1024 batch44 candidate5 returned5 workspace0 median_ms0.510919988 samples0.505439997,0.510919988,0.511640012
+HEURISTIC PV U1024 batch44 candidate6 returned6 workspace0 median_ms0.582719982 samples0.579439998,0.582719982,0.584280014
+HEURISTIC PV U1024 batch44 candidate7 returned7 workspace0 median_ms0.740759969 samples0.738038003,0.740759969,0.749679983
+SELECTED PV U1024 batch44 candidate4 returned4 workspace0 median_ms0.509920001
+HEURISTIC QK U1088 batch7 candidate0 returned0 workspace0 median_ms0.339839995 samples0.338319987,0.339839995,0.344999999
+HEURISTIC QK U1088 batch7 candidate1 returned1 workspace0 median_ms0.390520006 samples0.388639987,0.390520006,0.397480011
+HEURISTIC QK U1088 batch7 candidate2 returned2 workspace0 median_ms0.361640006 samples0.351319999,0.361640006,0.363680005
+HEURISTIC QK U1088 batch7 candidate3 returned3 workspace0 median_ms0.40575999 samples0.40072,0.40575999,0.418480009
+HEURISTIC QK U1088 batch7 candidate4 returned4 workspace0 median_ms0.089440003 samples0.0879200026,0.089440003,0.0949599966
+HEURISTIC QK U1088 batch7 candidate5 returned5 workspace0 median_ms0.0948799998 samples0.0932400003,0.0948799998,0.0958800018
+HEURISTIC QK U1088 batch7 candidate6 returned6 workspace0 median_ms0.110720001 samples0.107879996,0.110720001,0.111960001
+SELECTED QK U1088 batch7 candidate4 returned4 workspace0 median_ms0.089440003
+HEURISTIC PV U1088 batch7 candidate0 returned0 workspace0 median_ms0.182960004 samples0.168679997,0.182960004,0.187120005
+HEURISTIC PV U1088 batch7 candidate1 returned1 workspace0 median_ms0.190080002 samples0.187920004,0.190080002,0.193560004
+HEURISTIC PV U1088 batch7 candidate2 returned2 workspace0 median_ms0.266279995 samples0.262239993,0.266279995,0.271600008
+HEURISTIC PV U1088 batch7 candidate3 returned3 workspace0 median_ms0.274399996 samples0.26572001,0.274399996,0.284440011
+HEURISTIC PV U1088 batch7 candidate4 returned4 workspace0 median_ms0.0975600034 samples0.0945200026,0.0975600034,0.0978000015
+HEURISTIC PV U1088 batch7 candidate5 returned5 workspace0 median_ms0.103320003 samples0.102880001,0.103320003,0.104120001
+HEURISTIC PV U1088 batch7 candidate6 returned6 workspace0 median_ms0.0947199985 samples0.0942000002,0.0947199985,0.100039996
+HEURISTIC PV U1088 batch7 candidate7 returned7 workspace0 median_ms0.113399997 samples0.111919999,0.113399997,0.116120003
+SELECTED PV U1088 batch7 candidate6 returned6 workspace0 median_ms0.0947199985
+CHECK U768 batch11 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U832 batch60 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U896 batch73 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U960 batch61 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1024 batch44 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1088 batch7 finite_all FP64spots32 maxabs2.98023224e-08
+RESULT stream-2-source-8-frontier-65536 queries512 buckets6 owner_bytes555352064 QK_ms3.33744001 PV_ms2.98144007 set_ms6.31436014 issued_TF_s9.75648138 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch3 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch3 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch25 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch25 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch40 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch40 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch31 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch31 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch68 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch68 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch55 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch55 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1152 batch34 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1152 batch34 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch3 candidate0 returned0 workspace0 median_ms0.0790800005 samples0.0778800026,0.0790800005,0.0905200019
+HEURISTIC QK U768 batch3 candidate1 returned1 workspace0 median_ms0.0898000002 samples0.0811199993,0.0898000002,0.0924400017
+HEURISTIC QK U768 batch3 candidate2 returned2 workspace0 median_ms0.0921999961 samples0.083039999,0.0921999961,0.0930000022
+HEURISTIC QK U768 batch3 candidate3 returned3 workspace0 median_ms0.108000003 samples0.1052,0.108000003,0.108520001
+HEURISTIC QK U768 batch3 candidate4 returned4 workspace0 median_ms0.0274 samples0.0269600004,0.0274,0.0277999993
+HEURISTIC QK U768 batch3 candidate5 returned5 workspace0 median_ms0.0365200005 samples0.0361200012,0.0365200005,0.0375199988
+HEURISTIC QK U768 batch3 candidate6 returned6 workspace0 median_ms0.038759999 samples0.03816,0.038759999,0.0388800018
+SELECTED QK U768 batch3 candidate4 returned4 workspace0 median_ms0.0274
+HEURISTIC PV U768 batch3 candidate0 returned0 workspace0 median_ms0.0541200005 samples0.0539200008,0.0541200005,0.0547199994
+HEURISTIC PV U768 batch3 candidate1 returned1 workspace0 median_ms0.0690400004 samples0.064319998,0.0690400004,0.0777600035
+HEURISTIC PV U768 batch3 candidate2 returned2 workspace0 median_ms0.079839997 samples0.0794799998,0.079839997,0.0806400031
+HEURISTIC PV U768 batch3 candidate3 returned3 workspace0 median_ms0.0818800032 samples0.0814799964,0.0818800032,0.0857999995
+HEURISTIC PV U768 batch3 candidate4 returned4 workspace0 median_ms0.0293199997 samples0.0289200004,0.0293199997,0.0298800003
+HEURISTIC PV U768 batch3 candidate5 returned5 workspace0 median_ms0.0268799998 samples0.0267999992,0.0268799998,0.0278399996
+HEURISTIC PV U768 batch3 candidate6 returned6 workspace0 median_ms0.0309599992 samples0.0306000002,0.0309599992,0.03156
+HEURISTIC PV U768 batch3 candidate7 returned7 workspace0 median_ms0.0337999985 samples0.03376,0.0337999985,0.0348399989
+SELECTED PV U768 batch3 candidate5 returned5 workspace0 median_ms0.0268799998
+HEURISTIC QK U832 batch25 candidate0 returned0 workspace0 median_ms0.689199984 samples0.653999984,0.689199984,0.705799997
+HEURISTIC QK U832 batch25 candidate1 returned1 workspace0 median_ms0.908439994 samples0.889720023,0.908439994,0.910000026
+HEURISTIC QK U832 batch25 candidate2 returned2 workspace0 median_ms0.911520004 samples0.893999994,0.911520004,0.920239985
+HEURISTIC QK U832 batch25 candidate3 returned3 workspace0 median_ms1.10253 samples1.06848001,1.10253,1.11207998
+HEURISTIC QK U832 batch25 candidate4 returned4 workspace0 median_ms0.202879995 samples0.199680001,0.202879995,0.213359997
+HEURISTIC QK U832 batch25 candidate5 returned5 workspace0 median_ms0.241520002 samples0.229639992,0.241520002,0.257679999
+HEURISTIC QK U832 batch25 candidate6 returned6 workspace0 median_ms0.306879997 samples0.29144001,0.306879997,0.307940006
+SELECTED QK U832 batch25 candidate4 returned4 workspace0 median_ms0.202879995
+HEURISTIC PV U832 batch25 candidate0 returned0 workspace0 median_ms0.583920002 samples0.576240003,0.583920002,0.586359978
+HEURISTIC PV U832 batch25 candidate1 returned1 workspace0 median_ms0.595759988 samples0.571240008,0.595759988,0.601119995
+HEURISTIC PV U832 batch25 candidate2 returned2 workspace0 median_ms0.824400008 samples0.821359992,0.824400008,0.836359978
+HEURISTIC PV U832 batch25 candidate3 returned3 workspace0 median_ms0.781560004 samples0.768559992,0.781560004,0.792519987
+HEURISTIC PV U832 batch25 candidate4 returned4 workspace0 median_ms0.204519004 samples0.200240001,0.204519004,0.205919996
+HEURISTIC PV U832 batch25 candidate5 returned5 workspace0 median_ms0.211759999 samples0.209560007,0.211759999,0.220159993
+HEURISTIC PV U832 batch25 candidate6 returned6 workspace0 median_ms0.253239989 samples0.243440002,0.253239989,0.254000008
+HEURISTIC PV U832 batch25 candidate7 returned7 workspace0 median_ms0.317519993 samples0.315840006,0.317519993,0.338400006
+SELECTED PV U832 batch25 candidate4 returned4 workspace0 median_ms0.204519004
+HEURISTIC QK U896 batch40 candidate0 returned0 workspace0 median_ms1.25004005 samples1.23580003,1.25004005,1.27479994
+HEURISTIC QK U896 batch40 candidate1 returned1 workspace0 median_ms1.51592004 samples1.49591994,1.51592004,1.52015996
+HEURISTIC QK U896 batch40 candidate2 returned2 workspace0 median_ms1.50627995 samples1.46275997,1.50627995,1.51315999
+HEURISTIC QK U896 batch40 candidate3 returned3 workspace0 median_ms1.81151998 samples1.80692005,1.81151998,1.86059999
+HEURISTIC QK U896 batch40 candidate4 returned4 workspace0 median_ms0.619840026 samples0.558399975,0.619840026,0.626439989
+HEURISTIC QK U896 batch40 candidate5 returned5 workspace0 median_ms0.484079987 samples0.480479985,0.484079987,0.490200013
+HEURISTIC QK U896 batch40 candidate6 returned6 workspace0 median_ms0.574320018 samples0.557120025,0.574320018,0.587360024
+SELECTED QK U896 batch40 candidate5 returned5 workspace0 median_ms0.484079987
+HEURISTIC PV U896 batch40 candidate0 returned0 workspace0 median_ms0.954039991 samples0.934239984,0.954039991,0.98180002
+HEURISTIC PV U896 batch40 candidate1 returned1 workspace0 median_ms0.931400001 samples0.914600015,0.931400001,0.932319999
+HEURISTIC PV U896 batch40 candidate2 returned2 workspace0 median_ms1.40211999 samples1.38963997,1.40211999,1.41183996
+HEURISTIC PV U896 batch40 candidate3 returned3 workspace0 median_ms1.33720005 samples1.27416003,1.33720005,1.34692001
+HEURISTIC PV U896 batch40 candidate4 returned4 workspace0 median_ms0.353439987 samples0.342480004,0.353439987,0.356240004
+HEURISTIC PV U896 batch40 candidate5 returned5 workspace0 median_ms0.389800012 samples0.379839987,0.389800012,0.403319985
+HEURISTIC PV U896 batch40 candidate6 returned6 workspace0 median_ms0.46924001 samples0.464919984,0.46924001,0.47488001
+HEURISTIC PV U896 batch40 candidate7 returned7 workspace0 median_ms0.611800015 samples0.602919996,0.611800015,0.612879992
+SELECTED PV U896 batch40 candidate4 returned4 workspace0 median_ms0.353439987
+HEURISTIC QK U960 batch31 candidate0 returned0 workspace0 median_ms1.12795997 samples1.09984004,1.12795997,1.17928004
+HEURISTIC QK U960 batch31 candidate1 returned1 workspace0 median_ms1.26696002 samples1.25828004,1.26696002,1.29200006
+HEURISTIC QK U960 batch31 candidate2 returned2 workspace0 median_ms1.23871994 samples1.23523998,1.23871994,1.25595999
+HEURISTIC QK U960 batch31 candidate3 returned3 workspace0 median_ms1.53864002 samples1.53032005,1.53864002,1.56315994
+HEURISTIC QK U960 batch31 candidate4 returned4 workspace0 median_ms0.502160013 samples0.442719996,0.502160013,0.542199969
+HEURISTIC QK U960 batch31 candidate5 returned5 workspace0 median_ms0.396120012 samples0.377000004,0.396120012,0.437759995
+HEURISTIC QK U960 batch31 candidate6 returned6 workspace0 median_ms0.458719999 samples0.458079994,0.458719999,0.473080009
+SELECTED QK U960 batch31 candidate5 returned5 workspace0 median_ms0.396120012
+HEURISTIC PV U960 batch31 candidate0 returned0 workspace0 median_ms0.811399996 samples0.808640003,0.811399996,0.831919968
+HEURISTIC PV U960 batch31 candidate1 returned1 workspace0 median_ms0.796360016 samples0.790440023,0.796360016,0.836440027
+HEURISTIC PV U960 batch31 candidate2 returned2 workspace0 median_ms1.16928005 samples1.15072,1.16928005,1.17872
+HEURISTIC PV U960 batch31 candidate3 returned3 workspace0 median_ms1.10959995 samples1.08843994,1.10959995,1.13460004
+HEURISTIC PV U960 batch31 candidate4 returned4 workspace0 median_ms0.274239987 samples0.269439995,0.274239987,0.276560009
+HEURISTIC PV U960 batch31 candidate5 returned5 workspace0 median_ms0.318280011 samples0.296880007,0.318280011,0.323199987
+HEURISTIC PV U960 batch31 candidate6 returned6 workspace0 median_ms0.390199989 samples0.388960004,0.390199989,0.399399996
+HEURISTIC PV U960 batch31 candidate7 returned7 workspace0 median_ms0.500159979 samples0.494159997,0.500159979,0.501240015
+SELECTED PV U960 batch31 candidate4 returned4 workspace0 median_ms0.274239987
+HEURISTIC QK U1024 batch68 candidate0 returned0 workspace0 median_ms2.28972006 samples2.24239802,2.28972006,2.34611988
+HEURISTIC QK U1024 batch68 candidate1 returned1 workspace0 median_ms2.78460002 samples2.76487994,2.78460002,2.80464005
+HEURISTIC QK U1024 batch68 candidate2 returned2 workspace0 median_ms2.82827997 samples2.80927992,2.82827997,2.83583999
+HEURISTIC QK U1024 batch68 candidate3 returned3 workspace0 median_ms3.47451997 samples3.45072007,3.47451997,3.50083995
+HEURISTIC QK U1024 batch68 candidate4 returned4 workspace0 median_ms1.18711996 samples1.14768004,1.18711996,1.21931994
+HEURISTIC QK U1024 batch68 candidate5 returned5 workspace0 median_ms0.876839995 samples0.838760018,0.876839995,0.882560015
+HEURISTIC QK U1024 batch68 candidate6 returned6 workspace0 median_ms1.10288 samples1.07539999,1.10288,1.11515999
+SELECTED QK U1024 batch68 candidate5 returned5 workspace0 median_ms0.876839995
+HEURISTIC PV U1024 batch68 candidate0 returned0 workspace0 median_ms1.71428001 samples1.67980003,1.71428001,1.77136004
+HEURISTIC PV U1024 batch68 candidate1 returned1 workspace0 median_ms1.68076003 samples1.66515994,1.68076003,1.70508003
+HEURISTIC PV U1024 batch68 candidate2 returned2 workspace0 median_ms2.53708005 samples2.50056005,2.53708005,2.55159998
+HEURISTIC PV U1024 batch68 candidate3 returned3 workspace0 median_ms2.36075997 samples2.36019897,2.36075997,2.39951992
+HEURISTIC PV U1024 batch68 candidate4 returned4 workspace0 median_ms0.732800007 samples0.710600019,0.732800007,0.75120002
+HEURISTIC PV U1024 batch68 candidate5 returned5 workspace0 median_ms0.798240006 samples0.795040011,0.798240006,0.812240005
+HEURISTIC PV U1024 batch68 candidate6 returned6 workspace0 median_ms0.887319982 samples0.878960013,0.887319982,0.888759971
+HEURISTIC PV U1024 batch68 candidate7 returned7 workspace0 median_ms1.15483999 samples1.14279997,1.15483999,1.16900003
+SELECTED PV U1024 batch68 candidate4 returned4 workspace0 median_ms0.732800007
+HEURISTIC QK U1088 batch55 candidate0 returned0 workspace0 median_ms2.03151989 samples1.9892,2.03151989,2.13980007
+HEURISTIC QK U1088 batch55 candidate1 returned1 workspace0 median_ms2.49415994 samples2.46907997,2.49415994,2.50008011
+HEURISTIC QK U1088 batch55 candidate2 returned2 workspace0 median_ms2.48307991 samples2.42208004,2.48307991,2.50503993
+HEURISTIC QK U1088 batch55 candidate3 returned3 workspace0 median_ms3.11251998 samples3.07975888,3.11251998,3.14095998
+HEURISTIC QK U1088 batch55 candidate4 returned4 workspace0 median_ms0.894639969 samples0.777759969,0.894639969,0.926959991
+HEURISTIC QK U1088 batch55 candidate5 returned5 workspace0 median_ms0.733120024 samples0.706879973,0.733120024,0.761799991
+HEURISTIC QK U1088 batch55 candidate6 returned6 workspace0 median_ms0.935239971 samples0.914399981,0.935239971,0.936879992
+SELECTED QK U1088 batch55 candidate5 returned5 workspace0 median_ms0.733120024
+HEURISTIC PV U1088 batch55 candidate0 returned0 workspace0 median_ms1.56563997 samples1.50339997,1.56563997,1.59047997
+HEURISTIC PV U1088 batch55 candidate1 returned1 workspace0 median_ms1.51960003 samples1.50316,1.51960003,1.54188001
+HEURISTIC PV U1088 batch55 candidate2 returned2 workspace0 median_ms2.19063997 samples2.18276,2.19063997,2.21831989
+HEURISTIC PV U1088 batch55 candidate3 returned3 workspace0 median_ms2.06620002 samples2.03067994,2.06620002,2.09504008
+HEURISTIC PV U1088 batch55 candidate4 returned4 workspace0 median_ms0.589240015 samples0.555119991,0.589240015,0.59187901
+HEURISTIC PV U1088 batch55 candidate5 returned5 workspace0 median_ms0.683600008 samples0.656400025,0.683600008,0.685720026
+HEURISTIC PV U1088 batch55 candidate6 returned6 workspace0 median_ms0.764320016 samples0.763199985,0.764320016,0.772239983
+HEURISTIC PV U1088 batch55 candidate7 returned7 workspace0 median_ms0.978519976 samples0.97052002,0.978519976,0.984160006
+SELECTED PV U1088 batch55 candidate4 returned4 workspace0 median_ms0.589240015
+HEURISTIC QK U1152 batch34 candidate0 returned0 workspace0 median_ms1.36855996 samples1.33483994,1.36855996,1.47932005
+HEURISTIC QK U1152 batch34 candidate1 returned1 workspace0 median_ms1.61243999 samples1.60303998,1.61243999,1.62891996
+HEURISTIC QK U1152 batch34 candidate2 returned2 workspace0 median_ms1.62355995 samples1.61347997,1.62355995,1.62600005
+HEURISTIC QK U1152 batch34 candidate3 returned3 workspace0 median_ms1.97692001 samples1.97223997,1.97692001,1.97940004
+HEURISTIC QK U1152 batch34 candidate4 returned4 workspace0 median_ms0.666599989 samples0.585120022,0.666599989,0.683080018
+HEURISTIC QK U1152 batch34 candidate5 returned5 workspace0 median_ms0.485320002 samples0.434920013,0.485320002,0.487960011
+HEURISTIC QK U1152 batch34 candidate6 returned6 workspace0 median_ms0.605040014 samples0.603519976,0.605040014,0.620999992
+SELECTED QK U1152 batch34 candidate5 returned5 workspace0 median_ms0.485320002
+HEURISTIC PV U1152 batch34 candidate0 returned0 workspace0 median_ms1.05524004 samples1.02623999,1.05524004,1.08475995
+HEURISTIC PV U1152 batch34 candidate1 returned1 workspace0 median_ms1.00808001 samples0.994199991,1.00808001,1.02652001
+HEURISTIC PV U1152 batch34 candidate2 returned2 workspace0 median_ms1.46096003 samples1.43692005,1.46096003,1.46332002
+HEURISTIC PV U1152 batch34 candidate3 returned3 workspace0 median_ms1.34876001 samples1.30372,1.34876001,1.35344005
+HEURISTIC PV U1152 batch34 candidate4 returned4 workspace0 median_ms0.376320004 samples0.373160005,0.376320004,0.385719985
+HEURISTIC PV U1152 batch34 candidate5 returned5 workspace0 median_ms0.405000001 samples0.398680001,0.405000001,0.405999988
+HEURISTIC PV U1152 batch34 candidate6 returned6 workspace0 median_ms0.51135999 samples0.507279992,0.51135999,0.513800025
+HEURISTIC PV U1152 batch34 candidate7 returned7 workspace0 median_ms0.647480011 samples0.64696002,0.647480011,0.659039974
+SELECTED PV U1152 batch34 candidate4 returned4 workspace0 median_ms0.376320004
+CHECK U768 batch3 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U832 batch25 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U896 batch40 finite_all FP64spots32 maxabs2.09547579e-08
+CHECK U960 batch31 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1024 batch68 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1088 batch55 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U1152 batch34 finite_all FP64spots32 maxabs2.98023224e-08
+RESULT stream-3-source-14-frontier-65536 queries512 buckets7 owner_bytes595378176 QK_ms3.74164009 PV_ms3.29295993 set_ms7.02451992 issued_TF_s9.60367204 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U704 batch88 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U704 batch88 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U768 batch70 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch70 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch33 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch33 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch18 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch18 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch23 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch23 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch20 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch20 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch4 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch4 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U704 batch88 candidate0 returned0 workspace0 median_ms1.91892004 samples1.75135994,1.91892004,2.02631998
+HEURISTIC QK U704 batch88 candidate1 returned1 workspace0 median_ms2.59563994 samples2.58944011,2.59563994,2.6373601
+HEURISTIC QK U704 batch88 candidate2 returned2 workspace0 median_ms2.68036008 samples2.61199999,2.68036008,2.8378799
+HEURISTIC QK U704 batch88 candidate3 returned3 workspace0 median_ms3.12908006 samples3.12599897,3.12908006,3.20024991
+HEURISTIC QK U704 batch88 candidate4 returned4 workspace0 median_ms0.9296 samples0.777559996,0.9296,0.944320023
+HEURISTIC QK U704 batch88 candidate5 returned5 workspace0 median_ms0.837800026 samples0.83235997,0.837800026,0.845879972
+HEURISTIC QK U704 batch88 candidate6 returned6 workspace0 median_ms1.01496005 samples1.01144004,1.01496005,1.02183795
+SELECTED QK U704 batch88 candidate5 returned5 workspace0 median_ms0.837800026
+HEURISTIC PV U704 batch88 candidate0 returned0 workspace0 median_ms1.64624 samples1.59663999,1.64624,1.70876002
+HEURISTIC PV U704 batch88 candidate1 returned1 workspace0 median_ms1.56656003 samples1.56268001,1.56656003,1.56807995
+HEURISTIC PV U704 batch88 candidate2 returned2 workspace0 median_ms2.29324007 samples2.2560401,2.29324007,2.30112004
+HEURISTIC PV U704 batch88 candidate3 returned3 workspace0 median_ms2.14644003 samples2.08351994,2.14644003,2.19564009
+HEURISTIC PV U704 batch88 candidate4 returned4 workspace0 median_ms0.619840026 samples0.598320007,0.619840026,0.621999979
+HEURISTIC PV U704 batch88 candidate5 returned5 workspace0 median_ms0.736079991 samples0.713400006,0.736079991,0.748879969
+HEURISTIC PV U704 batch88 candidate6 returned6 workspace0 median_ms0.854600012 samples0.843159974,0.854600012,0.855199993
+HEURISTIC PV U704 batch88 candidate7 returned7 workspace0 median_ms1.09132004 samples1.07544005,1.09132004,1.12787998
+SELECTED PV U704 batch88 candidate4 returned4 workspace0 median_ms0.619840026
+HEURISTIC QK U768 batch70 candidate0 returned0 workspace0 median_ms1.90600002 samples1.81843996,1.90600002,1.99983799
+HEURISTIC QK U768 batch70 candidate1 returned1 workspace0 median_ms2.22756004 samples2.22359991,2.22756004,2.26611996
+HEURISTIC QK U768 batch70 candidate2 returned2 workspace0 median_ms2.24271989 samples2.22031999,2.24271989,2.2727201
+HEURISTIC QK U768 batch70 candidate3 returned3 workspace0 median_ms2.77232003 samples2.75611901,2.77232003,2.80760002
+HEURISTIC QK U768 batch70 candidate4 returned4 workspace0 median_ms0.899720013 samples0.832480013,0.899720013,0.929319978
+HEURISTIC QK U768 batch70 candidate5 returned5 workspace0 median_ms0.646879971 samples0.645359993,0.646879971,0.672720015
+HEURISTIC QK U768 batch70 candidate6 returned6 workspace0 median_ms0.865559995 samples0.853919983,0.865559995,0.872280002
+SELECTED QK U768 batch70 candidate5 returned5 workspace0 median_ms0.646879971
+HEURISTIC PV U768 batch70 candidate0 returned0 workspace0 median_ms1.43180001 samples1.38092005,1.43180001,1.46363997
+HEURISTIC PV U768 batch70 candidate1 returned1 workspace0 median_ms1.36204004 samples1.35355997,1.36204004,1.37039995
+HEURISTIC PV U768 batch70 candidate2 returned2 workspace0 median_ms2.03024006 samples2.01467991,2.03024006,2.04999995
+HEURISTIC PV U768 batch70 candidate3 returned3 workspace0 median_ms1.87855995 samples1.87504005,1.87855995,1.90724003
+HEURISTIC PV U768 batch70 candidate4 returned4 workspace0 median_ms0.541840017 samples0.516839981,0.541840017,0.542280018
+HEURISTIC PV U768 batch70 candidate5 returned5 workspace0 median_ms0.634119987 samples0.612720013,0.634119987,0.645560026
+HEURISTIC PV U768 batch70 candidate6 returned6 workspace0 median_ms0.72744 samples0.719200015,0.72744,0.728959978
+HEURISTIC PV U768 batch70 candidate7 returned7 workspace0 median_ms0.9102 samples0.909720004,0.9102,0.919640005
+SELECTED PV U768 batch70 candidate4 returned4 workspace0 median_ms0.541840017
+HEURISTIC QK U832 batch33 candidate0 returned0 workspace0 median_ms1.06151998 samples1.01979995,1.06151998,1.13636005
+HEURISTIC QK U832 batch33 candidate1 returned1 workspace0 median_ms1.19315994 samples1.16636002,1.19315994,1.21679997
+HEURISTIC QK U832 batch33 candidate2 returned2 workspace0 median_ms1.17636001 samples1.16615999,1.17636001,1.17700005
+HEURISTIC QK U832 batch33 candidate3 returned3 workspace0 median_ms1.41064 samples1.40108001,1.41064,1.42392004
+HEURISTIC QK U832 batch33 candidate4 returned4 workspace0 median_ms0.438600004 samples0.416799992,0.438600004,0.504239976
+HEURISTIC QK U832 batch33 candidate5 returned5 workspace0 median_ms0.350919992 samples0.34920001,0.350919992,0.351199985
+HEURISTIC QK U832 batch33 candidate6 returned6 workspace0 median_ms0.42403999 samples0.416040003,0.42403999,0.432080001
+SELECTED QK U832 batch33 candidate5 returned5 workspace0 median_ms0.350919992
+HEURISTIC PV U832 batch33 candidate0 returned0 workspace0 median_ms0.743120015 samples0.739080012,0.743120015,0.744279981
+HEURISTIC PV U832 batch33 candidate1 returned1 workspace0 median_ms0.713119984 samples0.71171999,0.713119984,0.725560009
+HEURISTIC PV U832 batch33 candidate2 returned2 workspace0 median_ms1.07775998 samples1.05532002,1.07775998,1.08635998
+HEURISTIC PV U832 batch33 candidate3 returned3 workspace0 median_ms0.978079975 samples0.952120006,0.978079975,1.01487994
+HEURISTIC PV U832 batch33 candidate4 returned4 workspace0 median_ms0.256399989 samples0.254159987,0.256399989,0.261319995
+HEURISTIC PV U832 batch33 candidate5 returned5 workspace0 median_ms0.312400013 samples0.309159994,0.312400013,0.320239991
+HEURISTIC PV U832 batch33 candidate6 returned6 workspace0 median_ms0.349920005 samples0.346920013,0.349920005,0.354519993
+HEURISTIC PV U832 batch33 candidate7 returned7 workspace0 median_ms0.46487999 samples0.452679992,0.46487999,0.474440008
+SELECTED PV U832 batch33 candidate4 returned4 workspace0 median_ms0.256399989
+HEURISTIC QK U896 batch18 candidate0 returned0 workspace0 median_ms0.662599981 samples0.646560013,0.662599981,0.673919976
+HEURISTIC QK U896 batch18 candidate1 returned1 workspace0 median_ms0.727840006 samples0.701319993,0.727840006,0.75120002
+HEURISTIC QK U896 batch18 candidate2 returned2 workspace0 median_ms0.678520024 samples0.65891999,0.678520024,0.687439978
+HEURISTIC QK U896 batch18 candidate3 returned3 workspace0 median_ms0.834039986 samples0.82683897,0.834039986,0.841120005
+HEURISTIC QK U896 batch18 candidate4 returned4 workspace0 median_ms0.1734 samples0.171000004,0.1734,0.180519998
+HEURISTIC QK U896 batch18 candidate5 returned5 workspace0 median_ms0.203999996 samples0.203400001,0.203999996,0.204919994
+HEURISTIC QK U896 batch18 candidate6 returned6 workspace0 median_ms0.221599996 samples0.220599994,0.221599996,0.2236
+SELECTED QK U896 batch18 candidate4 returned4 workspace0 median_ms0.1734
+HEURISTIC PV U896 batch18 candidate0 returned0 workspace0 median_ms0.417079985 samples0.406159997,0.417079985,0.427960008
+HEURISTIC PV U896 batch18 candidate1 returned1 workspace0 median_ms0.402799994 samples0.399639994,0.402799994,0.43156001
+HEURISTIC PV U896 batch18 candidate2 returned2 workspace0 median_ms0.626919985 samples0.611599982,0.626919985,0.629800022
+HEURISTIC PV U896 batch18 candidate3 returned3 workspace0 median_ms0.583400011 samples0.570559978,0.583400011,0.589919984
+HEURISTIC PV U896 batch18 candidate4 returned4 workspace0 median_ms0.164719999 samples0.164560005,0.164719999,0.167679995
+HEURISTIC PV U896 batch18 candidate5 returned5 workspace0 median_ms0.174679995 samples0.173879996,0.174679995,0.176719993
+HEURISTIC PV U896 batch18 candidate6 returned6 workspace0 median_ms0.202999994 samples0.199239999,0.202999994,0.210160002
+HEURISTIC PV U896 batch18 candidate7 returned7 workspace0 median_ms0.240720004 samples0.239399999,0.240720004,0.245360002
+SELECTED PV U896 batch18 candidate4 returned4 workspace0 median_ms0.164719999
+HEURISTIC QK U960 batch23 candidate0 returned0 workspace0 median_ms0.826719999 samples0.816359997,0.826719999,0.840600014
+HEURISTIC QK U960 batch23 candidate1 returned1 workspace0 median_ms0.959720016 samples0.95472002,0.959720016,0.962199986
+HEURISTIC QK U960 batch23 candidate2 returned2 workspace0 median_ms0.950919986 samples0.925679982,0.950919986,0.968280017
+HEURISTIC QK U960 batch23 candidate3 returned3 workspace0 median_ms1.15851998 samples1.14168,1.15851998,1.16499996
+HEURISTIC QK U960 batch23 candidate4 returned4 workspace0 median_ms0.239600003 samples0.238159999,0.239600003,0.244959995
+HEURISTIC QK U960 batch23 candidate5 returned5 workspace0 median_ms0.260639995 samples0.260639995,0.260639995,0.265639991
+HEURISTIC QK U960 batch23 candidate6 returned6 workspace0 median_ms0.343120009 samples0.337760001,0.343120009,0.353240013
+SELECTED QK U960 batch23 candidate4 returned4 workspace0 median_ms0.239600003
+HEURISTIC PV U960 batch23 candidate0 returned0 workspace0 median_ms0.595759988 samples0.587360024,0.595759988,0.59671998
+HEURISTIC PV U960 batch23 candidate1 returned1 workspace0 median_ms0.589280009 samples0.58476001,0.589280009,0.596840024
+HEURISTIC PV U960 batch23 candidate2 returned2 workspace0 median_ms0.854960024 samples0.845120013,0.854960024,0.85935998
+HEURISTIC PV U960 batch23 candidate3 returned3 workspace0 median_ms0.757600009 samples0.747799993,0.757600009,0.783999979
+HEURISTIC PV U960 batch23 candidate4 returned4 workspace0 median_ms0.211840004 samples0.211119995,0.211840004,0.214159995
+HEURISTIC PV U960 batch23 candidate5 returned5 workspace0 median_ms0.23048 samples0.225639999,0.23048,0.231480002
+HEURISTIC PV U960 batch23 candidate6 returned6 workspace0 median_ms0.269760013 samples0.268359989,0.269760013,0.272159994
+HEURISTIC PV U960 batch23 candidate7 returned7 workspace0 median_ms0.359200001 samples0.353960007,0.359200001,0.362639993
+SELECTED PV U960 batch23 candidate4 returned4 workspace0 median_ms0.211840004
+HEURISTIC QK U1024 batch20 candidate0 returned0 workspace0 median_ms0.772239983 samples0.760800004,0.772239983,0.78836
+HEURISTIC QK U1024 batch20 candidate1 returned1 workspace0 median_ms0.893000007 samples0.841799974,0.893000007,0.909319997
+HEURISTIC QK U1024 batch20 candidate2 returned2 workspace0 median_ms0.84236002 samples0.835560024,0.84236002,0.855920017
+HEURISTIC QK U1024 batch20 candidate3 returned3 workspace0 median_ms1.03147995 samples1.02812004,1.03147995,1.03748
+HEURISTIC QK U1024 batch20 candidate4 returned4 workspace0 median_ms0.181199998 samples0.18028,0.181199998,0.182319999
+HEURISTIC QK U1024 batch20 candidate5 returned5 workspace0 median_ms0.211480007 samples0.208639994,0.211480007,0.222800002
+HEURISTIC QK U1024 batch20 candidate6 returned6 workspace0 median_ms0.290439993 samples0.283639997,0.290439993,0.29076001
+SELECTED QK U1024 batch20 candidate4 returned4 workspace0 median_ms0.181199998
+HEURISTIC PV U1024 batch20 candidate0 returned0 workspace0 median_ms0.535480022 samples0.524240017,0.535480022,0.538039982
+HEURISTIC PV U1024 batch20 candidate1 returned1 workspace0 median_ms0.519240022 samples0.513800025,0.519240022,0.525879979
+HEURISTIC PV U1024 batch20 candidate2 returned2 workspace0 median_ms0.738439977 samples0.730279982,0.738439977,0.73872
+HEURISTIC PV U1024 batch20 candidate3 returned3 workspace0 median_ms0.687319994 samples0.671440005,0.687319994,0.735159993
+HEURISTIC PV U1024 batch20 candidate4 returned4 workspace0 median_ms0.188879997 samples0.187600002,0.188879997,0.189439997
+HEURISTIC PV U1024 batch20 candidate5 returned5 workspace0 median_ms0.207200006 samples0.203480005,0.207200006,0.20724
+HEURISTIC PV U1024 batch20 candidate6 returned6 workspace0 median_ms0.253039986 samples0.251159996,0.253039986,0.253600001
+HEURISTIC PV U1024 batch20 candidate7 returned7 workspace0 median_ms0.320479989 samples0.317000002,0.320479989,0.327600002
+SELECTED PV U1024 batch20 candidate4 returned4 workspace0 median_ms0.188879997
+HEURISTIC QK U1088 batch4 candidate0 returned0 workspace0 median_ms0.207519993 samples0.202680007,0.207519993,0.207839996
+HEURISTIC QK U1088 batch4 candidate1 returned1 workspace0 median_ms0.246720001 samples0.243560001,0.246720001,0.249799997
+HEURISTIC QK U1088 batch4 candidate2 returned2 workspace0 median_ms0.227960005 samples0.213279992,0.227960005,0.232720003
+HEURISTIC QK U1088 batch4 candidate3 returned3 workspace0 median_ms0.259719998 samples0.254000008,0.259719998,0.262400001
+HEURISTIC QK U1088 batch4 candidate4 returned4 workspace0 median_ms0.0767600015 samples0.0657199994,0.0767600015,0.0786800012
+HEURISTIC QK U1088 batch4 candidate5 returned5 workspace0 median_ms0.0645200014 samples0.0639199987,0.0645200014,0.0663200021
+HEURISTIC QK U1088 batch4 candidate6 returned6 workspace0 median_ms0.0768800005 samples0.0767999962,0.0768800005,0.0784000009
+SELECTED QK U1088 batch4 candidate5 returned5 workspace0 median_ms0.0645200014
+HEURISTIC PV U1088 batch4 candidate0 returned0 workspace0 median_ms0.129360005 samples0.126719996,0.129360005,0.133560002
+HEURISTIC PV U1088 batch4 candidate1 returned1 workspace0 median_ms0.133839995 samples0.132119998,0.133839995,0.136800006
+HEURISTIC PV U1088 batch4 candidate2 returned2 workspace0 median_ms0.163320005 samples0.161640003,0.163320005,0.164920002
+HEURISTIC PV U1088 batch4 candidate3 returned3 workspace0 median_ms0.162839994 samples0.132799998,0.162839994,0.186440006
+HEURISTIC PV U1088 batch4 candidate4 returned4 workspace0 median_ms0.0512400009 samples0.0511199981,0.0512400009,0.0526800007
+HEURISTIC PV U1088 batch4 candidate5 returned5 workspace0 median_ms0.0537599996 samples0.0535200015,0.0537599996,0.0541599989
+HEURISTIC PV U1088 batch4 candidate6 returned6 workspace0 median_ms0.0771199986 samples0.0767600015,0.0771199986,0.0821999982
+HEURISTIC PV U1088 batch4 candidate7 returned7 workspace0 median_ms0.0768800005 samples0.0768800005,0.0768800005,0.0786800012
+SELECTED PV U1088 batch4 candidate4 returned4 workspace0 median_ms0.0512400009
+CHECK U704 batch88 finite_all FP64spots32 maxabs1.1920929e-07
+CHECK U768 batch70 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U832 batch33 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U896 batch18 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U960 batch23 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1024 batch20 finite_all FP64spots32 maxabs5.96046448e-08
+CHECK U1088 batch4 finite_all FP64spots32 maxabs5.96046448e-08
+RESULT stream-3-source-2-frontier-65536 queries512 buckets7 owner_bytes503742464 QK_ms2.92544007 PV_ms2.63348007 set_ms5.83415985 issued_TF_s9.26546261 compute_only1 adapter_excluded1 not_attention_win1
+SOLUTION qk1 U768 batch22 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U768 batch22 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U832 batch62 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U832 batch62 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U896 batch82 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U896 batch82 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U960 batch45 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U960 batch45 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1024 batch40 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1024 batch40 heuristic0/8 workspace0 F16AB_F32CD_acc32
+SOLUTION qk1 U1088 batch5 heuristic0/7 workspace0 F16AB_F32CD_acc32
+SOLUTION qk0 U1088 batch5 heuristic0/8 workspace0 F16AB_F32CD_acc32
+HEURISTIC QK U768 batch22 candidate0 returned0 workspace0 median_ms0.436320007 samples0.428920001,0.436320007,0.448080003
+HEURISTIC QK U768 batch22 candidate1 returned1 workspace0 median_ms0.651120007 samples0.609719992,0.651120007,0.652920008
+HEURISTIC QK U768 batch22 candidate2 returned2 workspace0 median_ms0.712960005 samples0.693880022,0.712960005,0.737950027
+HEURISTIC QK U768 batch22 candidate3 returned3 workspace0 median_ms0.889119983 samples0.879639983,0.889119983,0.897199988
+HEURISTIC QK U768 batch22 candidate4 returned4 workspace0 median_ms0.185959995 samples0.174239993,0.185959995,0.186680004
+HEURISTIC QK U768 batch22 candidate5 returned5 workspace0 median_ms0.198280007 samples0.196079999,0.198280007,0.215560004
+HEURISTIC QK U768 batch22 candidate6 returned6 workspace0 median_ms0.247920007 samples0.246519998,0.247920007,0.251639992
+SELECTED QK U768 batch22 candidate4 returned4 workspace0 median_ms0.185959995
+HEURISTIC PV U768 batch22 candidate0 returned0 workspace0 median_ms0.445520014 samples0.442880005,0.445520014,0.450560004
+HEURISTIC PV U768 batch22 candidate1 returned1 workspace0 median_ms0.450760007 samples0.44156,0.450760007,0.456479996
+HEURISTIC PV U768 batch22 candidate2 returned2 workspace0 median_ms0.655040026 samples0.642400026,0.655040026,0.655799985
+HEURISTIC PV U768 batch22 candidate3 returned3 workspace0 median_ms0.600199997 samples0.592000008,0.600199997,0.637399971
+HEURISTIC PV U768 batch22 candidate4 returned4 workspace0 median_ms0.171320006 samples0.163760006,0.171320006,0.173999995
+HEURISTIC PV U768 batch22 candidate5 returned5 workspace0 median_ms0.186039999 samples0.179879993,0.186039999,0.192680001
+HEURISTIC PV U768 batch22 candidate6 returned6 workspace0 median_ms0.208759993 samples0.201959997,0.208759993,0.230599999
+HEURISTIC PV U768 batch22 candidate7 returned7 workspace0 median_ms0.267080009 samples0.254960001,0.267080009,0.28143999
+SELECTED PV U768 batch22 candidate4 returned4 workspace0 median_ms0.171320006
+HEURISTIC QK U832 batch62 candidate0 returned0 workspace0 median_ms1.77216005 samples1.73836005,1.77216005,1.81131995
+HEURISTIC QK U832 batch62 candidate1 returned1 workspace0 median_ms2.14391994 samples2.11956,2.14391994,2.16736007
+HEURISTIC QK U832 batch62 candidate2 returned2 workspace0 median_ms2.18623996 samples2.18600011,2.18623996,2.19223809
+HEURISTIC QK U832 batch62 candidate3 returned3 workspace0 median_ms2.60288 samples2.58403993,2.60288,2.66199994
+HEURISTIC QK U832 batch62 candidate4 returned4 workspace0 median_ms0.777279973 samples0.755999982,0.777279973,0.928160012
+HEURISTIC QK U832 batch62 candidate5 returned5 workspace0 median_ms0.659200013 samples0.641439974,0.659200013,0.665560007
+HEURISTIC QK U832 batch62 candidate6 returned6 workspace0 median_ms0.796400011 samples0.794359982,0.796400011,0.802240014
+SELECTED QK U832 batch62 candidate5 returned5 workspace0 median_ms0.659200013
+HEURISTIC PV U832 batch62 candidate0 returned0 workspace0 median_ms1.30996001 samples1.28831995,1.30996001,1.38212001
+HEURISTIC PV U832 batch62 candidate1 returned1 workspace0 median_ms1.28999996 samples1.28535998,1.28999996,1.29947996
+HEURISTIC PV U832 batch62 candidate2 returned2 workspace0 median_ms1.99559999 samples1.91111994,1.99559999,2.00952005
+HEURISTIC PV U832 batch62 candidate3 returned3 workspace0 median_ms1.77419996 samples1.74275994,1.77419996,1.80007994
+HEURISTIC PV U832 batch62 candidate4 returned4 workspace0 median_ms0.508920014 samples0.489840001,0.508920014,0.513679981
+HEURISTIC PV U832 batch62 candidate5 returned5 workspace0 median_ms0.577759981 samples0.571200013,0.577759981,0.584879994
+HEURISTIC PV U832 batch62 candidate6 returned6 workspace0 median_ms0.677640021 samples0.664640009,0.677640021,0.691280007
+HEURISTIC PV U832 batch62 candidate7 returned7 workspace0 median_ms0.865239978 samples0.864560008,0.865239978,0.865960002
+SELECTED PV U832 batch62 candidate4 returned4 workspace0 median_ms0.508920014
+HEURISTIC QK U896 batch82 candidate0 returned0 workspace0 median_ms2.41375995 samples2.38432002,2.41375995,2.51751995
+HEURISTIC QK U896 batch82 candidate1 returned1 workspace0 median_ms2.98819995 samples2.97808003,2.98819995,2.9983201
+HEURISTIC QK U896 batch82 candidate2 returned2 workspace0 median_ms3.01164007 samples2.99300003,3.01164007,3.02388
+HEURISTIC QK U896 batch82 candidate3 returned3 workspace0 median_ms3.68828011 samples3.68587995,3.68828011,3.69223809
+HEURISTIC QK U896 batch82 candidate4 returned4 workspace0 median_ms0.906840026 samples0.860880017,0.906840026,1.09508002
+HEURISTIC QK U896 batch82 candidate5 returned5 workspace0 median_ms0.979080021 samples0.968840003,0.979080021,0.989279985
+HEURISTIC QK U896 batch82 candidate6 returned6 workspace0 median_ms1.20868003 samples1.20360005,1.20868003,1.22692001
+SELECTED QK U896 batch82 candidate4 returned4 workspace0 median_ms0.906840026
+HEURISTIC PV U896 batch82 candidate0 returned0 workspace0 median_ms1.87160003 samples1.83071995,1.87160003,1.96544003
+HEURISTIC PV U896 batch82 candidate1 returned1 workspace0 median_ms1.88743997 samples1.86295998,1.88743997,1.91731894
+HEURISTIC PV U896 batch82 candidate2 returned2 workspace0 median_ms2.69704008 samples2.67504001,2.69704008,2.75623989
+HEURISTIC PV U896 batch82 candidate3 returned3 workspace0 median_ms2.52855992 samples2.51343989,2.52855992,2.55475998
+HEURISTIC PV U896 batch82 candidate4 returned4 workspace0 median_ms0.714160025 samples0.678040028,0.714160025,0.762080014
+HEURISTIC PV U896 batch82 candidate5 returned5 workspace0 median_ms0.906920016 samples0.902239978,0.906920016,0.916040003
+HEURISTIC PV U896 batch82 candidate6 returned6 workspace0 median_ms1.00451994 samples0.984319985,1.00451994,1.00800002
+HEURISTIC PV U896 batch82 candidate7 returned7 workspace0 median_ms1.22264004 samples1.22019994,1.22264004,1.22327995
+SELECTED PV U896 batch82 candidate4 returned4 workspace0 median_ms0.714160025
+HEURISTIC QK U960 batch45 candidate0 returned0 workspace0 median_ms1.54468 samples1.50443995,1.54468,1.62440002
+HEURISTIC QK U960 batch45 candidate1 returned1 workspace0 median_ms1.82999897 samples1.78084004,1.82999897,1.85019994
+HEURISTIC QK U960 batch45 candidate2 returned2 workspace0 median_ms1.80788004 samples1.78388,1.80788004,1.81252003
+HEURISTIC QK U960 batch45 candidate3 returned3 workspace0 median_ms2.23668003 samples2.20847988,2.23668003,2.24916005
+HEURISTIC QK U960 batch45 candidate4 returned4 workspace0 median_ms0.66652 samples0.661040008,0.66652,0.680037975
+HEURISTIC QK U960 batch45 candidate5 returned5 workspace0 median_ms0.522199988 samples0.506560028,0.522199988,0.564400017
+HEURISTIC QK U960 batch45 candidate6 returned6 workspace0 median_ms0.670120001 samples0.6426,0.670120001,0.681840003
+SELECTED QK U960 batch45 candidate5 returned5 workspace0 median_ms0.522199988
+HEURISTIC PV U960 batch45 candidate0 returned0 workspace0 median_ms1.16024005 samples1.12600005,1.16024005,1.19175994
+HEURISTIC PV U960 batch45 candidate1 returned1 workspace0 median_ms1.10899997 samples1.10423994,1.10899997,1.12663996
+HEURISTIC PV U960 batch45 candidate2 returned2 workspace0 median_ms1.64328003 samples1.60976005,1.64328003,1.64823997
+HEURISTIC PV U960 batch45 candidate3 returned3 workspace0 median_ms1.54768002 samples1.52795899,1.54768002,1.54848003
+HEURISTIC PV U960 batch45 candidate4 returned4 workspace0 median_ms0.422320008 samples0.41139999,0.422320008,0.435719997
+HEURISTIC PV U960 batch45 candidate5 returned5 workspace0 median_ms0.507759988 samples0.492680013,0.507759988,0.508000016
+HEURISTIC PV U960 batch45 candidate6 returned6 workspace0 median_ms0.585080028 samples0.583920002,0.585080028,0.587040007
+HEURISTIC PV U960 batch45 candidate7 returned7 workspace0 median_ms0.744319975 samples0.742280006,0.744319975,0.754239976
+SELECTED PV U960 batch45 candidate4 returned4 workspace0 median_ms0.422320008
+HEURISTIC QK U1024 batch40 candidate0 returned0 workspace0 median_ms1.46967995 samples1.40843999,1.46967995,1.54460001
+HEURISTIC QK U1024 batch40 candidate1 returned1 workspace0 median_ms1.68387997 samples1.68332005,1.68387997,1.68752003
+HEURISTIC QK U1024 batch40 candidate2 returned2 workspace0 median_ms1.71648002 samples1.68843997,1.71648002,1.72415996
+HEURISTIC QK U1024 batch40 candidate3 returned3 workspace0 median_ms2.09608006 samples2.08319998,2.09608006,2.10191989
+HEURISTIC QK U1024 batch40 candidate4 returned4 workspace0 median_ms0.650879979 samples0.546920002,0.650879979,0.682359993
+HEURISTIC QK U1024 batch40 candidate5 returned5 workspace0 median_ms0.531520009 samples0.517960012,0.531520009,0.532280028
+HEURISTIC QK U1024 batch40 candidate6 returned6 workspace0 median_ms0.634519994 samples0.628600001,0.634519994,0.642400026
+SELECTED QK U1024 batch40 candidate5 returned5 workspace0 median_ms0.531520009
+HEURISTIC PV U1024 batch40 candidate0 returned0 workspace0 median_ms1.07184005 samples1.04431999,1.07184005,1.10239995
+HEURISTIC PV U1024 batch40 candidate1 returned1 workspace0 median_ms1.04919994 samples1.04403996,1.04919994,1.06356001
+HEURISTIC PV U1024 batch40 candidate2 returned2 workspace0 median_ms1.53139997 samples1.51639998,1.53139997,1.54603994
+HEURISTIC PV U1024 batch40 candidate3 returned3 workspace0 median_ms1.45671999 samples1.44488001,1.45671999,1.47967994
+HEURISTIC PV U1024 batch40 candidate4 returned4 workspace0 median_ms0.473239988 samples0.47231999,0.473239988,0.484479994
+HEURISTIC PV U1024 batch40 candidate5 returned5 workspace0 median_ms0.450358987 samW1105 18:47:39.820389  428644 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/bound /home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/histogram.tsv' ::    18.224666 sec
+E1105 18:47:39.833493  428644 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/trace/union_kernel_trace.csv
+E1105 18:47:39.842562  428644 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/attention-union-lt-bound-source-v3/trace/union_agent_info.csv
+W1105 18:47:39.843550  428644 simple_timer.cpp:55] [rocprofv3] output generation ::     0.012353 sec
+W1105 18:47:39.844499  428644 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.013335 sec
+ples0.443080008,0.450358987,0.452320009
+HEURISTIC PV U1024 batch40 candidate6 returned6 workspace0 median_ms0.51752001 samples0.517400026,0.51752001,0.528159976
+HEURISTIC PV U1024 batch40 candidate7 returned7 workspace0 median_ms0.67404002 samples0.673879981,0.67404002,0.684239984
+SELECTED PV U1024 batch40 candidate5 returned5 workspace0 median_ms0.450358987
+HEURISTIC QK U1088 batch5 candidate0 returned0 workspace0 median_ms0.263639987 samples0.253520012,0.263639987,0.267720014
+HEURISTIC QK U1088 batch5 candidate1 returned1 workspace0 median_ms0.307920009 samples0.290199995,0.307920009,0.324919999
+HEURISTIC QK U1088 batch5 candidate2 returned2 workspace0 median_ms0.275680006 samples0.25632,0.275680006,0.281919986
+HEURISTIC QK U1088 batch5 candidate3 returned3 workspace0 median_ms0.315560013 samples0.306320012,0.315560013,0.31784001
+HEURISTIC QK U1088 batch5 candidate4 returned4 workspace0 median_ms0.0799600035 samples0.0789199993,0.0799600035,0.0846399963
+HEURISTIC QK U1088 batch5 candidate5 returned5 workspace0 median_ms0.0769999996 samples0.0678400025,0.0769999996,0.0784000009
+HEURISTIC QK U1088 batch5 candidate6 returned6 workspace0 median_ms0.0892399997 samples0.088440001,0.0892399997,0.0893599987
+SELECTED QK U1088 batch5 candidate5 returned5 workspace0 median_ms0.0769999996
+HEURISTIC PV U1088 batch5 candidate0 returned0 workspace0 median_ms0.132760003 samples0.132440001,0.132760003,0.134120002
+HEURISTIC PV U1088 batch5 candidate1 returned1 workspace0 median_ms0.137480006 samples0.137400001,0.137480006,0.155640006
+HEURISTIC PV U1088 batch5 candidate2 returned2 workspace0 median_ms0.195480004 samples0.195319995,0.195480004,0.196879998
+HEURISTIC PV U1088 batch5 candidate3 returned3 workspace0 median_ms0.188799992 samples0.186680004,0.188799992,0.199599996
+HEURISTIC PV U1088 batch5 candidate4 returned4 workspace0 median_ms0.0547600016 samples0.0530400015,0.0547600016,0.0556400008
+HEURISTIC PV U1088 batch5 candidate5 returned5 workspace0 median_ms0.055399999 samples0.0551999994,0.055399999,0.056880001
+HEURISTIC PV U1088 batch5 candidate6 returned6 workspace0 median_ms0.0849599987 samples0.0843999982,0.0849599987,0.0863600001
+HEURISTIC PV U1088 batch5 candidate7 returned7 workspace0 median_ms0.0905200019 samples0.089639999,0.0905200019,0.0907600001
+SELECTED PV U1088 batch5 candidate4 returned4 workspace0 median_ms0.0547600016
+CHECK U768 batch22 finite_all FP64spots32 maxabs5.0291419e-08
+CHECK U832 batch62 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U896 batch82 finite_all FP64spots32 maxabs2.98023224e-08
+CHECK U960 batch45 finite_all FP64spots32 maxabs1.1920929e-07
+CHECK U1024 batch40 finite_all FP64spots32 maxabs4.74974513e-08
+CHECK U1088 batch5 finite_all FP64spots32 maxabs5.96046448e-08
+RESULT stream-3-source-8-frontier-65536 queries512 buckets6 owner_bytes549158912 QK_ms3.28592992 PV_ms2.95704007 set_ms6.28599882 issued_TF_s9.65637589 compute_only1 adapter_excluded1 not_attention_win1
