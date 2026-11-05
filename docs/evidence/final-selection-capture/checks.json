@@ -22,5 +22,7 @@
     131072
   ],
   "complete_pairs_expected": 44,
-  "coverage_basis": "execution-plan-four128k.json; causal-tail, KV-only cut20, endpoint131072, no intermediate checkpoint"
+  "coverage_basis": "actual endpoint131071 (prompt131072 minus deferred final prompt token), checkpoint0; execution-plan-four128k.json",
+  "endpoint_fix_graph_stager_syntax": "PENDING parent build release",
+  "cpu_actual_prefix_regression": "PASS: old end131072 missing; actual end131071 fits; scoped TLS restores"
 }

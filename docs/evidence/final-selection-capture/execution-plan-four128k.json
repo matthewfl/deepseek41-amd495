@@ -1,6 +1,6 @@
 {
     "schema": "ds41-selection-execution-plan-v1",
-    "endpoint": 131072,
+    "endpoint": 131071,
     "checkpoint": 0,
     "layers": 40,
     "swa": 128,
@@ -120,11 +120,11 @@
             "ratio": 2,
             "retained_query_first": 0,
             "cutoff_suffix_first": 126080,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129024,
-            "graph_query_rows": 2048,
+            "graph_query_rows": 2047,
             "reason": "executed-final-selection"
         },
         {
@@ -133,11 +133,11 @@
             "ratio": 2,
             "retained_query_first": 0,
             "cutoff_suffix_first": 126848,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129024,
-            "graph_query_rows": 2048,
+            "graph_query_rows": 2047,
             "reason": "executed-final-selection"
         },
         {
@@ -146,11 +146,11 @@
             "ratio": 2,
             "retained_query_first": 0,
             "cutoff_suffix_first": 127616,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129024,
-            "graph_query_rows": 2048,
+            "graph_query_rows": 2047,
             "reason": "executed-final-selection"
         },
         {
@@ -159,11 +159,11 @@
             "ratio": 1,
             "retained_query_first": 0,
             "cutoff_suffix_first": 128384,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129024,
-            "graph_query_rows": 2048,
+            "graph_query_rows": 2047,
             "reason": "executed-final-selection"
         },
         {
@@ -172,11 +172,11 @@
             "ratio": 1,
             "retained_query_first": 128896,
             "cutoff_suffix_first": 128896,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129024,
-            "graph_query_rows": 2048,
+            "graph_query_rows": 2047,
             "reason": "executed-final-selection"
         },
         {
@@ -185,11 +185,11 @@
             "ratio": 1,
             "retained_query_first": 129408,
             "cutoff_suffix_first": 129408,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129408,
-            "graph_query_rows": 1664,
+            "graph_query_rows": 1663,
             "reason": "executed-final-selection"
         },
         {
@@ -198,11 +198,11 @@
             "ratio": 1,
             "retained_query_first": 129920,
             "cutoff_suffix_first": 129920,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 129920,
-            "graph_query_rows": 1152,
+            "graph_query_rows": 1151,
             "reason": "executed-final-selection"
         },
         {
@@ -211,11 +211,11 @@
             "ratio": 1,
             "retained_query_first": 130432,
             "cutoff_suffix_first": 130432,
-            "query_first": 130560,
+            "query_first": 130559,
             "rows": 512,
             "expected": true,
             "graph_query_first": 130432,
-            "graph_query_rows": 640,
+            "graph_query_rows": 639,
             "reason": "executed-final-selection"
         }
     ],

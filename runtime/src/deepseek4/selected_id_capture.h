@@ -30,7 +30,12 @@ static void ds41_capture_final_selection(ggml_backend_t backend,
        carrier->ne[0]<512 || carrier->ne[1]<tokens || carrier->nb[0]!=4)
         throw std::runtime_error("unsupported final-selection carrier");
     for(int frontier : {65536,131072}) {
-        auto plan=luce::deepseek4::selected_id_capture_plan(position,tokens,frontier);
+        const int query_endpoint=luce::deepseek4::selected_id_capture_query_endpoint;
+        const int query_end=luce::deepseek4::selected_id_capture_window_end(frontier,query_endpoint);
+        // A short request is not a64K/128K observation; only the single
+        // intentionally deferred final prompt token may shorten the target.
+        if(query_end<frontier-1) continue;
+        auto plan=luce::deepseek4::selected_id_capture_plan(position,tokens,query_end);
         if(!plan.rows) continue;
         // Owner-thread diagnostic, at most four distinct stream/cache owners.
         static std::array<const void *,4> streams{};
@@ -90,14 +95,15 @@ static void ds41_capture_final_selection(ggml_backend_t backend,
         std::fprintf(meta,"{\"schema\":\"ds41-final-selection-v1\",\"diagnostic_untimed\":true,"
           "\"stream_cache_identity\":\"%p\",\"request_hash\":\"%016llx\",\"source_layer\":%d,\"ratio\":%d,"
           "\"graph_query_position\":%d,\"graph_query_rows\":%d,\"query_first\":%d,"
-          "\"query_rows\":512,\"context_frontier\":%d,\"compressed_frontier_at_window_end\":%d,"
+          "\"query_rows\":512,\"context_frontier\":%d,\"actual_prefill_query_endpoint\":%d,"
+          "\"query_end_exclusive\":%d,\"compressed_frontier_at_window_end\":%d,"
           "\"selected_columns\":512,\"candidate_carrier_rows\":%d,\"carrier_ne\":[%lld,%lld],"
           "\"carrier_nb\":[%zu,%zu],\"output_bytes\":%zu,\"raw_window_included\":false}\n",
-          stream_identity,(unsigned long long)request_hash,source,ratio,position,tokens,position+plan.first,frontier,
-          ratio>0?frontier/ratio:0,candidate_rows,(long long)carrier->ne[0],
+          stream_identity,(unsigned long long)request_hash,source,ratio,position,tokens,position+plan.first,frontier,query_endpoint,query_end,
+          ratio>0?query_end/ratio:0,candidate_rows,(long long)carrier->ne[0],
           (long long)carrier->ne[1],carrier->nb[0],carrier->nb[1],plan.bytes);
         if(std::fclose(meta)!=0) throw std::runtime_error("selection capture metadata failed");
         std::fprintf(stderr,"[selection-capture] UNTIMED source=%d queries=[%d,%d) path=%s\n",
-            source,position+plan.first,frontier,base.c_str());
+            source,position+plan.first,query_end,base.c_str());
     }
 }

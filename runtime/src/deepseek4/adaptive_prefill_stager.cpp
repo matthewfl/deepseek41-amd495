@@ -1,4 +1,5 @@
 #include "adaptive_prefill_stager.h"
+#include "selected_id_capture_plan.h"
 #include "deepseek4_roctx.h"
 #include "paged_target_feature_storage.h"
 #include "adaptive_prefill_handoff.h"
@@ -483,6 +484,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
 }
 AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, std::string &error,
         AdaptivePrefillLayerBoundary *boundary, std::shared_ptr<const void> version_lease, uint64_t epoch) {
+    luce::deepseek4::SelectedIdCaptureEndpointScope capture_endpoint(prefix_);
 #if !defined(LUCE_BACKEND_HIP)
     error = "adaptive stager requires HIP";
     return Progress::Failed;
