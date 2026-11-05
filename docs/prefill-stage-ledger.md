@@ -51,7 +51,7 @@ All fixture correctness checks passed. These rows do not approach the **245.314 
 |Softmax|0.336|0.168|4.550|not counted|110.6|
 |PV|1.274|0.268|11.612|85.899|132.7|
 
-Total requests are **4.116 GB in 33.106 ms**, or **124.3 GB/s**. This is a late-context representative case, not the entire mixed attention schedule. Softmax and pack have real arithmetic despite no dot FLOPs being charged here. Dense GEMM and indexer still need matching request-counter receipts before claiming measured DDR use for every stage. The dense role audit already provides exact selected shapes, timings and analytic operand counts; its prepared no-build Q_B counter test uses a different library algorithm from serving and must remain labeled representative.
+Total requests are **4.116 GB in 33.106 ms**, or **124.3 GB/s**. This is a late-context representative case, not the entire mixed attention schedule. Softmax and pack have real arithmetic despite no dot FLOPs being charged here. A representative Q_B counter pass subsequently measured 589.619 MB read and 134.218 MB write in 6.654 ms: 108.77 GB/s of requests and 25.82 useful TFLOP/s. This is below the streaming reference and far below the 2684.355 MB logical tiled-read estimate. It uses SIA1/SUM0 rather than serving SIA3/SUM256, so it cannot establish the server stage bandwidth. Dense GEMM and indexer still need matching request-counter receipts before claiming measured DDR use for every stage. The dense role audit already provides exact selected shapes, timings and analytic operand counts; its prepared no-build Q_B counter test uses a different library algorithm from serving and must remain labeled representative.
 
 ## Stage targets for 1000 aggregate tokens/s
 
@@ -97,3 +97,5 @@ The present evidence supports targeted reuse and operand-delivery investigations
 - [Routed FFN counters](evidence/routed-ffn-stage-counters/README.md)
 - [Attention/indexer budget and counters](evidence/attention-index-stage-budget/README.md)
 - [Dense shape and role audit](evidence/current128k-dense-role-audit/README.md)
+
+- [Representative Q_B request-counter result](evidence/dense-qb-stage-counters/README.md)
