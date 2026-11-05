@@ -76,14 +76,22 @@ def selftest():
         for n in ['query-clock-before.json','query-clock-after.json']:(root/n).write_text('{"offset_ns":0,"error_ns":0}')
         for i in range(4):(root/'control128k'/f'stream-{i}.json').write_text(json.dumps({'request_started_monotonic':0,'time_to_first_token_s':1e-7}))
         with (root/'sdk/test_marker_api_trace.csv').open('w',newline='') as f:
-            w=csv.writer(f);w.writerow(['Function','Start_Timestamp','End_Timestamp'])
-            for x in m+[dict(s=80,e=90,phase='layer',rank=0,band=65536,layer=7,member=-1)]:w.writerow([f"ds4.cohort.{x['phase']} work_id={x['band']} layer_begin={x['layer']} tokens=2048 expert={x['member']}",x['s'],x['e']])
+            w=csv.writer(f);w.writerow(['Function','Start_Timestamp','End_Timestamp','Thread_Id'])
+            for x in m+[dict(s=80,e=90,phase='layer',rank=0,band=65536,layer=7,member=-1)]:w.writerow([f"ds4.cohort.{x['phase']} work_id={x['band']} layer_begin={x['layer']} tokens=2048 expert={x['member']}",x['s'],x['e'],42])
         with (root/'sdk/test_kernel_trace.csv').open('w',newline='') as f:
             w=csv.writer(f);w.writerow(['Kernel_Name','Start_Timestamp','End_Timestamp'])
             w.writerows([['mmb_routed_glu_kernel',15,55],['Tensile_gemm',30,60],['copy',82,88],['fill',95,99]])
         result=root/'result.json';run(SimpleNamespace(artifact=root,output=result,control='control128k',positions=[0,65536,126976],allow_incomplete=False))
         j=json.loads(result.read_text());assert j['gpu_union_ns']==55 and j['closure']['family_overlap_ns']==25 and j['closure']['unassigned_gpu_ns']==4
+        assert j['cohort_marker_hostthreads']=={'42':4}
         assert j['bands']['0']['observed_layers']==[3] and j['requested_band_summary']['126976']['missing']
+        # A second GPU-owner hostthread must not silently steal attribution.
+        marker=next((root/'sdk').glob('*marker_api_trace.csv'))
+        with marker.open('a',newline='') as f:
+            csv.writer(f).writerow(['ds4.cohort.prepare_member work_id=0 layer_begin=3 tokens=2048 expert=1',25,35,99])
+        try:run(SimpleNamespace(artifact=root,output=result,control='control128k',positions=[0],allow_incomplete=False))
+        except ValueError as e:assert 'multiple cohort marker hostthreads' in str(e)
+        else:raise AssertionError('cross-thread scopes accepted without launch correlation')
     print('SELFTEST nested/gap/overlap + full CSV/SQLite closure PASS')
 
 def run(a):
@@ -101,18 +109,25 @@ def run(a):
     uncertainty=max(c['error_ns'] for c in calibrations)+abs(calibrations[1]['offset_ns']-calibrations[0]['offset_ns'])//2
     start=int(min(s['request_started_monotonic'] for s in streams)*1e9)+offset
     end=int(max(s['request_started_monotonic']+s['time_to_first_token_s'] for s in streams)*1e9)+offset
-    markers=[];counts=collections.Counter();layers=collections.defaultdict(set);tokens=collections.Counter();members=collections.defaultdict(set);clipped=0
+    markers=[];marker_threads=collections.Counter();counts=collections.Counter();layers=collections.defaultdict(set);tokens=collections.Counter();members=collections.defaultdict(set);clipped=0
     for s,e,r in readcsv(next((root/'sdk').glob('*marker_api_trace.csv'))):
         name=r['Function'];match=re.match(r'ds4\.cohort\.([a-z_]+)(?: |$)',name)
         if not match or match[1] not in PHASES or e<=start or s>=end:continue
         d={k:int(v) for k,v in re.findall(r'\b(work_id|layer_begin|tokens|expert)=(-?\d+)',name)}
         if 'work_id' not in d:raise ValueError('cohort marker lacks absolute band work_id')
+        # Temporal attribution is valid only for one serialized cohort owner.
+        # Different hostthreads cannot be merged by rank/latest-start without
+        # launch-correlation; fail closed instead of inventing ownership.
+        thread=r.get('Thread_Id',r.get('Thread_ID'))
+        if thread is None:raise ValueError('cohort marker lacks host Thread_Id')
+        marker_threads[str(thread)]+=1
         phase=match[1];b=d['work_id'];l=d.get('layer_begin',-1);member=d.get('expert',-1)
         markers.append({'s':max(s,start),'e':min(e,end),'phase':phase,'rank':PHASES[phase],'band':b,'layer':l,'member':member})
         clipped+=int(s<start or e>end);counts[(b,phase)]+=1;tokens[(b,phase,d.get('tokens',-1))]+=1
         if phase=='layer':layers[b].add(l)
         if phase=='prepare_member' and member>=0:members[b].add(member)
     if not markers:raise ValueError('no cohort markers in HTTP window')
+    if len(marker_threads)!=1:raise ValueError('multiple cohort marker hostthreads: temporal attribution requires launch-correlation '+str(dict(marker_threads)))
     parts,envelopes,ties=partitions(markers,start,end);starts=[x[0] for x in parts];host=collections.Counter()
     for s,e,phase,b,_,_ in parts:
         for key in [('whole',),('phase',phase),('band',b),('bandphase',b,phase)]:host[key]+=e-s
@@ -145,7 +160,7 @@ def run(a):
         s,e=envelopes[b];bands[str(b)]={'scope_begin_ns':s,'scope_end_ns':e,'observed_layers':sorted(layers[b]),'observed_prepare_members':sorted(members[b]),'phase_marker_counts':{p:n for (bb,p),n in counts.items() if bb==b},'marker_token_histograms':{p:{str(t):n for (bb,pp,t),n in tokens.items() if bb==b and pp==p} for bb,p in counts if bb==b},'metrics':metric(('band',b)),'phases':{p:metric(('bandphase',b,p)) for bb,p in counts if bb==b},'families':{k[2]:metric(k) for k in gpu if k[0]=='bandfamily' and k[1]==b},'layer_gpu_union_ns':{str(k[2]):v for k,v in gpu.items() if k[0]=='bandlayer' and k[1]==b}}
         bands[str(b)]['phases'].update({p:metric(('bandphase',b,p)) for p in ['layer','band_gap']})
     phase_gpu=sum(v['gpu_union_ns'] for v in phases.values());band_gpu=sum(v for k,v in gpu.items() if k[0]=='band');globalgpu=gpu.get(('whole',),0)
-    result={'scope':'actual HTTP-clipped complete profile; absolute bands from markers, no fixed layer/effective-row assumption','artifact':str(root),'http_streams':len(streams),'begin_ns':start,'end_ns':end,'wall_ns':end-start,'clock_offset_ns':offset,'clock_uncertainty_ns':uncertainty,'kernel_count':kernelcount,'gpu_union_ns':globalgpu,'outside_gpu_union_ns':end-start-globalgpu,'families':{k[1]:metric(k) for k in gpu if k[0]=='family'},'phases':phases,'bands':bands,'requested_band_summary':{str(b):bands.get(str(b),{'missing':True}) for b in a.positions},'closure':{'host_partition_minus_http_ns':sum(v['host_exclusive_ns'] for v in phases.values())-(end-start),'phase_gpu_minus_whole_ns':phase_gpu-globalgpu,'band_gpu_minus_whole_ns':band_gpu-globalgpu,'family_overlap_ns':sum(v for k,v in gpu.items() if k[0]=='family')-globalgpu,'same_rank_leaf_overlap_events':ties,'markers_clipped_to_HTTP':clipped,'kernels_split_at_phase_boundaries':splitkernels,'unassigned_gpu_ns':gpu.get(('phase','unassigned'),0)},'limitations':['GPU interval unions are not matrix utilization or critical path.','Family unions can overlap; phase/band closure uses disjoint temporal partitions.','Phase assignment follows temporal marker intersections, not kernel-launch correlation.','Band token metadata is not effective FFN row count; do not multiply by40layers or4members.','No per-band route histogram, active-version payload identity or useful/issued FLOPs is exported by this profile.','A missing early/middle/late band is reported, never interpolated.','Native/compact families are name-based; output-A/dense roles need source/shape correlation.','Profiled HTTP throughput includes profiler effects; no causal speedup relative to an unprofiled historical binary.']}
+    result={'scope':'actual HTTP-clipped complete profile; absolute bands from markers, no fixed layer/effective-row assumption','artifact':str(root),'http_streams':len(streams),'cohort_marker_hostthreads':dict(marker_threads),'begin_ns':start,'end_ns':end,'wall_ns':end-start,'clock_offset_ns':offset,'clock_uncertainty_ns':uncertainty,'kernel_count':kernelcount,'gpu_union_ns':globalgpu,'outside_gpu_union_ns':end-start-globalgpu,'families':{k[1]:metric(k) for k in gpu if k[0]=='family'},'phases':phases,'bands':bands,'requested_band_summary':{str(b):bands.get(str(b),{'missing':True}) for b in a.positions},'closure':{'host_partition_minus_http_ns':sum(v['host_exclusive_ns'] for v in phases.values())-(end-start),'phase_gpu_minus_whole_ns':phase_gpu-globalgpu,'band_gpu_minus_whole_ns':band_gpu-globalgpu,'family_overlap_ns':sum(v for k,v in gpu.items() if k[0]=='family')-globalgpu,'same_rank_leaf_overlap_events':ties,'markers_clipped_to_HTTP':clipped,'kernels_split_at_phase_boundaries':splitkernels,'unassigned_gpu_ns':gpu.get(('phase','unassigned'),0)},'limitations':['GPU interval unions are not matrix utilization or critical path.','Family unions can overlap; phase/band closure uses disjoint temporal partitions.','Phase assignment follows temporal marker intersections on one verified hostthread, not kernel-launch correlation. Asynchronous kernels crossing phases are split by time; no launch ownership or critical-path claim.','Band token metadata is not effective FFN row count; do not multiply by40layers or4members.','No per-band route histogram, active-version payload identity or useful/issued FLOPs is exported by this profile.','A missing early/middle/late band is reported, never interpolated.','Native/compact families are name-based; output-A/dense roles need source/shape correlation.','Profiled HTTP throughput includes profiler effects; no causal speedup relative to an unprofiled historical binary.']}
     if any(result['closure'][k] for k in ['host_partition_minus_http_ns','phase_gpu_minus_whole_ns','band_gpu_minus_whole_ns']):raise ValueError('interval closure failed')
     if (root/'snapshot-receipt.json').exists():result['runtime_snapshot_receipt']=json.loads((root/'snapshot-receipt.json').read_text())
     if (control/'summary.json').exists():result['reported_aggregate_fresh_prefill_tokens_per_s']=json.loads((control/'summary.json').read_text()).get('aggregate_fresh_prefill_tokens_per_s')
