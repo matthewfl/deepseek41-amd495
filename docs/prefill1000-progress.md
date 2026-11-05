@@ -94,6 +94,10 @@ A bounded CPU extraction now supplies the three layer8 prepared-GGUF baseline te
 
 Next concrete test: apply the previously qualified BN256GU only to the48experts withQ>=256, preserving originalBIG/SMALL paths for others. Include packed-input gathering and its owner cost, validate full outputs against unchanged kernels, and time complete compact FFN stages. This tests the actual skew rather than assuming uniformQ128. No production dispatch change or new throughput claim yet. A lossless3/4bit transient expansion is documented as a possible later codec experiment, with increased traffic/VALU/owner costs explicit; it is not presumed a2x win. [Assessment](design/iq2-lossless-transient-expansion.md).
 
+The actual-roster baseline-weight fixture is now qualified and model-free: CPU spot decoding agrees on100,352BF16weightwords; every113,246,208BF16hiddenword and41,943,040F32routed-finalword matches bitexactly between candidate/baseline. All outputs are finite. Hot48-only BN256 with392.5MiB padded gathering improves median GU147.692→139.360ms (1.060×), but complete routedGU+down+combine242.963→233.885ms is only1.039×median/1.031×mean with material variation. Q2down alone86.838ms is substantial. No production integration or model throughput gain follows. [Actual fixture evidence](evidence/actual-compact-ffn/README.md).
+
+The next hardware profile uses this actual-roster fixture to distinguish bandwidth/backpressure in GU versus Q2down, rather than assuming the earlier GU memory result applies to down. Two bounded calibrated GCEA groups cover original BIG/SMALL kernels, with selected first dispatches and full validation retained. No full model restart is needed. This is the next discriminator before a data-layout/pipeline change; the modest wider-GU result is closed rather than tuned further.
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
