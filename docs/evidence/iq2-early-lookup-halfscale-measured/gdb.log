@@ -1,0 +1,17 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9fbff6c0 (LWP 343183) (id 2)]
+[New Thread 0x7fff9f3fe6c0 (LWP 343184) (id 3)]
+[New Thread 0x7fff9e8ff6c0 (LWP 343185) (id 4)]
+[Thread 0x7fff9e8ff6c0 (LWP 343185) (id 4) exited]
+RESULT roster=uniform selected_routes=1024 compact_GU_ms=2.70451999 early_lookup_GU_ms=3.09743905 bitexact=1 checked_BF16_words=188743680 output_bytes=4718592 expanded_weights=0 native_and_unselected_excluded_symmetrically=1
+RESULT roster=hot selected_routes=2734 compact_GU_ms=7.11168003 early_lookup_GU_ms=8.23075962 bitexact=1 checked_BF16_words=188743680 output_bytes=12598272 expanded_weights=0 native_and_unselected_excluded_symmetrically=1
+[Thread 0x7fff9fbff6c0 (LWP 343183) (id 2) exited]
+[Thread 0x7fff9f3fe6c0 (LWP 343184) (id 3) exited]
+[Inferior 1 (process 343180) exited normally]
