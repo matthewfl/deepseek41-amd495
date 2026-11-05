@@ -1,0 +1,25 @@
+W1104 20:24:34.352632  256015 tool.cpp:3035] rocprofv3 is only recording profiling data within regions of code surrounded by roctxProfilerResume(0)/roctxProfilerPause
+W1104 20:24:34.353443  256015 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.162607 sec
+W1104 20:24:34.372995  256015 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/prefill-raster-m4/pipeline-8192 --run --profile' ::     0.000000 sec
+W1104 20:24:34.548622  256015 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+PRECISION native_experts=48 compact_experts=336 native_payload_bytes=902430720 source=official-six-address-spans
+ALLOC compact_weights=3822059520 tensor_buffer=4766748672 split_scratch_each=406952368 split_scratch_sum=1627809472 combined_scratch=1627790896 split_pool=0 combined_pool=0 input_pack_logical_bytes=671875072 output_scatter_bytes=167772160
+ROUTING scenario=0 native_routes=6144 total_routes=49152
+CHECK scenario=0 NMSE=0 maxabs=0
+W1104 20:24:38.039291  256015 tool.cpp:3082] MARKER (ROCTx) version 1.3.2 initialized (instance=0)
+RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=128 group_max=128 split4x2048_ms=599.108521 packed8192_ms=280.338593 speedup=2.1371 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+ROUTING scenario=1 native_routes=16397 total_routes=49152
+CHECK scenario=1 NMSE=0 maxabs=0
+RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=56 group_max=342 split4x2048_ms=607.060425 packed8192_ms=343.609772 speedup=1.7667 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+ROUTING scenario=2 native_routes=6144 total_routes=49152
+CHECK scenario=2 NMSE=0 maxabs=0
+RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=128 group_max=128 split4x2048_ms=253.239792 packed8192_ms=270.036652 speedup=0.9378 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+W1104 20:24:45.310737  256015 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/prefill-raster-m4/pipeline-8192 --run --profile' ::    10.937742 sec
+E1104 20:24:45.317708  256015 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/prefill-gu-counters/availability-provider_kernel_trace.csv
+E1104 20:24:45.319302  256015 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/prefill-gu-counters/availability-provider_marker_api_trace.csv
+E1104 20:24:45.322299  256015 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/prefill-gu-counters/availability-provider_counter_collection.csv
+E1104 20:24:45.324283  256015 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/prefill-gu-counters/availability-provider_agent_info.csv
+W1104 20:24:45.326282  256015 simple_timer.cpp:55] [rocprofv3] output generation ::     0.012337 sec
+W1104 20:24:45.326557  256015 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.012711 sec
