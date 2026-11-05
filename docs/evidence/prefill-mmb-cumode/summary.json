@@ -1,0 +1,20 @@
+{
+  "result": "no material packed pipeline gain; private mode only, not production qualified",
+  "kernel_roster": 258,
+  "all_candidate_workgroup_processor_mode": 0,
+  "baseline_workgroup_processor_mode": 1,
+  "unchanged_exercised_bulk_resources": true,
+  "changed_unexercised_dense_hilo_kernels": 39,
+  "hip_multiprocessor_count_and_occupancy_units": "not queried or verified",
+  "cached_gpu_agent": {
+    "CUs": 40,
+    "SIMDs": 80,
+    "SIMDs_per_CU": 2,
+    "max_waves_per_SIMD": 16,
+    "LDS_KiB": 64
+  },
+  "hashes": {
+    "metadata.txt": "2ea51bff3bc4267edb83692f8cb382f1d894b8d71c73fd79091c034aa3f5a583",
+    "mmb-cumode.o": "e9e50bafd27d1d6850eb14c60e768de3c577680d52e6ab569c16ef0e234488cf"
+  }
+}
