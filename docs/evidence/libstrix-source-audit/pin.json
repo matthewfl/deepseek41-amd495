@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/asf0/libstrix",
+  "sha": "ecdd961291f8bc15ff62d239afd409ef3d42713c",
+  "clone": "/home/llm-server/.cache/ds41-external/libstrix",
+  "scope": "sourceonly;noinstall/build/GPU",
+  "files": {
+    "LICENSE": "a02386cbcbb63ea3cc4ad3a670e8b15ccb19abd5521ff022bf5fa05b1db5171d",
+    "NOTICE": "0997802bb7716409e294cf894d3482b1d40826806b58a3c5de7b73d9fcb73b83",
+    "csrc/attn/qsa_union_bf16.hip": "dfa7abfbd480e699e2f0e6f121b3d0a3de9b950ba3afb932eacdf99256e5dece",
+    "csrc/attn/attn_prefill_bf16.hip": "472e26827a0a9d4408549a5bfe6d4f08c3408ced16e38d9d99a37b1427eafed1",
+    "csrc/moe/moe_gemm_bf16.hip": "58677e485d4443cf768e264fc29b24328849d1f14b7e56704045e25fc2a7a02f",
+    "csrc/moe/moe_gemm_w4a16.hip": "37eb8469ae8ac1adf08f39ed01a3144f1c999ba0d7643e32bcf19b9613464564",
+    "python/strix_vllm/gemm.py": "09ddbf3b651bc19d7b2dca2386a7c7b5246c9ac5b14fd24e8114a52d43ddd8a7",
+    "docs/performance.md": "0e28f30f8e75248be87724babfd8e45d37a7ad7a4996c1dba6a2f0218ac68176",
+    "docs/kernels.md": "5b9e1d2bef0768c25988c8f35a5c1e834c4f02b1643079f3f6b11a761a1c49b7"
+  }
+}
