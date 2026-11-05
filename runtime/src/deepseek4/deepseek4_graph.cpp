@@ -1,4 +1,5 @@
 #include "adaptive_prefill_stager.h"
+#include "selected_id_capture.h"
 #include "adaptive_prefill_boundary_layout.h"
 #include "mxfp8_hilo_projection.h"
 #include "column_projection.h"
@@ -15084,6 +15085,39 @@ static bool ds4_step_layer_range_impl(
                 std::fprintf(stderr, "[deepseek4] attn compute failed layer %d\n", il);
                 if (ctx) { quality_ggml_free(ctx); ctx = nullptr; }
                 return false;
+            }
+            if (std::getenv("LUCE_DS41_FINAL_SELECTION_CAPTURE_DIR") &&
+                deepseek4_is_index_source(w, il) && !kv_only_prefix) {
+                auto *selected_carrier = layer_range_cache.index_selection.rows;
+                // Store columns use canonical band-relative offsets; expose
+                // only this graph's rows to the diagnostic planner.
+                ggml_tensor capture_view{};
+                if (selected_carrier) {
+                    capture_view = *selected_carrier;
+                    const int first = layer_major_band ? layer_major_band->selection_first : 0;
+                    if (first < 0 || n_tokens <= 0 || selected_carrier->nb[1] == 0 || first > selected_carrier->ne[1] ||
+                        n_tokens > selected_carrier->ne[1] - first ||
+                        !selected_carrier->data || !selected_carrier->buffer ||
+                        size_t(first + n_tokens - 1) > SIZE_MAX / selected_carrier->nb[1] ||
+                        size_t(first + n_tokens - 1) * selected_carrier->nb[1] +
+                            512 * sizeof(int32_t) > ggml_nbytes(selected_carrier))
+                        throw std::runtime_error("selection capture carrier slice out of bounds");
+                    const uintptr_t allocation = reinterpret_cast<uintptr_t>(
+                        ggml_backend_buffer_get_base(selected_carrier->buffer));
+                    const uintptr_t address = reinterpret_cast<uintptr_t>(selected_carrier->data);
+                    const size_t allocation_bytes=ggml_backend_buffer_get_size(selected_carrier->buffer);
+                    const size_t end=size_t(first+n_tokens-1)*selected_carrier->nb[1]+2048;
+                    if(address<allocation || address-allocation>allocation_bytes ||
+                       end>allocation_bytes-(address-allocation))
+                        throw std::runtime_error("selection capture carrier owner out of bounds");
+                    capture_view.data = static_cast<char *>(selected_carrier->data) +
+                        size_t(first) * selected_carrier->nb[1];
+                    capture_view.ne[1] = n_tokens;
+                    // Backend get uses tensor data, no graph mutation/capture.
+                    ds41_capture_final_selection(backend, &capture_view, &cache,
+                        il, kv_start, n_tokens, w.compress_ratios[size_t(il)],
+                        w.n_indexer_top_k, w.candidate_topk_blocks, phase ? phase->request_hash : 0);
+                }
             }
 #if defined(DS41_PREFILL_METADATA_OWNER_TEST)
             if(ds41_test_prefill_attention_observer)
