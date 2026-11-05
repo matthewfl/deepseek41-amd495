@@ -1,4 +1,5 @@
 #include "adaptive_prefill_stager.h"
+#include "deepseek4_roctx.h"
 #include "paged_target_feature_storage.h"
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
@@ -881,9 +882,16 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             if(effective_rows<0)effective_rows=slice.count;
             if(slice.count!=effective_rows || (slice.count && (slice.count<6 || slice.count>p.member_rows)))
                 throw std::logic_error("prefill cohort members left the admitted uniform FFN family");
-            if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire))return Progress::Yielded;
+            if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire)) {
+                const DeepSeek4RoctxRange wait("ds4.cohort.engram_not_ready",
+                    {InferencePhase::Batched,rows,layer,layer+1,p.device,int(i),-1,position});
+                return Progress::Yielded;
+            }
         }
         if(!unfinished)return Progress::Complete;
+        const DeepSeek4RoctxMetadata phase_metadata{
+            InferencePhase::Batched,rows,layer,layer+1,p.device,-1,-1,position};
+        const DeepSeek4RoctxRange layer_scope("ds4.cohort.layer",phase_metadata);
         // All asynchronous inputs are ready before the common layer snapshot;
         // no owner yield or ready-version publication occurs inside this phase.
         ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
@@ -939,7 +947,12 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
                         throw std::runtime_error("cohort boundary view initialization failed");
                 b.owner=p.boundary;
             }
-            const auto progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch);
+            Progress progress;
+            {
+                auto member_metadata=phase_metadata;member_metadata.expert=int(i);
+                const DeepSeek4RoctxRange prepare("ds4.cohort.prepare_member",member_metadata);
+                progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch);
+            }
             if(progress==Progress::Failed)throw std::runtime_error(error);
             if(b.state==AdaptivePrefillLayerBoundary::State::Prepared) {
                 packed_members[count]=i;segments[count++]=b.segment();
@@ -947,24 +960,39 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             all_done &= m.complete_;
         }
         if(count) {
-            auto packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
+            PackedPrefillFfnGraph packed;
+            {
+            const DeepSeek4RoctxRange build("ds4.cohort.packed_build",phase_metadata);
+            packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
                 segments.data(),count,snapshot.lease);
+            }
+            {
+            const DeepSeek4RoctxRange allocate("ds4.cohort.packed_allocate",phase_metadata);
             graph.phase_workspace=p.phase_workspace;
             graph.alloc=deepseek4_begin_packed_prefill_phase(p.phase_workspace);
             if(!graph.alloc || !ggml_gallocr_alloc_graph(graph.alloc,gf))throw std::bad_alloc();
             deepseek4_validate_prefill_phase_allocation(p.phase_workspace,graph.alloc);
+            }
+            {
+            const DeepSeek4RoctxRange compute("ds4.cohort.packed_compute",phase_metadata);
             if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
                 throw std::runtime_error("packed prefill FFN compute failed");
             ggml_backend_synchronize(p.backend);
+            }
             // Every member join completes before ANY member can retire band
             // owners or start the next chunk and reuse its canonical residual.
             for(size_t k=0;k<count;++k) {
                 const size_t i=packed_members[k];
+                auto member_metadata=phase_metadata;member_metadata.expert=int(i);
+                const DeepSeek4RoctxRange finish("ds4.cohort.finish_member",member_metadata);
                 if(!p.members[i]->finish_cohort_layer(*boundaries[i],packed.outputs[k],packed.completions[k],error))
                     throw std::runtime_error(error);
             }
             // No graph borrower survives a member's release/start_chunk.
-            graph.retire();
+            {
+                const DeepSeek4RoctxRange retire("ds4.cohort.packed_retire",phase_metadata);
+                graph.retire();
+            }
             for(size_t k=0;k<count;++k) {
                 const auto result=p.members[packed_members[k]]->advance_finished_layer(false,error);
                 if(result==Progress::Failed)throw std::runtime_error(error);
