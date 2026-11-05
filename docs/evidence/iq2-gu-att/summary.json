@@ -1,0 +1,440 @@
+{
+  "top_Latency": [
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346752",
+      "Instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "1307423",
+      "Stall": "1306159",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5195c0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346452",
+      "Instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "1124085",
+      "Stall": "1122821",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519494"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347792",
+      "Instruction": "s_barrier",
+      "Hitcount": "1280",
+      "Latency": "887213",
+      "Stall": "580",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5199d0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346216",
+      "Instruction": "s_barrier",
+      "Hitcount": "1280",
+      "Latency": "586182",
+      "Stall": "817",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5193a8"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5349476",
+      "Instruction": "s_waitcnt vmcnt(3)",
+      "Hitcount": "1264",
+      "Latency": "486083",
+      "Stall": "484819",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a064"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5350796",
+      "Instruction": "s_waitcnt vmcnt(1)",
+      "Hitcount": "1264",
+      "Latency": "391448",
+      "Stall": "390184",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a58c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5351056",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "269465",
+      "Stall": "268201",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a690"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347980",
+      "Instruction": "s_waitcnt vmcnt(1)",
+      "Hitcount": "1264",
+      "Latency": "254172",
+      "Stall": "252908",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519a8c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347340",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[65:72], v[153:160], v[169:176], v[65:72]",
+      "Hitcount": "5120",
+      "Latency": "176536",
+      "Stall": "171416",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51980c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347232",
+      "Instruction": "s_waitcnt lgkmcnt(3)",
+      "Hitcount": "5120",
+      "Latency": "172389",
+      "Stall": "167269",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5197a0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347772",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[153:160], v[169:176], v[1:8]",
+      "Hitcount": "5120",
+      "Latency": "172095",
+      "Stall": "166975",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5199bc"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347736",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[17:24], v[145:152], v[169:176], v[17:24]",
+      "Hitcount": "5120",
+      "Latency": "168763",
+      "Stall": "163643",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519998"
+    }
+  ],
+  "top_Stall": [
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346752",
+      "Instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "1307423",
+      "Stall": "1306159",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5195c0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5346452",
+      "Instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "1124085",
+      "Stall": "1122821",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519494"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5349476",
+      "Instruction": "s_waitcnt vmcnt(3)",
+      "Hitcount": "1264",
+      "Latency": "486083",
+      "Stall": "484819",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a064"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5350796",
+      "Instruction": "s_waitcnt vmcnt(1)",
+      "Hitcount": "1264",
+      "Latency": "391448",
+      "Stall": "390184",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a58c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5351056",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "1264",
+      "Latency": "269465",
+      "Stall": "268201",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51a690"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347980",
+      "Instruction": "s_waitcnt vmcnt(1)",
+      "Hitcount": "1264",
+      "Latency": "254172",
+      "Stall": "252908",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519a8c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347340",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[65:72], v[153:160], v[169:176], v[65:72]",
+      "Hitcount": "5120",
+      "Latency": "176536",
+      "Stall": "171416",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x51980c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347232",
+      "Instruction": "s_waitcnt lgkmcnt(3)",
+      "Hitcount": "5120",
+      "Latency": "172389",
+      "Stall": "167269",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5197a0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347772",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[153:160], v[169:176], v[1:8]",
+      "Hitcount": "5120",
+      "Latency": "172095",
+      "Stall": "166975",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x5199bc"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347736",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[17:24], v[145:152], v[169:176], v[17:24]",
+      "Hitcount": "5120",
+      "Latency": "168763",
+      "Stall": "163643",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519998"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347624",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[81:88], v[145:152], v[169:176], v[81:88]",
+      "Hitcount": "5120",
+      "Latency": "166998",
+      "Stall": "161878",
+      "Idle": "0",
+      "Source": "",
+      "address_hex": "0x519928"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347144",
+      "Instruction": "v_add_nc_u32_e32 v252, 32, v252",
+      "Hitcount": "5120",
+      "Latency": "165207",
+      "Stall": "160087",
+      "Idle": "41058",
+      "Source": "",
+      "address_hex": "0x519748"
+    }
+  ],
+  "top_Idle": [
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347356",
+      "Instruction": "ds_load_b128 v[161:164], v251 offset:2304",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "679242",
+      "Source": "",
+      "address_hex": "0x51981c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347448",
+      "Instruction": "ds_load_b128 v[129:132], v252",
+      "Hitcount": "5120",
+      "Latency": "8627",
+      "Stall": "3507",
+      "Idle": "317891",
+      "Source": "",
+      "address_hex": "0x519878"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347328",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[73:80], v[153:160], v[161:168], v[73:80]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "149182",
+      "Source": "",
+      "address_hex": "0x519800"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347760",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[153:160], v[161:168], v[9:16]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "133987",
+      "Source": "",
+      "address_hex": "0x5199b0"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347688",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[41:48], v[137:144], v[161:168], v[41:48]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "129198",
+      "Source": "",
+      "address_hex": "0x519968"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347652",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[57:64], v[129:136], v[161:168], v[57:64]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "127429",
+      "Source": "",
+      "address_hex": "0x519944"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347724",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[25:32], v[145:152], v[161:168], v[25:32]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "125978",
+      "Source": "",
+      "address_hex": "0x51998c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347612",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[89:96], v[145:152], v[161:168], v[89:96]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "120260",
+      "Source": "",
+      "address_hex": "0x51991c"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347576",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[105:112], v[137:144], v[161:168], v[105:112]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "112695",
+      "Source": "",
+      "address_hex": "0x5198f8"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347540",
+      "Instruction": "v_wmma_f32_16x16x16_bf16 v[121:128], v[129:136], v[161:168], v[121:128]",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "85111",
+      "Source": "",
+      "address_hex": "0x5198d4"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347140",
+      "Instruction": "s_or_b32 exec_lo, exec_lo, s29",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "83216",
+      "Source": "",
+      "address_hex": "0x519744"
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "5347348",
+      "Instruction": "s_or_b32 exec_lo, exec_lo, s29",
+      "Hitcount": "5120",
+      "Latency": "5120",
+      "Stall": "0",
+      "Idle": "69049",
+      "Source": "",
+      "address_hex": "0x519814"
+    }
+  ],
+  "wmma_hits": 81920,
+  "raw_directory": "/home/llm-server/.cache/ds41-runs/iq2-gu-att",
+  "artifacts": {
+    "stats_ui_output_agent_62323_dispatch_7.csv": {
+      "bytes": 459185,
+      "sha256": "0011d3fd933ffb07344bfa860ff28044d0f83eac67c18dca5e6001236c5e1291"
+    },
+    "baseline_kernel_trace.csv": {
+      "bytes": 60624,
+      "sha256": "be19dd9ea0a209eb16769f9a183ea06b92c968f253d076cfadf1e723a6595fb1"
+    },
+    "baseline_62323_shader_engine_0_7.att": {
+      "bytes": 6156448,
+      "sha256": "b25a47d7e9c9865db606056141e976702fa2274e7dd5ee713a5704edefc79951"
+    },
+    "baseline_agent_info.csv": {
+      "bytes": 1338,
+      "sha256": "ebf348dad8f4a886fe5e432ee0cfbf84f65dcab2321d19c4ff660a59b1de33d8"
+    },
+    "run.sh": {
+      "bytes": 988,
+      "sha256": "f5aa02d521411517e02b2a44a1ca192f4ccec1d846d65441ce6492f91798ed11"
+    },
+    "baseline_gfx1151_code_object_id_1.out": {
+      "bytes": 44616,
+      "sha256": "fc7d6c026ef4817e6c164e62817d04a1cde976ebaabab1bf28eb4dbccf9ecde0"
+    },
+    "driver.log": {
+      "bytes": 1918,
+      "sha256": "9a9127a807720b2e1e99185ab36bab9d592dae00ba067c270546328f08a2b9ef"
+    },
+    "baseline_gfx1151_code_object_id_2.out": {
+      "bytes": 5767840,
+      "sha256": "f60679ee3fba254019e6b6f5ee616348c23aa53ffc8ca0ced89f497006ec51fa"
+    }
+  }
+}

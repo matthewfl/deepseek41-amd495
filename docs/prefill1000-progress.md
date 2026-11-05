@@ -22,7 +22,15 @@ Despite that, uniform GU regressed from 2.704520 to 3.097439 ms and hot GU from 
 
 The non-FFN audit located real redundant query/context promotion and packing, but even eliminating all conversion, copy and Qpack time from the traced run would give under 1.10× overall. It is deferred as a supporting improvement, not pursued as the primary path to 1000. [Materialization audit](evidence/four-stream-prefill/cohort2048-marker-profile-v2/producer-consumer-materialization-audit.md).
 
-The next controls separate operand delivery/decoding from WMMA execution at matched tile geometry, while explicitly tracking resource changes and preventing dead-code elimination. A source audit also checks whether the measured external-interface traffic is explained by repeated activation reads across output tiles rather than assuming it represents repeated weight reads. These discriminators determine whether to pursue a different staging/reuse architecture or instruction pipeline; no blind geometry sweep is queued.
+### Operand and instruction attribution
+
+The ablation passed independent full-output and per-stage checksum checks. Full GU took2.939ms, versus1.876ms when real operands were loaded into LDS once and reused through the same80-stage matrix loop. That preloaded loop achieved25.76TFLOPS, substantially below the register-only control. Registers differ253 versus184; these times cannot be subtracted into an exact delivery cost. The delivery-only checksum control was4.499ms and includes substantial diagnostic work. [Ablation evidence](evidence/iq2-gu-ablation/README.md).
+
+One j-outer LDS-fragment prefetch candidate preserved bits and register counts and performed the intended code motion, but regressed about2–3% in both full/preloaded tests. It was rejected without a geometry sweep. [Result](evidence/iq2-gu-ablation/jouter/summary.json).
+
+Advanced Thread Trace then successfully captured and decoded actual baseline instruction activity. Its largest two wait sites occur before WMMA, after code/scale loads and before half-scale packing. This reveals a stronger operand-preparation dependency than source-level prefetch alone suggested. The next audit targets those exact machine-code dependencies. [Instruction trace](evidence/iq2-gu-att/README.md).
+
+The traffic audit also corrected an earlier attribution:7.927GB of logical activation reads plus2.044GB unique weights nearly matches10.030GB external requests. Comparing requests to weights alone does not establish weight rereading. A matched large-expert working-set control will vary activation addresses while keeping values, weights, output bits, geometry and arithmetic identical, to discriminate actual locality effects. [Traffic audit](evidence/prefill-gu-counters/traffic-decomposition-audit.md).
 
 ## Validation ladder
 
