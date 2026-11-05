@@ -17,6 +17,8 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  // Test-domain knob only; production consumes the authenticated Weights field.
  const int member_rows=std::getenv("DS41_COHORT_ROWS")?std::atoi(std::getenv("DS41_COHORT_ROWS")):512;
  need(adaptive_prefill_cohort_rows_supported(member_rows),"fixtureadmittedrowprofile");
+ const int members=std::getenv("DS41_COHORT_MEMBERS")?std::atoi(std::getenv("DS41_COHORT_MEMBERS")):4;
+ need(members>=1&&members<=4,"fixtureinitialmembercount");
  const int N=2*member_rows+6; // Two maximum bands plus a six-row tail.
  const bool use_engram=std::getenv("DS41_COHORT_ENGRAM")!=nullptr;
  const bool use_cone=std::getenv("DS41_COHORT_CONE")!=nullptr;
@@ -128,7 +130,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  std::array<State,4>gold;
  std::array<std::map<int,std::vector<uint64_t>>,4>journals;
  auto metadata=registry->owner_metadata_pool();std::string error;
- for(int i=0;i<4;++i){auto serial=AdaptivePrefillStager::create(metadata,bank,backend,0,w,131072);
+ for(int i=0;i<members;++i){auto serial=AdaptivePrefillStager::create(metadata,bank,backend,0,w,131072);
   need(serial->begin(requests[i].request_hash,tokens[i].data(),N,false,error,0,&capture),"cohortserialbegin");
   for(int steps=0;;++steps){auto p=serial->step(false,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
    int position=0;std::vector<uint64_t>j;
@@ -140,32 +142,34 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(bank->snapshot().stager_generation==0,"serialgenerationretired");}
  clear_journal();
  AdaptivePrefillCohortCoordinator cohort(metadata,bank,backend,0,w);
- need(cohort.begin(requests,error,&capture),"cohortactualbegin");
+ need(cohort.begin(requests.data(),size_t(members),error,&capture),"cohortactualbegin");
  auto ordinary=AdaptivePrefillStager::create(metadata,bank,backend,0,w,401408);
  need(ordinary->waiting_for_retired_payloads(),"ordinaryexcludedbycohortgeneration");
  const auto before_denial=bank->snapshot().used;
  need(!ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryfullbeginrejectedwhilecohortlive");
  need(bank->snapshot().used==before_denial,"excludedmodeallocatesnothing");
+ need(cohort.member_count()==size_t(members),"cohortactualinitialcount");
+ for(int i=members;i<4;++i)need(!cohort.member(i),"unusedmemberallocatesnothing");
  for(int steps=0;;++steps){auto p=cohort.step(error);
   if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
-  for(int i=0;i<4;++i){int position=0;std::vector<uint64_t>j;
+  for(int i=0;i<members;++i){int position=0;std::vector<uint64_t>j;
    if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(i),position,j)){
     const auto &g=journals[i].at(position);
     if(g!=j){int printed=0;for(size_t k=0;k<j.size()&&printed<8;++k)if(g[k]!=j[k]){
      printf("COHORT journal mismatch member%d position%d word%zu gold%016llx actual%016llx\n",i,position,k,(unsigned long long)g[k],(unsigned long long)j[k]);++printed;}}
     need(g==j,"perrequestbandjournalexact");}}
   if(p==AdaptivePrefillStager::Progress::Complete)break;need(steps<10000,"cohortboundedsteps");if(use_engram)std::this_thread::sleep_for(std::chrono::milliseconds(1));}
- for(int i=0;i<4;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],collect(*cohort.member(i)));}
+ for(int i=0;i<members;++i){need(cohort.member(i)->completed_cache(),"cohortmembercomplete");compare(gold[i],collect(*cohort.member(i)));}
  auto journal=[&]{std::vector<uint64_t>v(layers*stride);ggml_backend_tensor_get(global,v.data(),0,v.size()*8);return v;};
  auto committed=journal();
  for(int il=0;il<layers;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=committed[il*stride+e];
-  need(routes==uint64_t(4*executed_rows(il)*6),"cohortrequestroutepublication");
-  for(int e=0;e<6;++e)need(committed[il*stride+6+e]==uint64_t(e<hot?4*executed_rows(il):0),"cohortnativecounterauthority");
+  need(routes==uint64_t(members*executed_rows(il)*6),"cohortrequestroutepublication");
+  for(int e=0;e<6;++e)need(committed[il*stride+6+e]==uint64_t(e<hot?members*executed_rows(il):0),"cohortnativecounterauthority");
   auto*tail=reinterpret_cast<const ds41_sample_tail*>(committed.data()+il*stride+12);
-  need(tail->counter==uint64_t(4*executed_rows(il)),"cohortrequestrowpublication");}
+  need(tail->counter==uint64_t(members*executed_rows(il)),"cohortrequestrowpublication");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cohortretirementfence");
  clear_journal();
- need(cohort.begin(requests,error,&capture),"cohortcancelbegin");
+ need(cohort.begin(requests.data(),size_t(members),error,&capture),"cohortcancelbegin");
  for(int attempts=0;;++attempts){
   need(cohort.step(error)==AdaptivePrefillStager::Progress::Yielded,"cohortfirstlayeryield");
   int position=0;std::vector<uint64_t>j;if(ds41_fixture::PrefillCohortFixtureAccess::first_layer(*cohort.member(0),position,j))break;
@@ -173,16 +177,19 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  }
  // Tentative layer journals must not publish before the whole member chunk.
  auto tentative=journal();need(std::all_of(tentative.begin(),tentative.end(),[](uint64_t x){return x==0;}),"cohorttentativejournalsprivate");
- cohort.cancel(1);run(cohort);
- for(int i:{0,2,3})compare(gold[i],collect(*cohort.member(i)));
+ const int cancelled_member=members==1?0:1;
+ cohort.cancel(size_t(cancelled_member));
+ if(members==1)need(!cohort.active(),"singletoncancelretirescohort");
+ else run(cohort);
+ for(int i=0;i<members;++i)if(i!=cancelled_member)compare(gold[i],collect(*cohort.member(i)));
  auto cancelled=journal();for(int il=0;il<layers;++il){uint64_t routes=0;for(int e=0;e<6;++e)routes+=cancelled[il*stride+e];
-  need(routes==uint64_t(3*executed_rows(il)*6),"cancelledmemberneverpublished");
-  for(int e=0;e<6;++e)need(cancelled[il*stride+6+e]==uint64_t(e<hot?3*executed_rows(il):0),"cancelnativecounterauthority");}
+  need(routes==uint64_t((members-1)*executed_rows(il)*6),"cancelledmemberneverpublished");
+  for(int e=0;e<6;++e)need(cancelled[il*stride+6+e]==uint64_t(e<hot?(members-1)*executed_rows(il):0),"cancelnativecounterauthority");}
  cohort.reset();need(bank->snapshot().stager_generation==0,"cancelledcohortretired");
  need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryfullbeginaftercohortretirement");
  ordinary->reset();need(bank->snapshot().stager_generation==0,"ordinarytransitionretired");
  if(use_engram){
-  need(cohort.begin(requests,error,&capture),"cohortasyncancelbegin");cohort.reset();
+  need(cohort.begin(requests.data(),size_t(members),error,&capture),"cohortasyncancelbegin");cohort.reset();
   const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
   while(bank->snapshot().stager_generation){
    need(!ordinary->begin(999,tokens[0].data(),6,false,error),"retiredreaderchildblocksmodechange");
@@ -192,7 +199,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   need(ordinary->begin(999,tokens[0].data(),6,false,error),"ordinaryafterasyncchildretirement");ordinary->reset();
  }
  ordinary.reset();
- printf("PASS actual coordinator four distinct requests, %d+%d+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, separate Engram mode, no fullmodelquality claim\n",member_rows,member_rows);
+ printf("PASS actual coordinator %d initial distinct requests, %d+%d+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, separate Engram mode, no fullmodelquality claim\n",members,member_rows,member_rows);
  if(use_cone){need(executed_rows(1)<N&&executed_rows(2)<N&&executed_rows(3)<N,"coneactuallyskipsffnwork");
   printf("PASS actual four-layer causal cone and KV-only cut, executed FFN rows %d/%d/%d/%d per member\n",executed_rows(0),executed_rows(1),executed_rows(2),executed_rows(3));}
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();

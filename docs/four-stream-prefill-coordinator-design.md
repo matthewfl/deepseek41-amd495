@@ -233,3 +233,26 @@ is three duplicate attention-context reservations (336MiB), conditional on an
 exact producer/runtime lifetime split; no such saving is enabled here. Reducing
 node capacities additionally requires complete actual-builder bounds, not the
 observed109-node packed graph alone.
+
+The attention-context lifetime has two distinct ends: the attention block's
+`ContextRetirement` frees its GGML headers, but `ReusableGraphMetadata` can
+retain the112MiB mapping. It is the subsequent stager call to
+`deepseek4_retire_adaptive_prefill_layer_graphs` (after each prepare or KV-only
+step, and after each finish) that calls `deepseek4_release_retry_scratch`,
+`prepare_for_new_prefill`, and `release_serial_prefill_arena`; the last resets
+`serial_prefill_metadata`. The shared generation's gallocr owners retain device
+arenas, not this context mapping. Therefore a future accounting change must
+key the phase maximum to this explicit retirement boundary, not merely to
+`quality_ggml_free`. `PinnedGraphMetadata` retires the reservation only after
+its mapping is physically unmapped. This source trace does not yet establish a
+complete reduced metadata envelope for HC, Engram, cache, and packed contexts.
+
+The tiny numerical fixture accepts `DS41_COHORT_MEMBERS=1..4` (default4). Its
+initial member count is independent of later cancellation. Planned short
+qualification uses existing mixed, causal, and Engram modes with counts1,2,3;
+all modes compare complete retained cache states and final feature captures,
+actual per-request first-layer journals at every band, and committed route and
+native counts against isolated serial executions. It also checks that absent
+members allocate no stager, cancellation excludes publication, and ordinary
+full-history mode cannot start until the generation and asynchronous children
+retire. These cases are source-prepared, not GPU-qualified by this change.
