@@ -26,3 +26,12 @@ flock -w 180 /home/llm-server/.cache/ds41-gpu.lock python3 bench/metadata_reuse/
 ```
 
 The generation metadata owner was integrated as `00f6123`; the fixture-only selector compiles out of the server. The copied archive and test binary remain private. Admission floors and numerical policy are unchanged. The ownership results do not establish a throughput gain or turn the pre-existing serial quality failures into passes.
+
+The integrated main server, stager fixture and reusable-metadata unit were rebuilt
+successfully (`659825f`, subsequent `f5e298b` changes documentation only). The
+CPU ownership unit and the full owner-only matrix were rerun against rebuilt
+main libraries. All complete dump hashes match the private experiment above;
+mapping/lifecycle assertions passed, and serial numerical failures remain
+unchanged. See `main-integration-results.json`; raw rerun logs are in
+`~/.cache/ds41-runs/main-metadata-owner-integration`. No full-model throughput
+claim follows from this integration test.
