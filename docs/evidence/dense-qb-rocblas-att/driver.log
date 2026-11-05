@@ -1,0 +1,29 @@
+W1105 10:55:53.613748  346210 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.058886 sec
+W1105 10:55:53.623147  346210 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/ck-wmma-dense-v3/check-ck-wmma-dense --run' ::     0.000000 sec
+W1105 10:55:53.786108  346210 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1105 10:55:53.901639  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_gfx1151_code_object_id_1.out
+CK_ARGUMENT rows2048 out32768 k1280 supported1 instance=DeviceGemm_Wmma_CShuffleV3<Default, RCR> BlkSize: 256, BlkTile: 128x128x32, WaveTile: 16x16, WaveMap: 4x2, VmemReadVec: 8x8, BlkGemmPipelineScheduler: Intrawave, BlkGemmPipelineVersion: v3, BlkGemmPipelinePrefetchStages: 2, KPack: 16 device_bytes223346688 host_bytes357564416
+E1105 10:55:53.975594  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_gfx1151_code_object_id_2.out
+E1105 10:55:53.993693  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_gfx1151_code_object_id_3.out
+E1105 10:55:54.006324  346214 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_37700_shader_engine_0_1.att
+E1105 10:55:54.008926  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_gfx1151_code_object_id_4.out
+QUALITY rows2048 out32768 k1280 full_elements67108864 finite1 nmse2.8971372101e-10 maxabs0.125 unequal92207 independent_FP64_BF16_maxabs0
+ABBA rows2048 out32768 k1280 blas_ms8.26787081,7.60868692 ck_ms10.2255454,10.0078027 blas_TF21.6418061 ck_TF16.9817364 ratio0.784672792
+CK_ARGUMENT rows2048 out5120 k8192 supported1 instance=DeviceGemm_Wmma_CShuffleV3<Default, RCR> BlkSize: 256, BlkTile: 128x128x32, WaveTile: 16x16, WaveMap: 4x2, VmemReadVec: 8x8, BlkGemmPipelineScheduler: Intrawave, BlkGemmPipelineVersion: v3, BlkGemmPipelinePrefetchStages: 2, KPack: 16 device_bytes138412032 host_bytes159383552
+E1105 10:55:55.554921  346214 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_37700_shader_engine_0_155.att
+QUALITY rows2048 out5120 k8192 full_elements10485760 finite1 nmse4.70124254769e-11 maxabs0.25 unequal6319 independent_FP64_BF16_maxabs0
+ABBA rows2048 out5120 k8192 blas_ms9.08686981,8.95566406 ck_ms13.7114832,13.7042813 blas_TF19.0437433 ck_TF12.5328398 ratio0.658107998
+CK_ARGUMENT rows8192 out32768 k1280 supported1 instance=DeviceGemm_Wmma_CShuffleV3<Default, RCR> BlkSize: 256, BlkTile: 128x128x32, WaveTile: 16x16, WaveMap: 4x2, VmemReadVec: 8x8, BlkGemmPipelineScheduler: Intrawave, BlkGemmPipelineVersion: v3, BlkGemmPipelinePrefetchStages: 2, KPack: 16 device_bytes641728512 host_bytes1178599424
+QUALITY rows8192 out32768 k1280 full_elements268435456 finite1 nmse2.92621772288e-10 maxabs0.125 unequal369621 independent_FP64_BF16_maxabs0
+ABBA rows8192 out32768 k1280 blas_ms30.9714798,29.7959971 ck_ms39.5108215,38.9469757 blas_TF22.6171894 ck_TF17.5175646 ratio0.774524382
+CK_ARGUMENT rows8192 out5120 k8192 supported1 instance=DeviceGemm_Wmma_CShuffleV3<Default, RCR> BlkSize: 256, BlkTile: 128x128x32, WaveTile: 16x16, WaveMap: 4x2, VmemReadVec: 8x8, BlkGemmPipelineScheduler: Intrawave, BlkGemmPipelineVersion: v3, BlkGemmPipelinePrefetchStages: 2, KPack: 16 device_bytes301989888 host_bytes385875968
+E1105 10:55:59.682030  346214 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_37700_shader_engine_0_348.att
+QUALITY rows8192 out5120 k8192 full_elements41943040 finite1 nmse0 maxabs0 unequal0 independent_FP64_BF16_maxabs0
+ABBA rows8192 out5120 k8192 blas_ms34.4263184,34.2965515 ck_ms63.1791443,64.8757629 blas_TF19.9990125 ck_TF10.7328143 ratio0.536667211
+PASS CK diagnostic only, no model quality/serving roofline claim
+W1105 10:56:01.711037  346210 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/ck-wmma-dense-v3/check-ck-wmma-dense --run' ::     8.087888 sec
+E1105 10:56:01.715644  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_kernel_trace.csv
+E1105 10:56:01.717177  346210 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/qb-first_agent_info.csv
+W1105 10:56:07.482613  346210 profile_interface.cpp:58] Wave incomplete: The trace was cutoff before all waves ended.
+W1105 10:56:07.715213  346210 simple_timer.cpp:55] [rocprofv3] output generation ::     6.001662 sec
+W1105 10:56:07.715357  346210 simple_timer.cpp:55] [rocprofv3] tool finalization ::     6.001837 sec
