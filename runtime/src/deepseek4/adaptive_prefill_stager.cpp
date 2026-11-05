@@ -7,6 +7,7 @@
 #include "adaptive_prefill_boundary_layout.h"
 #include "deepseek4_prefill_owners.h"
 #include "prefill_phase_arena_policy.h"
+#include "prefill_roster_snapshot.h"
 #include "sequence_quality_ggml_allocation.h"
 #include <optional>
 #include <string_view>
@@ -966,6 +967,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
                 segments.data(),count,snapshot.lease);
             }
+            PrefillRosterSnapshot roster_snapshot;
+            roster_snapshot.prepare(packed.producer,count,layer,position,snapshot.epoch,snapshot.lease);
             {
             const DeepSeek4RoctxRange allocate("ds4.cohort.packed_allocate",phase_metadata);
             graph.phase_workspace=p.phase_workspace;
@@ -979,6 +982,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
                 throw std::runtime_error("packed prefill FFN compute failed");
             ggml_backend_synchronize(p.backend);
             }
+            roster_snapshot.finish();
             // Every member join completes before ANY member can retire band
             // owners or start the next chunk and reuse its canonical residual.
             for(size_t k=0;k<count;++k) {
