@@ -330,6 +330,9 @@ struct DeepSeek4Weights {
     uint32_t admitted_prefill_cohort_members = 0;
     uint32_t admitted_prefill_cohort_history = 0;
     uint32_t admitted_prefill_cohort_member_rows = 0;
+    // Conditional canonical arena policy; every request is fully preflighted.
+    uint64_t admitted_prefill_cohort_phase_arena_bytes = 0;
+    uint64_t admitted_prefill_cohort_packed_arena_bytes = 0;
     // Set only by complete wide-graph owner/kernel startup admission. Zero
     // disables cohort execution; no environment override may grant authority.
     uint32_t admitted_cohort_rows = 0;

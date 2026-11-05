@@ -1459,7 +1459,9 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                     execution.maximum_prefill_rows!=previous_rows ||
                     execution.prefill_cohort_members != w_.admitted_prefill_cohort_members ||
                     execution.prefill_cohort_history != w_.admitted_prefill_cohort_history ||
-                    execution.prefill_cohort_member_rows != w_.admitted_prefill_cohort_member_rows)
+                    execution.prefill_cohort_member_rows != w_.admitted_prefill_cohort_member_rows ||
+                    execution.prefill_cohort_phase_arena_bytes != w_.admitted_prefill_cohort_phase_arena_bytes ||
+                    execution.prefill_cohort_packed_arena_bytes != w_.admitted_prefill_cohort_packed_arena_bytes)
                     throw std::runtime_error("physical AR re-admission proof mismatch: "+execution.reason);
                 tiers.fill(execution);
             } else if(w_.admitted_cohort_rows) {
@@ -1521,6 +1523,8 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         w_.admitted_prefill_cohort_members = execution.prefill_cohort_members;
         w_.admitted_prefill_cohort_history = execution.prefill_cohort_history;
         w_.admitted_prefill_cohort_member_rows = execution.prefill_cohort_member_rows;
+                w_.admitted_prefill_cohort_phase_arena_bytes = execution.prefill_cohort_phase_arena_bytes;
+                w_.admitted_prefill_cohort_packed_arena_bytes = execution.prefill_cohort_packed_arena_bytes;
         return true;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "[ds41-physical-readmission] failed closed: %s\n", error.what());

@@ -3010,6 +3010,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 out.admitted_prefill_cohort_members = execution.prefill_cohort_members;
                 out.admitted_prefill_cohort_history = execution.prefill_cohort_history;
                 out.admitted_prefill_cohort_member_rows = execution.prefill_cohort_member_rows;
+                out.admitted_prefill_cohort_phase_arena_bytes = execution.prefill_cohort_phase_arena_bytes;
+                out.admitted_prefill_cohort_packed_arena_bytes = execution.prefill_cohort_packed_arena_bytes;
                 if (execution.prefill_cohort_members)
                     std::fprintf(stderr, "[ds41-prefill-cohort-plan] members=%u history=%u member_rows=%u "
                         "generation_exclusive=1 full_capacity=%u slots=%u\n",

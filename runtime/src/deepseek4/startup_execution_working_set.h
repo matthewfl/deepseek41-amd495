@@ -12,6 +12,7 @@ struct StartupExecutionWorkingSet {
     std::string reason;
     uint64_t execution_floor = 0, kernel_pool_bytes = 0;
     int maximum_prefill_rows = 0;
+    uint64_t prefill_cohort_phase_arena_bytes = 0, prefill_cohort_packed_arena_bytes = 0;
     uint32_t prefill_cohort_members = 0, prefill_cohort_history = 0, prefill_cohort_member_rows = 0;
     uint64_t prefill_native = 0, prefill_host = 0, prefill_metadata = 0;
     uint64_t shared_hc = 0, verifier = 0, mtp = 0;

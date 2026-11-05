@@ -11,6 +11,7 @@ struct DeepSeek4PrefillOwnerRequest {
     int max_context = 0, prefix_tokens = 0, checkpoint = 0;
     int maximum_chunk_rows = 8192;
     bool decoders_present = false;
+    bool retain_diagnostics = true;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     std::optional<DeepSeek4PagedTargetCapturePlan> capture;
 };
@@ -48,6 +49,7 @@ struct DeepSeek4PrefillOwnerPlan {
     size_t peak_stager_native_bytes = 0, peak_stager_host_bytes = 0;
     size_t peak_stager_metadata_bytes = 0;
     size_t peak_native_all_temporaries_bound = 0;
+    size_t peak_shared_phase_arena_bytes = 0;
     // Production begins with a fence/peer-arena retirement. Active request,
     // draft, feature/KV and target/MTP caches rebuilt between yields still
     // coexist; caller must combine their separately derived owner plans.
@@ -113,6 +115,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t member_control_bytes = 0, coordinator_control_bytes = 0;
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
     size_t serial_attention_arena = 0, ordinary_ffn_arena = 0, engram_phase_bound = 0;
+    size_t canonical_phase_arena_bytes = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t packed_metadata_classes = 0, packed_topology_cases = 0;
     size_t member_serial_attention_metadata = 0, retired_attention_metadata_credit = 0;

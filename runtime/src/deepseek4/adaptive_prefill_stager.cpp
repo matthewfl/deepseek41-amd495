@@ -4,8 +4,11 @@
 #include "adaptive_prefill_policy.h"
 #include "adaptive_prefill_layout.h"
 #include "adaptive_prefill_boundary_layout.h"
+#include "deepseek4_prefill_owners.h"
+#include "prefill_phase_arena_policy.h"
 #include "sequence_quality_ggml_allocation.h"
 #include <optional>
+#include <string_view>
 #include "deepseek4_prefill_plan.h"
 #include "common/pinned_ggml_context.h"
 #include "ggml-cuda.h"
@@ -21,6 +24,7 @@
 #if defined(LUCE_BACKEND_HIP)
 #include "adaptive_mixed_registry.h"
 #endif
+extern char **environ;
 namespace luce::common {
 struct AdaptivePrefillStager::EngramReadState {
     std::shared_ptr<const DeepSeek4EngramRuntime> runtime;
@@ -126,7 +130,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         int prefix, bool decoders, std::string &error, int checkpoint,
         const DeepSeek4PagedTargetCapturePlan *capture,
         std::shared_ptr<AdaptivePrefillGeneration> generation,
-        std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace) {
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows) {
     reset();
     try {
         const auto enabled = [](const char *key) {
@@ -163,8 +167,11 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
         if(generation && !adaptive_prefill_cohort_rows_supported(w_.admitted_prefill_cohort_member_rows))
             throw std::invalid_argument("unsupported admitted cohort member row profile");
-        maximum_chunk_rows_ = generation ? int(w_.admitted_prefill_cohort_member_rows)
+        maximum_chunk_rows_ = generation ? (qualified_rows?qualified_rows:int(w_.admitted_prefill_cohort_member_rows))
                                          : w_.admitted_prefill_max_rows;
+        if(generation && (!adaptive_prefill_cohort_rows_supported(maximum_chunk_rows_) ||
+            maximum_chunk_rows_>int(w_.admitted_prefill_cohort_member_rows)))
+            throw std::invalid_argument("cohort preflight exceeds admitted row ceiling");
         // Validate the admitted ceiling before acquiring physical ownership.
         (void)ds41_stager_chunk_rows(0, prefix, checkpoint, decoders,
                                      maximum_chunk_rows_);
@@ -698,6 +705,9 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     std::array<bool,4> cancelled{};
     int member_rows=0;
     size_t member_count=0;
+    PrefillPhaseCache preflight_cache;
+    size_t preflight_peak=0;
+    bool preflight_cached=false;
     struct BoundaryOwner {
         std::shared_ptr<AdaptivePrefillGeneration> generation;
         ggml_backend_t backend = nullptr;
@@ -725,8 +735,79 @@ AdaptivePrefillCohortCoordinator::~AdaptivePrefillCohortCoordinator(){reset();}
 bool AdaptivePrefillCohortCoordinator::eligible(const AdaptivePrefillCohortRequest *r,size_t count) const {
     return impl_->weights.adaptive_runtime && adaptive_prefill_cohort_eligible(impl_->weights,r,count);
 }
+int AdaptivePrefillCohortCoordinator::select_preflight_rows(
+        const AdaptivePrefillCohortRequest *requests,size_t count,
+        const DeepSeek4PagedTargetCapturePlan *capture) {
+    auto &p=*impl_;p.preflight_cached=false;
+    if(!prefill_canonical_phase_policy() || !p.weights.admitted_prefill_cohort_packed_arena_bytes ||
+        p.weights.admitted_prefill_cohort_packed_arena_bytes>p.weights.admitted_prefill_cohort_phase_arena_bytes)return 0;
+    // One bounded, exact key; payload contents and slot/request identities do
+    // not change allocation. Model tensor layouts and every policy variable
+    // DO. Oversized signatures disable caching, never the preflight itself.
+    std::string key;bool cacheable=true;
+    try{key.reserve(prefill_phase_key_limit);}
+    catch(const std::bad_alloc&){cacheable=false;}
+    if(key.capacity()>prefill_phase_key_limit){std::string().swap(key);cacheable=false;}
+    auto append=[&](const void *data,size_t n){
+        if(!cacheable)return;
+        if(n>prefill_phase_key_limit-key.size()){cacheable=false;key.clear();return;}
+        key.append(static_cast<const char*>(data),n);
+    };
+    auto scalar=[&](auto value){append(&value,sizeof(value));};
+    append(&p.weights,sizeof(p.weights));
+    if(capture){scalar(capture->window_rows);scalar(capture->layer_ids.size());
+        append(capture->layer_ids.data(),capture->layer_ids.size()*sizeof(int));}
+    scalar(count);scalar(requests[0].prefix);scalar(requests[0].checkpoint);
+    scalar(p.weights.admitted_prefill_cohort_member_rows);
+    scalar(p.weights.admitted_prefill_cohort_phase_arena_bytes);
+    scalar(p.weights.n_layer);scalar(p.weights.n_swa);scalar(p.weights.n_hc);
+    scalar(p.weights.n_hash_layer);scalar(p.weights.candidate_source_layer);
+    scalar(p.weights.candidate_topk_blocks);scalar(p.weights.candidate_block_size);
+    for(const auto &layer:p.weights.layers)append(&layer,sizeof(layer));
+    scalar(p.weights.compress_ratios.size());append(p.weights.compress_ratios.data(),p.weights.compress_ratios.size()*sizeof(uint32_t));
+    for(const auto *values:{&p.weights.kv_src,&p.weights.idx_src,
+            &p.weights.kv_source_layer_ids,&p.weights.index_source_layer_ids,&p.weights.engram.layer_ids}){
+        scalar(values->size());append(values->data(),values->size()*sizeof(int));
+    }
+    append(p.weights.kv_source_flags.data(),p.weights.kv_source_flags.size());
+    append(p.weights.index_source_flags.data(),p.weights.index_source_flags.size());
+    for(auto *ctx:{p.weights.ctx,p.weights.routing_ctx,p.weights.adaptive_ctx}){
+        scalar(ctx);
+        if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t)){
+            scalar(t);scalar(t->type);scalar(t->op);scalar(t->flags);
+            append(t->ne,sizeof(t->ne));append(t->nb,sizeof(t->nb));
+            scalar(t->view_src);scalar(t->view_offs);append(t->op_params,sizeof(t->op_params));
+        }
+    }
+    std::array<std::string_view,256> policy{};size_t policies=0;
+    for(char **e=::environ;e&&*e;++e)if(!std::strncmp(*e,"LUCE_",5)||!std::strncmp(*e,"GGML_",5)){
+        if(policies==policy.size()){cacheable=false;key.clear();break;}
+        policy[policies++]=*e;
+    }
+    std::sort(policy.begin(),policy.begin()+policies);
+    for(size_t i=0;i<policies;++i){const auto v=policy[i];scalar(v.size());append(v.data(),v.size());}
+    PrefillPhaseSelection cached;
+    if(p.preflight_cache.lookup(key,cacheable,cached)){
+        p.preflight_cached=true;p.preflight_peak=cached.peak;return cached.rows;
+    }
+    const auto selection=select_prefill_phase_rows(int(p.weights.admitted_prefill_cohort_member_rows),
+            p.weights.admitted_prefill_cohort_phase_arena_bytes,[&](int rows){
+        DeepSeek4PrefillOwnerRequest request;
+        request.max_context=131072;request.prefix_tokens=requests[0].prefix;
+        request.checkpoint=requests[0].checkpoint;request.maximum_chunk_rows=rows;
+        request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+        request.retain_diagnostics=false;
+        if(capture)request.capture=*capture;
+        return deepseek4_size_prefill_owners(p.weights,
+            ggml_backend_get_default_buffer_type(p.backend),request).peak_shared_phase_arena_bytes;
+    });
+    const int selected=selection.rows;p.preflight_peak=selection.peak;
+    p.preflight_cache.store(std::move(key),cacheable,selection);
+    return selected;
+}
 bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest *requests,size_t count,
-        std::string &error,const DeepSeek4PagedTargetCapturePlan *capture) {
+        std::string &error,const DeepSeek4PagedTargetCapturePlan *capture,bool *declined) {
+    if(declined)*declined=false;
     if(active() || !eligible(requests,count)){error="prefill cohort is not admitted or has unsupported members";return false;}
     auto &p=*impl_;
     // This must precede ANY cohort cache/payload allocation. The same bank's
@@ -737,15 +818,30 @@ bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest 
         auto permit=p.bank->try_begin_stager();
         if(!permit)throw std::runtime_error("another prefill generation owns physical payloads");
         p.generation=pinned_shared_owner<AdaptivePrefillGeneration>(p.metadata,p.bank,std::move(permit));
-        p.phase_workspace=deepseek4_create_prefill_phase_workspace(p.backend,p.weights,p.bank,p.generation);
         if(p.retire_peers)p.retire_peers();
+        if(p.weights.admitted_prefill_cohort_phase_arena_bytes) {
+            ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
+            const auto started=std::chrono::steady_clock::now();
+            try{p.member_rows=select_preflight_rows(requests,count,capture);}
+            catch(const std::exception &e){
+                // A proof failure is an unqualified optimized request, never
+                // a serving failure. No cohort payload/GPU write exists yet.
+                std::fprintf(stderr,"[ds41-prefill-preflight] fallback=ordinary512 reason=%s\n",e.what());
+                reset();if(declined)*declined=true;error.clear();return false;
+            }
+            std::fprintf(stderr,"[ds41-prefill-preflight] members=%zu prefix=%d selected_rows=%d cap=%llu cache_hit=%d cpu_ms=%.3f\n",
+                count,requests[0].prefix,p.member_rows,(unsigned long long)p.weights.admitted_prefill_cohort_phase_arena_bytes,
+                int(p.preflight_cached),std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count());
+            if(!p.member_rows){reset();if(declined)*declined=true;error.clear();return false;}
+        }
+        p.phase_workspace=deepseek4_create_prefill_phase_workspace(p.backend,p.weights,p.bank,p.generation,p.preflight_peak);
         p.requests={};p.member_count=count;p.cancelled.fill(true);
         std::fill_n(p.cancelled.begin(),count,false);
         std::copy_n(requests,count,p.requests.begin());
         for(size_t i=0;i<count;++i) {
             p.members[i]=AdaptivePrefillStager::create(p.metadata,p.bank,p.backend,p.device,p.weights,131072);
             if(!p.members[i]->begin_in_generation(requests[i].request_hash,requests[i].tokens,
-                    requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace))
+                    requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace,p.member_rows))
                 throw std::runtime_error(error);
             p.requests[i].tokens=nullptr;
         }
@@ -854,6 +950,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             graph.phase_workspace=p.phase_workspace;
             graph.alloc=deepseek4_begin_packed_prefill_phase(p.phase_workspace);
             if(!graph.alloc || !ggml_gallocr_alloc_graph(graph.alloc,gf))throw std::bad_alloc();
+            deepseek4_validate_prefill_phase_allocation(p.phase_workspace,graph.alloc);
             if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
                 throw std::runtime_error("packed prefill FFN compute failed");
             ggml_backend_synchronize(p.backend);
@@ -894,6 +991,7 @@ void AdaptivePrefillCohortCoordinator::reset() {
     p.member_count=0;p.requests={};
     p.generation.reset(); // async child tickets still block the next mode
 }
+int AdaptivePrefillCohortCoordinator::selected_member_rows()const{return impl_->member_rows;}
 size_t AdaptivePrefillCohortCoordinator::member_count()const{return impl_->member_count;}
 bool AdaptivePrefillCohortCoordinator::active()const{return bool(impl_->generation);}
 AdaptivePrefillStager *AdaptivePrefillCohortCoordinator::member(size_t i)const{return i<4?impl_->members[i].get():nullptr;}

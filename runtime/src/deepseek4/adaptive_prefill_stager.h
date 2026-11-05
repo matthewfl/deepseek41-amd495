@@ -53,7 +53,7 @@ class AdaptivePrefillStager {
     friend struct ::ds41_fixture::PrefillCohortFixtureAccess;
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
-        std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {});
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0);
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0);
     bool finish_cohort_layer(AdaptivePrefillLayerBoundary &, ggml_tensor *, ggml_tensor *, std::string &);
@@ -160,10 +160,11 @@ public:
     bool eligible(const AdaptivePrefillCohortRequest *, size_t count) const;
     bool eligible(const std::array<AdaptivePrefillCohortRequest,4> &r) const { return eligible(r.data(),r.size()); }
     bool begin(const AdaptivePrefillCohortRequest *, size_t count, std::string &,
-        const DeepSeek4PagedTargetCapturePlan * = nullptr);
+        const DeepSeek4PagedTargetCapturePlan * = nullptr, bool *declined_to_serial = nullptr);
     bool begin(const std::array<AdaptivePrefillCohortRequest,4> &r, std::string &error,
         const DeepSeek4PagedTargetCapturePlan *capture = nullptr) { return begin(r.data(),r.size(),error,capture); }
     size_t member_count() const;
+    int selected_member_rows() const;
     AdaptivePrefillStager::Progress step(std::string &);
     void cancel(size_t member);
     void reset();
@@ -172,6 +173,7 @@ public:
     const AdaptivePrefillCohortRequest &request(size_t) const;
     static size_t control_payload_bytes();
 private:
+    int select_preflight_rows(const AdaptivePrefillCohortRequest *,size_t,const DeepSeek4PagedTargetCapturePlan *);
     std::shared_ptr<Impl> impl_;
 };
 } // namespace luce::common

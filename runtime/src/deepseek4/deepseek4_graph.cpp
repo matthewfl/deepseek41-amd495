@@ -12310,6 +12310,7 @@ public:
     const DeepSeek4Weights *weights;
     ggml_backend_t backend;
     uint64_t generation_id;
+    size_t canonical_cap=0,physical_highwater=0;
     ggml_gallocr_t main=nullptr,pre=nullptr,post=nullptr;
     // Attention contexts are serial even across different members. Keep one
     // pinned mapping for the generation, not one mmap/mlock per layer/member.
@@ -12319,11 +12320,14 @@ public:
     DeepSeek4Cache *active_cache=nullptr;
     bool packed=false;
     AdaptivePrefillPhaseWorkspace(ggml_backend_t b,const DeepSeek4Weights&w,
-            std::shared_ptr<MandatoryWorkspaceBank> k,std::shared_ptr<const void> g)
+            std::shared_ptr<MandatoryWorkspaceBank> k,std::shared_ptr<const void> g,size_t request_phase_peak)
         :generation(std::move(g)),bank(std::move(k)),metadata(w.adaptive_runtime->owner_metadata_pool()),
          weights(&w),backend(b),generation_id(bank->snapshot().stager_generation) {
         if(!generation || !generation_id || !bank->ready_for_staging())
             throw std::invalid_argument("phase workspace requires one live generation");
+        canonical_cap=w.admitted_prefill_cohort_phase_arena_bytes;
+        if(canonical_cap && (!request_phase_peak || request_phase_peak>canonical_cap))
+            throw std::invalid_argument("canonical arena requires complete fitting request preflight");
     }
     ~AdaptivePrefillPhaseWorkspace(){
         // Cancellation fences on the owner before abandoning this object.
@@ -12341,10 +12345,10 @@ public:
 };
 std::shared_ptr<AdaptivePrefillPhaseWorkspace> deepseek4_create_prefill_phase_workspace(
         ggml_backend_t backend,const DeepSeek4Weights&w,std::shared_ptr<MandatoryWorkspaceBank> bank,
-        std::shared_ptr<const void> generation) {
+        std::shared_ptr<const void> generation,size_t request_phase_peak) {
     if(!backend || !bank || !w.adaptive_runtime)throw std::invalid_argument("phase workspace owner");
     return pinned_shared_owner<AdaptivePrefillPhaseWorkspace>(w.adaptive_runtime->owner_metadata_pool(),
-        backend,w,std::move(bank),std::move(generation));
+        backend,w,std::move(bank),std::move(generation),request_phase_peak);
 }
 size_t deepseek4_prefill_phase_workspace_control_bytes(){
     // HC-pre records at most one span per vbuffer chunk (current GGML limit16).
@@ -12423,9 +12427,20 @@ ggml_gallocr *deepseek4_begin_packed_prefill_phase(const std::shared_ptr<Adaptiv
         throw std::logic_error("packed phase workspace is busy or retired");
     ScopedPinnedGgmlEnvironment environment(o->backend,o->metadata);
     if(!o->main)o->main=ggml_gallocr_new_with_max_chunk_size(
-        ggml_backend_get_default_buffer_type(o->backend),ds41_serial_prefill_chunk_size());
+        ggml_backend_get_default_buffer_type(o->backend),o->canonical_cap?SIZE_MAX/2:ds41_serial_prefill_chunk_size());
     if(!o->main)throw std::bad_alloc();
     o->packed=true;return o->main;
+}
+void deepseek4_validate_prefill_phase_allocation(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o,ggml_gallocr *alloc){
+    if(!o || !o->canonical_cap)return;
+    if(!alloc || (ggml_gallocr_get_buffer_n_chunks(alloc,0)!=1 &&
+        !(ggml_gallocr_get_buffer_n_chunks(alloc,0)==0 && ggml_gallocr_get_buffer_size(alloc,0)==0)) ||
+       ggml_gallocr_get_buffer_size(alloc,0)>o->canonical_cap)
+        throw std::logic_error("runtime arena contradicts complete request preflight");
+    o->physical_highwater=std::max(o->physical_highwater,ggml_gallocr_get_buffer_size(alloc,0));
+}
+size_t deepseek4_prefill_phase_arena_highwater(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o){
+    return o?o->physical_highwater:0;
 }
 void deepseek4_end_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o){
     if(!o || !o->packed)return;
@@ -12932,7 +12947,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
             const auto phases = deepseek4_size_prefill_layer(w, cache, layer,
                 slice.first, slice.count, buft, inputs);
             cache.layers[size_t(layer)].swa_floor = old_floor;
-            plan.intervals.push_back({position, chunk.rows, layer, slice.first,
+            if(request.retain_diagnostics)plan.intervals.push_back({position, chunk.rows, layer, slice.first,
                                       slice.count, kv_only, phases});
             chunk.shared_attention_ffn_bytes = std::max(chunk.shared_attention_ffn_bytes,
                 phases.attention.arena_bytes);
@@ -12983,7 +12998,8 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         plan.peak_stager_metadata_bytes = std::max(plan.peak_stager_metadata_bytes,
             sum({plan.cache_metadata_bytes, plan.selection_metadata_bytes,
                  chunk.pinned_tensor_metadata_bytes, chunk.phase_metadata_bytes}));
-        plan.chunks.push_back(chunk);
+        plan.peak_shared_phase_arena_bytes=std::max(plan.peak_shared_phase_arena_bytes,chunk.shared_attention_ffn_bytes);
+        if(request.retain_diagnostics)plan.chunks.push_back(chunk);
         position += chunk.rows;
     }
     return plan;
@@ -13370,6 +13386,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.engram_phase_bound=one.engram_only_bytes;
     const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows,request.diagnostic_endpoints_only);
     out.packed_ffn=page(packed.all_temporaries_bytes);
+    out.canonical_phase_arena_bytes=page(std::max({one.attention_arena_bytes,packed.arena_bytes,one.ordinary_ffn_arena_bytes,one.engram_only_bytes}));
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;
     out.packed_metadata_classes=packed.metadata_classes;out.packed_topology_cases=packed.topology_cases;
     // Engram may borrow the attention owner in the serial producer; retaining
@@ -13888,8 +13905,15 @@ static bool ds4_step_layer_range_impl(
     // Small (6..8-row) and other legacy paths allocate their own contexts.
     // Their metadata envelope is a maximum, not additive with a retained large
     // mapping. Retire the idle generation mapping before entering that path.
-    if(layer_major_band && layer_major_band->phase_workspace && !serial_metadata_reuse)
+    if(layer_major_band && layer_major_band->phase_workspace && !serial_metadata_reuse){
         ds4_prefill_metadata_owner(cache).reset();
+        if(layer_major_band && layer_major_band->phase_workspace && w.admitted_prefill_cohort_phase_arena_bytes){
+            // Legacy small attention does not borrow main. Retire its old
+            // physical backing before the independent small graph exists.
+            ggml_backend_synchronize(backend);
+            layer_range_cache.shared_prefill_attn_alloc.free();
+        }
+    }
 
     // Per-layer execution with CPU-side HC
     DeepSeek4LayerRangeScratch & scratch = layer_range_cache.scratch;
@@ -14416,7 +14440,9 @@ static bool ds4_step_layer_range_impl(
                 layer_range_cache.invalidate_serial_prefill_borrowers();
                 if (!shared_prefill_attn_alloc.valid()) {
                     shared_prefill_attn_alloc.alloc = ggml_gallocr_new_with_max_chunk_size(
-                        ggml_backend_get_default_buffer_type(backend), ds41_serial_prefill_chunk_size());
+                        ggml_backend_get_default_buffer_type(backend),
+                        layer_major_band && layer_major_band->phase_workspace && w.admitted_prefill_cohort_phase_arena_bytes
+                            ? SIZE_MAX/2 : ds41_serial_prefill_chunk_size());
                     shared_prefill_attn_alloc.owner_ctx = w.ctx;
                     shared_prefill_attn_alloc.backend = backend;
                 }
@@ -14428,6 +14454,8 @@ static bool ds4_step_layer_range_impl(
                                          n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena)) {
                 return false;
             }
+            if(engram_arena && layer_major_band && layer_major_band->phase_workspace)
+                deepseek4_validate_prefill_phase_allocation(layer_major_band->phase_workspace,engram_arena);
             engram_done_on_device = true;
         }
         if(!engram_done_on_device&&pinned_keys_hit)return false;
@@ -14844,7 +14872,8 @@ static bool ds4_step_layer_range_impl(
                 // LUCE_DS4_PREFILL_ARENA_CHUNK_MB: chunk size of the shared
                 // prefill arena; 0 = a single chunk that only grows, so bands
                 // never free and regrow it.
-                const size_t shared_prefill_max_chunk = ds41_serial_prefill_chunk_size();
+                const size_t shared_prefill_max_chunk = layer_major_band && layer_major_band->phase_workspace &&
+                    w.admitted_prefill_cohort_phase_arena_bytes ? SIZE_MAX/2 : ds41_serial_prefill_chunk_size();
                 const bool single_chunk_arena = shared_prefill_max_chunk == SIZE_MAX / 2;
                 if (!attn_alloc.valid() || attn_alloc.owner_ctx != w.ctx || attn_alloc.backend != backend) {
                     attn_alloc.free();
@@ -15002,7 +15031,9 @@ static bool ds4_step_layer_range_impl(
                         bank_before.physical, bank_after.physical, bank_after.capacity, int(have_scratch),
                         scratch_before.physical, scratch_after.physical, scratch_before.cached, scratch_after.cached);
                     attn_alloc.alloc = ggml_gallocr_new_with_max_chunk_size(
-                        ggml_backend_get_default_buffer_type(backend), kDs4PrefillArenaChunk);
+                        ggml_backend_get_default_buffer_type(backend),
+                        layer_major_band && layer_major_band->phase_workspace && w.admitted_prefill_cohort_phase_arena_bytes
+                            ? SIZE_MAX/2 : kDs4PrefillArenaChunk);
                     attn_alloc.owner_ctx = w.ctx;
                     attn_alloc.backend = backend;
                     attn_allocated = attn_alloc.alloc &&
@@ -15016,6 +15047,8 @@ static bool ds4_step_layer_range_impl(
                     quality_ggml_free(ctx); ctx = nullptr;
                     return false;
                 }
+                if(layer_major_band && layer_major_band->phase_workspace)
+                    deepseek4_validate_prefill_phase_allocation(layer_major_band->phase_workspace,attn_alloc.alloc);
                 if (shared_layer_major_prefill) {
                     const size_t attn_bytes_after =
                         ggml_gallocr_get_buffer_size(attn_alloc.alloc, 0);

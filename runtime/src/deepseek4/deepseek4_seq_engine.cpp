@@ -877,12 +877,14 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
             const auto &r=requests[i];
             store_target_feature_tail(r.slot,{});target_windows_.at(size_t(r.slot))={};
         }
-        if(!cohort.begin(requests.data(),count,error,capture.layer_ids.empty()?nullptr:&capture)) {
+        bool declined_to_serial=false;
+        if(!cohort.begin(requests.data(),count,error,capture.layer_ids.empty()?nullptr:&capture,&declined_to_serial)) {
+            if(declined_to_serial){std::fprintf(stderr,"[ds41-prefill-cohort] formed=0 members=%zu fallback=preflight_ordinary512\n",count);return false;}
             for(size_t i=0;i<count;++i)if(auto *pending=pending_image(requests[i].slot))pending->staged.error=error;
             return true;
         }
         std::fprintf(stderr,"[ds41-prefill-cohort] formed=1 members=%zu prefixes=%d,%d,%d,%d member_rows=%u history=131072\n",
-            count,requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix,b_.w_.admitted_prefill_cohort_member_rows);
+            count,requests[0].prefix,requests[1].prefix,requests[2].prefix,requests[3].prefix,unsigned(cohort.selected_member_rows()));
     }
     // Cancellation and slot reuse never bind old payloads to a new request.
     for(size_t i=0;i<cohort.member_count() && cohort.active();++i) {

@@ -1,3 +1,4 @@
+#include "prefill_phase_arena_policy.h"
 #include "startup_execution_profile.h"
 #include "startup_execution_working_set.h"
 #include "prepared_model_descriptors.h"
@@ -251,7 +252,15 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
             if(!p->complete)throw std::runtime_error(p->reason);
             merge_mtp_evaluation_scratch(kernel,*p,"prefill cohort");
         }
-        proof.cohort_native=page(cohort.native_bytes);proof.cohort_host=page(cohort.host_bytes);
+        // Conditional policy: not a claim that sampled allocator maxima bound
+        // every geometry. Complete per-request planning must select a fitting
+        // band BEFORE payload allocation; ordinary512 remains fully charged.
+        const bool canonical=member_rows==2048 && cohort.canonical_phase_arena_bytes && prefill_canonical_phase_policy();
+        proof.cohort_native=page(canonical?prefill_canonical_phase_native_bytes(
+            cohort.native_bytes,cohort.shared_phase,cohort.canonical_phase_arena_bytes):cohort.native_bytes);
+        proof.cohort_host=page(workspace_add(cohort.host_bytes,canonical?prefill_phase_preflight_host_bytes:0));
+        out.prefill_cohort_phase_arena_bytes=canonical?cohort.canonical_phase_arena_bytes:0;
+        out.prefill_cohort_packed_arena_bytes=canonical?cohort.packed_ffn_arena:0;
         proof.cohort_metadata=page(cohort.metadata_bytes);
         proof.cohort_prefill_bytes=workspace_add(proof.cohort_native,
             workspace_add(proof.cohort_host,proof.cohort_metadata));
