@@ -1,0 +1,30 @@
+{
+  "DOWN": {
+    "0": 89.4926605,
+    "1": 84.27589449999999
+  },
+  "whole_routed_FFN": {
+    "0": 243.9804075,
+    "1": 237.904755
+  },
+  "counters": {
+    "baseline": {
+      "read_bytes": 16844145824.0,
+      "write_bytes": 3819406848.0,
+      "duration_ms": 102.903867,
+      "dispatches": [
+        "21",
+        "22"
+      ]
+    },
+    "candidate": {
+      "read_bytes": 10084574560.0,
+      "write_bytes": 1006318848.0,
+      "duration_ms": 93.610163,
+      "dispatches": [
+        "29",
+        "30"
+      ]
+    }
+  }
+}

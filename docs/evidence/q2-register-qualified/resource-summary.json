@@ -1,0 +1,34 @@
+{
+  "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_": {
+    "vgpr_count": 168,
+    "private_segment_fixed_size": 40,
+    "vgpr_spill_count": 0,
+    "group_segment_fixed_size": 36864,
+    "scratch_instructions": 30,
+    "cvt_f32_f16_instructions": 16
+  },
+  "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi64ELi32ELi32ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_": {
+    "vgpr_count": 106,
+    "private_segment_fixed_size": 40,
+    "vgpr_spill_count": 0,
+    "group_segment_fixed_size": 27648,
+    "scratch_instructions": 30,
+    "cvt_f32_f16_instructions": 16
+  },
+  "_Z16q2_register_downILi128ELi64EEvPKhmPKtPfPKiS6_PKjii": {
+    "vgpr_count": 169,
+    "private_segment_fixed_size": 0,
+    "vgpr_spill_count": 0,
+    "group_segment_fixed_size": 36864,
+    "scratch_instructions": 0,
+    "cvt_f32_f16_instructions": 16
+  },
+  "_Z16q2_register_downILi64ELi32EEvPKhmPKtPfPKiS6_PKjii": {
+    "vgpr_count": 107,
+    "private_segment_fixed_size": 0,
+    "vgpr_spill_count": 0,
+    "group_segment_fixed_size": 27648,
+    "scratch_instructions": 0,
+    "cvt_f32_f16_instructions": 16
+  }
+}
