@@ -1,0 +1,22 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa29ff6c0 (LWP 235049) (id 2)]
+[New Thread 0x7fffa21fe6c0 (LWP 235050) (id 3)]
+[New Thread 0x7fffa16ff6c0 (LWP 235051) (id 4)]
+[Thread 0x7fffa16ff6c0 (LWP 235051) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+LAYOUT N=2048 A=[4096,1024,8,1] B=[4096,2048,8,1] nb=[4,131072,16384,268435456] pool_charge=246632448
+[New Thread 0x7ffe553ff6c0 (LWP 235052) (id 5)]
+[Thread 0x7ffe553ff6c0 (LWP 235052) (id 5) exited]
+CROSS_REFERENCE N=2048 NMSE=0 maxabs=0 before_timing=1
+RESULT N=2048 median_ms=12.0360031 replay_bitexact=1 BF16_output=1 FP64_BF16_edge_NMSE=0 maxabs=0 samples=64
+[Thread 0x7fffa29ff6c0 (LWP 235049) (id 2) exited]
+[Thread 0x7fffa21fe6c0 (LWP 235050) (id 3) exited]
+[Inferior 1 (process 235046) exited normally]

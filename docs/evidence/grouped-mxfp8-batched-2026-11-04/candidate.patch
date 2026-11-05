@@ -1,0 +1,146 @@
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu
+index 7f5c0bc..0c72c54 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -3253,6 +3253,38 @@ struct batched_mul_mat_traits<GGML_TYPE_F16> {
+     static inline auto get_nc_converter(ggml_type src_type) { return ggml_get_to_fp16_nc_cuda(src_type); }
+ };
+ 
++// Scoped output-A projection only. The real producer is [K,8,N] permuted
++// into [K,N,8]; requiring contiguous src1 would miss the production graph.
++static bool ggml_cuda_ds41_mxfp8_grouped_blas_supported(
++        const ggml_tensor *a,const ggml_tensor *b,const ggml_tensor *dst,
++        int device,bool allow_unbound=false) {
++#if defined(GGML_USE_HIP)
++    const int cc=ggml_cuda_info().devices[device].cc;
++    if(cc != GGML_CUDA_CC_OFFSET_AMD+0x1151 || !a || !b || !dst ||
++       dst->op != GGML_OP_MUL_MAT || dst->op_params[0] != GGML_PREC_DEFAULT ||
++       a->type != GGML_TYPE_MXFP8 || b->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 ||
++       a->ne[0]!=4096 || a->ne[1]!=1024 || a->ne[2]!=8 || a->ne[3]!=1 ||
++       b->ne[0]!=4096 || (b->ne[1]!=512 && b->ne[1]!=2048) ||
++       b->ne[2]!=8 || b->ne[3]!=1 || dst->ne[0]!=1024 || dst->ne[1]!=b->ne[1] ||
++       dst->ne[2]!=8 || dst->ne[3]!=1 || !ggml_is_contiguous(a) || !ggml_is_contiguous(dst) ||
++       b->nb[0]!=sizeof(float) || b->nb[1]!=size_t(4096*8)*sizeof(float) ||
++       b->nb[2]!=size_t(4096)*sizeof(float) ||
++       b->nb[3]!=size_t(4096)*8*b->ne[1]*sizeof(float))return false;
++    for(const auto *tensor:{a,b,dst}) {
++        if(!tensor->buffer) {if(allow_unbound)continue;return false;}
++        const auto buft=tensor->buffer->buft;
++        if(ggml_backend_buft_is_cuda_host(buft))continue;
++        if(!ggml_backend_buft_is_cuda(buft) ||
++           static_cast<ggml_backend_cuda_buffer_context *>(tensor->buffer->context)->device!=device)
++            return false;
++    }
++    return true;
++#else
++    GGML_UNUSED_VARS(a,b,dst,device,allow_unbound);
++    return false;
++#endif
++}
++
+ template<ggml_type src0_type>
+ static void ggml_cuda_mul_mat_batched_cublas_impl(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+     using traits = batched_mul_mat_traits<src0_type>;
+@@ -3427,7 +3459,8 @@ static void ggml_cuda_mul_mat_batched_cublas_impl(ggml_backend_cuda_context & ct
+ }
+ 
+ static void ggml_cuda_mul_mat_batched_cublas(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+-    GGML_ASSERT(src0->type == GGML_TYPE_F16 || src0->type == GGML_TYPE_BF16 || src0->type == GGML_TYPE_F32);
++    GGML_ASSERT(src0->type == GGML_TYPE_F16 || src0->type == GGML_TYPE_BF16 || src0->type == GGML_TYPE_F32 ||
++                src0->type == GGML_TYPE_MXFP8);
+ 
+     switch (src0->type) {
+         case GGML_TYPE_F32:
+@@ -3439,6 +3472,23 @@ static void ggml_cuda_mul_mat_batched_cublas(ggml_backend_cuda_context & ctx, co
+         case GGML_TYPE_F16:
+             ggml_cuda_mul_mat_batched_cublas_impl<GGML_TYPE_F16>(ctx, src0, src1, dst);
+             break;
++        case GGML_TYPE_MXFP8: {
++            GGML_ASSERT(ggml_cuda_ds41_mxfp8_grouped_blas_supported(src0,src1,dst,ctx.device));
++            const auto requests=ggml_cuda_bf16_batched_blas_sizes(
++                src0->ne[0],src0->ne[1],src1->ne[1],src0->ne[2]);
++            ggml_cuda_pool_alloc<nv_bfloat16> decoded(ctx.pool(),requests.weights_elements);
++            ggml_get_to_bf16_cuda(GGML_TYPE_MXFP8)(src0->data,decoded.get(),requests.weights_elements,ctx.stream());
++            ggml_tensor weight=*src0;
++            weight.type=GGML_TYPE_BF16;
++            weight.data=decoded.get();
++            weight.nb[0]=sizeof(nv_bfloat16);
++            for(int axis=1;axis<4;++axis)weight.nb[axis]=weight.nb[axis-1]*weight.ne[axis-1];
++            // Existing NC converter reads all F32 source strides once. The
++            // template then submits one strided BF16 GEMM with F32 accumulation
++            // and one BF16->F32 conversion, preserving the default output edge.
++            ggml_cuda_mul_mat_batched_cublas_impl<GGML_TYPE_BF16>(ctx,&weight,src1,dst);
++            break;
++        }
+         default:
+             GGML_ABORT("Unsupported type");
+     }
+@@ -3991,7 +4041,9 @@ static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
+         // F32 accumulation (prefill), or fall back to F32 SGEMM without BF16 support.
+         GGML_ASSERT(!split && "MXFP8 does not support split buffers");
+         GGML_ASSERT(!grouped_src && "MXFP8 has no grouped-source path");
+-        if (ggml_cuda_mxfp8_mul_mat_vec_supported(src0, src1, dst)) {
++        if (ggml_cuda_ds41_mxfp8_grouped_blas_supported(src0,src1,dst,ctx.device)) {
++            ggml_cuda_mul_mat_batched_cublas(ctx,src0,src1,dst);
++        } else if (ggml_cuda_mxfp8_mul_mat_vec_supported(src0, src1, dst)) {
+             ggml_cuda_mxfp8_mul_mat_vec(src0, src1, dst, ctx.stream());
+         } else {
+             ggml_cuda_op_mul_mat(ctx, src0, src1, dst, ggml_cuda_op_mul_mat_cublas, nullptr);
+@@ -7662,6 +7714,15 @@ static ggml_cuda_pool_fragment ggml_cuda_size_matrix_pool(const ggml_tensor *dst
+     }
+ #endif
+     if (a->type == GGML_TYPE_MXFP8) {
++        if(ggml_cuda_ds41_mxfp8_grouped_blas_supported(a,b,dst,device,true)) {
++            const auto requests=ggml_cuda_bf16_batched_blas_sizes(k,n,cols,size_t(a->ne[2]));
++            out.add(ggml_cuda_pool_checked_mul(requests.weights_elements,sizeof(uint16_t)));
++            out.add(ggml_cuda_pool_checked_mul(requests.activation_elements,sizeof(uint16_t)));
++            out.add(ggml_cuda_pool_checked_mul(requests.output_elements,sizeof(uint16_t)));
++            out.supported=true;
++            out.reason=nullptr;
++            return out;
++        }
+         if (!ggml_is_contiguous(a) || b->type != GGML_TYPE_F32) {
+             out.reason = "unqualified MXFP8 layout/activation";
+             return out;
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/pool-sizing.h b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/pool-sizing.h
+index fc00876..0403d19 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/pool-sizing.h
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/pool-sizing.h
+@@ -51,6 +51,15 @@ inline ggml_cuda_bf16_blas_requests ggml_cuda_bf16_blas_sizes(
+             convert_activations ? ggml_cuda_pool_checked_mul(k, columns) : 0,
+             convert_output ? ggml_cuda_pool_checked_mul(n, columns) : 0};
+ }
++// One all-groups BF16 decode, one strided activation conversion and one
++// all-groups output conversion. All three allocations overlap in lifetime.
++inline ggml_cuda_bf16_blas_requests ggml_cuda_bf16_batched_blas_sizes(
++        size_t k, size_t n, size_t columns, size_t groups) {
++    const auto one = ggml_cuda_bf16_blas_sizes(k, n, columns, true, true, true);
++    return {ggml_cuda_pool_checked_mul(one.weights_elements, groups),
++            ggml_cuda_pool_checked_mul(one.activation_elements, groups),
++            ggml_cuda_pool_checked_mul(one.output_elements, groups)};
++}
+ inline size_t ggml_cuda_mmq_activation_bytes(size_t padded_k, size_t rows,
+         size_t tile_x, size_t q8_block_bytes, size_t q8_block_elements,
+         size_t mmq_block_bytes) {
+diff --git a/tests/runtime/check_pool_request_sizes.cpp b/tests/runtime/check_pool_request_sizes.cpp
+index ba05931..ed2f659 100644
+--- a/tests/runtime/check_pool_request_sizes.cpp
++++ b/tests/runtime/check_pool_request_sizes.cpp
+@@ -26,6 +26,17 @@ int main() {
+     assert(grouped.output_elements == size_t(1024) * 8192);
+     assert(ggml_cuda_matrix_pack_elements(true, 4096, 8192, size_t(4096) * 8192 * 8)
+            == size_t(4096) * 8192); // Serial groups share ONE matrix pack.
++    for(size_t columns:{size_t(512),size_t(2048)}) {
++        const auto batched=ggml_cuda_bf16_batched_blas_sizes(4096,1024,columns,8);
++        assert(batched.weights_elements==size_t(4096)*1024*8);
++        assert(batched.activation_elements==size_t(4096)*columns*8);
++        assert(batched.output_elements==size_t(1024)*columns*8);
++        ggml_cuda_pool_fragment bound;
++        bound.add(batched.weights_elements*2);
++        bound.add(batched.activation_elements*2);
++        bound.add(batched.output_elements*2);
++        assert(bound.transient_charge==(columns==512?114511872u:246632448u));
++    }
+     const auto head = ggml_cuda_bf16_blas_sizes(5120, 163840, 1, false, true, true);
+     assert(!head.weights_elements && head.activation_elements == 5120 && head.output_elements == 163840);
+     ggml_cuda_pool_fragment head_bound;
