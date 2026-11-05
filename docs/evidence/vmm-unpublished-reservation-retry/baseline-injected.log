@@ -1,0 +1,2 @@
+ERROR VMM exact adjacent reservation failed
+CASE mode=0 attempts=1 live_reservations=0 PASS
