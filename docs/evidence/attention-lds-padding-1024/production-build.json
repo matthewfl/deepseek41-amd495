@@ -1,0 +1,10 @@
+{
+  "source_commit": "3a79ab340012626a96e93f5ce6b89d02a2519f53",
+  "command": "flock -n ~/.cache/ds41-gpu.lock cmake --build build/server --target ds41-server -j32",
+  "returncode": 0,
+  "scope": "production server rebuild after PAD8 launch gate; no full-model TPS measurement",
+  "files": {
+    "build/server/ds41-server": "061cac127fd73820d0373b637561f311327c6672920191ca2feee773764141af",
+    "build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0": "be28de834628b93a28d56b000b61b2d51da8cc761cb73b9e8e1c587b7facf64e"
+  }
+}
