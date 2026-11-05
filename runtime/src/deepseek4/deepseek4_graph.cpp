@@ -12358,12 +12358,20 @@ void deepseek4_retire_prefill_phase_metadata(const std::shared_ptr<AdaptivePrefi
     // can retain this workspace after the backend itself has been destroyed.
     o->serial_metadata.reset();o->metadata_retired=true;
 }
+#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
+// Private fixture-only ownership control; absent from production builds.
+static thread_local bool ds41_test_per_member_metadata = false;
+#endif
 static ReusableGraphMetadata &ds4_prefill_metadata_owner(DeepSeek4Cache&cache){
     const auto *band=cache.layer_major_band;
     if(band && band->phase_workspace){
         auto &o=*band->phase_workspace;
         if(o.active_cache!=&cache || o.metadata_retired)
             throw std::logic_error("prefill metadata has no live phase borrower");
+#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
+        if(ds41_test_per_member_metadata)
+            return cache.layer_range_cache->serial_prefill_metadata;
+#endif
         return o.serial_metadata;
     }
     return cache.layer_range_cache->serial_prefill_metadata;

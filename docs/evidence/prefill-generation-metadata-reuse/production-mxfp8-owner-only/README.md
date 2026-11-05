@@ -18,11 +18,11 @@ Direct mappings/locks/unmaps decreased **37→10**, with peak one owner and zero
 
 Initial strict tests failed before cancellation: causal state5 NMSE2.32333856e-6/maxabs0.0263671875, Engram state5 NMSE6.58146288e-8/maxabs0.00415039062, mixed state5 NMSE2.49098403e-6/maxabs0.0244140625. The owner comparison deferred these identical quality failures until cleanup without relaxing them. The cause is not qualified by this experiment; width-dependent shared-projection arithmetic remains a candidate.
 
-Reproduce under the exclusive GPU lease after preparing the matching copied private archive:
+After building the server and stager fixture targets, reproduce under the exclusive GPU lease. The driver copies the archive and replaces its stager object in the private output directory:
 
 ```sh
-python3 bench/metadata_reuse/qualify.py --build /home/llm-server/ds41-adaptive-runtime/build/server --output /home/llm-server/.cache/ds41-runs/prefill-generation-metadata-reuse-mxfp8 --build-only --reuse-common --mxfp8 --skip-singleton
+python3 bench/metadata_reuse/qualify.py --build /home/llm-server/ds41-adaptive-runtime/build/server --output /home/llm-server/.cache/ds41-runs/prefill-generation-metadata-reuse-mxfp8 --build-only --mxfp8 --skip-singleton
 flock -w 180 /home/llm-server/.cache/ds41-gpu.lock python3 bench/metadata_reuse/owner_only.py --output /home/llm-server/.cache/ds41-runs/prefill-generation-metadata-reuse-mxfp8
 ```
 
-Private source and copied archive only; installed libraries and production admission unchanged. The main metadata reuse candidate remains a parent-owned integration decision.
+The generation metadata owner was integrated as `00f6123`; the fixture-only selector compiles out of the server. The copied archive and test binary remain private. Admission floors and numerical policy are unchanged. The ownership results do not establish a throughput gain or turn the pre-existing serial quality failures into passes.

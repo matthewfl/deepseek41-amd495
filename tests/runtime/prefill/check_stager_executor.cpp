@@ -1,5 +1,6 @@
 #include "deepseek4/paged_target_feature_storage.h"
 // Actual DS4 graph implementation, bounded synthetic one-layer weights, no model/NVMe.
+#define DS41_PREFILL_METADATA_OWNER_TEST 1
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_snapshot.h"
 #include <random>
@@ -37,8 +38,15 @@ static void check(int ratio,int hot){
  }
  w.layers[1]=w.layers[0]; // bounded two-layer fixture; immutable weight sharing is explicit
  if(std::getenv("DS41_COHORT_FIXTURE")) {
+  const char *owner=std::getenv("DS41_METADATA_OWNER_TEST_MODE");
+  if(owner && std::strcmp(owner,"per_member") && std::strcmp(owner,"generation"))
+   throw std::invalid_argument("invalid fixture metadata owner selector");
+  ds41_test_per_member_metadata=owner&&!std::strcmp(owner,"per_member");
+  printf("METADATA_OWNER_TEST mode=%s shared_codec=%s\n",ds41_test_per_member_metadata?"per_member":"generation",
+   std::getenv("DS41_COHORT_SHARED_MXFP8")?"MXFP8":"Q8_0");
+  CohortSharedCodecFixture shared_codec(w,backend);
   check_prefill_coordinator(w,backend,test_bank,ptr,hot);
-  deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
+  deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();shared_codec.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
   ggml_backend_cuda_trim_pool(backend);need(ggml_backend_cuda_clear_workspace_provider(0,test_provider),"cohortproviderclear");
   ggml_backend_free(backend);test_provider->context_destroyed();need(test_bank->snapshot().used==0,"cohortticketsrefunded");return;
  }
