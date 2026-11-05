@@ -1,0 +1,23 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+process 344840 is executing new program: /home/llm-server/.cache/ds41-runs/iq2-activation-working-set/gu-control
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa62ef6c0 (LWP 344843) (id 2)]
+[New Thread 0x7fffa5aee6c0 (LWP 344844) (id 3)]
+W1105 10:38:46.301081  344840 tool.cpp:3035] rocprofv3 is only recording profiling data within regions of code surrounded by roctxProfilerResume(0)/roctxProfilerPause
+W1105 10:38:46.301137  344840 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.157438 sec
+W1105 10:38:46.318249  344840 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-activation-working-set/gu-control --profile' ::     0.000000 sec
+ERROR profile requires SDK ROCTX library
+W1105 10:38:46.319064  344840 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-activation-working-set/gu-control --profile' ::     0.000815 sec
+W1105 10:38:46.320116  344840 simple_timer.cpp:55] [rocprofv3] output generation ::     0.000963 sec
+W1105 10:38:46.320138  344840 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.001051 sec
+[Thread 0x7fffa62ef6c0 (LWP 344843) (id 2) exited]
+[Thread 0x7fffa5aee6c0 (LWP 344844) (id 3) exited]
+[Inferior 1 (process 344840) exited with code 01]

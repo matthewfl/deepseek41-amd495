@@ -1,0 +1,145 @@
+{
+  "normal_run_session": 20860,
+  "normal_exit": 0,
+  "ea_run_session": 85974,
+  "ea_exit": 0,
+  "input": "all8192 BF16rows same deterministicnonzero5120elementrow",
+  "weights_bytes": 2043740160,
+  "same_kernel_and_arguments": "allargumentpointers identical; onlyids_src buffer contents differ",
+  "checked_output_bytes": 226492416,
+  "finite_nonzero_words": 99090432,
+  "bitexact": true,
+  "timing_windows": [
+    {
+      "window": 0,
+      "arm": "A_scattered",
+      "repetitions": 3,
+      "total_event_ms": 304.682922,
+      "mean_ms": 101.560974,
+      "wall_ms": 304.768261
+    },
+    {
+      "window": 1,
+      "arm": "B_resident",
+      "repetitions": 4,
+      "total_event_ms": 384.171387,
+      "mean_ms": 96.0428467,
+      "wall_ms": 384.271549
+    },
+    {
+      "window": 2,
+      "arm": "B_resident",
+      "repetitions": 4,
+      "total_event_ms": 369.694824,
+      "mean_ms": 92.4237061,
+      "wall_ms": 369.787619
+    },
+    {
+      "window": 3,
+      "arm": "A_scattered",
+      "repetitions": 4,
+      "total_event_ms": 381.26535,
+      "mean_ms": 95.3163376,
+      "wall_ms": 381.368799
+    },
+    {
+      "window": 4,
+      "arm": "A_scattered",
+      "repetitions": 4,
+      "total_event_ms": 396.355286,
+      "mean_ms": 99.0888214,
+      "wall_ms": 396.461048
+    },
+    {
+      "window": 5,
+      "arm": "B_resident",
+      "repetitions": 4,
+      "total_event_ms": 383.463745,
+      "mean_ms": 95.8659363,
+      "wall_ms": 383.568099
+    },
+    {
+      "window": 6,
+      "arm": "B_resident",
+      "repetitions": 4,
+      "total_event_ms": 372.769958,
+      "mean_ms": 93.1924896,
+      "wall_ms": 372.873469
+    },
+    {
+      "window": 7,
+      "arm": "A_scattered",
+      "repetitions": 4,
+      "total_event_ms": 379.457214,
+      "mean_ms": 94.8643036,
+      "wall_ms": 379.559899
+    }
+  ],
+  "normal_mean_ms": {
+    "A_scattered": 97.70760915,
+    "B_resident": 94.381244675
+  },
+  "normal_mean_speedup": 1.0352439140472693,
+  "counter_pass": [
+    {
+      "dispatch_id": 1,
+      "kernel_name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "kernel_id": "133",
+      "grid": 1548288,
+      "workgroup_size": 256,
+      "allocated_vgpr": 256,
+      "lds": 55296,
+      "scratch": 0,
+      "duration_ms": 109.622818,
+      "counters": {
+        "GL2C_EA_RDREQ_128B": 77612013.0,
+        "GL2C_EA_RDREQ_32B": 0.0,
+        "GL2C_EA_RDREQ_64B": 1270.0,
+        "GL2C_EA_RDREQ_96B": 0.0
+      },
+      "arm": "A_scattered",
+      "EA_bytes": 9934418944
+    },
+    {
+      "dispatch_id": 2,
+      "kernel_name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "kernel_id": "133",
+      "grid": 1548288,
+      "workgroup_size": 256,
+      "allocated_vgpr": 256,
+      "lds": 55296,
+      "scratch": 0,
+      "duration_ms": 108.138524,
+      "counters": {
+        "GL2C_EA_RDREQ_128B": 36282450.0,
+        "GL2C_EA_RDREQ_32B": 0.0,
+        "GL2C_EA_RDREQ_64B": 1251.0,
+        "GL2C_EA_RDREQ_96B": 0.0
+      },
+      "arm": "B_resident",
+      "EA_bytes": 4644233664
+    }
+  ],
+  "EA_reduction_fraction": 0.5325107899939195,
+  "scope": "full336compactGU address-reuse diagnostic; notmodel or fullpipeline TPS",
+  "failures": [
+    {
+      "session": 2426,
+      "stage": "compile only",
+      "reason": "installedHIPpointerattribute field is type, notmemoryType",
+      "selected_GPU_dispatches": 0
+    },
+    {
+      "stage": "EAprelaunch beforeGPUsetup",
+      "reason": "unversionedSDKROCTXlibrarymissing; privateoutputsymlinktoexisting.so.1fixed",
+      "selected_GPU_dispatches": 0
+    }
+  ],
+  "artifact_sha256": {
+    "gu-control": "398d84338fdbdaae2bfb14872253eea933eeaa8c13c4cc4411a7192d8ce620a8",
+    "gu-control.o": "77d112d2f07175fc9bdba60d162ed0778e00ca6f9c26ed2b87b048bb71f7303c",
+    "gu-control.cu": "43e6abe0c0d1b04adc72bc7f20102bf204a8ac2a2943ede58d98b8fd9af5dc6a",
+    "libggml-hip.so.0": "d48a891d509d453648715039fba7b34d87b9bd5916f21e50ccf8a071ab3ebece",
+    "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47"
+  }
+}

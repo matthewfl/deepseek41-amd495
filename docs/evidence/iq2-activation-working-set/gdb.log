@@ -1,0 +1,24 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa2bff6c0 (LWP 344739) (id 2)]
+[New Thread 0x7fffa23fe6c0 (LWP 344740) (id 3)]
+[New Thread 0x7fffa18ff6c0 (LWP 344741) (id 4)]
+[Thread 0x7fffa18ff6c0 (LWP 344741) (id 4) exited]
+SCOPE experts=original48..383 count336 routes43008 count_each128 K5120 M2304 BM128 BN128 grid18x336 threads256 same_kernel_and_all_argument_pointers1 only_ids_src_contents_change1 weights_bytes2043740160 input_allocation_bytes83886080 output_checked_bytes226492416 bf16_bitexact1 finite1 nonzero99090432 checksum11467328261006067712 input_memoryType2 input_isManaged0
+TIMING window0 armA_scattered repetitions3 total_event_ms304.682922 mean_ms101.560974 wall_ms304.768261
+TIMING window1 armB_resident repetitions4 total_event_ms384.171387 mean_ms96.0428467 wall_ms384.271549
+TIMING window2 armB_resident repetitions4 total_event_ms369.694824 mean_ms92.4237061 wall_ms369.787619
+TIMING window3 armA_scattered repetitions4 total_event_ms381.26535 mean_ms95.3163376 wall_ms381.368799
+TIMING window4 armA_scattered repetitions4 total_event_ms396.355286 mean_ms99.0888214 wall_ms396.461048
+TIMING window5 armB_resident repetitions4 total_event_ms383.463745 mean_ms95.8659363 wall_ms383.568099
+TIMING window6 armB_resident repetitions4 total_event_ms372.769958 mean_ms93.1924896 wall_ms372.873469
+TIMING window7 armA_scattered repetitions4 total_event_ms379.457214 mean_ms94.8643036 wall_ms379.559899
+[Thread 0x7fffa2bff6c0 (LWP 344739) (id 2) exited]
+[Thread 0x7fffa23fe6c0 (LWP 344740) (id 3) exited]
+[Inferior 1 (process 344735) exited normally]
