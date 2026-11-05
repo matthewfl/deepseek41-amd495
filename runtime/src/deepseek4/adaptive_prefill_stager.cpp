@@ -889,6 +889,7 @@ void AdaptivePrefillCohortCoordinator::reset() {
     // BoundaryOwner also retains these member payloads for typed view lifetime.
     for(auto &member:p.members)if(member)member->reset();
     p.boundary.reset();for(auto &member:p.members)member.reset();
+    deepseek4_retire_prefill_phase_metadata(p.phase_workspace);
     p.phase_workspace.reset();
     p.member_count=0;p.requests={};
     p.generation.reset(); // async child tickets still block the next mode

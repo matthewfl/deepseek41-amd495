@@ -12311,6 +12311,10 @@ public:
     ggml_backend_t backend;
     uint64_t generation_id;
     ggml_gallocr_t main=nullptr,pre=nullptr,post=nullptr;
+    // Attention contexts are serial even across different members. Keep one
+    // pinned mapping for the generation, not one mmap/mlock per layer/member.
+    ReusableGraphMetadata serial_metadata;
+    bool metadata_retired=false;
     std::vector<BorrowedInputForbiddenSpan> pre_spans;
     DeepSeek4Cache *active_cache=nullptr;
     bool packed=false;
@@ -12324,7 +12328,7 @@ public:
     ~AdaptivePrefillPhaseWorkspace(){
         // Cancellation fences on the owner before abandoning this object.
         // Remaining IO children can retire it on a worker without backend use.
-        if(active_cache || packed)std::terminate();
+        if(active_cache || packed || serial_metadata.size())std::terminate();
         for(auto a:{main,pre,post})if(a)quality_gallocr_free(a);
     }
     void validate(ggml_backend_t b,const DeepSeek4Weights&w,DeepSeek4Cache&cache)const {
@@ -12345,6 +12349,24 @@ std::shared_ptr<AdaptivePrefillPhaseWorkspace> deepseek4_create_prefill_phase_wo
 size_t deepseek4_prefill_phase_workspace_control_bytes(){
     // HC-pre records at most one span per vbuffer chunk (current GGML limit16).
     return sizeof(AdaptivePrefillPhaseWorkspace)+16*sizeof(BorrowedInputForbiddenSpan);
+}
+void deepseek4_retire_prefill_phase_metadata(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&o){
+    if(!o)return;
+    if(o->active_cache || o->packed)
+        throw std::logic_error("prefill metadata retirement overlaps a phase");
+    // Explicit foreground retirement is necessary: asynchronous Engram tickets
+    // can retain this workspace after the backend itself has been destroyed.
+    o->serial_metadata.reset();o->metadata_retired=true;
+}
+static ReusableGraphMetadata &ds4_prefill_metadata_owner(DeepSeek4Cache&cache){
+    const auto *band=cache.layer_major_band;
+    if(band && band->phase_workspace){
+        auto &o=*band->phase_workspace;
+        if(o.active_cache!=&cache || o.metadata_retired)
+            throw std::logic_error("prefill metadata has no live phase borrower");
+        return o.serial_metadata;
+    }
+    return cache.layer_range_cache->serial_prefill_metadata;
 }
 class Ds4PrefillPhaseBorrow {
     std::shared_ptr<AdaptivePrefillPhaseWorkspace> owner;
@@ -13345,8 +13367,8 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.coordinator_control_bytes=page(AdaptivePrefillCohortCoordinator::control_payload_bytes());
     out.host_bytes=prefill_owner_sum(times(one.host_bytes,request.members),
         prefill_owner_sum(out.member_control_bytes,out.coordinator_control_bytes));
-    // Each prepare/KV-only/finish retires serial_prefill_metadata before the
-    // next member. All other per-member metadata remains conservatively charged.
+    // Contexts retire before the next member; one generation mapping is reused
+    // or retired before legacy small paths. All other per-member metadata stays charged.
     // The packed context is live across those calls and stays separately additive.
     out.member_serial_attention_metadata=one.member_serial_attention_metadata;
     const size_t member_metadata=prefill_cohort_member_metadata_bytes(
@@ -13843,6 +13865,11 @@ static bool ds4_step_layer_range_impl(
     }
     Ds4PrefillPhaseBorrow phase_borrow(layer_major_band?layer_major_band->phase_workspace:nullptr,
         backend,w,cache,true);
+    // Small (6..8-row) and other legacy paths allocate their own contexts.
+    // Their metadata envelope is a maximum, not additive with a retained large
+    // mapping. Retire the idle generation mapping before entering that path.
+    if(layer_major_band && layer_major_band->phase_workspace && !serial_metadata_reuse)
+        ds4_prefill_metadata_owner(cache).reset();
 
     // Per-layer execution with CPU-side HC
     DeepSeek4LayerRangeScratch & scratch = layer_range_cache.scratch;
@@ -14737,7 +14764,7 @@ static bool ds4_step_layer_range_impl(
                 params.mem_buffer = nullptr;
                 params.no_alloc = true;
                 ctx = serial_metadata_reuse
-                    ? ds4_serial_metadata_context(layer_range_cache.serial_prefill_metadata, backend, ctx_size)
+                    ? ds4_serial_metadata_context(ds4_prefill_metadata_owner(cache), backend, ctx_size)
                     : quality_ggml_init(params);
                 if (!ctx) return false;
 
@@ -15439,7 +15466,7 @@ static bool ds4_step_layer_range_impl(
                     const auto ffn_build_t0 = Ds4TimingClock::now();
                     if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal,
                             borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0,
-                            borrowed && serial_metadata_reuse ? &layer_range_cache.serial_prefill_metadata : nullptr)) {
+                            borrowed && serial_metadata_reuse ? &ds4_prefill_metadata_owner(cache) : nullptr)) {
                         std::fprintf(stderr, "[deepseek4] cached ffn graph alloc failed layer %d\n", il);
                         return false;
                     }

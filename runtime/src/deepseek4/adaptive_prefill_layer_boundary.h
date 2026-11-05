@@ -10,6 +10,7 @@ class AdaptivePrefillPhaseWorkspace;
 std::shared_ptr<AdaptivePrefillPhaseWorkspace> deepseek4_create_prefill_phase_workspace(
     ggml_backend_t,const DeepSeek4Weights &,std::shared_ptr<MandatoryWorkspaceBank>,std::shared_ptr<const void> generation);
 size_t deepseek4_prefill_phase_workspace_control_bytes();
+void deepseek4_retire_prefill_phase_metadata(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&);
 ggml_gallocr *deepseek4_begin_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&);
 void deepseek4_end_packed_prefill_phase(const std::shared_ptr<AdaptivePrefillPhaseWorkspace>&);
 
