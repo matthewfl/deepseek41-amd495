@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline selected-CU wave-role timelines, not additive device-wall stalls."""
 import argparse,collections,csv,hashlib,json,pathlib,statistics,subprocess
-p=argparse.ArgumentParser();p.add_argument('artifact',type=pathlib.Path);p.add_argument('--frozen',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();root=a.artifact
+p=argparse.ArgumentParser();p.add_argument('artifact',type=pathlib.Path);p.add_argument('--frozen',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--consumer-wmma',type=int,default=5120);a=p.parse_args();root=a.artifact
 trace=list(csv.DictReader((root/'paired_kernel_trace.csv').open()));result={'scope':'CU1/SIMD0/SE0 sampled complete waves; ATT instruction-timeline units, not devicewall fractions.','arms':{}}
 for dispatch,name in [(5,'baseline'),(6,'specialized')]:
  row=next(r for r in trace if int(r['Dispatch_Id'])==dispatch);assert ('baseline_gu_raw' if dispatch==5 else 'compact_gu_wave_specialized_probe') in row['Kernel_Name']
@@ -9,7 +9,7 @@ for dispatch,name in [(5,'baseline'),(6,'specialized')]:
  ui=next(root.glob(f'ui_output*dispatch_{dispatch}'));code=json.loads((ui/'code.json').read_text())['code'];groups=collections.defaultdict(list);pc_by_role=collections.defaultdict(lambda:collections.defaultdict(lambda:[0,0,0]));problems=[]
  for path in sorted(ui.glob('se*wv*.json')):
   d=json.loads(path.read_text());w=d['wave'];ins=w['instructions'];decoded=[code[i[4]] for i in ins];n=sum('wmma' in c[0] for c in decoded);role='producer' if n==0 and dispatch==6 else 'consumer'
-  assert n in ({5120} if dispatch==5 else {0,5120})
+  assert n in ({5120} if dispatch==5 else {0,a.consumer_wmma})
   if len(ins)!=d['num_insts'] or d['num_insts']!=d['num_stitched'] or decoded[-1][0]!='s_endpgm':problems.append(path.name)
   assert (w['cu'],w['simd'])==(1,0)
   bars=[i for i,c in zip(ins,decoded) if c[0].startswith('s_barrier')];assert len(bars)==161
