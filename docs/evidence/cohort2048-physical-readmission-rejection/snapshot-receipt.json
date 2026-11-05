@@ -1,0 +1,12 @@
+{
+  "source_commit": "7310b6e3b5281d175292e1daf628330f3ab72a3e",
+  "files": {
+    "libggml-base.so.0": "e81386aef1a3840d660961a4ae948bec0e5d4a5f849b71961db3c40dcca0efdf",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "ds41-server": "061cac127fd73820d0373b637561f311327c6672920191ca2feee773764141af",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-hip.so.0": "be28de834628b93a28d56b000b61b2d51da8cc761cb73b9e8e1c587b7facf64e"
+  },
+  "scope": "pending2048 admission retry; runtime same as1024PAD8 frozen snapshot; no test launched",
+  "chunk": 2048
+}

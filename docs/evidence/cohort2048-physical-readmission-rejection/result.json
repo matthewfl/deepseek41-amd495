@@ -1,0 +1,15 @@
+{
+  "scope": "fresh2048-row member config, full401408 capacity/four slots, unchanged baseline and8GiB guard",
+  "result": "postload AR physical readmission rejected before readiness; no requests/noTPS",
+  "available_bytes": 27588694016,
+  "fixed_bytes": 5235064832,
+  "floor_bytes": 14501076992,
+  "guard_bytes": 8589934592,
+  "required_bytes": 28326076416,
+  "shortfall_bytes": 737382400,
+  "launcher_session": 41259,
+  "controller_session": 84210,
+  "launcher_exit": 1,
+  "controller_exit": 1,
+  "server_log_sha256": "12bb43d65073f19e97c6060c7c32213390493b1a791e118f5279f42a730aaacd"
+}
