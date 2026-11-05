@@ -256,3 +256,22 @@ native counts against isolated serial executions. It also checks that absent
 members allocate no stager, cancellation excludes publication, and ordinary
 full-history mode cannot start until the generation and asynchronous children
 retire. These cases are source-prepared, not GPU-qualified by this change.
+
+A narrow producer correction now exposes
+`DeepSeek4PrefillOwnerEnvelope::member_serial_attention_metadata`, populated
+from the actual attention-context reservation maximum in the unchanged sizing
+builder. The cohort composition subtracts exactly `(members-1)` copies of this
+field from the old additive member total using checked arithmetic. All other
+member metadata, the packed context, boundary metadata, and shared HC charges
+remain unchanged. Ordinary full-context envelope composition is unchanged.
+At2048 rows the removed duplicate reservation is336MiB; at1024 it is240MiB;
+at512 it is192MiB. This arithmetic is CPU-tested for counts1..4, including
+invalid splits and overflow. Actual descriptor producer receipts and numerical
+fixtures must be rebuilt before using the reduced startup floor.
+
+`ReusableGraphMetadata::reset` additionally calls `require_idle`, which throws
+if any context still retains the mapping, synchronizes the backend, invalidates
+capture keys, and releases its metadata owner. `PinnedGraphMetadata` then
+unmaps the storage before retiring its physical reservation. The explicit
+retirement therefore either ends the member's attention mapping before the
+next member or fails; it does not silently credit a retained context.

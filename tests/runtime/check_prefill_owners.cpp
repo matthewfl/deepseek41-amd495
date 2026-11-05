@@ -109,6 +109,12 @@ int main(int argc, char **argv) {
             const auto e=deepseek4_size_prefill_cohort_owners(owner->weights(),buft,cohort);
             assert(e.complete&&e.reason.empty()&&e.packed_ffn&&e.packed_ffn_arena&&e.packed_ffn_nodes);
             assert(e.member_control_bytes&&e.coordinator_control_bytes);
+            const size_t serial_attention=(48u<<20)+size_t(cap)*(32u<<10);
+            assert(e.member_serial_attention_metadata==serial_attention);
+            assert(e.retired_attention_metadata_credit==3*serial_attention);
+            if(cap==2048)assert(e.retired_attention_metadata_credit==(336u<<20));
+            std::printf("COHORT_ATTENTION_METADATA single=%zu retired_duplicates=%zu ordinary_unchanged=1\n",
+                e.member_serial_attention_metadata,e.retired_attention_metadata_credit);
             assert(e.packed_metadata_classes>=1&&e.packed_metadata_classes<=4);
             assert(e.packed_topology_cases==40+e.packed_metadata_classes*(4*(cap-5)-1));
             std::printf("COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=%d member_count_min=1 member_count_max=4 metadata_classes=%zu measured_graphs=%zu\n",

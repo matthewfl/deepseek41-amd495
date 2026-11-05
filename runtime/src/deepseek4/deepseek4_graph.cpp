@@ -13041,6 +13041,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     result.shared_attention_ffn_bytes = std::max(
                         result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
                     metadata = std::max(metadata, pinned(phase.attention.metadata_bytes));
+                    result.member_serial_attention_metadata = std::max(
+                        result.member_serial_attention_metadata, pinned(phase.attention.metadata_bytes));
                     if (phase.ffn_retained_per_layer) {
                         retained[size_t(layer)] = std::max(retained[size_t(layer)],
                             phase.ffn.all_temporaries_bytes);
@@ -13330,7 +13332,14 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.coordinator_control_bytes=page(AdaptivePrefillCohortCoordinator::control_payload_bytes());
     out.host_bytes=prefill_owner_sum(times(one.host_bytes,request.members),
         prefill_owner_sum(out.member_control_bytes,out.coordinator_control_bytes));
-    out.metadata_bytes=prefill_owner_sum(times(one.metadata_bytes,request.members),
+    // Each prepare/KV-only/finish retires serial_prefill_metadata before the
+    // next member. All other per-member metadata remains conservatively charged.
+    // The packed context is live across those calls and stays separately additive.
+    out.member_serial_attention_metadata=one.member_serial_attention_metadata;
+    const size_t member_metadata=prefill_cohort_member_metadata_bytes(
+        one.metadata_bytes,one.member_serial_attention_metadata,size_t(request.members));
+    out.retired_attention_metadata_credit=times(one.member_serial_attention_metadata,request.members-1);
+    out.metadata_bytes=prefill_owner_sum(member_metadata,
         page(ggml_get_mem_size(boundary.get())));
     out.metadata_bytes=prefill_owner_sum(out.metadata_bytes,page(packed.metadata_bytes));
     out.shared_hc_native_bytes=one.shared_hc_native_bytes;

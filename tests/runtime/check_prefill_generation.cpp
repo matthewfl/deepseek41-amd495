@@ -1,5 +1,6 @@
 // CPU-only ownership control test; no cache/graph/GPU allocation or admission.
 #include "deepseek4/adaptive_prefill_stager.h"
+#include "deepseek4/deepseek4_prefill_owners.h"
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -30,6 +31,26 @@ int main() {
     auto serial=bank->try_begin_stager();assert(serial);
     assert(bank->snapshot().stager_generation!=generation);
     serial.reset();assert(bank->snapshot().stager_generation==0);
+    // Reservation algebra only: the producer supplies the actual context
+    // capacity; this fixture does not substitute for graph metadata sizing.
+    for(size_t rows:{512u,1024u,2048u}) {
+        const size_t attention=(48u<<20)+rows*(32u<<10);
+        const size_t other=83u<<20;
+        for(size_t count=1;count<=4;++count) {
+            const auto bytes=prefill_cohort_member_metadata_bytes(attention+other,attention,count);
+            assert(bytes==attention+other*count);
+            assert((attention+other)*count-bytes==(count-1)*attention);
+        }
+        if(rows==2048)assert(attention*3==(336u<<20));
+    }
+    for(size_t count:{0u,5u}) {
+        bool rejected=false;try{(void)prefill_cohort_member_metadata_bytes(10,5,count);}
+        catch(const std::invalid_argument&){rejected=true;}assert(rejected);
+    }
+    bool bad_split=false;try{(void)prefill_cohort_member_metadata_bytes(10,11,4);}
+    catch(const std::invalid_argument&){bad_split=true;}assert(bad_split);
+    bool overflow=false;try{(void)prefill_cohort_member_metadata_bytes(SIZE_MAX,1,4);}
+    catch(const std::overflow_error&){overflow=true;}assert(overflow);
     AdaptivePrefillCohortAdmission weights;
     weights.admitted_prefill_cohort_members=4;
     weights.admitted_prefill_cohort_history=131072;

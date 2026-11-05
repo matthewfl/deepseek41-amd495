@@ -3,6 +3,8 @@
 #include "deepseek4_paged_target_features.h"
 #include <vector>
 #include <string>
+#include <limits>
+#include <stdexcept>
 
 namespace luce::common {
 struct DeepSeek4PrefillOwnerRequest {
@@ -62,6 +64,16 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
 // Finite chronological cold-prefill families for chunk ceilings 2048/3072/4096;
 // separate from a concrete schedule. This is not the complete execution bank (active requests, MTP,
 // paged KV and shared HC owners remain separately admitted).
+// All other member metadata remains additive. Only the explicitly retired
+// serial-attention mapping can be shared across member invocations.
+inline size_t prefill_cohort_member_metadata_bytes(size_t member_metadata,
+        size_t serial_attention_metadata, size_t members) {
+    if(members<1 || members>4 || serial_attention_metadata>member_metadata)
+        throw std::invalid_argument("invalid cohort metadata lifetime split");
+    if(member_metadata>std::numeric_limits<size_t>::max()/members)
+        throw std::overflow_error("cohort metadata multiplication");
+    return member_metadata*members-serial_attention_metadata*(members-1);
+}
 struct DeepSeek4PrefillOwnerEnvelope {
     int maximum_context = 0, maximum_chunk_rows = 0;
     size_t topology_cases = 0;
@@ -70,6 +82,8 @@ struct DeepSeek4PrefillOwnerEnvelope {
     size_t attention_only_bytes = 0, ordinary_ffn_bytes = 0, engram_only_bytes = 0;
     size_t hc_pre_bytes = 0, hc_post_bytes = 0, engram_apply_bytes = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
+    // Included in metadata_bytes; actual attention-context reservation maximum.
+    size_t member_serial_attention_metadata = 0;
     // Shared model mirrors: report separately, admit once across executors.
     size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
     size_t shared_hc_metadata_bytes = 0;
@@ -97,6 +111,7 @@ struct DeepSeek4PrefillCohortOwnerEnvelope {
     size_t serial_attention = 0, packed_ffn = 0, shared_phase = 0;
     size_t packed_ffn_arena = 0, packed_ffn_nodes = 0;
     size_t packed_metadata_classes = 0, packed_topology_cases = 0;
+    size_t member_serial_attention_metadata = 0, retired_attention_metadata_credit = 0;
     size_t native_bytes = 0, host_bytes = 0, metadata_bytes = 0;
     size_t shared_hc_native_bytes = 0, shared_hc_host_bytes = 0;
     size_t shared_hc_metadata_bytes = 0;
