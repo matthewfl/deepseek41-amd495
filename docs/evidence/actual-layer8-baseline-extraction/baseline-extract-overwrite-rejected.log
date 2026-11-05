@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/llm-server/ds41-prefill-replay-control/bench/extract_actual_roster_baseline.py", line 104, in <module>
+    main()
+  File "/home/llm-server/ds41-prefill-replay-control/bench/extract_actual_roster_baseline.py", line 44, in main
+    raise FileExistsError('refusing to overwrite previous extraction')
+FileExistsError: refusing to overwrite previous extraction

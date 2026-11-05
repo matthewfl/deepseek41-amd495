@@ -1,0 +1,4 @@
+gate 1167851520 dc58ad594a21e86235ad9cd4f93f303bc13bbfe0599c28726374e7a8f417a576
+up 1167851520 574870e159fbf5bd924e1792b4b3ceaf4bdccc91b6b36455563ac148c19b0cbb
+down 1486356480 cf35d15e7513304be10f86bbc996a3214b8dbbef7d20ecec0d25621d0d31b97b
+COMPLETE 3822059520 prepared-GGUF baseline-weight control with actual captured roster/input, epoch0 consistent, NOT authenticated captured payloads
