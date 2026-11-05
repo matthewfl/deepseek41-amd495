@@ -134,7 +134,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  std::array<std::vector<int32_t>,4>tokens;
  std::array<AdaptivePrefillCohortRequest,4>requests;
  for(int i=0;i<4;++i){tokens[i].resize(N);for(int t=0;t<N;++t)tokens[i][t]=(t*7+i*11)%64;
-  requests[i]={uint64_t(900+i),uint64_t(10+i),i,N,0,tokens[i].data()};}
+  requests[i]={uint64_t(900+i),uint64_t(10+i),i,N,N,tokens[i].data()};}
  struct State{std::vector<std::vector<float>>values;std::vector<int>counts;DeepSeek4EngramTokens engram;};
  auto snapshot=[&](DeepSeek4Cache&cache){State result;result.engram=cache.engram_tokens;
   for(int il=0;il<layers;++il){auto &c=cache.layers[il];
@@ -193,6 +193,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  clear_journal();
  AdaptivePrefillCohortCoordinator cohort(metadata,bank,backend,0,w);
  need(cohort.begin(requests.data(),size_t(members),error,&capture),"cohortactualbegin");
+ need(cohort.selected_member_rows()==w.admitted_prefill_cohort_member_rows,"endpointcheckpointpreservesadmitteddispatch");
  auto ordinary=AdaptivePrefillStager::create(metadata,bank,backend,0,w,401408);
  need(ordinary->waiting_for_retired_payloads(),"ordinaryexcludedbycohortgeneration");
  const auto before_denial=bank->snapshot().used;

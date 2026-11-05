@@ -794,7 +794,9 @@ int AdaptivePrefillCohortCoordinator::select_preflight_rows(
             p.weights.admitted_prefill_cohort_phase_arena_bytes,[&](int rows){
         DeepSeek4PrefillOwnerRequest request;
         request.max_context=131072;request.prefix_tokens=requests[0].prefix;
-        request.checkpoint=requests[0].checkpoint;request.maximum_chunk_rows=rows;
+        // Endpoint checkpoints describe capture eligibility; cohort members execute
+        // from zero without an intermediate yield (see begin_in_generation below).
+        request.checkpoint=0;request.maximum_chunk_rows=rows;
         request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
         request.retain_diagnostics=false;
         if(capture)request.capture=*capture;
