@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Prepare frozen existing-pipeline ATT command and hashes; no GPU/build."""
+import hashlib,json,os,pathlib,subprocess,argparse
+p=argparse.ArgumentParser();p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
+cache=pathlib.Path.home()/'.cache/ds41-runs';raw=cache/'prefill-raster-m4';sdk=pathlib.Path.home()/'.cache/ds41-sdk-attach-7.14';provider=cache/'prefill-gu-counters/provider';payload=cache/'prefill-native-big-payloads';exe=raw/'pipeline-8192'
+env={'LD_LIBRARY_PATH':':'.join(map(str,[provider,sdk/'lib',raw/'baseline/lib',raw/'baseline/lib/ggml-hip',pathlib.Path('/opt/rocm/lib')])),'DS41_FFN_NATIVE_DIR':str(payload)}
+cmd=['/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),'--att','true','--att-library-path',str(provider),'--att-target-cu','1','--att-simd-select','0','--att-buffer-size','67108864','--att-shader-engine-mask','1','--kernel-include-regex','ds41_bulk_native_gate_up<128, 32, 32>','--kernel-iteration-range','5','--kernel-trace','--marker-trace','true','--selected-regions','true','--selected-regions-ref-count','true','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'capture'),'--output-file','native-gu','--',str(exe),'--run','--profile']
+sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+ldd=subprocess.check_output(['ldd',str(exe)],env={**os.environ,**env},text=True);assert 'not found' not in ldd
+files=[exe,raw/'build.json',raw/'baseline.hsaco',raw/'baseline/lib/ggml-hip/libggml-hip.so.0',raw/'baseline/lib/libggml-base.so.0']
+# Pin source version from frozen driver build rather than pretending current source is identical.
+repo=pathlib.Path(__file__).resolve().parents[1];source=subprocess.check_output(['git','show','294b710d:bench/prefill_ffn_four_chunks.cpp'],cwd=repo)
+(out/'trace-plan.json').write_text(json.dumps({'environment':env,'argv':cmd},indent=2)+'\n')
+receipt={'scope':'Frozen existing pipeline; synthetic activations/routes, official layer0 FP4 six-part weights; NOT authenticated live selected expert versions','source_commit':'294b710d60d591f0c7ace8d34793c2bf5055794b','driver_source_sha256':hashlib.sha256(source).hexdigest(),'artifacts':{str(f):sha(f) for f in files},'payload_files':{str(f):{'bytes':f.stat().st_size,'sha256':sha(f)} for f in sorted(payload.glob('expert-*.bin'))},'runtime_resolution':ldd,'selection':{'kernel':'ds41_bulk_native_gate_up<128,32,32>','expected_matching_iteration':5,'expected_region':'uniform packed8192 after four split2048 members','scope':'selected-region ordinal must be confirmed against CSV+ROCTX; do not assume global dispatch number'},'gates':['Existing correctness/oracles remain; no source or binary changed.','Verify captured exact kernel/grid/ROCTX and matching ordinal5 before attribution.','Compare captured codeobject full text/all metadata with frozen baseline.hsaco.','Report SDK resource fields separately from exact codeobject metadata.','CU1 SIMD0 selected sample; decoder wave latency/stalls are not global idle or additive wall fractions.'],'execution':'NOT executed; no build/GPU invoked by preparation'}
+assert len(receipt['payload_files'])==288
+assert sum(x['bytes'] for x in receipt['payload_files'].values())==902430720
+(out/'source-library-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(str(out/'trace-plan.json'))
