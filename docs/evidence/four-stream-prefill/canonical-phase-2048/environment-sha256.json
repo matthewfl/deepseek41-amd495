@@ -1,0 +1,11 @@
+{
+  "first-environment.json": "d9ddea9f3d6326faf571f13810ec19ca3c8f7e8206913ce9b863e0df68abc396",
+  "four-mixed-tail6-canonical-environment.json": "6f4baaf56ec8af9d0ba2326bbcd481d5b7c311bf1abb76e147c409a46aef193c",
+  "four-mixed-tail6-sum-environment.json": "ce4999a7b8d4becc376f6aae790337b0cee9e943f3fed98acd549b8eec8c5cbd",
+  "one-mixed-tail7-canonical-environment.json": "71ce5695c315e80697cebf71d8e45b09667d3d77db7e4e05cfac38cbbabd011d",
+  "one-mixed-tail7-sum-environment.json": "f2ff38f434b06e828b0e60cdb909f83b22b54ef1bafd354f7ca552cca8360fe8",
+  "three-engram-tail6-canonical-environment.json": "66a055d83c964ea477f13a702e32802cc7a712f1fbe58384d38aa466854a1349",
+  "three-engram-tail6-sum-environment.json": "785e14116c89270d984c6b35dd9c4e7649d81972a96c4f097389e1e94ed34b10",
+  "two-causal-tail8-canonical-environment.json": "49649eff86ab884b3801d986b6e4173bc72b272a7ce1fa79f07a2c77c032cab5",
+  "two-causal-tail8-sum-environment.json": "ecdf97d0b4de120250baf19d6d8043f3a6aa1a803a80a5b20436c3e3aab79b07"
+}
