@@ -30,7 +30,11 @@ One j-outer LDS-fragment prefetch candidate preserved bits and register counts a
 
 Advanced Thread Trace then successfully captured and decoded actual baseline instruction activity. Its largest two wait sites occur before WMMA, after code/scale loads and before half-scale packing. This reveals a stronger operand-preparation dependency than source-level prefetch alone suggested. The next audit targets those exact machine-code dependencies. [Instruction trace](evidence/iq2-gu-att/README.md).
 
-The traffic audit also corrected an earlier attribution:7.927GB of logical activation reads plus2.044GB unique weights nearly matches10.030GB external requests. Comparing requests to weights alone does not establish weight rereading. A matched large-expert working-set control will vary activation addresses while keeping values, weights, output bits, geometry and arithmetic identical, to discriminate actual locality effects. [Traffic audit](evidence/prefill-gu-counters/traffic-decomposition-audit.md).
+The traffic audit also corrected an earlier attribution:7.927GB of logical activation reads plus2.044GB unique weights nearly matches10.030GB external requests. Comparing requests to weights alone does not establish weight rereading. [Traffic audit](evidence/prefill-gu-counters/traffic-decomposition-audit.md).
+
+The completed336-expert address-reuse control keeps weights, input values, output bits, geometry and arithmetic identical, changing only source row addresses. Its226,492,416 output bytes match exactly. Scattered versus all-one-row inputs measured97.708 versus94.381ms across ABBA windows, only1.035×, despite external-interface requests dropping9.934→4.644GB (53.25%) in a separate two-dispatch counter pass. The control improves both cache/address reuse and broadcast/coalescing, not just residency. This rejects external-request byte volume alone as the dominant limit for this workload. Raw artifacts: `/home/llm-server/.cache/ds41-runs/iq2-activation-working-set`.
+
+The instruction audit has meanwhile traced the two leading ATT waits to a half-register dependency: a pending memory load writes one half of a VGPR, while a scale-packing operation needs its other half. Waiting on the whole register drains next-packet memory work before WMMA. A private raw32-scale control is being compiled to test that mechanism without changing the values or arithmetic. Actual register/spill and generated-code gates precede any timing claim.
 
 ## Validation ladder
 
