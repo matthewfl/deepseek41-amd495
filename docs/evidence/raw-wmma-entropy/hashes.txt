@@ -1,0 +1,7 @@
+75af54806d836f814ee021a6f59355d8eeff3d3fee748a157973dc51c2b44dcc  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-qualified/raw-wmma-entropy
+d6b6adade25fc42bd96d6830f56318487c6d590c0f93e03fdbea36c65c8e934e  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-qualified/raw-wmma-entropy.0.hipv4-amdgcn-amd-amdhsa--gfx1151
+31901c9b7457d906a48ddc625675276b636218f2344e85af88be1910383cba05  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-qualified/text.bin
+262c966f4bf295250d61a5bd97cf77ea01de206ddb3a1dfa3886782ff4324b35  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-steady/raw-wmma-entropy
+24b50d279503b336ad5f11dcbc35fe2dbd8f88798d1bc38b0fe6b4f728c60c40  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-steady/raw-wmma-entropy.0.hipv4-amdgcn-amd-amdhsa--gfx1151
+31901c9b7457d906a48ddc625675276b636218f2344e85af88be1910383cba05  /home/llm-server/.cache/ds41-runs/raw-wmma-entropy-steady/text.bin
+266986914fff85ffbe7ec55d542a7f7a6fb5e2164d5dd7486fd52cd881254b28  bench/raw_wmma_entropy.cpp
