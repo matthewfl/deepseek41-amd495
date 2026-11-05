@@ -1,0 +1,23 @@
+{
+  "source_commit": "9dc4e6792f0b71e604ea46d38206d7b24c63595d",
+  "scope": "Metadata-only descriptor reader and tiny CPU scheduling-header helper; no backend/GPU/model tensor payload execution",
+  "policy": {
+    "streams": 4,
+    "configured_capacity": 401408,
+    "prompt_tokens": 131072,
+    "prefix_tokens": 131071,
+    "final_target_steps": 1,
+    "checkpoint": 0,
+    "member_band_maximum": 2048,
+    "causal_tail": true,
+    "KV_only_source_prefix": true,
+    "binary_index_candidates": 0
+  },
+  "source_sha256": {
+    "runtime/src/deepseek4/deepseek4_prefill_plan.h": "65934703acfb4c588589a5df3248b3de6a23b7e4e1c7a5d8464b71dade13dc5f",
+    "runtime/src/deepseek4/adaptive_prefill_policy.h": "8d6b030afccef0f7ceb20c8ac513a1fb13a4aa64b971e5cb1b93508b370da04b",
+    "bench/prefill_dot_plan.cpp": "0c796062e5a0e418005a3e0660388cdeddc1dba99914701729f49dd4c1f29918",
+    "bench/estimate_prefill_dots.py": "466f7c5542fcff715462a424b37ae3f032044533c2c29978ed44339c4b548410",
+    "bench/extract_prefill_dot_metadata.py": "b0dfe78e05309bb6f4dd0ccda4b1a4dd7b1df725f382c4b2134b3cd0ffe7d9d5"
+  }
+}

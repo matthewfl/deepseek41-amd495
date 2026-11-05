@@ -1,0 +1,14 @@
+attention_projections      5.129222176 GF/token 2,689,189,636,210,688 four-stream FLOPs
+shared_FFN                 1.432213920 GF/token 750,892,571,688,960 four-stream FLOPs
+routing_projection         0.079567440 GF/token 41,716,253,982,720 four-stream FLOPs
+routed_FFN                 8.593283520 GF/token 4,505,355,430,133,760 four-stream FLOPs
+HC_linear                  0.040736040 GF/token 21,357,416,939,520 four-stream FLOPs
+Engram_projection          0.629140800 GF/token 329,850,971,750,400 four-stream FLOPs
+compressor_projection      0.036699880 GF/token 19,241,306,685,440 four-stream FLOPs
+attention_QK_PV            1.558186432 GF/token 816,938,448,060,416 four-stream FLOPs
+index_key_projection       0.000327676 GF/token 171,796,594,688 four-stream FLOPs
+index_query_projection     0.032988533 GF/token 17,295,491,727,360 four-stream FLOPs
+indexer_causal_dots        0.884082896 GF/token 463,514,053,378,048 four-stream FLOPs
+indexer_rectangle_dots     0.897051624 GF/token 470,313,402,105,856 four-stream FLOPs
+TOTAL 18.4164493125 GF/token 29.4663189 TF/s at1600
+ROW_COUNTS [(0, 131071, 0), (1, 131071, 0), (2, 131071, 0), (3, 131071, 0), (4, 131071, 0), (5, 131071, 0), (6, 131071, 0), (7, 131071, 0), (8, 131071, 0), (9, 131071, 0), (10, 131071, 0), (11, 131071, 0), (12, 131071, 0), (13, 131071, 0), (14, 131071, 0), (15, 131071, 0), (16, 131071, 0), (17, 131071, 0), (18, 131071, 0), (19, 131071, 0), (20, 4095, 126976), (21, 2559, 0), (22, 2431, 0), (23, 2303, 0), (24, 2175, 0), (25, 2047, 0), (26, 1919, 0), (27, 1791, 0), (28, 1663, 0), (29, 1535, 0), (30, 1407, 0), (31, 1279, 0), (32, 1151, 0), (33, 1023, 0), (34, 895, 0), (35, 767, 0), (36, 639, 0), (37, 511, 0), (38, 383, 0), (39, 255, 0)]
