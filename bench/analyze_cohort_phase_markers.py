@@ -110,6 +110,12 @@ def analyze(directory):
             host_exclusive_ns=z['host_exclusive_ns'],gpu_interval_union_ns=union_ns(z['gpu']),
             gpu_summed_ns=sum(y-x for x,y in z['gpu']),kernel_pieces=z['pieces'],
             families={f:union_ns(v) for f,v in z['families'].items()}))
+    phase_totals={}
+    for key,z in stats.items():
+        target=phase_totals.setdefault(key[0],{'host_exclusive_ns':0,'gpu':[]})
+        target['host_exclusive_ns']+=z['host_exclusive_ns'];target['gpu'].extend(z['gpu'])
+    phase_totals={k:{'host_exclusive_ns':v['host_exclusive_ns'],
+        'gpu_interval_union_ns':union_ns(v['gpu'])} for k,v in phase_totals.items()}
     waits=[]
     for key,v in sorted(polls.items()):
         following=[t for t in ready.get(key,[]) if t>=min(v)]
@@ -122,7 +128,7 @@ def analyze(directory):
         'begin_ns':a,'end_ns':b,'wall_ns':b-a,'scope_counts':dict(scope_counts),
         'gpu_union_ns':union_ns(all_kernels),'unassigned_gpu_union_ns':union_ns(unassigned),
         'kernels_split_at_host_boundaries':crossing,'family_gpu_unions_ns':{f:union_ns(v) for f,v in families.items()},
-        'phase_layer_band':rows,'engram_readiness':waits,
+        'phase_totals':phase_totals,'phase_layer_band':rows,'engram_readiness':waits,
         'limitations':['Innermost cohort scope owns each host interval; nested layer totals are not added.',
             'GPU kernel pieces join by dispatch Thread_Id and temporal overlap, not dependency/correlation edges.',
             'Host range duration includes existing synchronization; it is not exclusive CPU execution.',
