@@ -10,10 +10,15 @@
 #include "pool-sizing.h"
 #include "ds4-causal.h"
 #include "qsa.cuh"
+#include "../ggml-ds41-prefill-two-pass.h"
 
 #include <type_traits>
 
 static thread_local size_t g_mla_stream_topk_launch_count = 0;
+static thread_local size_t g_mla_prefill_two_pass_launch_count = 0;
+extern "C" GGML_BACKEND_API size_t ggml_backend_cuda_get_mla_prefill_two_pass_launch_count(void) {
+    return g_mla_prefill_two_pass_launch_count;
+}
 
 extern "C" size_t ggml_backend_cuda_get_mla_stream_topk_launch_count(void) {
     return g_mla_stream_topk_launch_count;
@@ -2546,6 +2551,9 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
     }
 }
 
+#include "fattn-ds41-two-pass.cuh"
+
+
 template <typename KV>
 static __device__ __forceinline__ const KV * ds4_fa_segmented_row(
         const KV * raw,
@@ -3922,6 +3930,34 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
             const bool use_wmma = (kv_f16 || paged_wmma) &&
                 ds4_env_flag_enabled("GGML_CUDA_MLA_STREAM_WMMA") &&
                 ds4_fa_wmma_device(device_info.cc);
+            if (use_wmma && ds4_fa_is_gfx1151(device_info.cc) &&
+                ggml_ds41_prefill_two_pass_eligible(dst)) {
+                const auto layout = ggml_ds41_prefill_two_pass_layout(size_t(n_tokens));
+                ggml_cuda_pool_alloc<uint8_t> workspace(ctx.pool());
+                auto *base = workspace.alloc(layout.bytes);
+                auto *scores = reinterpret_cast<float *>(base + layout.score);
+                auto *packed = reinterpret_cast<half *>(base + layout.query);
+                auto *probabilities = reinterpret_cast<half *>(base + layout.probability);
+                auto *denominator = reinterpret_cast<float *>(base + layout.denominator);
+                ds4_prefill_two_pass::pack_q<<<(size_t(n_tokens)*64*512/2+255)/256,256,0,stream>>>(
+                    packed,(const float *)Q->data,n_tokens,forward_rope_coefficients,inverse_rope.forward_q_enabled,
+                    q_stride_token,q_stride_head);
+                ds4_prefill_two_pass::qk_tiled<<<dim3(10,n_tokens),dim3(32,4),0,stream>>>(
+                    scores,packed,(const half *)K->data,visibility_bounds,indexed_rows,indexed_counts,
+                    n_tokens,n_kv,scale);
+                // QK is the final reader of packed Q. All QK CTAs complete
+                // before this stream's softmax writes the aliased P plane.
+                ds4_prefill_two_pass::softmax<<<n_tokens*64,256,0,stream>>>(
+                    probabilities,denominator,scores,sinks?(const float *)sinks->data:nullptr);
+                ds4_prefill_two_pass::pv_tiled<<<dim3(8,n_tokens),dim3(32,4),0,stream>>>(
+                    (float *)dst->data,probabilities,denominator,(const half *)K->data,
+                    visibility_bounds,indexed_rows,indexed_counts,n_kv,
+                    inverse_rope_coefficients,inverse_rope.enabled);
+                CUDA_CHECK(cudaGetLastError());
+                ++g_mla_stream_topk_launch_count;
+                ++g_mla_prefill_two_pass_launch_count;
+                return true;
+            }
             if (use_wmma) {
                 constexpr int wmma_heads = 16;
                 const char * head_groups_env =
@@ -4415,6 +4451,9 @@ ggml_cuda_pool_fragment ggml_cuda_size_flash_attn_pool(const ggml_tensor *op, in
                 result.add(ds4_attention_pool_elements(tokens, heads,
                     size_t(ds4_attention_split_count()), (512 + 2) * sizeof(float)));
         }
+        if (ds4_fa_is_gfx1151(ggml_cuda_info().devices[device].cc) &&
+            ggml_ds41_prefill_two_pass_eligible(op))
+            result.add(ggml_ds41_prefill_two_pass_layout(tokens).bytes);
         result.supported = true;
         result.reason = nullptr;
     } catch (const std::bad_alloc &) {
