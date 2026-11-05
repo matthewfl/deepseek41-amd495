@@ -1,0 +1,238 @@
+Total: 1424 samples
+     594  41.7%  41.7%      894  62.8% hsa_amd_image_get_info_max_dim@@ROCR_1 ??:0
+     256  18.0%  59.7%      256  18.0% ioctl@@GLIBC_2.2.5 ??:0
+      96   6.7%  66.4%      707  49.6% ROCR_1 ??:0
+      80   5.6%  72.1%      118   8.3% quantize_row_mxfp8_ref ??:0
+      76   5.3%  77.4%      117   8.2% ds41_fixture::initialize_random_target ??:0
+      46   3.2%  80.6%       46   3.2% f32subf64x@@GLIBC_2.28 ??:0
+      36   2.5%  83.1%       36   2.5% _dl_mcount_wrapper@GLIBC_2.2.5 ??:0
+      27   1.9%  85.0%       27   1.9% std::mersenne_twister_engine::_M_gen_rand ??:0
+      24   1.7%  86.7%      347  24.4% hsa_amd_ais_file_read@@ROCR_1 ??:0
+      23   1.6%  88.3%       23   1.6% ggml_fp16_to_fp32_row ??:0
+      17   1.2%  89.5%       63   4.4% powf64 ??:0
+      15   1.1%  90.6%       15   1.1% mlock@@GLIBC_2.2.5 ??:0
+      12   0.8%  91.4%       12   0.8% frexpf32 ??:0
+      11   0.8%  92.2%       11   0.8% __libc_calloc@@GLIBC_2.2.5 ??:0
+      11   0.8%  93.0%       20   1.4% ldexpf32 ??:0
+      10   0.7%  93.7%      783  55.0% check_prefill_coordinator check_stager_executor.cpp:0
+       9   0.6%  94.3%      205  14.4% CohortSharedCodecFixture::CohortSharedCodecFixture ??:0
+       9   0.6%  94.9%        9   0.6% __munmap@@GLIBC_PRIVATE ??:0
+       9   0.6%  95.6%        9   0.6% modff32 ??:0
+       6   0.4%  96.0%        6   0.4% dequantize_row_mxfp8 ??:0
+       5   0.4%  96.3%        5   0.4% fmaxf@@GLIBC_2.2.5 ??:0
+       5   0.4%  96.7%        5   0.4% ggml_fp16_to_fp32 ??:0
+       4   0.3%  97.0%        4   0.3% __libc_free ??:0
+       4   0.3%  97.3%        8   0.6% amd_comgr_do_action ??:0
+       4   0.3%  97.5%      729  51.2% hipHccModuleLaunchKernel ??:0
+       3   0.2%  97.8%        4   0.3% __default_morecore@GLIBC_2.2.5 ??:0
+       3   0.2%  98.0%        5   0.4% luce::common::AdaptivePrefillStager::capture_layer_features ??:0
+       2   0.1%  98.1%        2   0.1% __mmap ??:0
+       2   0.1%  98.2%        2   0.1% ggml_validate_row_data ??:0
+       2   0.1%  98.4%       28   2.0% hipGetCmdName@@hip_4.2 ??:0
+       2   0.1%  98.5%        2   0.1% malloc@@GLIBC_2.2.5 ??:0
+       2   0.1%  98.7%        2   0.1% pthread_mutex_lock@@GLIBC_2.2.5 ??:0
+       2   0.1%  98.8%        2   0.1% pthread_mutex_trylock@GLIBC_2.2.5 ??:0
+       2   0.1%  98.9%        2   0.1% sem_trywait@GLIBC_2.2.5 ??:0
+       1   0.1%  99.0%        1   0.1% _IO_file_seekoff@@GLIBC_2.2.5 ??:0
+       1   0.1%  99.1%        1   0.1% __open64 ??:0
+       1   0.1%  99.2%        1   0.1% __tls_get_addr@@GLIBC_2.3 ??:0
+       1   0.1%  99.2%        1   0.1% check_prefill_coordinator::{lambda#1}::operator::{lambda#1}::operator [clone .constprop.0] check_stager_executor.cpp:0
+       1   0.1%  99.3%        1   0.1% dequantize_row_q8_0 ??:0
+       1   0.1%  99.4%        1   0.1% fminf32 ??:0
+       1   0.1%  99.4%        1   0.1% ggml_backend_buffer_is_meta ??:0
+       1   0.1%  99.5%        1   0.1% ggml_fp32_to_fp16 ??:0
+       1   0.1%  99.6%        1   0.1% ggml_visit_parents_graph ggml.c:0
+       1   0.1%  99.6%        4   0.3% hipblasGemmEx ??:0
+       1   0.1%  99.7%        1   0.1% operator delete@@CXXABI_1.3.9 ??:0
+       1   0.1%  99.8%        6   0.4% operator new@@GLIBCXX_3.4@b5fe0 ??:0
+       1   0.1%  99.9%        1   0.1% read@@GLIBC_2.2.5 ??:0
+       1   0.1%  99.9%        3   0.2% std::_Sp_counted_base::_M_release ??:0
+       1   0.1% 100.0%        1   0.1% std::ios_base::_M_init@@GLIBCXX_3.4 ??:0
+       0   0.0% 100.0%        1   0.1% ::TensileHost::~TensileHost /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/tensile_host.cpp:672
+       0   0.0% 100.0%        1   0.1% ::get_library_and_adapter ld-temp.o:0
+       0   0.0% 100.0%        1   0.1% Tensile::CachingLibrary::findBestSolution /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/CachingLibrary.hpp:263
+       0   0.0% 100.0%        1   0.1% Tensile::ExactLogicLibrary::findBestSolution /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/ExactLogicLibrary.hpp:80
+       0   0.0% 100.0%        1   0.1% Tensile::MasterSolutionLibrary::findBestSolution /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/MasterSolutionLibrary.hpp:116
+       0   0.0% 100.0%        1   0.1% Tensile::MasterSolutionLibrary::findBestSolution_runner /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/MasterSolutionLibrary.hpp:146
+       0   0.0% 100.0%        1   0.1% Tensile::MessagePackLoadLibraryFile /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/msgpack/MessagePack.cpp:129
+       0   0.0% 100.0%        1   0.1% Tensile::PlaceholderLibrary::findBestSolution /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/PlaceholderLibrary.hpp:202
+       0   0.0% 100.0%        1   0.1% Tensile::PlaceholderLibrary::loadPlaceholderLibrary /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/Tensile.cpp:67
+       0   0.0% 100.0%        1   0.1% Tensile::ProblemMapLibrary::findBestSolution /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/MapLibrary.hpp:117
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::IOTraits::mapRequired (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:289
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MappingTraits::mapping (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/ContractionSolution.hpp:43
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MappingTraits::mapping (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/ContractionSolution.hpp:59
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MappingTraits::mapping (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/SolutionLibrary.hpp:178
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::input (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:178
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::input (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:211
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::input /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:246
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::input /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/std_function.h:581
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::mapRequired (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:135
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::mapRequired /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:135
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::mapRequired /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:253
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::MessagePackInput::~MessagePackInput /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/msgpack/MessagePack.hpp:96
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::PointerMappingTraits::mapping (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/Base.hpp:214
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::PointerMappingTraits::mapping /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/Base.hpp:214
+       0   0.0% 100.0%        1   0.1% Tensile::Serialization::ValueMappingTraits::mapping (inline) /usr/lib/python3.14/site-packages/Tensile/Source/lib/include/Tensile/Serialization/Base.hpp:98
+       0   0.0% 100.0%        1   0.1% Tensile::hip::SolutionAdapter::launchKernel /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/hip/HipSolutionAdapter.cpp:306
+       0   0.0% 100.0%        1   0.1% Tensile::hip::SolutionAdapter::launchKernels /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/hip/HipSolutionAdapter.cpp:401
+       0   0.0% 100.0%        2   0.1% Tensile::hip::SolutionAdapter::loadCodeObjectFile /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/hip/HipSolutionAdapter.cpp:94
+       0   0.0% 100.0%        1   0.1% Tensile::hip::SolutionAdapter::~SolutionAdapter@adea310 /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/hip/HipSolutionAdapter.cpp:62
+       0   0.0% 100.0%        1   0.1% Tensile::hip::SolutionAdapter::~SolutionAdapter@adea3c0 /usr/lib/python3.14/site-packages/Tensile/Source/lib/source/hip/HipSolutionAdapter.cpp:64
+       0   0.0% 100.0%        1   0.1% _IO_fclose ??:0
+       0   0.0% 100.0%        1   0.1% _IO_file_fopen@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% _IO_file_init@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% _IO_file_open@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% _IO_file_xsputn@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%      309  21.7% __clone@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% __device_stub__ds4_fa_ratio4_causal_bounds_kernel fattn.cu:0
+       0   0.0% 100.0%        1   0.1% __device_stub__ds4_hc_post_vec4_kernel ds4-hc.cu:0
+       0   0.0% 100.0%        1   0.1% __fread_chk@@GLIBC_2.7 ??:0
+       0   0.0% 100.0%      645  45.3% __gnu_f2h_ieee@@hip_4.2 ??:0
+       0   0.0% 100.0%       15   1.1% __hipGetPCH@@hip_4.2 ??:0
+       0   0.0% 100.0%     1115  78.3% __libc_init_first@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%     1115  78.3% __libc_start_main@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% __write@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%     1115  78.3% _start ??:0
+       0   0.0% 100.0%       12   0.8% alloc_tensor_range ggml-alloc.c:0
+       0   0.0% 100.0%        5   0.4% amd_comgr3.1 ??:0
+       0   0.0% 100.0%        4   0.3% amd_comgr_get_data_metadata@@amd_comgr_1.8 ??:0
+       0   0.0% 100.0%        2   0.1% amd_comgr_get_metadata_string@@amd_comgr_1.8 ??:0
+       0   0.0% 100.0%        5   0.4% amd_comgr_iterate_map_metadata@@amd_comgr_1.8 ??:0
+       0   0.0% 100.0%        1   0.1% amdgpu_query_info ??:0
+       0   0.0% 100.0%        1   0.1% amdgpu_va_manager_init2 ??:0
+       0   0.0% 100.0%        3   0.2% argsort_f32_i32_cuda_bitonic ??:0
+       0   0.0% 100.0%       26   1.8% argsort_f32_i32_cuda_cub ??:0
+       0   0.0% 100.0%     1114  78.2% check check_stager_executor.cpp:0
+       0   0.0% 100.0%       10   0.7% check_prefill_coordinator::{lambda#1}::operator check_stager_executor.cpp:0
+       0   0.0% 100.0%        1   0.1% check_prefill_coordinator::{lambda#2}::operator check_stager_executor.cpp:0
+       0   0.0% 100.0%        1   0.1% configure_cohort_phase_arena_fixture check_stager_executor.cpp:0
+       0   0.0% 100.0%        1   0.1% drmCommandWrite ??:0
+       0   0.0% 100.0%        1   0.1% drmIoctl ??:0
+       0   0.0% 100.0%        1   0.1% erand48_r@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% exit@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        1   0.1% fgets ??:0
+       0   0.0% 100.0%        1   0.1% getenv@@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%       12   0.8% ggml_backend_alloc_ctx_tensors_from_buft ??:0
+       0   0.0% 100.0%       12   0.8% ggml_backend_alloc_ctx_tensors_from_buft_impl.constprop.0 ggml-alloc.c:0
+       0   0.0% 100.0%        7   0.5% ggml_backend_buffer_free ??:0
+       0   0.0% 100.0%        1   0.1% ggml_backend_buffer_get_base ??:0
+       0   0.0% 100.0%        4   0.3% ggml_backend_cuda_buffer_clear ggml-cuda.cu:0
+       0   0.0% 100.0%        7   0.5% ggml_backend_cuda_buffer_context::~ggml_backend_cuda_buffer_context ??:0
+       0   0.0% 100.0%        9   0.6% ggml_backend_cuda_buffer_cpy_tensor ggml-cuda.cu:0
+       0   0.0% 100.0%        7   0.5% ggml_backend_cuda_buffer_free_buffer ggml-cuda.cu:0
+       0   0.0% 100.0%        6   0.4% ggml_backend_cuda_buffer_get_tensor ggml-cuda.cu:0
+       0   0.0% 100.0%       21   1.5% ggml_backend_cuda_buffer_set_tensor ggml-cuda.cu:0
+       0   0.0% 100.0%       35   2.5% ggml_backend_cuda_buffer_type_alloc_buffer ggml-cuda.cu:0
+       0   0.0% 100.0%        3   0.2% ggml_backend_cuda_context::stream ??:0
+       0   0.0% 100.0%        2   0.1% ggml_backend_cuda_ds41_init_prefill_hc ??:0
+       0   0.0% 100.0%       51   3.6% ggml_backend_cuda_graph_compute ggml-cuda.cu:0
+       0   0.0% 100.0%        6   0.4% ggml_backend_cuda_init ??:0
+       0   0.0% 100.0%        3   0.2% ggml_backend_cuda_set_workspace_provider ??:0
+       0   0.0% 100.0%      601  42.2% ggml_backend_cuda_synchronize ggml-cuda.cu:0
+       0   0.0% 100.0%      646  45.4% ggml_backend_graph_compute ??:0
+       0   0.0% 100.0%        9   0.6% ggml_backend_tensor_copy ??:0
+       0   0.0% 100.0%        1   0.1% ggml_build_forward_expand ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_can_fuse ggml-cuda.cu:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_check_fusion_memory_ranges ggml-cuda.cu:0
+       0   0.0% 100.0%        3   0.2% ggml_cuda_cpy ??:0
+       0   0.0% 100.0%       36   2.5% ggml_cuda_device_malloc ggml-cuda.cu:0
+       0   0.0% 100.0%        2   0.1% ggml_cuda_ds4_flash_attn_d512_f32 fattn.cu:0
+       0   0.0% 100.0%        2   0.1% ggml_cuda_flash_attn_ext ??:0
+       0   0.0% 100.0%       51   3.6% ggml_cuda_graph_evaluate_and_capture ggml-cuda.cu:0
+       0   0.0% 100.0%        6   0.4% ggml_cuda_init ggml-cuda.cu:0
+       0   0.0% 100.0%       10   0.7% ggml_cuda_mul_mat ggml-cuda.cu:0
+       0   0.0% 100.0%        2   0.1% ggml_cuda_mul_mat_mmb ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_mul_mat_q ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_mul_mat_q_impl mmq.cu:0
+       0   0.0% 100.0%        2   0.1% ggml_cuda_mul_mat_vec_f ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_op_ds41_prefill_capture ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_op_ds4_hc ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_op_ds4_indexer_qat ??:0
+       0   0.0% 100.0%        5   0.4% ggml_cuda_op_mul_mat ggml-cuda.cu:0
+       0   0.0% 100.0%        5   0.4% ggml_cuda_op_mul_mat_cublas ggml-cuda.cu:0
+       0   0.0% 100.0%        2   0.1% ggml_cuda_op_rms_norm_fused ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_op_set_rows ??:0
+       0   0.0% 100.0%       29   2.0% ggml_cuda_op_top_k ??:0
+       0   0.0% 100.0%        1   0.1% ggml_cuda_pool_leg::alloc ??:0
+       0   0.0% 100.0%        1   0.1% ggml_free ??:0
+       0   0.0% 100.0%       27   1.9% ggml_gallocr_alloc_graph ??:0
+       0   0.0% 100.0%        3   0.2% ggml_gallocr_free ??:0
+       0   0.0% 100.0%       27   1.9% ggml_gallocr_reserve_n_impl ggml-alloc.c:0
+       0   0.0% 100.0%      118   8.3% ggml_quantize_chunk ??:0
+       0   0.0% 100.0%        1   0.1% ggml_tallocr_new ??:0
+       0   0.0% 100.0%       23   1.6% hipGetDeviceProperties@@hip_4.2 ??:0
+       0   0.0% 100.0%      102   7.2% hipRegisterTracerCallback@@hip_5.3 ??:0
+       0   0.0% 100.0%       18   1.3% luce::common::AdaptivePrefillCohortCoordinator::begin ??:0
+       0   0.0% 100.0%        5   0.4% luce::common::AdaptivePrefillCohortCoordinator::select_preflight_rows ??:0
+       0   0.0% 100.0%      450  31.6% luce::common::AdaptivePrefillCohortCoordinator::step ??:0
+       0   0.0% 100.0%        5   0.4% luce::common::AdaptivePrefillStager::advance_finished_layer ??:0
+       0   0.0% 100.0%       18   1.3% luce::common::AdaptivePrefillStager::advance_layer ??:0
+       0   0.0% 100.0%        9   0.6% luce::common::AdaptivePrefillStager::begin ??:0
+       0   0.0% 100.0%       22   1.5% luce::common::AdaptivePrefillStager::begin_in_generation ??:0
+       0   0.0% 100.0%       10   0.7% luce::common::AdaptivePrefillStager::finish_cohort_layer ??:0
+       0   0.0% 100.0%        5   0.4% luce::common::AdaptivePrefillStager::release_chunk ??:0
+       0   0.0% 100.0%        1   0.1% luce::common::AdaptivePrefillStager::reset ??:0
+       0   0.0% 100.0%       21   1.5% luce::common::AdaptivePrefillStager::start_chunk ??:0
+       0   0.0% 100.0%      282  19.8% luce::common::AdaptivePrefillStager::step ??:0
+       0   0.0% 100.0%      503  35.3% luce::common::AdaptivePrefillStager::step_impl ??:0
+       0   0.0% 100.0%        3   0.2% luce::common::CpuEmbedder::embed ??:0
+       0   0.0% 100.0%        2   0.1% luce::common::DeepSeek4LayerRangeCache::reset ??:0
+       0   0.0% 100.0%        2   0.1% luce::common::DeepSeek4LayerRangeCache::~DeepSeek4LayerRangeCache ??:0
+       0   0.0% 100.0%        1   0.1% luce::common::Ds4IndexSelectionStore::ensure ??:0
+       0   0.0% 100.0%       29   2.0% luce::common::PinnedGraphMetadata::create ??:0
+       0   0.0% 100.0%        2   0.1% luce::common::allocate_paged_feature_owner ??:0
+       0   0.0% 100.0%       11   0.8% luce::common::build_cached_decode_ffn_graph check_stager_executor.cpp:0
+       0   0.0% 100.0%        3   0.2% luce::common::build_prefill_hc_post_graph [clone .constprop.0] check_stager_executor.cpp:0
+       0   0.0% 100.0%        6   0.4% luce::common::build_prefill_hc_pre_graph check_stager_executor.cpp:0
+       0   0.0% 100.0%        7   0.5% luce::common::create_deepseek4_cache ??:0
+       0   0.0% 100.0%       10   0.7% luce::common::deepseek4_finish_adaptive_prefill_layer ??:0
+       0   0.0% 100.0%      209  14.7% luce::common::deepseek4_prepare_adaptive_prefill_layer ??:0
+       0   0.0% 100.0%        2   0.1% luce::common::deepseek4_release_cache_graphs ??:0
+       0   0.0% 100.0%        6   0.4% luce::common::deepseek4_size_prefill_layer ??:0
+       0   0.0% 100.0%        6   0.4% luce::common::deepseek4_size_prefill_owners ??:0
+       0   0.0% 100.0%      280  19.7% luce::common::deepseek4_step_layer_range ??:0
+       0   0.0% 100.0%        3   0.2% luce::common::detail::release_pinned_context ??:0
+       0   0.0% 100.0%        6   0.4% luce::common::ds4_serial_metadata_context check_stager_executor.cpp:0
+       0   0.0% 100.0%      489  34.3% luce::common::ds4_step_layer_range_impl check_stager_executor.cpp:0
+       0   0.0% 100.0%        1   0.1% luce::common::pinned_shared_owner ??:0
+       0   0.0% 100.0%        1   0.1% luce::common::quality_gallocr_free ??:0
+       0   0.0% 100.0%        1   0.1% luce::common::quality_ggml_free ??:0
+       0   0.0% 100.0%       21   1.5% luce::common::quality_ggml_init ??:0
+       0   0.0% 100.0%        1   0.1% luce::common::quality_step_graph_destroy ??:0
+       0   0.0% 100.0%        1   0.1% luce::deepseek4::AdaptiveMixedRegistry::initialize_paged_journal ??:0
+       0   0.0% 100.0%     1114  78.2% main ??:0
+       0   0.0% 100.0%        1   0.1% operator new@@GLIBCXX_3.4@b6030 ??:0
+       0   0.0% 100.0%      309  21.7% pthread_condattr_setpshared@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        6   0.4% pthread_mutexattr_settype@GLIBC_2.2.5 ??:0
+       0   0.0% 100.0%        6   0.4% pthread_once@@GLIBC_2.34 ??:0
+       0   0.0% 100.0%      118   8.3% quantize_mxfp8 ??:0
+       0   0.0% 100.0%        2   0.1% rms_norm_mul_f32_cuda norm.cu:0
+       0   0.0% 100.0%        3   0.2% rocblas_gemm_ex /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/blas_ex/rocblas_gemm_ex_imp.hpp:256
+       0   0.0% 100.0%        3   0.2% rocblas_status_ gemm_ex_typecasting /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/blas_ex/../blas3/Tensile/gemm_tensile.hpp:204
+       0   0.0% 100.0%        3   0.2% rocblas_status_ rocblas_gemm_ex_template /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/blas_ex/rocblas_gemm_ex_kernels.cpp:764
+       0   0.0% 100.0%        1   0.1% rocblas_status_ runContractionProblem /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/tensile_host.cpp:1220
+       0   0.0% 100.0%        1   0.1% rocblas_status_ runContractionProblem /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/tensile_host.cpp:1241
+       0   0.0% 100.0%        1   0.1% rocblas_status_ runContractionProblem /usr/src/debug/rocblas/rocm-libraries/projects/rocblas/library/src/tensile_host.cpp:1290
+       0   0.0% 100.0%       25   1.8% rocprim::ROCPRIM_400200_NS::detail::segmented_radix_sort_impl ??:0
+       0   0.0% 100.0%        1   0.1% std::_Hashtable::_M_deallocate_buckets (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/hashtable.h:422
+       0   0.0% 100.0%        1   0.1% std::_Hashtable::_M_deallocate_buckets (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/hashtable.h:427
+       0   0.0% 100.0%        1   0.1% std::_Hashtable::~_Hashtable (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/hashtable.h:1903
+       0   0.0% 100.0%        5   0.4% std::_Sp_counted_ptr_inplace::_M_dispose ??:0
+       0   0.0% 100.0%        1   0.1% std::__basic_file::xsputn_2 ??:0
+       0   0.0% 100.0%        1   0.1% std::__detail::_Hashtable_alloc::_M_deallocate_buckets (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/hashtable_policy.h:1638
+       0   0.0% 100.0%        1   0.1% std::__new_allocator::deallocate (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/new_allocator.h:183
+       0   0.0% 100.0%        1   0.1% std::allocator_traits::deallocate (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/alloc_traits.h:689
+       0   0.0% 100.0%        1   0.1% std::basic_filebuf::xsputn ??:0
+       0   0.0% 100.0%        1   0.1% std::basic_ios::init ??:0
+       0   0.0% 100.0%       20   1.4% std::error_code::default_error_condition@@GLIBCXX_3.4.11 ??:0
+       0   0.0% 100.0%        1   0.1% std::ostream::write@@GLIBCXX_3.4 ??:0
+       0   0.0% 100.0%       20   1.4% std::thread::_State_impl::_M_run gguf_target_loader.cpp:0
+       0   0.0% 100.0%        1   0.1% std::unordered_map::~unordered_map (inline) /usr/lib64/gcc/x86_64-pc-linux-gnu/16/../../../../include/c++/16/bits/unordered_map.h:112
+       0   0.0% 100.0%        1   0.1% void __device_stub__rms_norm_f32 norm.cu:0
+       0   0.0% 100.0%        1   0.1% void dequantize_block_cont_cuda convert.cu:0
+       0   0.0% 100.0%        1   0.1% void dequantize_block_cuda convert.cu:0
+       0   0.0% 100.0%        2   0.1% void ggml_cuda_op_bin_bcast binbcast.cu:0
+       0   0.0% 100.0%        2   0.1% void launch_mul_mat_vec_f_cuda ??:0
+       0   0.0% 100.0%        1   0.1% void mul_mat_q_case ??:0
+       0   0.0% 100.0%        2   0.1% void mul_mat_vec_f_cuda mmvf.cu:0
+       0   0.0% 100.0%        1   0.1% writev@@GLIBC_2.2.5 ??:0
