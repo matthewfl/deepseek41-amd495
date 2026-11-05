@@ -1,6 +1,31 @@
 {
   "compile": [
     "/opt/rocm/bin/hipcc",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_CUDA_FA_ALL_QUANTS",
+    "-DGGML_HIP_DS4V_VISION",
+    "-DGGML_HIP_NO_VMM",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_HIP",
+    "-DHIPBLASLT_USE_ROCROLLER",
+    "-DUSE_PROF_API=1",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-D__HIP_ROCclr__=1",
+    "-DcublasSgemmStridedBatched=hipblasSgemmStridedBatched",
+    "-DcudaStreamCaptureStatus=hipStreamCaptureStatus",
+    "-DcudaStreamCaptureStatusNone=hipStreamCaptureStatusNone",
+    "-DcudaStreamIsCapturing=hipStreamIsCapturing",
+    "-Dggml_hip_EXPORTS",
+    "-DDS41_MMB_IQ2_PREFETCH",
+    "-DDS41_MMB_PAIRED_BM128",
+    "-DDS41_MMB_PAIRED_K16_LOOP",
+    "-DDS41_MMB_PAIRED_SHORT_A",
+    "-DDS41_MMB_Q2_PREFETCH",
+    "-DNDEBUG",
     "-O2",
     "-std=c++17",
     "-DGGML_USE_HIP",
@@ -19,7 +44,8 @@
     "-Wl,-l:libggml-hip.so.0",
     "-lhipblas",
     "-o",
-    "/home/llm-server/.cache/ds41-runs/ggml-qb-workspace/check-ggml-qb-workspace"
+    "/home/llm-server/.cache/ds41-runs/ggml-qb-workspace/check-ggml-qb-workspace",
+    "-UNDEBUG"
   ],
   "runs": {
     "native": {
@@ -62,6 +88,33 @@
       ]
     }
   },
+  "exact_private_ABI_definitions": [
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_CUDA_FA_ALL_QUANTS",
+    "-DGGML_HIP_DS4V_VISION",
+    "-DGGML_HIP_NO_VMM",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_HIP",
+    "-DHIPBLASLT_USE_ROCROLLER",
+    "-DUSE_PROF_API=1",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-D__HIP_ROCclr__=1",
+    "-DcublasSgemmStridedBatched=hipblasSgemmStridedBatched",
+    "-DcudaStreamCaptureStatus=hipStreamCaptureStatus",
+    "-DcudaStreamCaptureStatusNone=hipStreamCaptureStatusNone",
+    "-DcudaStreamIsCapturing=hipStreamIsCapturing",
+    "-Dggml_hip_EXPORTS",
+    "-DDS41_MMB_IQ2_PREFETCH",
+    "-DDS41_MMB_PAIRED_BM128",
+    "-DDS41_MMB_PAIRED_K16_LOOP",
+    "-DDS41_MMB_PAIRED_SHORT_A",
+    "-DDS41_MMB_Q2_PREFETCH",
+    "-DNDEBUG"
+  ],
   "source_hashes": {
     "/home/llm-server/ds41-native-e2m1-bits/bench/check_ggml_qb_workspace.cpp": "6405647e6788f973f28ae3f7096360e0efaaa91e10ae84301f57d35692fd5cd9",
     "/home/llm-server/ds41-native-e2m1-bits/bench/qb_workspace_control.h": "11d56356e2af22cfd3b1f4002fbc16b2666862ae3dfcbdcdffe16f73fe517ac5"

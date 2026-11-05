@@ -1,0 +1,135 @@
+{
+  "scope": "one native process followed by one mapped process; placement discriminator, notABBA/power-controlledbenchmark",
+  "arms": {
+    "native": {
+      "owner_attributes": [
+        "POINTER controlled_pool_arena=0x7ffe5fa00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "OWNER mode=native graphbytes=322175360 poolbytes=541216768 nativefirstOOM_not_used1 physicalbankcap1GiB1 real_sameVA_mlock_for_mapped1",
+        "POINTER encoded_weight=0x7ffe80800000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER F32_input=0x7ffe83140180 mod256=128 mod4096=384 memoryType=2 device=0 managed=0",
+        "POINTER F32_output=0x7ffe83b40180 mod256=128 mod4096=384 memoryType=2 device=0 managed=0",
+        "POINTER reference_BF16_weight=0x7ffe29e00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER reference_BF16_input=0x7ffe40e00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER reference_BF16_output=0x7ffe21c00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER actual_converted_BF16_weight=0x7ffe5fa00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER actual_converted_BF16_input=0x7ffe64a00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER actual_BF16_GEMM_output=0x7ffe64f00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0"
+      ],
+      "phase_windows": {
+        "actual_GGML_conversions_GEMM_promotion": [
+          {
+            "wall_ms": 10.5812658,
+            "event_ms": 10.5780659
+          },
+          {
+            "wall_ms": 10.5664236,
+            "event_ms": 10.5645847
+          },
+          {
+            "wall_ms": 10.5108056,
+            "event_ms": 10.5092974
+          },
+          {
+            "wall_ms": 10.5617398,
+            "event_ms": 10.5603523
+          }
+        ],
+        "isolated_same_pool_GEMM": [
+          {
+            "wall_ms": 8.2140678,
+            "event_ms": 8.21254444
+          },
+          {
+            "wall_ms": 8.2485958,
+            "event_ms": 8.24565601
+          },
+          {
+            "wall_ms": 8.2519938,
+            "event_ms": 8.24944019
+          },
+          {
+            "wall_ms": 8.2248916,
+            "event_ms": 8.22143173
+          }
+        ]
+      },
+      "phase_event_medians": {
+        "actual_GGML_conversions_GEMM_promotion": 10.5624685,
+        "isolated_same_pool_GEMM": 8.23354387
+      },
+      "full_output_elements": 67108864,
+      "unequal": 0,
+      "FP64_sample_maxabs": 0
+    },
+    "mapped": {
+      "owner_attributes": [
+        "POINTER controlled_pool_arena=0x7ffe5fe00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0",
+        "OWNER mode=mapped graphbytes=322175360 poolbytes=541216768 nativefirstOOM_not_used1 physicalbankcap1GiB1 real_sameVA_mlock_for_mapped1",
+        "POINTER encoded_weight=0x7ffe80a00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0",
+        "POINTER F32_input=0x7ffe83340180 mod256=128 mod4096=384 memoryType=1 device=0 managed=0",
+        "POINTER F32_output=0x7ffe83d40180 mod256=128 mod4096=384 memoryType=1 device=0 managed=0",
+        "POINTER reference_BF16_weight=0x7ffe28a00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER reference_BF16_input=0x7ffe28200000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER reference_BF16_output=0x7ffe20000000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0",
+        "POINTER actual_converted_BF16_weight=0x7ffe5fe00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0",
+        "POINTER actual_converted_BF16_input=0x7ffe64e00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0",
+        "POINTER actual_BF16_GEMM_output=0x7ffe65300000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0"
+      ],
+      "phase_windows": {
+        "actual_GGML_conversions_GEMM_promotion": [
+          {
+            "wall_ms": 10.4871978,
+            "event_ms": 10.4837055
+          },
+          {
+            "wall_ms": 10.5270556,
+            "event_ms": 10.5253124
+          },
+          {
+            "wall_ms": 10.4788016,
+            "event_ms": 10.4769278
+          },
+          {
+            "wall_ms": 10.5870458,
+            "event_ms": 10.5840158
+          }
+        ],
+        "isolated_same_pool_GEMM": [
+          {
+            "wall_ms": 8.2263818,
+            "event_ms": 8.22483253
+          },
+          {
+            "wall_ms": 8.2460378,
+            "event_ms": 8.2426157
+          },
+          {
+            "wall_ms": 8.2105538,
+            "event_ms": 8.20757484
+          },
+          {
+            "wall_ms": 8.2314818,
+            "event_ms": 8.2280798
+          }
+        ]
+      },
+      "phase_event_medians": {
+        "actual_GGML_conversions_GEMM_promotion": 10.50450895,
+        "isolated_same_pool_GEMM": 8.226456165
+      },
+      "full_output_elements": 67108864,
+      "unequal": 0,
+      "FP64_sample_maxabs": 0
+    }
+  },
+  "native_div_mapped": {
+    "actual_GGML_conversions_GEMM_promotion": 1.0055175877593021,
+    "isolated_same_pool_GEMM": 1.000861574517367
+  },
+  "isolated_useful_TFs": {
+    "native": 20.865704313056632,
+    "mapped": 20.883681672179677
+  },
+  "failure_scope": "InitialnativeGDB255 SIGSEGV beforeGEMM frommissingGGML_HIP_DS4V_VISIONlayoutdefine; correctedcompileinheritsallproduction-Dflags andends-UNDEBUG. Notbackendresult.",
+  "terminal": "6653 compile0/native0/mapped0;noGPUjobremains"
+}

@@ -1,0 +1,73 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa19ff6c0 (LWP 407392) (id 2)]
+[New Thread 0x7fffa11fe6c0 (LWP 407393) (id 3)]
+[New Thread 0x7fff9bfff6c0 (LWP 407394) (id 4)]
+[Thread 0x7fff9bfff6c0 (LWP 407394) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+POINTER controlled_pool_arena=0x7ffe5fe00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+OWNER mode=mapped graphbytes=322175360 poolbytes=541216768 nativefirstOOM_not_used1 physicalbankcap1GiB1 real_sameVA_mlock_for_mapped1
+[New Thread 0x7ffe4cabc6c0 (LWP 407395) (id 5)]
+[New Thread 0x7ffe4c2bb6c0 (LWP 407396) (id 6)]
+[New Thread 0x7ffe4baba6c0 (LWP 407397) (id 7)]
+[Thread 0x7ffe4c2bb6c0 (LWP 407396) (id 6) exited]
+[Thread 0x7ffe4cabc6c0 (LWP 407395) (id 5) exited]
+[New Thread 0x7ffe4b2b96c0 (LWP 407398) (id 8)]
+[New Thread 0x7ffe4aab86c0 (LWP 407399) (id 9)]
+[Thread 0x7ffe4baba6c0 (LWP 407397) (id 7) exited]
+[New Thread 0x7ffe4a2b76c0 (LWP 407400) (id 10)]
+[Thread 0x7ffe4b2b96c0 (LWP 407398) (id 8) exited]
+[New Thread 0x7ffe49ab66c0 (LWP 407401) (id 11)]
+[Thread 0x7ffe4a2b76c0 (LWP 407400) (id 10) exited]
+[Thread 0x7ffe4aab86c0 (LWP 407399) (id 9) exited]
+[New Thread 0x7ffe492b56c0 (LWP 407402) (id 12)]
+[Thread 0x7ffe49ab66c0 (LWP 407401) (id 11) exited]
+[New Thread 0x7ffe48ab46c0 (LWP 407403) (id 13)]
+[Thread 0x7ffe492b56c0 (LWP 407402) (id 12) exited]
+[New Thread 0x7ffe43fff6c0 (LWP 407404) (id 14)]
+[Thread 0x7ffe48ab46c0 (LWP 407403) (id 13) exited]
+[New Thread 0x7ffe437fe6c0 (LWP 407405) (id 15)]
+[New Thread 0x7ffe42ffd6c0 (LWP 407406) (id 16)]
+[Thread 0x7ffe437fe6c0 (LWP 407405) (id 15) exited]
+[Thread 0x7ffe43fff6c0 (LWP 407404) (id 14) exited]
+[New Thread 0x7ffe427fc6c0 (LWP 407407) (id 17)]
+[New Thread 0x7ffe41ffb6c0 (LWP 407408) (id 18)]
+[Thread 0x7ffe42ffd6c0 (LWP 407406) (id 16) exited]
+[New Thread 0x7ffe417fa6c0 (LWP 407409) (id 19)]
+[Thread 0x7ffe41ffb6c0 (LWP 407408) (id 18) exited]
+[Thread 0x7ffe427fc6c0 (LWP 407407) (id 17) exited]
+[New Thread 0x7ffe40ff96c0 (LWP 407410) (id 20)]
+[Thread 0x7ffe417fa6c0 (LWP 407409) (id 19) exited]
+[Thread 0x7ffe40ff96c0 (LWP 407410) (id 20) exited]
+POINTER encoded_weight=0x7ffe80a00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+POINTER F32_input=0x7ffe83340180 mod256=128 mod4096=384 memoryType=1 device=0 managed=0
+POINTER F32_output=0x7ffe83d40180 mod256=128 mod4096=384 memoryType=1 device=0 managed=0
+PROFILE_FIRST actual GGML Q_B default precision TN32768x2048x1280; controlled fixed real native/mapped pool; production-sized541216768B owner; benchmark only
+[New Thread 0x7ffe40ff96c0 (LWP 407411) (id 21)]
+[Thread 0x7ffe40ff96c0 (LWP 407411) (id 21) exited]
+POINTER reference_BF16_weight=0x7ffe28a00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_input=0x7ffe28200000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_output=0x7ffe20000000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+QUALITY elements=67108864 unequal=0 NMSE=0 maxabs=0 FP64_BF16_sample_maxabs=0
+POINTER actual_converted_BF16_weight=0x7ffe5fe00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+POINTER actual_converted_BF16_input=0x7ffe64e00000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+POINTER actual_BF16_GEMM_output=0x7ffe65300000 mod256=0 mod4096=0 memoryType=1 device=0 managed=0
+TIMING mode=mapped phase=actual_GGML_conversions_GEMM_promotion window=0 wall_ms=10.4871978 event_ms=10.4837055 GF=171.79869184
+TIMING mode=mapped phase=actual_GGML_conversions_GEMM_promotion window=1 wall_ms=10.5270556 event_ms=10.5253124 GF=171.79869184
+TIMING mode=mapped phase=actual_GGML_conversions_GEMM_promotion window=2 wall_ms=10.4788016 event_ms=10.4769278 GF=171.79869184
+TIMING mode=mapped phase=actual_GGML_conversions_GEMM_promotion window=3 wall_ms=10.5870458 event_ms=10.5840158 GF=171.79869184
+TIMING mode=mapped phase=isolated_same_pool_GEMM window=0 wall_ms=8.2263818 event_ms=8.22483253 GF=171.79869184
+TIMING mode=mapped phase=isolated_same_pool_GEMM window=1 wall_ms=8.2460378 event_ms=8.2426157 GF=171.79869184
+TIMING mode=mapped phase=isolated_same_pool_GEMM window=2 wall_ms=8.2105538 event_ms=8.20757484 GF=171.79869184
+TIMING mode=mapped phase=isolated_same_pool_GEMM window=3 wall_ms=8.2314818 event_ms=8.2280798 GF=171.79869184
+PASS actual GGML Q_B control
+[Thread 0x7fffa19ff6c0 (LWP 407392) (id 2) exited]
+[Thread 0x7fffa11fe6c0 (LWP 407393) (id 3) exited]
+[Inferior 1 (process 407389) exited normally]
