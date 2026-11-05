@@ -1,0 +1,106 @@
+{
+  "scope": "selected CU1/SIMD0 only; no global idle or wall-time attribution",
+  "buffer_capacity_bytes": 67108864,
+  "expert": 29,
+  "routes": 2778,
+  "full128_tiles": 21,
+  "tail_rows": 90,
+  "real_ctas": 396,
+  "grid_ctas": 7686,
+  "full_wave_WMMA": 5120,
+  "tail_wn1_wave_WMMA": 2560,
+  "whole_dispatch_expected_WMMA": 16035840,
+  "frozen_sections": {
+    "text": {
+      "bytes": 4968560,
+      "sha256": "8fc3a0070162d4fa73cf0d43f417f8fddf71ffd69e11940c4ec06489696d88ef"
+    },
+    "note": {
+      "bytes": 485236,
+      "sha256": "fb1caabe73ccea7b26e8800ae3c6b215acdb1f9cb08c3fb1d20b69a2f7c31974"
+    }
+  },
+  "arms": {
+    "original": {
+      "raw_bytes": 15204448,
+      "raw_below_capacity": true,
+      "warning_patterns": [],
+      "observed_waves": 116,
+      "coordinates": {
+        "(1, 0)": 116
+      },
+      "WMMA_per_wave_histogram": {
+        "0": 76,
+        "5120": 40
+      },
+      "sentinel_instruction_count_histogram": {
+        "15": 76
+      },
+      "wave_and_CSV_WMMA": 204800,
+      "wave_and_CSV_instruction_hits": 4302860,
+      "sample_WMMA_fraction_of_whole_dispatch": 0.01277139208173691,
+      "all_observed_waves_complete_stitched_endpgm": true,
+      "integrity_problems": [],
+      "selected_dispatch": 189,
+      "matching_kernel_ordinal": 4,
+      "captured_codeobject_full_sha256": "72fbf771e1ba2d1666c33cf6a93c14c9f4c8536d9e01d23cf8710fa177af8623",
+      "captured_text_note_identical_to_frozen": {
+        "text": true,
+        "note": true
+      },
+      "kernel_trace_grid": {
+        "Grid_Size_X": "4608",
+        "Grid_Size_Y": "427",
+        "Grid_Size_Z": "1",
+        "Workgroup_Size_X": "256",
+        "Scratch_Size": "0",
+        "VGPR_Count": "256"
+      }
+    },
+    "aosoa": {
+      "raw_bytes": 12449248,
+      "raw_below_capacity": true,
+      "warning_patterns": [],
+      "observed_waves": 108,
+      "coordinates": {
+        "(1, 0)": 108
+      },
+      "WMMA_per_wave_histogram": {
+        "0": 68,
+        "5120": 38,
+        "2560": 2
+      },
+      "sentinel_instruction_count_histogram": {
+        "12": 68
+      },
+      "wave_and_CSV_WMMA": 199680,
+      "wave_and_CSV_instruction_hits": 3390290,
+      "sample_WMMA_fraction_of_whole_dispatch": 0.012452107279693486,
+      "all_observed_waves_complete_stitched_endpgm": true,
+      "integrity_problems": [],
+      "selected_dispatch": 189,
+      "matching_kernel_ordinal": 3,
+      "captured_codeobject_full_sha256": "72fbf771e1ba2d1666c33cf6a93c14c9f4c8536d9e01d23cf8710fa177af8623",
+      "captured_text_note_identical_to_frozen": {
+        "text": true,
+        "note": true
+      },
+      "kernel_trace_grid": {
+        "Grid_Size_X": "4608",
+        "Grid_Size_Y": "427",
+        "Grid_Size_Z": "1",
+        "Workgroup_Size_X": "256",
+        "Scratch_Size": "0",
+        "VGPR_Count": "256"
+      }
+    }
+  },
+  "limitations": [
+    "No detected truncation is not a hardware proof of all unobserved wave coverage.",
+    "Original and AoSoA sample different real/sentinel/tail wave mixtures: normalize work and separate populations before PC aggregates.",
+    "64MiB buffers were not filled; raw sizes and complete stitching support observed-wave integrity only.",
+    "other_simd JSON memory events do not supply complete instruction traces or global SIMD idle.",
+    "Full codeobject ELF hash differs from dumped hsaco; complete .text AND .note bytes match exactly.",
+    "Trace CSV rounds VGPR allocation to256; static metadata retains logical253 original/256 AoSoA."
+  ]
+}
