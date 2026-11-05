@@ -29,7 +29,7 @@ if a.case=='combined':
  def with_return(text):
   pos=text.rfind('}');return text[:pos]+'return 0;\n'+text[pos:]
  combined=out/'combined.cpp'
- combined.write_text('#define main ds41_owner_main\n'+with_return(owner_text)+'\n#undef main\n#define main ds41_numeric_main\n'+with_return(numeric_text)+'\n#undef main\nint main(int argc,char**argv){if(argc==2 && std::string(argv[1])=="--numerics")return ds41_numeric_main();return ds41_owner_main(argc,argv); }\n')
+ combined.write_text('#define main ds41_owner_main\n'+with_return(owner_text)+'\n#undef main\n#define main ds41_numeric_main\n'+with_return(numeric_text)+'\n#undef main\nint main(int argc,char**argv){if(argc==2 && std::string(argv[1])=="--numerics"){char run[]="--run";char*args[]={argv[0],run,nullptr};return ds41_numeric_main(2,args);}return ds41_owner_main(argc,argv); }\n')
  fixture=combined
 command=shlex.split(e['command']);command[command.index(e['file'])]=str(fixture)
 # Prefer the explicitly paired source headers to the caller's private branch.

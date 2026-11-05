@@ -1,0 +1,69 @@
+{
+  "scope": "synthetic production-shape shared FFN numerics, independent journals, raw HIP graph replay; actual metadata owner proof; not serving TPS or provider-execution proof",
+  "source_commit": "9fe9b0ff9608caeb9b2db8663a9395d55027fd0c",
+  "rows": {
+    "512": {
+      "passed_scenarios": 16,
+      "shared output": {
+        "max_nmse": 2.51911152344e-09,
+        "maxabs": 0.0009765625,
+        "comparisons": 80
+      },
+      "eager routing=": {
+        "max_nmse": 4.7963134525e-12,
+        "maxabs": 0.0009765625,
+        "comparisons": 40
+      },
+      "captured replay routing=": {
+        "max_nmse": 4.7963134525e-12,
+        "maxabs": 0.0009765625,
+        "comparisons": 40
+      },
+      "graph_layouts": [
+        "PACKED_SHARED rows=1024 shared_gemms=3 nodes=36 metadata_bytes=182512 type=MXFP8",
+        "PACKED_SHARED rows=1024 shared_gemms=3 nodes=40 metadata_bytes=183248 type=MXFP8",
+        "PACKED_SHARED rows=1536 shared_gemms=3 nodes=53 metadata_bytes=190608 type=MXFP8",
+        "PACKED_SHARED rows=1536 shared_gemms=3 nodes=59 metadata_bytes=191712 type=MXFP8",
+        "PACKED_SHARED rows=2048 shared_gemms=3 nodes=70 metadata_bytes=198704 type=MXFP8",
+        "PACKED_SHARED rows=2048 shared_gemms=3 nodes=78 metadata_bytes=200176 type=MXFP8",
+        "PACKED_SHARED rows=512 shared_gemms=3 nodes=18 metadata_bytes=173680 type=MXFP8",
+        "PACKED_SHARED rows=512 shared_gemms=3 nodes=20 metadata_bytes=174048 type=MXFP8"
+      ]
+    },
+    "2048": {
+      "passed_scenarios": 16,
+      "shared output": {
+        "max_nmse": 5.34847353145e-08,
+        "maxabs": 0.001953125,
+        "comparisons": 80
+      },
+      "eager routing=": {
+        "max_nmse": 1.09137022563e-10,
+        "maxabs": 0.001953125,
+        "comparisons": 40
+      },
+      "captured replay routing=": {
+        "max_nmse": 1.09137022563e-10,
+        "maxabs": 0.001953125,
+        "comparisons": 40
+      },
+      "graph_layouts": [
+        "PACKED_SHARED rows=2048 shared_gemms=3 nodes=18 metadata_bytes=173680 type=MXFP8",
+        "PACKED_SHARED rows=2048 shared_gemms=3 nodes=20 metadata_bytes=174048 type=MXFP8",
+        "PACKED_SHARED rows=4096 shared_gemms=3 nodes=36 metadata_bytes=182512 type=MXFP8",
+        "PACKED_SHARED rows=4096 shared_gemms=3 nodes=40 metadata_bytes=183248 type=MXFP8",
+        "PACKED_SHARED rows=6144 shared_gemms=3 nodes=53 metadata_bytes=190608 type=MXFP8",
+        "PACKED_SHARED rows=6144 shared_gemms=3 nodes=59 metadata_bytes=191712 type=MXFP8",
+        "PACKED_SHARED rows=8192 shared_gemms=3 nodes=70 metadata_bytes=198704 type=MXFP8",
+        "PACKED_SHARED rows=8192 shared_gemms=3 nodes=78 metadata_bytes=200176 type=MXFP8"
+      ]
+    }
+  },
+  "owner_lines": [
+    "COHORT_ATTENTION_METADATA single=117440512 retired_duplicates=352321536 ordinary_unchanged=1",
+    "COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=2048 member_count_min=1 member_count_max=4 metadata_classes=1 measured_graphs=8211",
+    "COHORT_CONTROL members=16384 coordinator=4096 packed_metadata=33554432 boundary_metadata=7776",
+    "COHORT_OWNER_COMPONENTS complete=1 configured=401408 history=131072 total_rows=8192 histories_selections=2118877184 member_transport=846446592 retained_boundary=168558592 serial_attention=3849904128 packed_ffn=2954981376 shared_phase=3849904128 native=7426973696 host=664578048 metadata=467558400 kernel=466829312 reason=",
+    "COHORT_EXECUTION complete=1 floor=14501076992 kernel=466829312 cohort_prefill=8559112192 ordinary_prefill=4619415552 selected_prefill=8559112192 shared_hc=315265024 fallback=3817172992 engram=520192 platform=1073741824 replay=268435456 packed_arena=2617647104 packed_nodes=94 generation_retirement_fence=1"
+  ]
+}

@@ -1,0 +1,354 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+PACKED_SHARED rows=512 shared_gemms=3 nodes=20 metadata_bytes=174048 type=MXFP8
+CHECK eager routing=learned formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=compact16 members=1 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1024 shared_gemms=3 nodes=40 metadata_bytes=183248 type=MXFP8
+CHECK eager routing=learned formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=compact16 members=2 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1536 shared_gemms=3 nodes=59 metadata_bytes=191712 type=MXFP8
+CHECK eager routing=learned formats=compact16 member=0 NMSE=1.08382482918e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.8198092183e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=1 NMSE=1.61025106562e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.51911152344e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=2 NMSE=9.57427446899e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.55983101674e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=0 NMSE=1.08382482918e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.8198092183e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=1 NMSE=1.61025106562e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.51911152344e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=2 NMSE=9.57427446899e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.55983101674e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=compact16 members=3 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=2048 shared_gemms=3 nodes=78 metadata_bytes=200176 type=MXFP8
+CHECK eager routing=learned formats=compact16 member=0 NMSE=9.90677686941e-13 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.59082342016e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=1 NMSE=1.05888897426e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.7199500407e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=2 NMSE=9.10392175321e-13 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.47566177036e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=compact16 member=3 NMSE=1.18274275704e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90757933357e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=0 NMSE=9.90677686941e-13 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.59082342016e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=1 NMSE=1.05888897426e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.7199500407e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=2 NMSE=9.10392175321e-13 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.47566177036e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=compact16 member=3 NMSE=1.18274275704e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90757933357e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=compact16 members=4 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=512 shared_gemms=3 nodes=18 metadata_bytes=173680 type=MXFP8
+CHECK eager routing=hash formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=compact16 members=1 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1024 shared_gemms=3 nodes=36 metadata_bytes=182512 type=MXFP8
+CHECK eager routing=hash formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=compact16 members=2 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1536 shared_gemms=3 nodes=53 metadata_bytes=190608 type=MXFP8
+CHECK eager routing=hash formats=compact16 member=0 NMSE=1.00171759355e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.64869674683e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=1 NMSE=9.29250178918e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.66663821436e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=2 NMSE=8.61846113332e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.57857504735e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=0 NMSE=1.00171759355e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.64869674683e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=1 NMSE=9.29250178918e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.66663821436e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=2 NMSE=8.61846113332e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.57857504735e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=compact16 members=3 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=2048 shared_gemms=3 nodes=70 metadata_bytes=198704 type=MXFP8
+CHECK eager routing=hash formats=compact16 member=0 NMSE=1.00314705024e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.86273975744e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=1 NMSE=1.06070315635e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90001038536e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=2 NMSE=9.64548539888e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.64212607102e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=compact16 member=3 NMSE=8.70047763876e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.61866882798e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=0 NMSE=1.00314705024e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.86273975744e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=1 NMSE=1.06070315635e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90001038536e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=2 NMSE=9.64548539888e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.64212607102e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=compact16 member=3 NMSE=8.70047763876e-13 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.61866882798e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=compact16 members=4 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=512 shared_gemms=3 nodes=20 metadata_bytes=174048 type=MXFP8
+CHECK eager routing=learned formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=mixed4_16 members=1 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1024 shared_gemms=3 nodes=40 metadata_bytes=183248 type=MXFP8
+CHECK eager routing=learned formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=mixed4_16 members=2 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1536 shared_gemms=3 nodes=59 metadata_bytes=191712 type=MXFP8
+CHECK eager routing=learned formats=mixed4_16 member=0 NMSE=1.91896999955e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.33279090336e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=1 NMSE=2.57234511354e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.79544362496e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=2 NMSE=2.55069789183e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.79391830576e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=0 NMSE=1.91896999955e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.33279090336e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=1 NMSE=2.57234511354e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.79544362496e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=2 NMSE=2.55069789183e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.79391830576e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=mixed4_16 members=3 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=2048 shared_gemms=3 nodes=78 metadata_bytes=200176 type=MXFP8
+CHECK eager routing=learned formats=mixed4_16 member=0 NMSE=2.49649316236e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.78327946477e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=1 NMSE=3.3585881033e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.23349289572e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=2 NMSE=2.93846983061e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.00565203368e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=learned formats=mixed4_16 member=3 NMSE=3.00330213931e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.02202568737e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=0 NMSE=2.49649316236e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.78327946477e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=1 NMSE=3.3585881033e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.23349289572e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=2 NMSE=2.93846983061e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.00565203368e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=learned formats=mixed4_16 member=3 NMSE=3.00330213931e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.02202568737e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=learned formats=mixed4_16 members=4 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=512 shared_gemms=3 nodes=18 metadata_bytes=173680 type=MXFP8
+CHECK eager routing=hash formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=mixed4_16 members=1 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1024 shared_gemms=3 nodes=36 metadata_bytes=182512 type=MXFP8
+CHECK eager routing=hash formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=0 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=1 NMSE=0 maxabs=0 bitexact=1
+CHECK shared output NMSE=0 maxabs=0 bitexact=1
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=mixed4_16 members=2 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=1536 shared_gemms=3 nodes=53 metadata_bytes=190608 type=MXFP8
+CHECK eager routing=hash formats=mixed4_16 member=0 NMSE=3.36867150012e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.4757328554e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=1 NMSE=3.7368267694e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.69234621777e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=2 NMSE=4.21759412024e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90283716497e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=0 NMSE=3.36867150012e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.4757328554e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=1 NMSE=3.7368267694e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.69234621777e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=2 NMSE=4.21759412024e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.90283716497e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=mixed4_16 members=3 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
+PACKED_SHARED rows=2048 shared_gemms=3 nodes=70 metadata_bytes=198704 type=MXFP8
+CHECK eager routing=hash formats=mixed4_16 member=0 NMSE=3.20872099045e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.49178941798e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=1 NMSE=4.56464372896e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.02622654258e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=2 NMSE=4.7963134525e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.06609875538e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK eager routing=hash formats=mixed4_16 member=3 NMSE=3.51097700847e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.62971180679e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=0 NMSE=3.20872099045e-12 maxabs=0.00048828125 bitexact=0
+CHECK shared output NMSE=1.49178941798e-09 maxabs=0.00048828125 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=1 NMSE=4.56464372896e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.02622654258e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=2 NMSE=4.7963134525e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=2.06609875538e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+CHECK captured replay routing=hash formats=mixed4_16 member=3 NMSE=3.51097700847e-12 maxabs=0.0009765625 bitexact=0
+CHECK shared output NMSE=1.62971180679e-09 maxabs=0.0009765625 bitexact=0
+CHECK normalized input NMSE=0 maxabs=0 bitexact=1
+CHECK routing weights NMSE=0 maxabs=0 bitexact=1
+PASS original_cached_FFN_vs_packed routing=hash formats=mixed4_16 members=4 rows=512,512,512,512 shared_type=MXFP8 journals4 independent_histograms capture_replay
