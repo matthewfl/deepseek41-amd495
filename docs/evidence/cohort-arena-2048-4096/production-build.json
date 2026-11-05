@@ -1,0 +1,17 @@
+{
+  "source_commit": "d3215f132f64e5e5802da09f20a513b91c83079e",
+  "runtime_change_commit": "d3215f1",
+  "build_session": 67289,
+  "build_exit": 0,
+  "files": {
+    "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "ds41-server": "9d35f12ab1a1a342d84252d840a607977cf8bcd6fac761c97b936fea688b7c9b",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-hip.so.0": "5d0a70c9e4fc0060c81d96e695c15e8cc739246f5b275816a7d51f8b6aa4d57d"
+  },
+  "context": 401408,
+  "slots": 4,
+  "member_rows": 2048,
+  "scope": "fresh4x16K canonicalarena serving screen, not128K qualification, currenthardwaremode"
+}
