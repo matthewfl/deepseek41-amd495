@@ -1,0 +1,125 @@
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-bulk-raster.h b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-bulk-raster.h
+new file mode 100644
+index 0000000..566f0c2
+--- /dev/null
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-bulk-raster.h
+@@ -0,0 +1,21 @@
++#pragma once
++// Bench-only output-tile schedule. No payload, geometry, reduction or storage
++// changes. Call only AFTER a valid descriptor's expert/class has been resolved.
++#if defined(__HIPCC__) || defined(__CUDACC__)
++#define DS41_RASTER_HD __host__ __device__
++#else
++#define DS41_RASTER_HD
++#endif
++struct ds41_bulk_raster_tile { int m, n; };
++DS41_RASTER_HD static inline ds41_bulk_raster_tile ds41_bulk_raster_m4(
++        int old_m,int old_n,int m_tiles,int n_tiles) {
++    // These cases are mathematically the identity; avoid pointless division.
++    if(n_tiles==1 || m_tiles<=4)return {old_m,old_n};
++    const int linear=old_n*m_tiles+old_m;
++    const int group=linear/(4*n_tiles);
++    const int first_m=4*group;
++    const int width=m_tiles-first_m<4?m_tiles-first_m:4;
++    const int local=linear%(4*n_tiles);
++    return {first_m+local%width,local/width};
++}
++#undef DS41_RASTER_HD
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-ds41-bulk.cuh b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-ds41-bulk.cuh
+index f0a37f4..51c96f1 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-ds41-bulk.cuh
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-ds41-bulk.cuh
+@@ -58,11 +58,17 @@ __global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_project(
+     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+     const uint32_t descriptor = desc[blockIdx.y];
+     if (descriptor == UINT32_MAX) return;
+-    const int expert = descriptor & 0xffff, tile = descriptor >> 16;
++    const int expert = descriptor & 0xffff;
++    int tile=descriptor>>16,mt=blockIdx.x;
+     if (formats[expert] != 4) return;
++#if defined(DS41_BULK_RASTER_M4)
++    const int nt=(bounds[expert+1]-bounds[expert]+BN-1)/BN;
++    const auto mapped=ds41_bulk_raster_m4(mt,tile,(M+BM-1)/BM,nt);
++    mt=mapped.m;tile=mapped.n;
++#endif
+     const int row0 = bounds[expert] + tile * BN;
+     const int count = bounds[expert + 1] - row0;
+-    const int m0 = blockIdx.x * BM;
++    const int m0 = mt * BM;
+     const auto *weight = reinterpret_cast<const uint8_t *>(pointers[Projection * experts + expert]);
+     const auto *scale = reinterpret_cast<const uint8_t *>(pointers[(Projection + 3) * experts + expert]);
+     if (!weight || !scale) {
+@@ -89,11 +95,17 @@ __global__ void __launch_bounds__(MMB_NT, 2) ds41_bulk_native_gate_up(
+     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+     const uint32_t descriptor = desc[blockIdx.y];
+     if (descriptor == UINT32_MAX) return;
+-    const int expert = descriptor & 0xffff, tile = descriptor >> 16;
++    const int expert = descriptor & 0xffff;
++    int tile=descriptor>>16,mt=blockIdx.x;
+     if (formats[expert] != 4) return;
++#if defined(DS41_BULK_RASTER_M4)
++    const int nt=(bounds[expert+1]-bounds[expert]+BN-1)/BN;
++    const auto mapped=ds41_bulk_raster_m4(mt,tile,(M+BM-1)/BM,nt);
++    mt=mapped.m;tile=mapped.n;
++#endif
+     const int row0 = bounds[expert] + tile * BN;
+     const int count = bounds[expert + 1] - row0;
+-    const int m0 = blockIdx.x * BM;
++    const int m0 = mt * BM;
+     const auto *gate = reinterpret_cast<const uint8_t *>(pointers[expert]);
+     const auto *up = reinterpret_cast<const uint8_t *>(pointers[experts + expert]);
+     const auto *gs = reinterpret_cast<const uint8_t *>(pointers[3 * experts + expert]);
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu
+index e626bd2..828d189 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu
+@@ -1,4 +1,5 @@
+ #include "mmb.cuh"
++#include "ds41-bulk-raster.h"
+ #include "qwen4exp-common.cuh"
+ #include "unary.cuh"
+ #include "convert.cuh"
+@@ -475,10 +476,19 @@ mmb_routed_kernel(const uint8_t * __restrict__ W, const void * const * __restric
+     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+     const uint32_t dsc = desc[blockIdx.y];
+     if (dsc == UINT32_MAX) return;   // uniform across the block, before any barrier
+-    const int e = dsc & 0xffff, jt = dsc >> 16;
++    const int e = dsc & 0xffff;
++    int jt = dsc >> 16, mt = blockIdx.x;
+     if (formats && formats[e] != 16) return;
++#if defined(DS41_BULK_RASTER_M4)
++    // Only the typed mixed-bulk calls carry formats. Legacy routes unchanged.
++    if (formats) {
++        const int nt = (bounds[e+1]-bounds[e]+BN-1)/BN;
++        const auto tile = ds41_bulk_raster_m4(mt,jt,(M+BM-1)/BM,nt);
++        mt=tile.m;jt=tile.n;
++    }
++#endif
+     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
+-    const int m0 = blockIdx.x * BM;
++    const int m0 = mt * BM;
+     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
+     const uint8_t *expert_weight = expert_pointers
+         ? static_cast<const uint8_t *>(expert_pointers[e]) : W + (size_t)e * expert_bytes;
+@@ -772,10 +782,19 @@ mmb_routed_glu_kernel(const uint8_t * __restrict__ Wg, const uint8_t * __restric
+     __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+     const uint32_t dsc = desc[blockIdx.y];
+     if (dsc == UINT32_MAX) return;
+-    const int e = dsc & 0xffff, jt = dsc >> 16;
++    const int e = dsc & 0xffff;
++    int jt = dsc >> 16, mt = blockIdx.x;
+     if (formats && formats[e] != 16) return;
++#if defined(DS41_BULK_RASTER_M4)
++    // Only the typed mixed-bulk calls carry formats. Legacy routes unchanged.
++    if (formats) {
++        const int nt = (bounds[e+1]-bounds[e]+BN-1)/BN;
++        const auto tile = ds41_bulk_raster_m4(mt,jt,(M+BM-1)/BM,nt);
++        mt=tile.m;jt=tile.n;
++    }
++#endif
+     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
+-    const int m0 = blockIdx.x * BM;
++    const int m0 = mt * BM;
+     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
+     const uint8_t *gate_weight = gate_pointers
+         ? static_cast<const uint8_t *>(gate_pointers[e]) : Wg + (size_t)e * expert_bytes;
