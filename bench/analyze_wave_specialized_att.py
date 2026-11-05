@@ -20,9 +20,22 @@ for dispatch,name in [(5,'baseline'),(6,'specialized')]:
  roles={}
  for role,vs in groups.items():
   events=pc_by_role[role];top=sorted(events.items(),key=lambda x:x[1][1],reverse=True)[:16]
-  roles[role]={'waves':len(vs),'WMMA_total':sum(v['WMMA'] for v in vs),'median_wave_duration':statistics.median(v['duration'] for v in vs),'median_instruction_count':statistics.median(v['instruction_count'] for v in vs),'median_stage_nonbarrier_interval':statistics.median(t for v in vs for t in v['stage_nonbarrier_intervals']),'median_stage_barrier_latency':statistics.median(t for v in vs for t in v['barrier_latencies']),'top_stall_PCs':[{'PC':pc,'instruction':op,'hits':h,'stall_units':s,'latency_units':l,'stall_per_hit':s/h} for (pc,op),(h,s,l) in top],'wave_timelines':vs}
+  categories=collections.Counter()
+  for (_,op),(hits,_,_) in events.items():
+   kind='WMMA' if 'wmma' in op else 'other_VALU' if op.startswith('v_') else 'VMEM_load' if op.startswith(('global_load','flat_load','buffer_load')) else 'LDS_load' if op.startswith(('ds_load','ds_read')) else 'LDS_store' if op.startswith(('ds_store','ds_write')) else 'wait' if op.startswith('s_wait') else 'barrier' if 'barrier' in op else 'other_control'
+   categories[kind]+=hits
+  roles[role]={'dynamic_decoded_entries':dict(categories),'waves':len(vs),'WMMA_total':sum(v['WMMA'] for v in vs),'median_wave_duration':statistics.median(v['duration'] for v in vs),'median_instruction_count':statistics.median(v['instruction_count'] for v in vs),'median_stage_nonbarrier_interval':statistics.median(t for v in vs for t in v['stage_nonbarrier_intervals']),'median_stage_barrier_latency':statistics.median(t for v in vs for t in v['barrier_latencies']),'top_stall_PCs':[{'PC':pc,'instruction':op,'hits':h,'stall_units':s,'latency_units':l,'stall_per_hit':s/h} for (pc,op),(h,s,l) in top],'wave_timelines':vs}
  stats=list(csv.DictReader(next(root.glob(f'stats*dispatch_{dispatch}.csv')).open()));csvwmma=sum(int(x['Hitcount']) for x in stats if 'wmma' in x['Instruction']);assert csvwmma==sum(v['WMMA_total'] for v in roles.values())
- result['arms'][name]={'selected_dispatch':dispatch,'matching_ordinal':ordinal,'kernel':row['Kernel_Name'],'grid':{k:row[k] for k in ['Grid_Size_X','Workgroup_Size_X','LDS_Block_Size','Scratch_Size']},'roles':roles,'integrity_problems':problems,'observed_waves_complete':not problems,'raw_bytes':next(root.glob(f'*_0_{dispatch}.att')).stat().st_size,'code_json_sha256':hashlib.sha256((ui/'code.json').read_bytes()).hexdigest()}
+ ev=[]
+ for role,vs in groups.items():
+  for v in vs:ev.extend([(v['begin'],1,role),(v['end'],-1,role)])
+ ev.sort();active=collections.Counter();peak=collections.Counter();hist=collections.Counter();last=ev[0][0]
+ for t,delta,role in ev:
+  hist[sum(active.values())]+=t-last;active[role]+=delta;last=t
+  for key,n in active.items():peak[key]=max(peak[key],n)
+  peak['total']=max(peak['total'],sum(active.values()))
+ concurrency={'max':dict(peak),'time_by_concurrent_wave_count':dict(hist),'scope':'Observed complete CU1/SIMD0 wavebegin/end intervals, not CTAcount or wholedeviceoccupancy.'}
+ result['arms'][name]={'observed_simd_wave_concurrency':concurrency,'selected_dispatch':dispatch,'matching_ordinal':ordinal,'kernel':row['Kernel_Name'],'grid':{k:row[k] for k in ['Grid_Size_X','Workgroup_Size_X','LDS_Block_Size','Scratch_Size']},'roles':roles,'integrity_problems':problems,'observed_waves_complete':not problems,'raw_bytes':next(root.glob(f'*_0_{dispatch}.att')).stat().st_size,'code_json_sha256':hashlib.sha256((ui/'code.json').read_bytes()).hexdigest()}
 # Capture object2 contains the fixture kernels; full .text identity matters.
 for name,path in [('frozen',a.frozen),('captured',root/'paired_gfx1151_code_object_id_2.out')]:
  out=root/(name+'.text');subprocess.run(['/opt/rocm/lib/llvm/bin/llvm-objcopy','--dump-section','.text='+str(out),str(path)],check=True,capture_output=True)

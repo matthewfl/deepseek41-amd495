@@ -1,0 +1,33 @@
+W1105 17:42:05.640869  410545 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.055625 sec
+W1105 17:42:05.657418  410545 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-ssa/control' ::     0.000000 sec
+W1105 17:42:05.959199  410545 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1105 17:42:05.990934  410545 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_gfx1151_code_object_id_1.out
+E1105 17:42:06.017803  410545 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_gfx1151_code_object_id_2.out
+E1105 17:42:06.031232  410549 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_42866_shader_engine_0_5.att
+E1105 17:42:06.040928  410549 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_42866_shader_engine_0_6.att
+CHECK N128 role0 words4194304 bit_mismatches0
+CHECK N128 role1 words4194304 bit_mismatches0
+ORACLE N128 spots64 FP64_NMSE4.55331476187e-11 maxabs1.06097286334e-05 owner_quant_bytes86507520 total_device_bytes155058176
+RESOURCE base reported_regs252 shared55296 local0
+RESOURCE specialized reported_regs233 shared61440 local0
+WINDOW0 arm0 reps28 per_launch_ms5.47746897 total_ms153.369125
+WINDOW0 arm1 reps21 per_launch_ms7.17325354 total_ms150.638321
+WINDOW1 arm1 reps21 per_launch_ms7.11683559 total_ms149.453552
+WINDOW1 arm0 reps28 per_launch_ms5.38642502 total_ms150.819901
+WINDOW2 arm0 reps28 per_launch_ms5.24352312 total_ms146.818649
+WINDOW2 arm1 reps21 per_launch_ms6.9753685 total_ms146.482742
+WINDOW3 arm1 reps21 per_launch_ms6.82538223 total_ms143.333023
+WINDOW3 arm0 reps28 per_launch_ms4.9812398 total_ms139.474716
+RESULT base_ms5.31497407 next_ms7.04610205 speedup0.754314092 independent_tiles256 weight_owner_bytes86507520 rawGU_same_F32_contract1 not_full_FFN_or_TPS1
+CHECK N97 role0 words4194304 bit_mismatches0
+CHECK N97 role1 words4194304 bit_mismatches0
+ORACLE N97 spots64 FP64_NMSE7.10220462956e-11 maxabs2.030088217e-05 owner_quant_bytes86507520 total_device_bytes155026432
+CHECK N64 role0 words4194304 bit_mismatches0
+CHECK N64 role1 words4194304 bit_mismatches0
+ORACLE N64 spots64 FP64_NMSE5.20095217616e-11 maxabs1.39706535265e-05 owner_quant_bytes86507520 total_device_bytes154992640
+PASS all rawGU full/tails checks
+W1105 17:42:07.572989  410545 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-ssa/control' ::     1.915569 sec
+E1105 17:42:07.577833  410545 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_kernel_trace.csv
+E1105 17:42:07.578989  410545 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-gu-wave-specialized-prefetch-att/paired_agent_info.csv
+W1105 17:42:13.975804  410545 simple_timer.cpp:55] [rocprofv3] output generation ::     6.400015 sec
+W1105 17:42:13.976076  410545 simple_timer.cpp:55] [rocprofv3] tool finalization ::     6.400318 sec
