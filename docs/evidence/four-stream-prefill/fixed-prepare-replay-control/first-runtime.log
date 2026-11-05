@@ -1,0 +1,130 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot0
+[New Thread 0x7fffa21ff6c0 (LWP 331150) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 331151) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 331152) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 331152) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=MXFP8
+SHARED_CODEC projection0 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684738442699
+SHARED_CODEC projection1 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684945561304
+SHARED_CODEC projection2 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684404263303
+[New Thread 0x7ffe6cfff6c0 (LWP 331156) (id 5)]
+[New Thread 0x7ffe60fff6c0 (LWP 331159) (id 6)]
+[New Thread 0x7ffe5afff6c0 (LWP 331160) (id 7)]
+[New Thread 0x7ffe5a7fe6c0 (LWP 331161) (id 8)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe593ff6c0 (LWP 331162) (id 9)]
+[New Thread 0x7ffe58bfe6c0 (LWP 331163) (id 10)]
+[New Thread 0x7ffe41fff6c0 (LWP 331164) (id 11)]
+[New Thread 0x7ffe417fe6c0 (LWP 331165) (id 12)]
+[New Thread 0x7ffe40ffd6c0 (LWP 331166) (id 13)]
+[New Thread 0x7ffe407fc6c0 (LWP 331167) (id 14)]
+[New Thread 0x7ffe3fffb6c0 (LWP 331168) (id 15)]
+[Thread 0x7ffe593ff6c0 (LWP 331162) (id 9) exited]
+[Thread 0x7ffe40ffd6c0 (LWP 331166) (id 13) exited]
+[Thread 0x7ffe417fe6c0 (LWP 331165) (id 12) exited]
+[Thread 0x7ffe58bfe6c0 (LWP 331163) (id 10) exited]
+[Thread 0x7ffe407fc6c0 (LWP 331167) (id 14) exited]
+[Thread 0x7ffe41fff6c0 (LWP 331164) (id 11) exited]
+[Thread 0x7ffe3fffb6c0 (LWP 331168) (id 15) exited]
+[New Thread 0x7fffa25ff6c0 (LWP 331169) (id 16)]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[cuda-admitted-arena] graphs=1 transient=0 retained=0 admitted_backing=268435456 physical=0
+[New Thread 0x7ffe3fffb6c0 (LWP 331171) (id 17)]
+[Thread 0x7ffe3fffb6c0 (LWP 331171) (id 17) exited]
+[Thread 0x7fffa25ff6c0 (LWP 331169) (id 16) exited]
+[deepseek4] shared prefill scratch grew 0.0->316.9 MiB across 3 chunk(s)
+Kernel Name: _ZL20k_get_rows_float_vecIfEvPKT_PKiPS0_lllmmmmmmmmm
+VGPU=0x555556469ba0 SWq=0x7fffed028000, HWq=0x7fff99000000, id=1
+	Dispatch Header =0xb02 (type=2, barrier=1, acquire=1, release=1), setup=0
+	grid=[262144, 1, 1], workgroup=[256, 1, 1]
+	private_seg_size=0, group_seg_size=0
+	kernel_obj=0x7fffa11b9d80, kernarg_address=0x0x7fff98a25f80
+	completion_signal=0x0, correlation_id=0
+	rptr=623, wptr=685
+:0:rocdevice.cpp            :3721: 95063662846 us:  Callback: Queue 0x7fff99000000 aborting with error : HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION: The agent attempted to access memory beyond the largest legal address. code: 0x29
+ROCm error: an illegal memory access was encountered
+  current device: -1, in function ggml_backend_cuda_synchronize at /home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:5358
+  hipStreamSynchronize(cuda_ctx->stream())
+ /home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:250: ROCm error
+
+Thread 1 "fixture" received signal SIGABRT, Aborted.
+0x00007fffece9a11c in ?? () from /usr/lib/libc.so.6
+
+Thread 8 (Thread 0x7ffe5a7fe6c0 (LWP 331161) "fixture"):
+#0  0x00007fffecea08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffecee4aad in clock_nanosleep () from /usr/lib/libc.so.6
+#2  0x00007fffecef0ee7 in nanosleep () from /usr/lib/libc.so.6
+#3  0x00005555559322a9 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<luce::deepseek4::AdaptiveMixedRegistry::bind_baseline_catalog(std::shared_ptr<luce::common::BaselineCatalog<luce::common::VmmExpertArena::Group> >, unsigned long, std::shared_ptr<luce::common::CanonicalExpertFile const>)::{lambda()#2}> > >::_M_run() ()
+#4  0x00007fffed2ea859 in ?? () from /usr/lib/libstdc++.so.6
+#5  0x00007ffe5a7fece4 in ?? ()
+#6  0x00007fffffffac67 in ?? ()
+#7  0x00007ffe5a7f4ff0 in ?? ()
+Backtrace stopped: previous frame identical to this frame (corrupt stack?)
+
+Thread 7 (Thread 0x7ffe5afff6c0 (LWP 331160) "fixture"):
+#0  0x00007fffecea08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffece94c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fffece9796c in pthread_cond_clockwait () from /usr/lib/libc.so.6
+#3  0x000055555594cd5b in luce::deepseek4::maintenance::SampleWorker::work_impl() ()
+#4  0x000055555594f49d in std::thread::_State_impl<std::thread::_Invoker<std::tuple<luce::deepseek4::maintenance::SampleWorker::SampleWorker(std::shared_ptr<luce::deepseek4::maintenance::IdleState>)::{lambda()#1}> > >::_M_run() ()
+#5  0x00007fffed2ea859 in ?? () from /usr/lib/libstdc++.so.6
+#6  0x00007ffe5afffce4 in ?? ()
+#7  0x00007fffffffabf7 in ?? ()
+
+Thread 6 (Thread 0x7ffe60fff6c0 (LWP 331159) "fixture"):
+#0  0x00007fffecea08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffece94c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fffece9796c in pthread_cond_clockwait () from /usr/lib/libc.so.6
+#3  0x000055555591aab0 in luce::deepseek4::AdaptiveMixedRegistry::work() ()
+#4  0x00007fffed2ea859 in ?? () from /usr/lib/libstdc++.so.6
+#5  0x00007ffe60fffce4 in ?? ()
+#6  0x00007fffffffabd7 in ?? ()
+#7  0x00007ffe60ff5ff0 in ?? ()
+Backtrace stopped: previous frame identical to this frame (corrupt stack?)
+
+Thread 5 (Thread 0x7ffe6cfff6c0 (LWP 331156) "fixture"):
+#0  0x00007fffecea08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffece94c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007fffece974ec in pthread_cond_wait () from /usr/lib/libc.so.6
+#3  0x00007fffed2df971 in ?? () from /usr/lib/libstdc++.so.6
+#4  0x00007ffe70c020c0 in ?? ()
+#5  0x000055555573c852 in luce::common::BaselineCatalog<luce::common::VmmExpertArena::Group>::run() ()
+#6  0x000055555573d395 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<luce::common::BaselineCatalog<luce::common::VmmExpertArena::Group>::start()::{lambda()#1}> > >::_M_run() ()
+#7  0x00007fffed2ea859 in ?? () from /usr/lib/libstdc++.so.6
+
+Thread 3 (Thread 0x7fffa19fe6c0 (LWP 331151) "fixture"):
+#0  0x00007fffecf1bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fffe1357661 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x0000000000000002 in ?? ()
+#3  0x00000000ffffffff in ?? ()
+#4  0x000055555632d930 in ?? ()
+#5  0x0000000000000000 in ?? ()
+
+Thread 2 (Thread 0x7fffa21ff6c0 (LWP 331150) "fixture"):
+#0  0x00007fffecf1bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fffe1357661 in ?? () from /opt/rocm/lib/libhsa-runtime64.so.1
+#2  0x0000000000000004 in ?? ()
+#3  0x00000000fffffffe in ?? ()
+#4  0x00007fff9c0011d0 in ?? ()
+#5  0x0000000000000000 in ?? ()
+
+Thread 1 (Thread 0x7fffed04c6c0 (LWP 331146) "fixture"):
+#0  0x00007fffece9a11c in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffece3e5d0 in raise () from /usr/lib/libc.so.6
+#2  0x00007fffece25685 in abort () from /usr/lib/libc.so.6
+#3  0x00007fffef920fac in ?? () from /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-base.so.0
+#4  0x3fe6247eb03a5585 in ?? ()
+#5  0x0000003000000018 in ?? ()
+#6  0x00007fffffff9d90 in ?? ()
+#7  0x00007fffffff9cc0 in ?? ()
