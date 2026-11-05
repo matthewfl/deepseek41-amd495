@@ -1,0 +1,1351 @@
+{
+  "scope": "GPUintervalabsence, NOThardwareidle orCPUcriticalpath. Owner-thread innermost temporalmarker attribution, NOTkernel-launch correlation.",
+  "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1",
+  "owner_tid": "366096",
+  "clock_offset_once_ns": 2,
+  "gap_count": 2059494,
+  "gap_total_ns": 195216307028,
+  "closure_minus_existing_ns": 0,
+  "gap_histogram_duration_ns": {
+    "10-100ms": 13034893859,
+    "10-100us": 1994034688,
+    "1-10ms": 148520882862,
+    "100ms_plus": 9477986725,
+    "0.1-1ms": 16803098404,
+    "under10us": 5385410490
+  },
+  "gap_histogram_count": {
+    "10-100ms": 713,
+    "10-100us": 67107,
+    "1-10ms": 61738,
+    "100ms_plus": 14,
+    "0.1-1ms": 32090,
+    "under10us": 1897832
+  },
+  "exclusive_gap_by_innermost_marker_ns": {
+    "ds4.layer_range": 146777033276,
+    "ds4.cohort.packed_compute": 23036130243,
+    "ds4.cohort.finish_member": 7512433054,
+    "unmarked_ownerthread": 7429348310,
+    "ds4.cohort.prepare_member": 5034867088,
+    "ds4.cohort.layer": 4538532620,
+    "ds4.cohort.packed_allocate": 558854023,
+    "ds4.paged_gathered_step": 139121828,
+    "ds4.cohort.packed_retire": 119344518,
+    "ds4.cohort.packed_build": 39760789,
+    "ds4.expert.publication_attempt": 30877949,
+    "ds4.engram.consumer_wait": 3330
+  },
+  "overlapping_marker_gap_intersection_ns": {
+    "ds4.cohort.layer": 187647833560,
+    "ds4.cohort.prepare_member": 151811900364,
+    "ds4.layer_range": 146777033276,
+    "ds4.cohort.packed_compute": 23036130243,
+    "ds4.cohort.finish_member": 7512433054,
+    "ds4.cohort.packed_allocate": 558854023,
+    "ds4.paged_gathered_step": 139125158,
+    "ds4.cohort.packed_retire": 119344518,
+    "ds4.cohort.packed_build": 39760789,
+    "ds4.expert.publication_attempt": 30877949,
+    "ds4.engram.consumer_wait": 3330
+  },
+  "marker_intersections_NOT_ADDITIVE": true,
+  "top_neighbor_pairs": [
+    {
+      "preceding": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "gap_ns": 85320284804,
+      "count": 37845,
+      "mean_gap_ns": 2254466.5029462283,
+      "median_gap_ns": 2327890
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "__amd_rocclr_copyBuffer",
+      "gap_ns": 13170869128,
+      "count": 71167,
+      "mean_gap_ns": 185069.89374288646,
+      "median_gap_ns": 11130
+    },
+    {
+      "preceding": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "following": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "gap_ns": 12485169954,
+      "count": 3915,
+      "mean_gap_ns": 3189060.0137931034,
+      "median_gap_ns": 3780400
+    },
+    {
+      "preceding": "ds4_prefill_two_pass::pv_tiled(float*, __half const*, float const*, __half const*, int const*, int const*, int const*, int, float const*, bool)",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "gap_ns": 12127627012,
+      "count": 4540,
+      "mean_gap_ns": 2671283.482819383,
+      "median_gap_ns": 2722590
+    },
+    {
+      "preceding": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "following": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+      "gap_ns": 9440541804,
+      "count": 1305,
+      "mean_gap_ns": 7234131.650574713,
+      "median_gap_ns": 7285298
+    },
+    {
+      "preceding": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, false, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+      "following": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+      "gap_ns": 9074126487,
+      "count": 700,
+      "mean_gap_ns": 12963037.83857143,
+      "median_gap_ns": 13381808
+    },
+    {
+      "preceding": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+      "following": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "gap_ns": 5813917594,
+      "count": 5975,
+      "mean_gap_ns": 973040.6015062762,
+      "median_gap_ns": 1027440
+    },
+    {
+      "preceding": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "gap_ns": 5194485308,
+      "count": 6756,
+      "mean_gap_ns": 768869.9390171699,
+      "median_gap_ns": 977740
+    },
+    {
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "__amd_rocclr_fillBufferAligned",
+      "gap_ns": 4954728953,
+      "count": 24,
+      "mean_gap_ns": 206447039.70833334,
+      "median_gap_ns": 23640
+    },
+    {
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "void cpy_scalar<&(void cpy_1_scalar<int, int>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+      "gap_ns": 4543251362,
+      "count": 3912,
+      "mean_gap_ns": 1161362.822597137,
+      "median_gap_ns": 1146720
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "gap_ns": 3293965339,
+      "count": 5000,
+      "mean_gap_ns": 658793.0678,
+      "median_gap_ns": 460950
+    },
+    {
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "gap_ns": 2920108851,
+      "count": 700253,
+      "mean_gap_ns": 4170.076887924793,
+      "median_gap_ns": 2360
+    },
+    {
+      "preceding": "ds4_hc_post_vec4_kernel(float const*, float const*, float const*, float*, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "gap_ns": 2901385906,
+      "count": 5176,
+      "mean_gap_ns": 560545.9632921175,
+      "median_gap_ns": 482190
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "gap_ns": 2604487689,
+      "count": 253,
+      "mean_gap_ns": 10294417.743083004,
+      "median_gap_ns": 10094510
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "gap_ns": 2248841265,
+      "count": 694424,
+      "mean_gap_ns": 3238.4267608838404,
+      "median_gap_ns": 2360
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "gap_ns": 1981468175,
+      "count": 4964,
+      "mean_gap_ns": 399167.64202256245,
+      "median_gap_ns": 11960
+    },
+    {
+      "preceding": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "gap_ns": 1950249051,
+      "count": 514,
+      "mean_gap_ns": 3794258.8540856033,
+      "median_gap_ns": 3751090
+    },
+    {
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "gap_ns": 1746728811,
+      "count": 4,
+      "mean_gap_ns": 436682202.75,
+      "median_gap_ns": 82712166
+    },
+    {
+      "preceding": "ds41_capture_prefill_slice(unsigned long*, ds41_sample_tail*, float const*, int const*, float const*, unsigned char const*, int, int, int*)",
+      "following": "__amd_rocclr_copyBuffer",
+      "gap_ns": 1437248541,
+      "count": 1305,
+      "mean_gap_ns": 1101339.8781609195,
+      "median_gap_ns": 1111880
+    },
+    {
+      "preceding": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, false, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "gap_ns": 1388026854,
+      "count": 512,
+      "mean_gap_ns": 2710989.94921875,
+      "median_gap_ns": 2733880
+    },
+    {
+      "preceding": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+      "following": "ds4_indexer_qat_kernel(float*, float const*, long, long, long, bool)",
+      "gap_ns": 1334352199,
+      "count": 1820,
+      "mean_gap_ns": 733160.5489010989,
+      "median_gap_ns": 108860
+    },
+    {
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "ds4_inverse_rope_coefficients_kernel(float*, int, ds4_inverse_rope_params)",
+      "gap_ns": 1082050382,
+      "count": 1308,
+      "mean_gap_ns": 827255.6437308869,
+      "median_gap_ns": 609060
+    },
+    {
+      "preceding": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "following": "__amd_rocclr_copyBuffer",
+      "gap_ns": 957052052,
+      "count": 253,
+      "mean_gap_ns": 3782814.434782609,
+      "median_gap_ns": 3101131
+    },
+    {
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "gap_ns": 952146071,
+      "count": 1313,
+      "mean_gap_ns": 725168.3709063214,
+      "median_gap_ns": 257470
+    },
+    {
+      "preceding": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "following": "__amd_rocclr_fillBufferAligned",
+      "gap_ns": 496687540,
+      "count": 3,
+      "mean_gap_ns": 165562513.33333334,
+      "median_gap_ns": 29427461
+    }
+  ],
+  "top_gaps": [
+    {
+      "s": 146279636630602,
+      "e": 146284576403987,
+      "duration_ns": 4939773385,
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "__amd_rocclr_fillBufferAligned",
+      "marker_pieces": [
+        {
+          "s": 146279636630602,
+          "e": 146284576403987,
+          "name": "unmarked_ownerthread"
+        }
+      ]
+    },
+    {
+      "s": 146284651585065,
+      "e": 146286226305206,
+      "duration_ns": 1574720141,
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "marker_pieces": [
+        {
+          "s": 146284651585065,
+          "e": 146286226305206,
+          "name": "unmarked_ownerthread"
+        }
+      ]
+    },
+    {
+      "s": 146287629289884,
+      "e": 146288158772140,
+      "duration_ns": 529482256,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "marker_pieces": [
+        {
+          "s": 146287629289884,
+          "e": 146287629341625,
+          "name": "ds4.layer_range"
+        },
+        {
+          "s": 146287629341625,
+          "e": 146287629358045,
+          "name": "ds4.cohort.prepare_member"
+        },
+        {
+          "s": 146287629358045,
+          "e": 146287629360115,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146287629360115,
+          "e": 146287629386675,
+          "name": "ds4.cohort.packed_build"
+        },
+        {
+          "s": 146287629386675,
+          "e": 146287629388325,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146287629388325,
+          "e": 146288155518359,
+          "name": "ds4.cohort.packed_allocate"
+        },
+        {
+          "s": 146288155518359,
+          "e": 146288155543629,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146288155543629,
+          "e": 146288158772140,
+          "name": "ds4.cohort.packed_compute"
+        }
+      ]
+    },
+    {
+      "s": 147409790621431,
+      "e": 147410316325857,
+      "duration_ns": 525704426,
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 147409790621431,
+          "e": 147410316325857,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146286227644006,
+      "e": 146286677164784,
+      "duration_ns": 449520778,
+      "preceding": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "following": "__amd_rocclr_fillBufferAligned",
+      "marker_pieces": [
+        {
+          "s": 146286227644006,
+          "e": 146286677164784,
+          "name": "unmarked_ownerthread"
+        }
+      ]
+    },
+    {
+      "s": 146822169753064,
+      "e": 146822419345958,
+      "duration_ns": 249592894,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "marker_pieces": [
+        {
+          "s": 146822169753064,
+          "e": 146822419345958,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 147375006155727,
+      "e": 147375239253382,
+      "duration_ns": 233097655,
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 147375006155727,
+          "e": 147375239253382,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 147441636637042,
+      "e": 147441844905257,
+      "duration_ns": 208268215,
+      "preceding": "void k_set_rows<float, long, __half>(float const*, long const*, __half*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "marker_pieces": [
+        {
+          "s": 147441636637042,
+          "e": 147441844905257,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146287055950741,
+      "e": 146287262160267,
+      "duration_ns": 206209526,
+      "preceding": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "following": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "marker_pieces": [
+        {
+          "s": 146287055950741,
+          "e": 146287262160267,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146288202453017,
+      "e": 146288323689585,
+      "duration_ns": 121236568,
+      "preceding": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "following": "void k_argsort_f32_i32<(ggml_sort_order)1>(float const*, int*, int, int, int const*, int)",
+      "marker_pieces": [
+        {
+          "s": 146288202453017,
+          "e": 146288323689585,
+          "name": "ds4.cohort.packed_compute"
+        }
+      ]
+    },
+    {
+      "s": 146543016051343,
+      "e": 146543135519141,
+      "duration_ns": 119467798,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "marker_pieces": [
+        {
+          "s": 146543016051343,
+          "e": 146543135519141,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146797690985353,
+      "e": 146797805187891,
+      "duration_ns": 114202538,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "marker_pieces": [
+        {
+          "s": 146797690985353,
+          "e": 146797805187891,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146476781023748,
+      "e": 146476885397335,
+      "duration_ns": 104373587,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "marker_pieces": [
+        {
+          "s": 146476781023748,
+          "e": 146476781038758,
+          "name": "ds4.cohort.prepare_member"
+        },
+        {
+          "s": 146476781038758,
+          "e": 146476885397335,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146838162608048,
+      "e": 146838264945006,
+      "duration_ns": 102336958,
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146838162608048,
+          "e": 146838264945006,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146286751024972,
+      "e": 146286833737138,
+      "duration_ns": 82712166,
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "marker_pieces": [
+        {
+          "s": 146286751024972,
+          "e": 146286833737138,
+          "name": "unmarked_ownerthread"
+        }
+      ]
+    },
+    {
+      "s": 146286893762267,
+      "e": 146286968558764,
+      "duration_ns": 74796497,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "marker_pieces": [
+        {
+          "s": 146286893762267,
+          "e": 146286968558764,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 147629718744207,
+      "e": 147629781158877,
+      "duration_ns": 62414670,
+      "preceding": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "following": "void mul_mat_vec_mxfp8<4, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+      "marker_pieces": [
+        {
+          "s": 147629718744207,
+          "e": 147629781158877,
+          "name": "ds4.paged_gathered_step"
+        }
+      ]
+    },
+    {
+      "s": 146409647065148,
+      "e": 146409703501088,
+      "duration_ns": 56435940,
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146409647065148,
+          "e": 146409703501088,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146522029260418,
+      "e": 146522085343538,
+      "duration_ns": 56083120,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "marker_pieces": [
+        {
+          "s": 146522029260418,
+          "e": 146522085343538,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146286679712544,
+      "e": 146286729241671,
+      "duration_ns": 49529127,
+      "preceding": "__amd_rocclr_fillBufferAligned",
+      "following": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "marker_pieces": [
+        {
+          "s": 146286679712544,
+          "e": 146286729241671,
+          "name": "unmarked_ownerthread"
+        }
+      ]
+    },
+    {
+      "s": 146550977044556,
+      "e": 146551026137116,
+      "duration_ns": 49092560,
+      "preceding": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146550977044556,
+          "e": 146551026137116,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 147251382705912,
+      "e": 147251429749281,
+      "duration_ns": 47043369,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "marker_pieces": [
+        {
+          "s": 147251382705912,
+          "e": 147251382722493,
+          "name": "ds4.cohort.prepare_member"
+        },
+        {
+          "s": 147251382722493,
+          "e": 147251429749281,
+          "name": "ds4.layer_range"
+        }
+      ]
+    },
+    {
+      "s": 146847285693035,
+      "e": 146847331402184,
+      "duration_ns": 45709149,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146847285693035,
+          "e": 146847329530684,
+          "name": "ds4.cohort.finish_member"
+        },
+        {
+          "s": 146847329530684,
+          "e": 146847329540214,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146847329540214,
+          "e": 146847331402184,
+          "name": "ds4.cohort.finish_member"
+        }
+      ]
+    },
+    {
+      "s": 146647671711114,
+      "e": 146647717316254,
+      "duration_ns": 45605140,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146647671711114,
+          "e": 146647715658153,
+          "name": "ds4.cohort.finish_member"
+        },
+        {
+          "s": 146647715658153,
+          "e": 146647715667033,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146647715667033,
+          "e": 146647717316254,
+          "name": "ds4.cohort.finish_member"
+        }
+      ]
+    },
+    {
+      "s": 146499815420490,
+      "e": 146499861008619,
+      "duration_ns": 45588129,
+      "preceding": "__amd_rocclr_copyBuffer",
+      "following": "__amd_rocclr_copyBuffer",
+      "marker_pieces": [
+        {
+          "s": 146499815420490,
+          "e": 146499859070850,
+          "name": "ds4.cohort.finish_member"
+        },
+        {
+          "s": 146499859070850,
+          "e": 146499859077100,
+          "name": "ds4.cohort.layer"
+        },
+        {
+          "s": 146499859077100,
+          "e": 146499861008619,
+          "name": "ds4.cohort.finish_member"
+        }
+      ]
+    }
+  ],
+  "coarse_samples_high_gap": [
+    {
+      "s": 147409624231739,
+      "e": 147411644168759,
+      "GPU_gap_ns": 828953145,
+      "gap_fraction": 0.41038563915225434,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998238049,
+          "runqueue_delta_ns": 110560,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1990020075,
+          "runqueue_delta_ns": 94080,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1017453802,
+          "runqueue_delta_ns": 40160,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1013787996,
+          "runqueue_delta_ns": 1285640,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1001795659,
+          "runqueue_delta_ns": 144910,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 984942224,
+          "runqueue_delta_ns": 314290,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146821894369614,
+      "e": 146823896424985,
+      "GPU_gap_ns": 491688217,
+      "gap_fraction": 0.2455917174530534,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998066818,
+          "runqueue_delta_ns": 47140,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1985790717,
+          "runqueue_delta_ns": 46940,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1257643859,
+          "runqueue_delta_ns": 103330,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1255539009,
+          "runqueue_delta_ns": 86610,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1191863989,
+          "runqueue_delta_ns": 64450,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1164265529,
+          "runqueue_delta_ns": 43090,
+          "wchan_at_interval_end": "futex_do_wait"
+        }
+      ]
+    },
+    {
+      "s": 147373519627075,
+      "e": 147375521641605,
+      "GPU_gap_ns": 479515257,
+      "gap_fraction": 0.2395163720415156,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998750828,
+          "runqueue_delta_ns": 48820,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1997397118,
+          "runqueue_delta_ns": 70320,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1303344699,
+          "runqueue_delta_ns": 49750,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1283864408,
+          "runqueue_delta_ns": 56920,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1279001858,
+          "runqueue_delta_ns": 134920,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1244537089,
+          "runqueue_delta_ns": 79530,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147628112946557,
+      "e": 147630114965668,
+      "GPU_gap_ns": 463563675,
+      "gap_fraction": 0.23154807686548604,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1995903836,
+          "runqueue_delta_ns": 814550,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1841215269,
+          "runqueue_delta_ns": 113480,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1413087991,
+          "runqueue_delta_ns": 696430,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1391023446,
+          "runqueue_delta_ns": 105530,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1390572943,
+          "runqueue_delta_ns": 3058260,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1369877231,
+          "runqueue_delta_ns": 105670,
+          "wchan_at_interval_end": "futex_do_wait"
+        }
+      ]
+    },
+    {
+      "s": 147586043143671,
+      "e": 147588045465741,
+      "GPU_gap_ns": 440738441,
+      "gap_fraction": 0.2201136608357915,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997564686,
+          "runqueue_delta_ns": 56500,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982488298,
+          "runqueue_delta_ns": 230770,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1342824009,
+          "runqueue_delta_ns": 257140,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1340868315,
+          "runqueue_delta_ns": 444190,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1317862410,
+          "runqueue_delta_ns": 119340,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1311181350,
+          "runqueue_delta_ns": 116590,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146819892260734,
+      "e": 146821894369614,
+      "GPU_gap_ns": 395464952,
+      "gap_fraction": 0.19752419858404505,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997821738,
+          "runqueue_delta_ns": 78740,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1954316428,
+          "runqueue_delta_ns": 142790,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1401582969,
+          "runqueue_delta_ns": 103280,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1372509319,
+          "runqueue_delta_ns": 37460,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1363935978,
+          "runqueue_delta_ns": 88140,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1340869889,
+          "runqueue_delta_ns": 171810,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146944203503789,
+      "e": 146946205513930,
+      "GPU_gap_ns": 393409233,
+      "gap_fraction": 0.19650711299768586,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998252638,
+          "runqueue_delta_ns": 158800,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1951885698,
+          "runqueue_delta_ns": 129980,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1392641299,
+          "runqueue_delta_ns": 95450,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1389511612,
+          "runqueue_delta_ns": 115000,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1367305649,
+          "runqueue_delta_ns": 15810,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1350822661,
+          "runqueue_delta_ns": 132040,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146779790681379,
+      "e": 146781792686910,
+      "GPU_gap_ns": 384599732,
+      "gap_fraction": 0.1921072274999624,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998136998,
+          "runqueue_delta_ns": 50880,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982211708,
+          "runqueue_delta_ns": 99710,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1421093269,
+          "runqueue_delta_ns": 225470,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1407446369,
+          "runqueue_delta_ns": 180640,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1386007669,
+          "runqueue_delta_ns": 26550,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1331790830,
+          "runqueue_delta_ns": 108310,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147112682650608,
+      "e": 147114686727199,
+      "GPU_gap_ns": 382448650,
+      "gap_fraction": 0.19083534617265532,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997420058,
+          "runqueue_delta_ns": 241300,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982439988,
+          "runqueue_delta_ns": 144930,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1447636729,
+          "runqueue_delta_ns": 201510,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1391541220,
+          "runqueue_delta_ns": 138690,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1385396779,
+          "runqueue_delta_ns": 39240,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1324603248,
+          "runqueue_delta_ns": 48200,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146799818800582,
+      "e": 146801820547513,
+      "GPU_gap_ns": 381050606,
+      "gap_fraction": 0.19035903095384837,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 2023229039,
+          "runqueue_delta_ns": 30820,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1979283959,
+          "runqueue_delta_ns": 158900,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1456312719,
+          "runqueue_delta_ns": 282880,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1418141431,
+          "runqueue_delta_ns": 30180,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1406242920,
+          "runqueue_delta_ns": 145280,
+          "wchan_at_interval_end": "futex_do_wait"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1403019409,
+          "runqueue_delta_ns": 146300,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147070591481983,
+      "e": 147072593132613,
+      "GPU_gap_ns": 380166911,
+      "gap_fraction": 0.18992670614052162,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997070118,
+          "runqueue_delta_ns": 75650,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982431028,
+          "runqueue_delta_ns": 86050,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1442419119,
+          "runqueue_delta_ns": 106620,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1413529870,
+          "runqueue_delta_ns": 102770,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1368231829,
+          "runqueue_delta_ns": 184990,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1335160721,
+          "runqueue_delta_ns": 104370,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147562009225567,
+      "e": 147564013464548,
+      "GPU_gap_ns": 380263660,
+      "gap_fraction": 0.1897296997039097,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997829598,
+          "runqueue_delta_ns": 69810,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1984246560,
+          "runqueue_delta_ns": 138110,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1435715389,
+          "runqueue_delta_ns": 57640,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1398262331,
+          "runqueue_delta_ns": 135370,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1366825385,
+          "runqueue_delta_ns": 148680,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1352181301,
+          "runqueue_delta_ns": 145730,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 146841928153147,
+      "e": 146843930268168,
+      "GPU_gap_ns": 379070413,
+      "gap_fraction": 0.18933498276770583,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997761828,
+          "runqueue_delta_ns": 179970,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982417198,
+          "runqueue_delta_ns": 131900,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1421071038,
+          "runqueue_delta_ns": 177540,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1418769328,
+          "runqueue_delta_ns": 132560,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1361216168,
+          "runqueue_delta_ns": 129910,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1358544258,
+          "runqueue_delta_ns": 111650,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147154832562842,
+      "e": 147156834310122,
+      "GPU_gap_ns": 377785344,
+      "gap_fraction": 0.18872779185192648,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1997761508,
+          "runqueue_delta_ns": 37160,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1981179299,
+          "runqueue_delta_ns": 185580,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1433022819,
+          "runqueue_delta_ns": 19410,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1407100409,
+          "runqueue_delta_ns": 170190,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1383825088,
+          "runqueue_delta_ns": 76880,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1342823290,
+          "runqueue_delta_ns": 141120,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    },
+    {
+      "s": 147196943787407,
+      "e": 147198945293547,
+      "GPU_gap_ns": 377269453,
+      "gap_fraction": 0.18849277824348817,
+      "top_runtime_threads": [
+        {
+          "tid": 365453,
+          "runtime_delta_ns": 1998267028,
+          "runqueue_delta_ns": 33620,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 366096,
+          "runtime_delta_ns": 1982829028,
+          "runqueue_delta_ns": 270000,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365543,
+          "runtime_delta_ns": 1425316139,
+          "runqueue_delta_ns": 29690,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365544,
+          "runtime_delta_ns": 1403961060,
+          "runqueue_delta_ns": 116040,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365545,
+          "runtime_delta_ns": 1382166199,
+          "runqueue_delta_ns": 66470,
+          "wchan_at_interval_end": "0"
+        },
+        {
+          "tid": 365542,
+          "runtime_delta_ns": 1362747613,
+          "runqueue_delta_ns": 464970,
+          "wchan_at_interval_end": "0"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "KernelCSV excludesCPUactivity/queuewait/copiesnotrepresentedaskernels; GPUabsence isnotdeviceidleproof.",
+    "Innermostmarker identifiescode scopesonly; CPUwork vs blocking/synchronization requiresstackprofile.",
+    "Per-nameintersectiontotals are nested/overlapping and NOTadditive; exclusivegapcategoriescloseexactly.",
+    "Processsamplescoarse intervalcorrelations, wchanonlyendpoint, no offCPUstackcausality.",
+    "Both existingperfcyclesandcpu-clockrequestsfailed255; noCPUstackprofileexists."
+  ]
+}

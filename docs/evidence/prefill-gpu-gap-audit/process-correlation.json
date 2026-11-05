@@ -1,0 +1,58 @@
+{
+  "runtime_ns": 869987413642,
+  "runqueue_wait_ns": 43237180,
+  "sample_interval_wall_ns": 874393473681,
+  "complete_intervals": 436,
+  "wchan_endpoints": {
+    "0": 436
+  },
+  "scope": "OnlysampleintervalsfullyinsideHTTPwindow; laterportiononly,notwholeworkload; onCPUdoesnotdistinguishspin/usefulwork.",
+  "perf_cpu_clock_receipt": {
+    "scope": "30-second software CPU-clock user-space sample during instrumented128K; hardware cycles event rejected separately",
+    "command": [
+      "perf",
+      "record",
+      "-F",
+      "99",
+      "-e",
+      "cpu-clock:u",
+      "--call-graph",
+      "fp",
+      "-p",
+      "365447",
+      "-o",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/cpu-sample/cpu-clock.data",
+      "--",
+      "sleep",
+      "30"
+    ],
+    "monotonic_before_ns": 146633113351549,
+    "realtime_before_ns": 1793907691122346872,
+    "returncode": 255,
+    "monotonic_after_ns": 146633140457848,
+    "realtime_after_ns": 1793907691149452901
+  },
+  "raw_inputs": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/sdk/cohort-prefill128k4_agent_info.csv": {
+      "bytes": 1338,
+      "mtime_ns": 1793908695808105110
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/sdk/cohort-prefill128k4_marker_api_trace.csv": {
+      "bytes": 501146260,
+      "mtime_ns": 1793908695808105110
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/sdk/cohort-prefill128k4_kernel_trace.csv": {
+      "bytes": 442794972,
+      "mtime_ns": 1793908694336105153
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/process-gpu-samples.jsonl": {
+      "bytes": 1188782,
+      "mtime_ns": 1793908696130105100
+    }
+  },
+  "small_receipt_sha256": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/band-analysis.json": "a383a3048d09b109fa7885f9b86bc74b56f2af5f860d6010412deb230f0782f7",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/analysis.json": "f469a24d8b1940678af3006f71d8cf78f41cd288d48d6eb25f98b5640ea3fe69",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1/process-gpu-samples.jsonl": "bf069b3a45eb52799a0ecc664a401d23f9ebc68f35c249e5b8cfb220d829e517"
+  }
+}
