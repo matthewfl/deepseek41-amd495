@@ -1254,6 +1254,9 @@ void ggml_cuda_op_ds4_indexer_score(
         return;
     }
     if (wmma_capable && use_m32_prefill) {
+        const bool prefill_cache_b = ds4_indexer_prefill_cache_b_enabled(
+            device_info.cc == GGML_CUDA_CC_OFFSET_AMD + 0x1151,
+            q->type == GGML_TYPE_F32, n_tokens, n_head, n_comp);
 #define DS4_LAUNCH_M32_PREFILL_INDEXER(DB, CB, F16Q)                    \
         ds4_indexer_score_wmma_m32_prefill_kernel<DB, CB, F16Q>         \
             <<<grid, 256, 0, stream>>>(                                \
@@ -1282,7 +1285,7 @@ void ggml_cuda_op_ds4_indexer_score(
                 const dim3 grid(
                     (unsigned) full_tiles, token_tiles, 1);
                 const int comp_offset = 0;
-                if (use_m32_cache_b) {
+                if (prefill_cache_b) {
                     DS4_DISPATCH_M32_PREFILL(true, true);
                 } else {
                     DS4_DISPATCH_M32_PREFILL(true, false);
@@ -1291,7 +1294,7 @@ void ggml_cuda_op_ds4_indexer_score(
             if (full_tiles * 128 < n_comp) {
                 const dim3 grid(1, token_tiles, 1);
                 const int comp_offset = full_tiles * 128;
-                if (use_m32_cache_b) {
+                if (prefill_cache_b) {
                     DS4_DISPATCH_M32_PREFILL(false, true);
                 } else {
                     DS4_DISPATCH_M32_PREFILL(false, false);
@@ -1301,7 +1304,7 @@ void ggml_cuda_op_ds4_indexer_score(
             const dim3 grid((unsigned) ((n_comp + 127) / 128),
                             token_tiles, 1);
             const int comp_offset = 0;
-            if (use_m32_cache_b) {
+            if (prefill_cache_b) {
                 DS4_DISPATCH_M32_PREFILL(false, true);
             } else {
                 DS4_DISPATCH_M32_PREFILL(false, false);

@@ -23,3 +23,9 @@ Resourcesactual85→139VGPR,both25,216LDS/0private/0spill; noassumedsameoccupanc
 Root-authorized candidatecounter normal0: `<true,true,false>` dispatch1, GCEAread34,872,440×32=1.115918080GB,write16,777,227×32=0.536871264GB,86.874872msprofiled. Readrequestreduction32.7× versusuncached36.491GB, butstageonly~20%faster. This establishesregisterreuse removesrepeateddownstreamrequests, notthatDDRwasbottleneck; profilerrequestsnotphysicalDDR. Sameprecision/math.
 
 Additionalratio1GDB39200 normal0: N131072,grid1024×64,all268,435,456F32scorewordsbitexactbetweenvariants,FP64spotsmaxabs0/allfinite/causalmaskpass,threeeventrepeats157.030930mscached. No separateuncachedratio1timingclaimed. Alllocksreleased; nofurtherGPUworkneededforthiscontrol.
+
+## Separate prefill-local default patch
+
+Qualifiedsourcepolicy: onexactgfx1151, F32query/T2048/H32 andaligned128compressedbacking6144..131072, absentexistingoverride defaultsCACHE_Btrue. Explicit `GGML_DS4_INDEXER_M32_CACHE_B`0/1/empty preservesexistingmeaning. DecodeM32(nt2..8) block retainsoldglobalbool; F16query/defaultotherdevices/shapesuntouched. Outsideguardusesoldkernel, preservingconfigured401408capacity andlargerhistories. No newflag/Weightsfield/scratchsize/allocatorcredit.
+
+SmallCPUtest `bench/check_indexer_prefill_cache_policy.cpp` exercisesguardboundaries andoverrides(actualhelper,nottextmatch). PASS. PrivateproductionactualscorerTUcompile28199 exits0 underflock-w60/timeout120, noGPU. Initialcompileplanomitted`-xhip`andfailedbeforecompilation; correctedplanexplicitHIP. Rootbuild/serverintegrationstillrequired; thisreceiptisnottestedservingperformance. Fullrun49.56sindexerbudget×~19%scorerimprovement suggestsroughly9sbestsimplefamilysaving, NOTapproach1000TPSalone.
