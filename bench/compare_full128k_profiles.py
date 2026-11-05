@@ -51,23 +51,23 @@ def load(root):
  for name in ['process-gpu-samples.jsonl','gpu-metrics-window.jsonl']:
   path=root/name
   if not path.exists():continue
-  values=collections.defaultdict(list);n=0
+  values=collections.defaultdict(list);n=0;sample_times=[]
   for line in path.open():
    x=json.loads(line);t=x.get('monotonic_ns',0)+offset
    if not analysis['begin_ns']<=t<=analysis['end_ns']:continue
-   n+=1
+   n+=1;sample_times.append(t)
    for k in ['socket_mw','gfx_mw','core_mw','gfx_mhz']:
     if isinstance(x.get(k),(int,float)):values[k].append(x[k])
    for k,v in x.get('sysfs',{}).items():
     try:values[k].append(float(v))
     except (TypeError,ValueError):pass
-  sample[name]={'samples':n,'values':{k:{'median':statistics.median(v),'min':min(v),'max':max(v)} for k,v in values.items()}}
+  sample[name]={'samples':n,'first_timestamp_ns':min(sample_times) if sample_times else None,'last_timestamp_ns':max(sample_times) if sample_times else None,'values':{k:{'median':statistics.median(v),'min':min(v),'max':max(v)} for k,v in values.items() if v}}
  return {'artifact':str(root),'workload':w,'wall_s':analysis['wall_s'],'aggregate_fresh_tps':analysis['aggregate_fresh_tps'],
   'gpu_union_s':analysis['gpu_interval_union_s'],'outside_kernel_union_s':analysis['gpu_uncovered_wall_s'],
   'stages_union_s':dict(stages),'families_union_s':families,'route_committed_delta':route,
   'snapshot':read(root/'snapshot-receipt.json'),'environment':env,'config_sha256':hashlib.sha256((root/'server.toml').read_bytes()).hexdigest(),
   'clock':{k:analysis['clock'].get(k) for k in ['translation_offset_ns','boundary_uncertainty_ns']},
-  'process_limits':read(root/'process-limits.json') if (root/'process-limits.json').exists() else None,
+  'process_limits':read(root/'process-limits.json') if (root/'process-limits.json').exists() else read(root/'launcher-limits.json') if (root/'launcher-limits.json').exists() else None,
   'backing_log_matches':{'count':len(backing),'first':backing[:12],'last':backing[-12:]},'telemetry':sample,
   'requested_bands':bands.get('requested_band_summary',{}),'band_closure':bands['closure'],'top_kernels':analysis.get('top_kernels',[])}
 

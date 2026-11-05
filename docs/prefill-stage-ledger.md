@@ -1,6 +1,8 @@
 # Four-stream 128K prefill: stage ledger and overlap decisions
 
-The current instrumented run delivers **388.24 aggregate tokens/s**, taking **1350.421 s** for four fresh 131072-token prompts. The previous uninstrumented result is **401.85 tokens/s**; this is not a controlled comparison. At **1000 aggregate tokens/s**, the same workload must finish in **524.288 s**. We need an overall architectural improvement of approximately **2.58×** from the profiled run, rather than another small isolated kernel improvement.
+The finalized current instrumented run delivers **450.375 aggregate tokens/s**, taking **1164.114 s** for four fresh131072-token prompts (524288 total, zero cached tokens). The prior matched kernel+marker profile measured388.240TPS /1350.421s: the new run is **1.160×** faster and saves186.307s. It includes three changes together: native packet loading, prefill indexer key reuse and output-A strided conversion. This is not an isolated causal ablation.
+
+At **1000 aggregate tokens/s**, the same workload must finish in **524.288s**. The remaining gap is **639.826s**, requiring **2.220×** from the current run. Capacity401408×4, member rows2048, precision, policy and configuration remain unchanged. The older401.85 uninstrumented result is historical and not the matched reference here. See the [final comparison](evidence/four128k-post-profile-comparison/README.md) and [overlap architecture plan](prefill-overlap-plan.md).
 
 ## What the numbers mean
 
@@ -10,22 +12,25 @@ The full-run ledger uses one completed four-stream run. Its major-stage bytes co
 
 ## Full-run stage ledger
 
-|Stage|Duration s|Logical TB|MB/prompt token|Logical GB/s while active|Useful PFLOP|Useful TFLOP/s while active|
-|---|---:|---:|---:|---:|---:|---:|
-|Routed FFN including prep/combine|495.854|39.837|75.983|80.3|4.5054|9.09|
-|Dense GEMMs|270.082|62.503|119.215|231.4|3.8697|14.33|
-|Attention|148.304|34.492|65.788|232.6|0.8169|5.51|
-|Indexer scoring|49.560|22.276|42.487|449.5|0.4635|9.35|
-|Modeled subtotal|963.799|159.107|303.473|165.1|9.6555|10.02|
-|Other GPU operations|191.406|unknown|unknown|unknown|unknown|unknown|
-|Outside GPU kernel union|195.216|unknown|unknown|unknown|unknown|unknown|
-|Full wall|1350.421|at least the modeled scope above|—|117.8 modeled payload / wall|9.6555 useful dots|7.15 useful dots / wall|
+Current durations below come from the finalized post-optimization run. Useful dots retain the same descriptor/causal-plan census. Byte columns are **source proxies, not current measured DDR traffic**: L=legacy routed model predating packetization/changed format mix; P=representative unchanged-shape operand model; H=hybrid indexer model rebased using actual cached dispatch rectangles. Unknown other traffic is not zero.
 
-**Sum bytes and durations first, then divide. Do not add active GB/s or active TFLOP/s.** Kernel families overlap by only 43 microseconds, below the precision displayed. Outside-kernel time can include DMA, synchronization and instrumentation; it is not automatically removable CPU overhead.
+|Stage|Current s|Proxy TB (scope)|Proxy GB/s while active|Useful PFLOP|Useful TFLOP/s while active|
+|---|---:|---:|---:|---:|---:|
+|Routed FFN including prep/combine|436.111|39.837 L|91.3|4.5054|10.33|
+|Dense GEMMs|258.000|62.503 P|242.3|3.8697|15.00|
+|Attention|150.958|34.492 P|228.5|0.8169|5.41|
+|Indexer scoring|40.733|9.525 H|233.8|0.4635|11.38|
+|Other GPU operations|185.377|unknown|unknown|unknown|—|
+|Outside GPU kernel union|92.936|unknown|unknown|unknown|—|
+|Full wall|1164.114|not a measured current-byte census|—|9.6555 useful dots|8.29 useful dots / wall|
 
-The indexer row corrects an earlier estimate: the actual dominant kernel uses `DIRECT_B=true, CACHE_B=false, F16_Q=false`. Its key fragments reload within the head loop, giving a 388-byte-per-rectangle-pair source model rather than the earlier cached-B model. The earlier 104–107 GB/s whole-wall logical estimate is superseded by this ledger. The 449 GB/s active indexer figure describes repeated logical loads, not a claim that DDR exceeds its measured streaming rate.
+**Do not add active GB/s or TFLOP/s, and do not sum these proxies as measured current server traffic.** Family GPU unions close within microsecond-scale overlap; global GPU union is1071.179s and outside-kernel time92.936s. Outside-kernel time can include DMA and synchronization, not automatically removable CPU work.
 
-The indexer has 0.4635 PF useful causal work and 0.4703 PF rectangle work. Its executed rectangle proxy is 9.49 TF/s; neither includes every issued instruction. Dense GEMMs contain attention projections, shared FFN, routing, HC, Engram and compressor/index projections. They are not one uniform BF16 matmul. Attention includes query packing, QK, softmax and PV; its FLOPs count only QK/PV.
+Compared with the prior matched profile, native FFN time falls162.776→106.509s, indexer49.560→40.733s, dense270.082→258.000s and conversion72.301→64.611s. Outside-kernel union falls195.216→92.936s; this102.281s reduction is an observed multi-change difference, not a direct estimate of output-A API savings. Attention rises148.304→150.958s. Kernel counts for native GU/down remain1305 each and QK/PV4540 each.
+
+The dominant scorer now selects `DIRECT_B=true,CACHE_B=true,F16_Q=false` for700 dispatches /34.755s;92 narrower/earlier uncached M32 calls take5.250s, with other scorer variants making up the remaining0.728s. The **old22.276TB indexer proxy is historical** and must not be applied to this run. The current hybrid9.525TB proxy subtracts248 source bytes for each of51,413,778,432 actual cached rectangle pairs: cached8B keys+128B query+4B score vs uncached256+128+4. The direct M32 census yields9.501TB; the remaining0.024TB retains the legacy other-variant approximation. Fragment replication, masks, head weights and cache effects remain qualifications; these are not physical requests.
+
+Indexer useful causal work is0.4635PF, versus0.4703PF rectangle work; the latter gives11.55TF/s in the current scoring duration. Neither includes every issued instruction. Dense contains attention projections, shared FFN, routing, HC, Engram and compressor/index projections, not one uniform BF16 matmul. Attention includes pack/QK/softmax/PV; only QK/PV are charged useful dots. The source byte proxies and stage arithmetic are preserved in [stage-targets.json](evidence/four128k-post-profile-comparison/stage-targets.json).
 
 ## Measured small-fixture request traffic
 
@@ -55,19 +60,21 @@ Total requests are **4.116 GB in 33.106 ms**, or **124.3 GB/s**. This is a late-
 
 ## Stage targets for 1000 aggregate tokens/s
 
-The following is a **diagnostic allocation**, giving every current stage the same 2.58× improvement. It closes the full time budget; it is not a forecast or a requirement that every stage improve equally. A faster FFN could buy a larger attention budget, for example. The byte columns assume today's logical access pattern remains unchanged.
+This is a **diagnostic allocation** scaling every current stage by450.375/1000 (2.220× improvement). It closes524.288s but is not a forecast or a requirement that each stage improve equally. Useful rates exclude decoding/softmax/padding. Conditional external-byte ceilings assume the validated245.314GB/s read-stream rate were sustainable throughout each allocated stage; this is **not a proven mixed-read/write DDR roof**.
 
-|Stage|Allocated seconds|Required useful TFLOP/s|Required logical GB/s|
-|---|---:|---:|---:|
-|Routed FFN including prep/combine|192.511|23.40|206.9|
-|Dense GEMMs|104.857|36.90|596.1|
-|Attention|57.577|14.19|599.1|
-|Indexer scoring|19.241|24.09|1157.7|
-|Other GPU|74.311|unknown|unknown|
-|Outside GPU union|75.791|—|unknown|
-|Total wall|524.288|18.42 useful dots / wall|303.5 modeled payload / wall|
+|Stage|Current s|Allocated s|Current useful TFLOP/s|Target useful TFLOP/s|Proxy target GB/s (scope above)|Conditional external-byte ceiling TB|
+|---|---:|---:|---:|---:|---:|---:|
+|Routed FFN including prep/combine|436.111|196.414|10.33|22.94|202.82|48.18|
+|Dense GEMMs|258.000|116.197|15.00|33.30|537.91|28.50|
+|Attention|150.958|67.988|5.41|12.02|507.33|16.68|
+|Indexer scoring|40.733|18.345|11.38|25.27|519.22|4.50|
+|Other GPU operations|185.377|83.489|—|—|—|20.48|
+|Outside GPU kernel union|92.936|41.856|—|—|—|—|
+|Total wall|1164.114|524.288|8.29 useful dots / wall|18.42 useful dots / wall|not a current measured-byte total|not a sum of simultaneously usable ceilings|
 
-Required logical rates above 245 GB/s mean that **reuse in cache or fewer logical accesses is essential** if those requests would otherwise reach DDR. They do not establish impossibility because the model already counts cache-served loads. Conversely, 18.42 useful TF/s overall being below an advertised peak does not establish feasibility: stages use different instructions and compete for LDS, registers, memory and power. A rigorous lower bound is `max(physical bytes / sustainable bandwidth, executed work / applicable compute roof)`, not their sum. We do not yet have physical bytes and applicable roofs for every stage.
+Dense's representative62.503TB source proxy exceeds its conditional28.505TB allocation, and attention34.492TB exceeds16.678TB. These comparisons require cache reuse/fewer source accesses **only if those requests would otherwise reach DDR**; logical models already count cache-served loads. The legacy routed proxy cannot establish the current external requirement. The hybrid indexer9.525TB likewise exceeds4.500TB, but actual request-counter domains remain unresolved and should not be relabeled DDR.
+
+A lower-bound framework is `max(physical bytes / applicable sustainable bandwidth, executed work / applicable compute roof)`, not their sum. The applicable quantities remain unknown for several stages;18.42 usefulTF/s overall below a peak neither proves feasibility nor impossibility. Current per-stage physical-byte measurements and dependencies must precede overlap claims. See [the separate overlap plan](prefill-overlap-plan.md).
 
 ## Where DDR-to-cache overlap can help
 
@@ -75,10 +82,10 @@ Required logical rates above 245 GB/s mean that **reuse in cache or fewer logica
 |Routed FFN|Fetch the next K tile or independent expert tile while the current tile performs WMMA|Gate/up precedes down; register/LDS lifetimes can reduce occupancy. Additional requests cannot increase available bandwidth.|Current-shape compact/native fixtures; compare full GU+down, exact quality, request bytes, wait instructions and occupancy. A local GU win without a pipeline win does not qualify.|
 |Dense projections|Library kernels already pipeline tiles; independent output groups may overlap, and bounded K tiles may be prefetched|Q_B needs Q_A; output B needs attention/output A. Whole Q_B operand set exceeds L3. Extra prefetch can evict useful tiles.|Match the serving algorithm before counters/ISA analysis. Measure cache requests and dependency stalls, then test a bounded tile schedule rather than a whole-matrix cache promise.|
 |Attention|Keep selected KV hot across QK and PV by processing a bounded query tile through both stages|Softmax needs complete scores for that query/head; PV needs its probabilities. Whole-stage QK then PV gives a long reuse distance. Large tile state can spill.|Compare tiled QK→softmax→PV against current two-pass on the same late-context fixture. Prior fused reference was slower, so fusion is a hypothesis, not a guaranteed gain.|
-|Indexer|Reuse each loaded key fragment across heads; pipeline next keys with current dot work|The current uncached-B variant reloads fragments. Register caching may reduce occupancy; precision-sensitive score/top-K semantics must be preserved.|Measure the actual variant and a bounded reuse control with identical scores/selection, request bytes and full scoring time.|
+|Indexer|Reuse each loaded key fragment across heads; pipeline next keys with current dot work|Qualified current prefill now caches fragments across heads; narrower/other variants retain their existing path. Additional reuse must preserve score/top-K semantics and occupancy.|Measure the actual variant and a bounded reuse control with identical scores/selection, request bytes and full scoring time.|
 |Across streams/stages|Independent stream or expert work can issue while another waits|They share memory bandwidth and compute resources; a dependent stage cannot start early. Concurrent scratch owners require separate storage and admission accounting.|Only pursue a measured idle/dependency gap. Existing attention+dense dual-queue control gave only 1.005×, so adding streams alone is not sufficient.|
 
-GPU prefetch does not guarantee placement or residency in L3. Loading a useful future tile can hide latency; an extra cache-warming pass can instead add DDR traffic. A lack of kernel launches on a timeline and a wave waiting on memory are different phenomena. The current profile's 85.5% kernel-union coverage does not mean compute units are 85.5% busy.
+GPU prefetch does not guarantee placement or residency in L3. Loading a useful future tile can hide latency; an extra cache-warming pass can instead add DDR traffic. A lack of kernel launches on a timeline and a wave waiting on memory are different phenomena. The current profile's 92.0% kernel-union coverage does not measure compute-unit utilization.
 
 ## Work order and decision gates
 
@@ -100,17 +107,21 @@ The present evidence supports targeted reuse and operand-delivery investigations
 
 - [Representative Q_B request-counter result](evidence/dense-qb-stage-counters/README.md)
 
-## Follow-up: actual indexer and Q_B controls
+## Historical investigation notes
+
+The following notes record earlier decision points; the finalized current results and remaining qualifications are in the opening ledger and comparison above.
+
+### Actual indexer and Q_B controls
 
 The [actual indexer receipt](evidence/indexer-prefill-counter/actual-counter.json) now covers the exact uncached F32-query scorer at 2048 queries / 65536 keys / ratio 2. It passed full finite/causal-mask validation and 64 FP64 spots. One counter dispatch took 108.993 ms, reading 36.491 GB and writing 0.537 GB of downstream requests (339.73 GB/s). This rate exceeds the streaming comparator, so the unresolved counter/cache domain prevents interpreting it as physical DDR bandwidth. It is not evidence of DDR saturation.
 
-A [matched key-fragment reuse control](evidence/indexer-prefill-counter/cache-control-result.json) changes only the existing CACHE_B template parameter. All 134,217,728 score words match bitwise, and the FP64 spots remain exact. Initial separate-invocation event averages improve from 101.435 ms to 81.896 ms (1.24×); this is not a sustained alternating benchmark. Registers increase from 85 to 139, with unchanged LDS and zero spills. Candidate request counters and the ratio-1 history check remain pending. Even extrapolating this gain to all 49.56 s of indexer scoring saves only about 9.5 s of the full run, so this is a bounded component improvement, not the route to 1000 TPS by itself.
+A [matched key-fragment reuse control](evidence/indexer-prefill-counter/cache-control-result.json) changes only the existing CACHE_B template parameter. All 134,217,728 score words match bitwise, and the FP64 spots remain exact. Initial separate-invocation event averages improve from 101.435 ms to 81.896 ms (1.24×); this is not a sustained alternating benchmark. Registers increase from 85 to 139, with unchanged LDS and zero spills. Candidate request counters, ratio-1 equality and integrated dispatcher checks subsequently passed; see the cached-control receipts. The finalized full profile reduces indexer time to40.733s. Even extrapolating this gain to all 49.56 s of indexer scoring saves only about 9.5 s of the full run, so this is a bounded component improvement, not the route to 1000 TPS by itself.
 
 The [actual GGML Q_B receipt](evidence/current128k-dense-role-audit/qb-gcea-result.json) measures 596.473 MB reads and 133.857 MB writes in 6.738 ms: 108.39 GB/s requests and 25.50 useful TFLOP/s. Its full symbol matches the four selected serving Q_B dispatches. This matching scope does not identify every global dense symbol or reproduce the production admitted allocator/cache state. Full output equality and independent FP64 spots pass. Earlier prose claiming that these selected Q_B calls used a different SIA/SUM variant was incorrect and has been corrected against the raw receipts.
 
 ## Integrated reuse change and next instruction-level controls
 
-The prefill-only indexer reuse policy is now built into the server and [verified through the actual GGML graph dispatcher](evidence/indexer-prefill-counter/integrated-backend-result.json). With no override the qualified shape selects `<true,true,false>`; explicit override 0 selects `<true,false,false>`. Both graph results match bitwise across all 134 million score words and pass independent finite/mask/FP64 checks. This validates the integrated dispatch, not fresh four-stream end-to-end TPS.
+The prefill-only indexer reuse policy is now built into the server and [verified through the actual GGML graph dispatcher](evidence/indexer-prefill-counter/integrated-backend-result.json). With no override the qualified shape selects `<true,true,false>`; explicit override 0 selects `<true,false,false>`. Both graph results match bitwise across all 134 million score words and pass independent finite/mask/FP64 checks. This initially validated integrated dispatch; the finalized matched profile above now supplies full fresh four-stream timing.
 
 The [native expert trace](evidence/native-gu-current-att/README.md) now isolates 148 complete waves of the unchanged production kernel. It identifies dependent raw FP4/scale byte loads and eight-value magnitude-table lookups before operand delivery. A bit-exact register-computed magnitude prototype removes the table loads at unchanged measured resources; whole-FFN timings decide whether it is useful. The remaining scalar packet/scale reads are a separate target: canonical contiguous FP4 bytes permit decoding eight adjacent values from one aligned code packet with one scale, rather than repeated scalar byte loads. That mapping needs its own ISA/resource and numerical proof before claiming a benefit.
 
@@ -133,4 +144,4 @@ Four alternating baseline/candidate runs passed all three routing rosters, graph
 
 The [finalized CPU/HIP attribution](evidence/four16k-cpu-hip-completed/attribution.md) pins the largest copy boundary to grouped output-A: each of eight groups packs a strided F32 activation, then converts it to BF16. The narrow backend change uses the existing noncontiguous F32→BF16 converter directly and passes a temporary BF16 matrix descriptor to the unchanged GEMM callback. It removes the F32 pack owner and one memory pass while preserving the BF16 arithmetic boundary. Existing admission bounds remain conservative.
 
-The [independent actual-GGML control](evidence/ggml-output-a-strided/README.md) passes all 16,777,216 output values and 64 FP64 spots across eight alternating processes. Whole-operation speedups are 1.375× with native graph/pool allocations and 1.491× with mapped graph/native pool. SDK confirms eight→zero hipMemcpy2DAsync calls. Actual production also has a mapped scratch pool, so these fixture times cannot be substituted for production critical-path savings. The integrated server build and actual backend oracle pass. A new full four-stream 128K kernel/marker profile is running to measure the combined effect of indexer reuse, native FP4 packet loading and output-A conversion fusion under the original workload; no new 128K TPS is claimed before completion.
+The [independent actual-GGML control](evidence/ggml-output-a-strided/README.md) passes all 16,777,216 output values and 64 FP64 spots across eight alternating processes. Whole-operation speedups are 1.375× with native graph/pool allocations and 1.491× with mapped graph/native pool. SDK confirms eight→zero hipMemcpy2DAsync calls. Actual production also has a mapped scratch pool, so these fixture times cannot be substituted for production critical-path savings. The integrated server build and actual backend oracle pass. The finalized full four-stream128K kernel/marker profile now measures the combined changes at450.375TPS /1164.114s under the original workload. The whole-run difference is multi-change evidence, not isolated output-A savings.

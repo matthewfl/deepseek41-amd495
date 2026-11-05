@@ -1,0 +1,2 @@
+PASS exact workload/cached rejection/family grouping
+PASS empty nonnumeric telemetry lists ignored; actual finalized comparison completes
