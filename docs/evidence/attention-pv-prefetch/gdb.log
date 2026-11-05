@@ -1,0 +1,26 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffb71ff6c0 (LWP 386026) (id 2)]
+[New Thread 0x7fffb69fe6c0 (LWP 386027) (id 3)]
+[New Thread 0x7fffb5eff6c0 (LWP 386028) (id 4)]
+[Thread 0x7fffb5eff6c0 (LWP 386028) (id 4) exited]
+DEVICE AMD Radeon 8065S concurrent=1
+[New Thread 0x7ffe229ff6c0 (LWP 386029) (id 5)]
+[Thread 0x7ffe229ff6c0 (LWP 386029) (id 5) exited]
+DENSE_FP64 maxabs=0.000226195
+ATTENTION_FP64 nmse=1.29273e-08 maxabs=9.28549e-07
+PV_FULL_QUALITY elements=67108864 unequal=0 NMSE=0 maxabs=0
+PIPELINE_ABBA candidate=0 ms=28.8805351
+PIPELINE_ABBA candidate=1 ms=27.1145039
+PIPELINE_ABBA candidate=1 ms=26.9131565
+PIPELINE_ABBA candidate=0 ms=28.1939392
+PASS PV packet-prefetch control
+[Thread 0x7fffb71ff6c0 (LWP 386026) (id 2) exited]
+[Thread 0x7fffb69fe6c0 (LWP 386027) (id 3) exited]
+[Inferior 1 (process 386022) exited normally]

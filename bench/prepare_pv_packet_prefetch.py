@@ -20,18 +20,24 @@ helper='''
 namespace pv_prefetch {
 using namespace ds4_prefill_two_pass;
 struct PacketSet {uint4 w0,w1,w2,w3,v0,v1,v2,v3;};
-__device__ __forceinline__ void load_packet(int packet,int token,int dim0,int base,const half*p,const half*kv,const int*b,const int*ids,const int*counts,int nkv,uint4 &w,uint4 &v){
+__device__ __forceinline__ void load_packet(int packet,int token,int dim0,int base,const half*p,const half*kv,int r,int nkv,uint4 &w,uint4 &v){
  const int row=packet/8,d=(packet%8)*8;
  w=*reinterpret_cast<const uint4*>(p+(size_t(token)*H+row)*S+base+d);
- const int r=selected_row(token,base+row,b,ids,counts);
  v=(r>=0&&r<nkv)?*reinterpret_cast<const uint4*>(kv+size_t(r)*D+dim0+d):uint4{};
 }
 __device__ __forceinline__ PacketSet load_packets(int tid,int token,int dim0,int base,const half*p,const half*kv,const int*b,const int*ids,const int*counts,int nkv){
  PacketSet z;
- load_packet(tid,token,dim0,base,p,kv,b,ids,counts,nkv,z.w0,z.v0);
- load_packet(tid+128,token,dim0,base,p,kv,b,ids,counts,nkv,z.w1,z.v1);
- load_packet(tid+256,token,dim0,base,p,kv,b,ids,counts,nkv,z.w2,z.v2);
- load_packet(tid+384,token,dim0,base,p,kv,b,ids,counts,nkv,z.w3,z.v3);
+ int r0=selected_row(token,base+tid/8,b,ids,counts);
+ int r1=selected_row(token,base+(tid+128)/8,b,ids,counts);
+ int r2=selected_row(token,base+(tid+256)/8,b,ids,counts);
+ int r3=selected_row(token,base+(tid+384)/8,b,ids,counts);
+ // Resolve ID operands before any payload reads; prevents later ID waits
+ // from draining already-issued probability/KV packets. No device opcode.
+ asm volatile("" : "+v"(r0), "+v"(r1), "+v"(r2), "+v"(r3) : : "memory");
+ load_packet(tid,token,dim0,base,p,kv,r0,nkv,z.w0,z.v0);
+ load_packet(tid+128,token,dim0,base,p,kv,r1,nkv,z.w1,z.v1);
+ load_packet(tid+256,token,dim0,base,p,kv,r2,nkv,z.w2,z.v2);
+ load_packet(tid+384,token,dim0,base,p,kv,r3,nkv,z.w3,z.v3);
  return z;
 }
 __device__ __forceinline__ void store_packet(half*weights,half*values,int packet,uint4 w,uint4 v){
