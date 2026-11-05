@@ -10,8 +10,12 @@ src=Path('/home/llm-server/ds41-benchmarks/prefill1600/cohort2048-two-pass-four1
 out=args.output or src.parent/('cohort2048-two-pass-marker-profile-v1' if args.markers else 'cohort2048-two-pass-kernel-profile-v1');out.mkdir(exist_ok=True)
 runtime=(args.runtime or src/'runtime').resolve()
 if (out/'runtime').exists() and (out/'runtime').resolve()!=runtime:raise SystemExit('refusing to replace existing runtime')
-for name in ['server.toml','diagnostic_driver.py','snapshot-receipt.json']:
+for name in ['server.toml','diagnostic_driver.py']:
  shutil.copyfile(src/name,out/name)
+snapshot=runtime.parent/'snapshot-receipt.json'
+if not snapshot.is_file():raise SystemExit('explicit runtime needs its own snapshot-receipt.json in parent')
+shutil.copyfile(snapshot,out/'snapshot-receipt.json')
+(out/'prepared-mode.json').write_text(json.dumps({'marker_mode':args.markers,'runtime':str(runtime),'status':'prepared only; marker mode requires newly compiled diagnostic scopes'},indent=2)+'\n')
 if not (out/'runtime').exists():(out/'runtime').symlink_to(runtime,target_is_directory=True)
 s=(src/'launch.py').read_text()
 s=s.replace("command=config.command(binary)","""command=config.command(binary)
