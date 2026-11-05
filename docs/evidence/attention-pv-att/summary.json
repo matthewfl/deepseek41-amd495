@@ -1,0 +1,154 @@
+{
+  "session": 27363,
+  "exit": 0,
+  "dispatch": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "2",
+    "Stream_Id": "1",
+    "Thread_Id": "384740",
+    "Dispatch_Id": "6",
+    "Kernel_Id": "23",
+    "Kernel_Name": "ds4_prefill_two_pass::pv_tiled(float*, __half const*, float const*, __half const*, int const*, int const*, int const*, int, float const*, bool)",
+    "Correlation_Id": "6",
+    "Start_Timestamp": "150343654713990",
+    "End_Timestamp": "150343666332712",
+    "LDS_Block_Size": "18432",
+    "Scratch_Size": "0",
+    "VGPR_Count": "104",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "32",
+    "Workgroup_Size_Y": "4",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "256",
+    "Grid_Size_Y": "8192",
+    "Grid_Size_Z": "1"
+  },
+  "observed_waves": 817,
+  "full160WMMA_waves": 817,
+  "stitched_instruction_counts_match": 817,
+  "total_WMMA_hits": 130720,
+  "function_bytes": 9836,
+  "function_sha256": "8b4309b1f239e4d5780576c2a9a8953fcc9089413bf53c7fb1245805d60776cb",
+  "top_stall": [
+    {
+      "CodeObj": "2",
+      "Vaddr": "53440",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "32680",
+      "Latency": "23543451",
+      "Stall": "23510771",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "53532",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "32680",
+      "Latency": "18316695",
+      "Stall": "18284015",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "53628",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "32680",
+      "Latency": "15335382",
+      "Stall": "15302702",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "53584",
+      "Instruction": "s_waitcnt lgkmcnt(0)",
+      "Hitcount": "26144",
+      "Latency": "1665936",
+      "Stall": "1639792",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "53556",
+      "Instruction": "v_add_nc_u32_e32 v36, s6, v60",
+      "Hitcount": "32680",
+      "Latency": "1318342",
+      "Stall": "1285662",
+      "Idle": "370137",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "52728",
+      "Instruction": "s_waitcnt lgkmcnt(0)",
+      "Hitcount": "8170",
+      "Latency": "1045484",
+      "Stall": "1037314",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "53192",
+      "Instruction": "s_waitcnt lgkmcnt(0)",
+      "Hitcount": "8170",
+      "Latency": "850642",
+      "Stall": "842472",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "54516",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "817",
+      "Latency": "434849",
+      "Stall": "434032",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "54792",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "817",
+      "Latency": "429002",
+      "Stall": "428185",
+      "Idle": "0",
+      "Source": ""
+    },
+    {
+      "CodeObj": "2",
+      "Vaddr": "55068",
+      "Instruction": "s_waitcnt vmcnt(0)",
+      "Hitcount": "817",
+      "Latency": "421756",
+      "Stall": "420939",
+      "Idle": "0",
+      "Source": ""
+    }
+  ],
+  "raw": {
+    "run.sh": {
+      "bytes": 991,
+      "sha256": "5896041a49c7e4728e2ce4e77b4640101f6ac5e030b2e4c34ff990007161afee"
+    },
+    "driver.log": {
+      "bytes": 2119,
+      "sha256": "b7eeb91713e871f9de78364c9a3de9b2cef3b06c1767ca5b5896c3f05823e75c"
+    },
+    "pv-first_kernel_trace.csv": {
+      "bytes": 27178,
+      "sha256": "90dab7a710eaa03aa676ac5f0a9d14f07de502ab330fdbb9d6065f5023cc7024"
+    },
+    "pv-first_62860_shader_engine_0_6.att": {
+      "bytes": 14193344,
+      "sha256": "28818bee474b1abe1ee001fe7f629857a0cf2ad71b9c43c0e5a2d21f85813708"
+    }
+  }
+}
