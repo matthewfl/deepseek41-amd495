@@ -1,0 +1,73 @@
+{
+  "monotonic_before_ns": 93441766000994,
+  "boottime_ns": 93441766001044,
+  "monotonic_after_ns": 93441766001094,
+  "offset_ns": 0,
+  "error_ns": 50,
+  "samples": [
+    {
+      "monotonic_before_ns": 93441765988994,
+      "boottime_ns": 93441765990584,
+      "monotonic_after_ns": 93441765990804,
+      "offset_ns": 685,
+      "error_ns": 905
+    },
+    {
+      "monotonic_before_ns": 93441765995494,
+      "boottime_ns": 93441765995854,
+      "monotonic_after_ns": 93441765996034,
+      "offset_ns": 90,
+      "error_ns": 270
+    },
+    {
+      "monotonic_before_ns": 93441765997454,
+      "boottime_ns": 93441765997574,
+      "monotonic_after_ns": 93441765997654,
+      "offset_ns": 20,
+      "error_ns": 100
+    },
+    {
+      "monotonic_before_ns": 93441765998314,
+      "boottime_ns": 93441765998374,
+      "monotonic_after_ns": 93441765998424,
+      "offset_ns": 5,
+      "error_ns": 55
+    },
+    {
+      "monotonic_before_ns": 93441765998884,
+      "boottime_ns": 93441765998934,
+      "monotonic_after_ns": 93441765999984,
+      "offset_ns": -500,
+      "error_ns": 550
+    },
+    {
+      "monotonic_before_ns": 93441766000614,
+      "boottime_ns": 93441766000674,
+      "monotonic_after_ns": 93441766000724,
+      "offset_ns": 5,
+      "error_ns": 55
+    },
+    {
+      "monotonic_before_ns": 93441766000994,
+      "boottime_ns": 93441766001044,
+      "monotonic_after_ns": 93441766001094,
+      "offset_ns": 0,
+      "error_ns": 50
+    },
+    {
+      "monotonic_before_ns": 93441766001354,
+      "boottime_ns": 93441766001404,
+      "monotonic_after_ns": 93441766001454,
+      "offset_ns": 0,
+      "error_ns": 50
+    },
+    {
+      "monotonic_before_ns": 93441766001684,
+      "boottime_ns": 93441766001744,
+      "monotonic_after_ns": 93441766001944,
+      "offset_ns": -70,
+      "error_ns": 130
+    }
+  ],
+  "source": "CLOCK_BOOTTIME bracketed by CLOCK_MONOTONIC; midpoint estimate"
+}
