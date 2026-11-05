@@ -1,0 +1,31 @@
+{
+  "raw_source_sha256": "676252f98b9d1fc2e3ab03c6a5026659ee43ae7b136677a680a6563eae207abb",
+  "qualified_host_sha256": "df19f1dcf68d86cbbb64b5afa816835262abb5256b81d92317ebe365e9c0d459",
+  "generated_source_sha256": "cf8410cd05f4fb1d5a62b61519d9a6418574294e33d33a115317fb68b59bd911",
+  "device_source_prefix_sha256": "4df79954889ef2b8004fe1f5d6bebb70a4d10aec79050a1aafe720d7396be1e5",
+  "device_prefix_byte_identical": true,
+  "baseline_codeobject": "/home/llm-server/.cache/ds41-runs/actual-iq2-bf16table-raw-packets-source/gfx1151.hsaco",
+  "scope": "SOURCE ONLY; hostinclude substitution only; same qualified expert29 hook; no build/GPU",
+  "environment": {
+    "DS41_IQ2_ATT_ARM": "aosoa",
+    "DS41_IQ2_ATT_EXPERT": "29"
+  },
+  "selection": {
+    "candidate_kernel": "nibble_gu",
+    "candidate_iteration": 3,
+    "original_kernel": "mmb_routed_glu_kernel<128,128,32,64,48,true>",
+    "original_iteration": 4,
+    "expected_selected_dispatch_historical": 189,
+    "expert": 29,
+    "queries": 2778,
+    "real_descriptors": 22,
+    "real_CTAs": 396,
+    "full_grid_CTAs": 7686
+  },
+  "mandatory_postcompile_gate": [
+    "Extract .hip_fatbin then gfx1151 codeobject. Compare COMPLETE device .text byte-for-byte against baseline_codeobject.",
+    "Compare nibble_gu metadata256VGPR/38SGPR/55296LDS/0private/0spills and absence scratch instructions.",
+    "Abort tracing if code/resource identity fails. Host source identity alone is insufficient.",
+    "Before trace, preserve all existing host oracles; verify actual kernel trace iteration/dispatch rather than assume historical189."
+  ]
+}
