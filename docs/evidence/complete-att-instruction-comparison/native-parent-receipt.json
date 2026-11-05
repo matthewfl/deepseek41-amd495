@@ -1,0 +1,26 @@
+{
+  "complete_waves": 148,
+  "dynamic_instruction_hits": {
+    "SALU_control_other": 5475408,
+    "wait": 1660264,
+    "other_VALU": 13769624,
+    "VMEM_load": 1194804,
+    "LDS_store": 428608,
+    "barrier": 25012,
+    "LDS_load": 569504,
+    "WMMA": 378880,
+    "VMEM_store": 592
+  },
+  "per_WMMA": {
+    "SALU_control_other": 14.4515625,
+    "wait": 4.38203125,
+    "other_VALU": 36.34296875,
+    "VMEM_load": 3.153515625,
+    "LDS_store": 1.13125,
+    "barrier": 0.066015625,
+    "LDS_load": 1.503125,
+    "WMMA": 1.0,
+    "VMEM_store": 0.0015625
+  },
+  "scope": "decoder stitched instruction entries, complete native waves only; OTHER_VALU excludes WMMA. Not issue cycles/throughput/utilization; vector dual operations count decoded entries."
+}

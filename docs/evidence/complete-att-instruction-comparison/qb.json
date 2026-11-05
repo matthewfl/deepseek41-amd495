@@ -1,0 +1,37 @@
+{
+  "UI": "/home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/ui_output_agent_37700_dispatch_1",
+  "complete_waves": 202,
+  "observed_wave_files": 202,
+  "excluded_reasons": {},
+  "WMMA_per_observed_wave_histogram": {
+    "1280": 202
+  },
+  "entry_PC": "0x1df600",
+  "codeobject": 3,
+  "target_PC_end_exclusive": "0x1ee200",
+  "dynamic_instruction_hits": {
+    "SALU_control_other": 222604,
+    "other_VALU": 197354,
+    "wait": 95748,
+    "VMEM_load": 64640,
+    "LDS_store": 64640,
+    "barrier": 8080,
+    "LDS_load": 258560,
+    "WMMA": 258560,
+    "VMEM_store": 12928
+  },
+  "per_WMMA": {
+    "SALU_control_other": 0.8609375,
+    "other_VALU": 0.76328125,
+    "wait": 0.3703125,
+    "VMEM_load": 0.25,
+    "LDS_store": 0.25,
+    "barrier": 0.03125,
+    "LDS_load": 1.0,
+    "WMMA": 1.0,
+    "VMEM_store": 0.05
+  },
+  "dual_VALU_entries": 0,
+  "code_json_sha256": "c50537f7c349a48e6fa8febfe3ea1c1502ce2da4b1a47f5cca7a86d6990b608c",
+  "scope": "One decoded entry counts1, including dualVALU; neither issue cycles nor wholedevice utilization. Entry/end/codeobject/stitch+expectedWMMA criteria. No latency/stall totals used."
+}
