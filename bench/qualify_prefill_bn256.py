@@ -62,8 +62,11 @@ def main():
     # Small spills are observations, deliberately NOT a qualification veto.
     ggml = 'runtime/deps/llama.cpp/ggml/'
     headers = {}
-    for name in ('include/ggml.h', 'include/ggml-backend.h', 'include/ggml-cuda.h',
-                 'include/ggml-cuda-workspace.h', 'src/ggml-ds41-bulk.h'):
+    public = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', a.abi_revision,
+                                      '--', ggml + 'include'], cwd=ROOT, text=True).splitlines()
+    names = [name[len(ggml):] for name in public if name.endswith('.h')]
+    names.append('src/ggml-ds41-bulk.h')
+    for name in names:
         data = subprocess.check_output(['git', 'show', a.abi_revision + ':' + ggml + name], cwd=ROOT)
         dst = out / 'headers' / name
         dst.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-# BN256 deferred: bounded numerical and timing qualification ready
+# BN256 qualification plan (now measured)
 
 The initial five compact-GU VGPR spills are a resource concern, not evidence of slower execution. The valid candidate is retained. No additional geometry or tuning is proposed.
 
@@ -21,3 +21,5 @@ One immutable executable, baseline then candidate, each under batch gdb with chi
 Qualification requires all three per-library split/packed results and capture replays to report bitwise equality, zero NMSE/maxabs, normal debugger exit, then exact full cross-library output comparison (1,006,632,960bytes). Resources, commands, headers/source hashes, raw debugger logs and output SHA256 are retained. No quality-policy change, serving throughput claim, production integration, or production4096-member admission follows automatically. Timing can then accept or reject this one measured candidate; spills alone do not decide.
 
 Current status: **READY, WAITING FOR EXPLICIT GPU-FREE RELEASE**. No compile/GPU job is queued during single128K/matched64K server priority.
+
+Measured follow-up: `evidence/prefill-bn256-measured-2026-11-04/` records exact outputs and modest1.00–1.13x packed gains. No integration or further tuning. The preparation/run instructions above remain the reproducible driver contract.
