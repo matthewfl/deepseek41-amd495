@@ -1,0 +1,10 @@
+W1105 11:41:21.194212  350008 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.113387 sec
+W1105 11:41:21.194531  350008 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/memory-roof-1000/stream' ::     0.000000 sec
+W1105 11:41:21.210866  350008 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+W1105 11:41:21.370673  350008 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/memory-roof-1000/stream' ::     0.176141 sec
+E1105 11:41:21.374964  350008 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/calibration-1_kernel_trace.csv
+E1105 11:41:21.377840  350008 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/calibration-1_counter_collection.csv
+E1105 11:41:21.378879  350008 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/calibration-1_agent_info.csv
+W1105 11:41:21.380391  350008 simple_timer.cpp:55] [rocprofv3] output generation ::     0.007990 sec
+W1105 11:41:21.380427  350008 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.008113 sec
+bytes=2147483648 median_ms=8.779880 effective_GBps=244.591 min_ms=8.733649 max_ms=8.956810 checksum=144115187807420416 exact=1

@@ -1,0 +1,19 @@
+W1105 11:40:27.951967  349950 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.111444 sec
+W1105 11:40:27.964196  349950 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-gu-ablation/gu-ablation' ::     0.000000 sec
+W1105 11:40:28.035136  349950 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+W1105 11:40:29.224686  349950 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-gu-ablation/gu-ablation' ::     1.260489 sec
+E1105 11:40:29.228638  349950 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/split-3_kernel_trace.csv
+E1105 11:40:29.232206  349950 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/split-3_counter_collection.csv
+E1105 11:40:29.233696  349950 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compute-gu-gcea/split-3_agent_info.csv
+W1105 11:40:29.235539  349950 simple_timer.cpp:55] [rocprofv3] output generation ::     0.008793 sec
+W1105 11:40:29.235799  349950 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.009142 sec
+RESOURCE mode0 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode1 VGPR_reported184 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+RESOURCE mode2 VGPR_reported114 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+CHECK full_vs_original bitexact1 full_elements2359296
+CHECK full_vs_independent_BF16 bitexact1 full_elements2359296
+CHECK preloaded_vs_repeated_first64_original bitexact1 full_elements2359296
+CHECK perstage_checksum_exact1 words2949120 bytes23592960 independent_BF16_words188743680 BM128 BN128 WTM32 WTN64 K5120 accumulator_pairs8 stages80 WMMA_per_wave5120
+ABLATION mode0 median_ms3.10064006 no_runtime_subtraction1 no_model_TPS_claim1
+ABLATION mode1 median_ms1.99220002 no_runtime_subtraction1 no_model_TPS_claim1
+ABLATION mode2 median_ms4.23627996 no_runtime_subtraction1 no_model_TPS_claim1

@@ -1,0 +1,16 @@
+W1105 11:39:47.237454  349861 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.157943 sec
+W1105 11:39:47.254761  349861 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-gu-ablation/gu-ablation' ::     0.000000 sec
+W1105 11:39:47.479464  349861 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+F1105 11:39:48.345892  349861 tool.cpp:1434]  :: [/__w/rockrel/rockrel/rocm-systems/projects/rocprofiler-sdk/source/lib/rocprofiler-sdk-tool/tool.cpp:1434]
+	rocprofiler_create_counter_config( agent_id, counters_v.data(), counters_v.size(), &profile_v)
+
+Could not construct profile cfg failed with error code 38: Request exceeds the capabilities of the hardware to collect
+*** Check failure stack trace: ***
+W1105 11:39:48.353321  349861 tool.cpp:3811] [PPID=349860][PID=349861][TID=349861][rocprofv3_error_signal_handler] rocprofv3 caught signal 6...
+W1105 11:39:48.353374  349861 tool.cpp:3834] [PPID=349860][PID=349861][TID=349861][rocprofv3_error_signal_handler] rocprofv3 will wait for 0 children to exit
+W1105 11:39:48.353376  349861 tool.cpp:3849] [PPID=349860][PID=349861][TID=349861][rocprofv3_error_signal_handler] rocprofv3 finalizing after signal 6...
+W1105 11:39:53.353486  349861 queue.cpp:1008] Timeout while waiting for queue sync: 1 kernels still active
+W1105 11:39:53.353542  349861 pool.hpp:195] Pool object at index 7 is still in use during pool clear
+W1105 11:39:53.355446  349861 correlation_id.cpp:241] retiring dangling correlation ID 8 from thread 349861 :: remaining reference count: 2
+F1105 11:39:53.360832  349861 correlation_id.cpp:248] retired dangling correlation IDs: 1
+*** Check failure stack trace: ***

@@ -1,0 +1,15 @@
+"Kind","Agent_Id","Queue_Id","Stream_Id","Thread_Id","Dispatch_Id","Kernel_Id","Kernel_Name","Correlation_Id","Start_Timestamp","End_Timestamp","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Workgroup_Size_X","Workgroup_Size_Y","Workgroup_Size_Z","Grid_Size_X","Grid_Size_Y","Grid_Size_Z"
+"KERNEL_DISPATCH","Agent 1",1,0,350034,1,2,"init(unsigned int*, unsigned long)",1,135823633385411,135823643086106,0,0,8,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,2,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",2,135823643343956,135823652243010,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,3,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",3,135823652311596,135823661097925,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,4,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",4,135823661121365,135823670076775,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,5,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",5,135823670098105,135823679011085,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,6,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",6,135823679075075,135823687936175,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,7,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",7,135823687983635,135823696871495,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,8,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",8,135823696895941,135823705671184,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,9,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",9,135823705722544,135823714488907,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,10,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",10,135823714511147,135823723265231,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,11,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",11,135823723285671,135823732035234,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,12,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",12,135823732055334,135823740815894,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,13,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",13,135823740836572,135823749543092,2048,0,16,0,128,256,1,1,163840,1,1
+"KERNEL_DISPATCH","Agent 1",1,0,350034,14,14,"__amd_rocclr_copyBuffer",14,135823749595962,135823749599322,0,0,16,0,128,512,1,1,512,1,1
