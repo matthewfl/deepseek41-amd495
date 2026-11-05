@@ -1,0 +1,33 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa29ff6c0 (LWP 391901) (id 2)]
+[New Thread 0x7fffa21fe6c0 (LWP 391902) (id 3)]
+[New Thread 0x7fffa16ff6c0 (LWP 391903) (id 4)]
+[Thread 0x7fffa16ff6c0 (LWP 391903) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+POINTER encoded_weight=0x7ffe7da00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER F32_input_storage=0x7ffe7fb00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+SHAPE W[4096,1024,8] X[4096,2048,8] strides=4,131072,16384 Y[1024,2048,8]
+POINTER F32_output=0x7ffe8fb00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+PROFILE_FIRST actual GGML outputA eight distinct MXFP8 weights/permuted F32input; legacy pool, not admitted serving arena
+[New Thread 0x7ffe5bfff6c0 (LWP 391904) (id 5)]
+[Thread 0x7ffe5bfff6c0 (LWP 391904) (id 5) exited]
+POINTER reference_BF16_weight=0x7ffe43e00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_input=0x7ffe3bc00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+POINTER reference_BF16_output=0x7ffe39a00000 mod256=0 mod4096=0 memoryType=2 device=0 managed=0
+QUALITY elements=16777216 unequal=0 NMSE=0 maxabs=0 FP64_BF16_sample_maxabs=0
+GRAPH_WINDOW 0 repeats3 cpu_wall_ms=15.524433 hip_event_ms=15.5170135 useful_GF=137.438953
+GRAPH_WINDOW 1 repeats3 cpu_wall_ms=15.2795293 hip_event_ms=15.2764158 useful_GF=137.438953
+GRAPH_WINDOW 2 repeats3 cpu_wall_ms=15.1836997 hip_event_ms=15.1786184 useful_GF=137.438953
+GRAPH_WINDOW 3 repeats3 cpu_wall_ms=15.330503 hip_event_ms=15.3280153 useful_GF=137.438953
+PASS actual GGML outputA control
+[Thread 0x7fffa29ff6c0 (LWP 391901) (id 2) exited]
+[Thread 0x7fffa21fe6c0 (LWP 391902) (id 3) exited]
+[Inferior 1 (process 391898) exited normally]
