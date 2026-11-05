@@ -1,6 +1,6 @@
 # Packed shared-expert projections
 
-Source candidate based on e21569c. The high-level packed FFN adapter now joins
+The high-level packed FFN adapter joins
 member-normalized columns once, evaluates one shared gate/up/down branch at
 total rows, and passes the same normalized tensor to routed bulk FFN. Shared
 member views select contiguous column ranges; the compositor consumes the
@@ -24,16 +24,9 @@ must not be inferred to fit from old per-member receipts.
 
 CPU composition test passes for1..4 unequal members, verifies shared/bulk input
 identity, exactly one shared branch, independent captures and malformed packed
-shape rejection. The production graph translation-unit build, fresh metadata
-receipt and GPU numerical test remain pending while the128K serving run owns
-the GPU. No performance or qualification claim.
-
-After release, compile the existing fixture against this source and paired
-unchanged-ABI libraries under the shared flock; then run with:
-
-```
-DS41_PACKED_SHARED_MXFP8=1 DS41_PACKED_SHARED_ROWS=512 <fixture>
-```
+shape rejection. The paired production build, GPU numerical tests and fresh
+memory proof have passed as described below. Full-model throughput remains
+unmeasured for this change.
 
 The fixture uses actual production-sized5120/2304 shared matrices with finite
 random MXFP8 payloads and real384-expert compact/native bulk kernels, comparing
@@ -43,9 +36,9 @@ checks exactly three shared GEMMs, graph node count/metadata use, learned/hash
 routing, active mixed4/16 formats, all independent journals and full graph
 capture/replay. Default F16 and unequal96/97/98/99 cases remain available.
 
-## Qualification update
+## Numerical and memory qualification
 
-The pending build/test items above are now completed on paired main source
+Build and test evidence uses paired main source
 9fe9b0f (production49b8420 plus count/metadata fixes). One combined private TU
 contains the actual main owner fixture/graph implementation and the numerical
 fixture; its binary serves both numerical and metadata commands. The runner's

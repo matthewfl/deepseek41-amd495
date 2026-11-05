@@ -6,6 +6,36 @@ Target: 524,288 fresh input tokens / shared interval from first request start
 to last first token >=1,600 tokens/s, hence <=327.68 seconds. Four slots and
 401,408 tokens per slot remain configured.
 
+## Current status
+
+The 1600 TPS target remains unverified. A matched fresh-context pair on the
+frozen shared-arena implementation measured **285.17 TPS at 128K** and
+**287.47 TPS at 64K**, both using the ordinary 512-row path. The 0.8% difference
+does not show a large context penalty in that configuration. The historical
+506 TPS suite used larger chunks and is not a matched context comparison.
+
+The subsequent same-server four-stream 128K screen did not finish within
+790 seconds. Live observations establish an **upper bound of 664.93 aggregate
+TPS**, not a completed rate. This is below the user's 60% retention threshold
+of 684.40 TPS for that isolated baseline. Cancellation retired all requests;
+process swap and expert demand-I/O waits were zero. See
+[matched measurements and screening evidence](evidence/single-context-baseline/README.md).
+
+New source now allows one to four requests through synchronized prefill and
+packs shared-expert dense projections across their columns. Small actual
+coordinator tests passed initial counts one to three; actual MXFP8 numerical
+tests passed all counts at 512 and 2048 rows per member, including replay.
+The fresh 8,211-graph memory proof preserves 401408 capacity and four slots.
+These changes have **not yet been credited with a full-model TPS gain**.
+See [shared-projection qualification](packed-shared-prefill-ffn.md).
+
+Two bounded investigations did not reveal the required large gain: changing
+only bulk-FFN scratch placement changed operator time by roughly 0–3%; the
+wider BN256 candidate was bitwise correct but improved packed time by 13%,
+0% and 7% across the three tested routing distributions. Neither is enabled
+as a serving optimization. A grouped MXFP8 output-projection candidate is
+being evaluated separately; its extra scratch must be admitted explicitly.
+
 ## Existing evidence and its limits
 
 V6 cold four-stream results have zero cached input and native request prefill
