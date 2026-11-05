@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <functional>
 #include <random>
 #include <stdexcept>
@@ -22,14 +23,24 @@ static double timed(hipStream_t stream,const std::function<void()> &fn,int reps)
  for(int r=0;r<reps;++r){HIP(hipEventRecord(a,stream));fn();HIP(hipEventRecord(b,stream));HIP(hipEventSynchronize(b));float ms;HIP(hipEventElapsedTime(&ms,a,b));samples.push_back(ms);}
  HIP(hipEventDestroy(a));HIP(hipEventDestroy(b));std::sort(samples.begin(),samples.end());return samples[samples.size()/2];
 }
+static double sustained(hipStream_t stream,const std::function<void()> &fn,double &total_ms){
+ hipEvent_t a,b;HIP(hipEventCreate(&a));HIP(hipEventCreate(&b));fn();HIP(hipStreamSynchronize(stream));
+ HIP(hipEventRecord(a,stream));fn();HIP(hipEventRecord(b,stream));HIP(hipEventSynchronize(b));
+ float estimate;HIP(hipEventElapsedTime(&estimate,a,b));
+ const int iterations=std::max(1,int(std::ceil(250./std::max(double(estimate),.001))));
+ HIP(hipEventRecord(a,stream));for(int i=0;i<iterations;++i)fn();HIP(hipEventRecord(b,stream));HIP(hipEventSynchronize(b));
+ float elapsed;HIP(hipEventElapsedTime(&elapsed,a,b));total_ms+=elapsed;
+ HIP(hipEventDestroy(a));HIP(hipEventDestroy(b));return elapsed/iterations;
+}
 int main(int argc,char **argv)try {
  if(argc!=3){std::fprintf(stderr,"usage: %s q_b|out_b|out_a 512|2048|4096\n",argv[0]);return 2;}
+ const bool roofline=std::getenv("DS41_BF16_ROOFLINE")!=nullptr;
  const std::string role=argv[1];const int n=std::stoi(argv[2]);
- if(n!=512&&n!=2048&&n!=4096)throw std::runtime_error("unsupported N");
- const int k=role=="q_b"?1280:role=="out_b"?8192:4096;
- const int m=role=="q_b"?32768:role=="out_b"?5120:1024;
+ if(n!=256&&n!=512&&n!=2048&&n!=4096&&n!=8192)throw std::runtime_error("unsupported N");
+ const int k=role=="square"?n:role=="ffn_gu"?5120:role=="ffn_down"?2304:role=="q_b"?1280:role=="out_b"?8192:4096;
+ const int m=role=="square"?n:role=="ffn_gu"?2304:role=="ffn_down"?5120:role=="q_b"?32768:role=="out_b"?5120:1024;
  const int groups=role=="out_a"?8:1;
- if(role!="q_b"&&role!="out_b"&&role!="out_a")throw std::runtime_error("unsupported role");
+ if(role!="q_b"&&role!="out_b"&&role!="out_a"&&role!="square"&&role!="ffn_gu"&&role!="ffn_down")throw std::runtime_error("unsupported role");
  hipStream_t stream;HIP(hipStreamCreate(&stream));hipblasHandle_t blas;BLAS(hipblasCreate(&blas));BLAS(hipblasSetStream(blas,stream));
  hipblasLtHandle_t lt;BLAS(hipblasLtCreate(&lt));
  const size_t nw=size_t(k)*m*groups,nx=size_t(k)*n*groups,ny=size_t(m)*n*groups;
@@ -85,9 +96,16 @@ int main(int argc,char **argv)try {
  // Alternating order across passes reduces simple thermal/order bias. Median
  // events include exactly the same conversions/copies in both whole paths.
  std::vector<double> gr,gl,wr,wl;
- for(int pass=0;pass<4;++pass){if(pass%2){gl.push_back(timed(stream,gemm_lt,5));gr.push_back(timed(stream,gemm_ordinary,5));wl.push_back(timed(stream,whole_lt,5));wr.push_back(timed(stream,whole_ordinary,5));}
+ double total_rocblas_ms=0,total_lt_ms=0;
+ if(roofline){
+  for(int pass=0;pass<8 && (pass<3 || total_rocblas_ms<600 || total_lt_ms<600);++pass){
+   if(pass%2){gl.push_back(sustained(stream,gemm_lt,total_lt_ms));gr.push_back(sustained(stream,gemm_ordinary,total_rocblas_ms));}
+   else{gr.push_back(sustained(stream,gemm_ordinary,total_rocblas_ms));gl.push_back(sustained(stream,gemm_lt,total_lt_ms));}
+  }
+  if(total_rocblas_ms<500 || total_lt_ms<500)throw std::runtime_error("insufficient sustained duration");
+ }else for(int pass=0;pass<4;++pass){if(pass%2){gl.push_back(timed(stream,gemm_lt,5));gr.push_back(timed(stream,gemm_ordinary,5));wl.push_back(timed(stream,whole_lt,5));wr.push_back(timed(stream,whole_ordinary,5));}
   else{gr.push_back(timed(stream,gemm_ordinary,5));gl.push_back(timed(stream,gemm_lt,5));wr.push_back(timed(stream,whole_ordinary,5));wl.push_back(timed(stream,whole_lt,5));}}
- auto median=[](std::vector<double> v){std::sort(v.begin(),v.end());return(v[1]+v[2])/2;};
+ auto median=[](std::vector<double> v){std::sort(v.begin(),v.end());return v.size()%2?v[v.size()/2]:(v[v.size()/2-1]+v[v.size()/2])/2;};
  whole_ordinary();HIP(hipStreamSynchronize(stream));std::vector<float> reference(ny),candidate(ny);
  HIP(hipMemcpy(reference.data(),y.p,ny*4,hipMemcpyDeviceToHost));whole_lt();HIP(hipStreamSynchronize(stream));HIP(hipMemcpy(candidate.data(),y.p,ny*4,hipMemcpyDeviceToHost));
  double error=0,energy=0,maxabs=0;size_t different=0;
@@ -98,7 +116,10 @@ int main(int argc,char **argv)try {
  for(int g=0;g<groups;++g)for(int sample=0;sample<16;++sample){int row=(sample*7919+17)%m,col=(sample*131+7)%n;double exact=0;
   for(int j=0;j<k;++j)exact+=double(bf16(w_bf16[(size_t(g)*m+row)*k+j]))*bf16(x_bf16[(size_t(g)*n+col)*k+j]);
   size_t index=(size_t(g)*n+col)*m+row;ref_error+=std::pow(reference[index]-exact,2);lt_error+=std::pow(candidate[index]-exact,2);fp64_energy+=exact*exact;}
- std::printf("RESULT role=%s M=%d N=%d K=%d groups=%d algo_index=%d candidates=%d workspace=%zu explicit_allocations_in_timing=0 input=BF16 accum=F32 output=BF16_then_F32 gemm_rocblas_ms=%.6f gemm_lt_ms=%.6f gemm_speedup=%.4f whole_rocblas_ms=%.6f whole_lt_ms=%.6f whole_speedup=%.4f differing=%zu elements=%zu full_NMSE=%.12g maxabs=%.12g fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g\n",
+ if(!roofline)std::printf("RESULT role=%s M=%d N=%d K=%d groups=%d algo_index=%d candidates=%d workspace=%zu explicit_allocations_in_timing=0 input=BF16 accum=F32 output=BF16_then_F32 gemm_rocblas_ms=%.6f gemm_lt_ms=%.6f gemm_speedup=%.4f whole_rocblas_ms=%.6f whole_lt_ms=%.6f whole_speedup=%.4f differing=%zu elements=%zu full_NMSE=%.12g maxabs=%.12g fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g\n",
   role.c_str(),m,n,k,groups,best,count,candidates[best].workspaceSize,median(gr),median(gl),median(gr)/median(gl),median(wr),median(wl),median(wr)/median(wl),different,ny,error/std::max(energy,1e-300),maxabs,ref_error/std::max(fp64_energy,1e-300),lt_error/std::max(fp64_energy,1e-300));
+ if(roofline){const double ops=2.*m*n*k*groups;
+  std::printf("ROOFLINE role=%s M=%d N=%d K=%d groups=%d operations=%.0f input=BF16 accum=F32 output=BF16 rocblas_ms=%.9g lt_ms=%.9g rocblas_TFLOPs=%.9g lt_TFLOPs=%.9g sustained_rocblas_ms=%.9g sustained_lt_ms=%.9g windows=%zu algo_index=%d heuristic_count=%d fp64_reference_NMSE=%.12g fp64_lt_NMSE=%.12g full_NMSE=%.12g finite=1\n",
+    role.c_str(),m,n,k,groups,ops,median(gr),median(gl),ops/(median(gr)*1e9),ops/(median(gl)*1e9),total_rocblas_ms,total_lt_ms,gr.size(),best,count,ref_error/std::max(fp64_energy,1e-300),lt_error/std::max(fp64_energy,1e-300),error/std::max(energy,1e-300));fflush(stdout);}
  BLAS(hipblasLtMatmulPreferenceDestroy(pref));BLAS(hipblasLtMatrixLayoutDestroy(a));BLAS(hipblasLtMatrixLayoutDestroy(b));BLAS(hipblasLtMatrixLayoutDestroy(c));BLAS(hipblasLtMatmulDescDestroy(desc));BLAS(hipblasLtDestroy(lt));BLAS(hipblasDestroy(blas));HIP(hipStreamSynchronize(stream));HIP(hipStreamDestroy(stream));return 0;
 }catch(const std::exception&e){std::fprintf(stderr,"ERROR %s\n",e.what());return 1;}

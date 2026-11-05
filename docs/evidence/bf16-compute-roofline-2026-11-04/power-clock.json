@@ -1,0 +1,890 @@
+[
+  {
+    "time": 1793838083.653801,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz *\n1: 1100Mhz \n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "21598000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "600000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "30000"
+  },
+  {
+    "time": 1793838083.9052398,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 625Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "21574000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "625000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "29000"
+  },
+  {
+    "time": 1793838084.1564722,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 723Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "25615000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "723000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "35000"
+  },
+  {
+    "time": 1793838084.4077346,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 905Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "31775000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "905000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838084.658579,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1053Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "36673000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1053000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838084.909527,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1179Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "40617000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1179000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838085.1674933,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1279Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "43548000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1279000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838085.4185884,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1400Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "46003000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1400000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838085.6826017,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1434Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "47790000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1434000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838085.943619,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1458Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "47391000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1458000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838086.1943967,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1298Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "43357000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1298000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838086.4454124,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1158Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "40988000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1158000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838086.6964521,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1221Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "42834000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1221000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "37000"
+  },
+  {
+    "time": 1793838086.947611,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1366Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "45273000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1366000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "37000"
+  },
+  {
+    "time": 1793838087.1986,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1497Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "47194000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1497000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "37000"
+  },
+  {
+    "time": 1793838087.4498591,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1552Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48450000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1552000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "35000"
+  },
+  {
+    "time": 1793838087.7015128,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1635Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "49786000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1635000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838087.9526572,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1631Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50733000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1631000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838088.2157028,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1647Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51474000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1647000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838088.4665911,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1737Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52015000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1737000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838088.7256312,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1797Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52454000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1797000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838088.9777198,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1793Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52849000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1793000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838089.239701,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1640Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48521000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1640000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "32000"
+  },
+  {
+    "time": 1793838089.4996848,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1426Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "44869000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1426000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838089.7505724,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1243Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "41630000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1243000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838090.0015807,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1100Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "39164000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1100000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838090.2525835,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 989Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "37358000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "989000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "30000"
+  },
+  {
+    "time": 1793838090.5035653,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 903Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "36174000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "903000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "30000"
+  },
+  {
+    "time": 1793838090.7545273,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 835Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "35150000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "835000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "31000"
+  },
+  {
+    "time": 1793838091.0055447,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 878Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "35949000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "878000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "35000"
+  },
+  {
+    "time": 1793838091.257687,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1075Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "39946000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1075000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838091.5086896,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1303Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "43048000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1303000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838091.7698147,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1485Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "45631000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1485000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838092.0267956,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1621Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "47451000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1621000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838092.2817903,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1797Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48905000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1797000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838092.5328226,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1929Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50044000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1929000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838092.7837672,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2047Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50898000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2047000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838093.0346363,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2140Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51663000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2140000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838093.2998943,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2196Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52147000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2196000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838093.5508554,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2244Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52555000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2244000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "37000"
+  },
+  {
+    "time": 1793838093.8018298,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2291Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52883000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2291000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838094.0589359,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2315Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53128000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2315000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838094.3099148,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2350Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53358000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2350000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838094.5609648,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2356Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53469000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2356000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838094.812956,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2378Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53589000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2378000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838095.0639787,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2292Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53729000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2292000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838095.3407118,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2221Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53723000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2221000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838095.6000116,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2277Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53789000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2277000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838095.858992,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2332Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53831000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2332000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838096.1122127,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2377Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53869000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2377000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838096.3659167,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2414Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53895000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2414000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838096.6168005,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2393Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54006000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2393000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838096.8680518,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2324Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53920000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2324000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838097.1257744,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2371Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53936000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2371000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838097.3761096,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2397Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53951000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2397000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838097.632039,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2419Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53969000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2419000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838097.8830175,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2442Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53964000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2442000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "38000"
+  },
+  {
+    "time": 1793838098.1340396,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2443Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54059000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2443000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838098.3843124,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2327Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54033000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2327000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838098.6351058,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2210Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54050000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2210000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838098.888132,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2115Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54039000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2115000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838099.139106,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 2047Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54039000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "2047000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838099.3901052,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1977Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54020000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1977000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838099.641131,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1947Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54009000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1947000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838099.8931944,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1939Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53990000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1939000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838100.1441712,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1917Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "54010000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1917000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838100.395186,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1903Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53832000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1903000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838100.6541991,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1927Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53849000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1927000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838100.9051926,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1908Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53904000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1908000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838101.1562204,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1907Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53921000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1907000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838101.4071958,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1889Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53940000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1889000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838101.66822,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1884Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53960000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1884000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838101.919182,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1883Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53955000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1883000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838102.1701858,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1913Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53951000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1913000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838102.4212432,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1930Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53979000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1930000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838102.676244,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1938Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53976000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1938000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838102.9272938,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1882Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52512000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1882000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "35000"
+  },
+  {
+    "time": 1793838103.178387,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1679Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "46291000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1679000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838103.4292812,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1463Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "42788000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1463000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "32000"
+  },
+  {
+    "time": 1793838103.680215,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1369Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "42185000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1369000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "37000"
+  },
+  {
+    "time": 1793838103.9371128,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1471Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "44912000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1471000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838104.202376,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1544Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "46897000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1544000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838104.453371,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1607Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48479000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1607000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838104.7082524,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1677Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "49688000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1677000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838104.9593205,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1747Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50641000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1747000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838105.2103162,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1810Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51401000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1810000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838105.4693713,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1733Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48967000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1733000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "34000"
+  },
+  {
+    "time": 1793838105.7243342,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1507Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "45538000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1507000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "32000"
+  },
+  {
+    "time": 1793838105.975158,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1458Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "45704000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1458000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838106.233459,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1483Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "47540000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1483000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838106.4844663,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1542Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48966000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1542000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838106.7354343,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1572Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50121000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1572000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838106.986443,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1563Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50976000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1563000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838107.2405682,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1604Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51632000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1604000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838107.5015533,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1641Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50974000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1641000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "35000"
+  },
+  {
+    "time": 1793838107.7524948,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1439Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "46866000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1439000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838108.0032544,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1252Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "43723000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1252000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838108.2544188,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1108Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "41327000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1108000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838108.5054526,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1012Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "39592000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1012000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "33000"
+  },
+  {
+    "time": 1793838108.756416,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1188Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "42355000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1188000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838109.03757,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1429Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "44984000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1429000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838109.2925844,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1607Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "46979000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1607000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838109.5454698,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1715Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "48530000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1715000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "39000"
+  },
+  {
+    "time": 1793838109.800599,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1832Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "49877000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1832000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838110.0684445,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1857Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "50640000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1857000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838110.3206408,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1865Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51427000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1865000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838110.5755823,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1847Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "51985000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1847000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838110.8266165,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1838Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52427000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1838000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  },
+  {
+    "time": 1793838111.0806417,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1861Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "52766000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1861000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838111.3315594,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1886Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53035000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1886000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "41000"
+  },
+  {
+    "time": 1793838111.5826461,
+    "/sys/class/drm/card0/device/power_dpm_force_performance_level": "auto",
+    "/sys/class/drm/card0/device/pp_dpm_sclk": "0: 600Mhz \n1: 1841Mhz *\n2: 3000Mhz",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": "53323000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": "1841000000",
+    "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": "40000"
+  }
+]

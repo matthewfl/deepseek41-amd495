@@ -1,0 +1,17 @@
+CANDIDATE role=square N=8192 index=0 gemm_ms=73.570274 workspace=0
+CANDIDATE role=square N=8192 index=1 gemm_ms=104.309761 workspace=0
+CANDIDATE role=square N=8192 index=2 gemm_ms=75.584877 workspace=0
+CANDIDATE role=square N=8192 index=3 gemm_ms=167.397598 workspace=0
+CANDIDATE role=square N=8192 index=4 gemm_ms=206.632675 workspace=0
+CANDIDATE role=square N=8192 index=5 gemm_ms=163.210648 workspace=0
+CANDIDATE role=square N=8192 index=6 gemm_ms=195.022003 workspace=0
+CANDIDATE role=square N=8192 index=7 gemm_ms=85.615883 workspace=0
+CANDIDATE role=square N=8192 index=8 gemm_ms=325.157471 workspace=0
+CANDIDATE role=square N=8192 index=9 gemm_ms=70.728241 workspace=0
+CANDIDATE role=square N=8192 index=10 gemm_ms=321.252533 workspace=0
+CANDIDATE role=square N=8192 index=11 gemm_ms=79.150398 workspace=0
+CANDIDATE role=square N=8192 index=12 gemm_ms=124.512558 workspace=0
+CANDIDATE role=square N=8192 index=13 gemm_ms=127.151718 workspace=0
+CANDIDATE role=square N=8192 index=14 gemm_ms=124.448357 workspace=0
+CANDIDATE role=square N=8192 index=15 gemm_ms=82.863319 workspace=0
+ROOFLINE role=square M=8192 N=8192 K=8192 groups=1 operations=1099511627776 input=BF16 accum=F32 output=BF16 rocblas_ms=53.6800652 lt_ms=73.8406982 rocblas_TFLOPs=20.4826806 lt_TFLOPs=14.89032 sustained_rocblas_ms=802.174683 sustained_lt_ms=884.023987 windows=3 algo_index=9 heuristic_count=16 fp64_reference_NMSE=3.81466002091e-06 fp64_lt_NMSE=3.81466021977e-06 full_NMSE=3.82936235698e-09 finite=1
