@@ -1,0 +1,44 @@
+Functions sorted by metric: Exclusive Total CPU Time
+
+Excl. Total   Incl. Total    Name
+CPU           CPU
+ sec.      %   sec.      %
+1.240 100.00  1.240 100.00   <Total>
+1.120  90.32  1.120  90.32   rocr::core::Runtime::AsyncEventsLoop(void*)
+0.080   6.45  0.080   6.45   quantize_row_mxfp8_ref
+0.010   0.81  0.010   0.81   <static>@0x175980 (<libc.so.6>)
+0.010   0.81  0.010   0.81   dequantize_row_mxfp8
+0.010   0.81  0.110   8.87   main
+0.010   0.81  0.010   0.81   munmap
+0.      0.    0.010   0.81   (anonymous namespace)::TensileHost::~TensileHost()
+0.      0.    0.110   8.87   <static>@0x14aed (<libgp-collector.so>)
+0.      0.    0.010   0.81   <static>@0x1aeb05 (<libamdhip64.so.7>)
+0.      0.    0.010   0.81   <static>@0x1fc4e1 (<libamdhip64.so.7>)
+0.      0.    0.020   1.61   <static>@0x276f5 (<libc.so.6>)
+0.      0.    0.010   0.81   <static>@0x3305cb (<libamdhip64.so.7>)
+0.      0.    0.010   0.81   <static>@0x40dcc (<libc.so.6>)
+0.      0.    0.010   0.81   <static>@0x47b04d (<libamdhip64.so.7>)
+0.      0.    0.010   0.81   <static>@0x5ea65f (<libamdhip64.so.7>)
+0.      0.    0.110   8.87   <static>@0x97aaa (<libc.so.6>)
+0.      0.    0.010   0.81   Tensile::hip::SolutionAdapter::~SolutionAdapter()
+0.      0.    0.010   0.81   Tensile::hip::SolutionAdapter::~SolutionAdapter()
+0.      0.    0.010   0.81   __fmm_release
+0.      0.    0.010   0.81   exit
+0.      0.    0.010   0.81   hipError_t rocprofiler::hip::hip_api_impl<1ul, 316ul>::functor<hipError_t, ihipModule_t*>(ihipModule_t*)
+0.      0.    0.010   0.81   hipModuleUnload
+0.      0.    0.010   0.81   hsakmt_fmm_release
+0.      0.    0.010   0.81   munmap
+0.      0.    0.010   0.81   rocprofiler::pc_sampling::code_object::(anonymous namespace)::executable_destroy(hsa_executable_s)
+0.      0.    0.010   0.81   rocprofiler::thread_trace::code_object::(anonymous namespace)::executable_destroy(hsa_executable_s)
+0.      0.    0.010   0.81   rocprofv3_main
+0.      0.    0.010   0.81   rocr::(anonymous namespace)::RegionMemory::Free()
+0.      0.    0.010   0.81   rocr::AMD::KfdDriver::FreeMemory(void*, unsigned long)
+0.      0.    0.010   0.81   rocr::AMD::MemoryRegion::Free(void*, unsigned long) const
+0.      0.    0.010   0.81   rocr::HSA::hsa_executable_destroy(hsa_executable_s)
+0.      0.    0.010   0.81   rocr::HSA::hsa_memory_free(void*)
+0.      0.    0.010   0.81   rocr::amd::LoaderContext::SegmentFree(amdgpu_hsa_elf_segment_t, hsa_agent_s, void*, unsigned long)
+0.      0.    0.010   0.81   rocr::amd::hsa::loader::AmdHsaCodeLoader::DestroyExecutable(rocr::amd::hsa::loader::Executable*)
+0.      0.    0.010   0.81   rocr::amd::hsa::loader::ExecutableImpl::~ExecutableImpl()
+0.      0.    0.010   0.81   rocr::core::Runtime::FreeMemory(void*)
+0.      0.    0.110   8.87   rocr::os::ThreadTrampoline(void*)
+

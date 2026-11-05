@@ -1,0 +1,28 @@
+{
+  "status": "PREPARED_ONLY, noGPU/build/snapshot/run",
+  "base_protocol": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1",
+  "declared_build_commit": "1cd8f8fbf9256d48f6af1b2521fc4de176892176",
+  "declared_build_session": "10369",
+  "commands": {
+    "snapshot": [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/snapshot.py"
+    ],
+    "launch": [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/launch.py"
+    ],
+    "controller": [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control.py"
+    ]
+  },
+  "script_sha256": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control.py": "5fb9fc70972ce95480f384d8c08593094bd910eaa528cd8d0f5ca207039c6495",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/diagnostic_driver.py": "64c59f9bd6ca5d85fab900bcaadb2aaf5c738858e0f6e705e563d0f2ea73cb6b",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/snapshot.py": "1be76687b86a8c8b47366faefca3a2fa72ada4ace668d83395bf5cdff74d85f6",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/launch.py": "730e93f371299d50fb11476bf257fffe604f4f5101695c700eaf31e68b4d808f",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/profile_clock.py": "a23bf0e2ce9123fc669ed43eab9a5c207305438c5844721a521313c45455974c"
+  },
+  "scope": "4fresh16K attribution,401408capacity4slots,T2048; initiallypausedgprofngCPU; SDKHIPAPI/kernel/markers; no128KTPSclaim"
+}
