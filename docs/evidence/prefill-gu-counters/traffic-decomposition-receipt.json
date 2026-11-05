@@ -1,0 +1,10 @@
+{
+  "logical_activation_bytes": 7927234560,
+  "unique_weight_bytes": 2043740160,
+  "sum_bytes": 9970974720,
+  "observed_EA_bytes": 10029538944,
+  "EA_minus_sum_bytes": 58564224,
+  "frozen_isa_path": "/tmp/ds41-frozen-big-gu-isa.txt",
+  "isa_sha256": "74a41eaddfc87510e4130cab4344a3ab09b8055f2bea8cd132165acb5665066d",
+  "scope": "source/counter audit only; no new GPU measurement"
+}
