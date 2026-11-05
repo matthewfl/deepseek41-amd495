@@ -1,0 +1,21 @@
+ninja: Entering directory `build/server'
+[1/3] Building CXX object runtime/CMakeFiles/luce_common.dir/src/deepseek4/adaptive_prefill_stager.cpp.o
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/prefill_roster_snapshot.h:5,
+                 from /home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/adaptive_prefill_stager.cpp:10:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h: In function ‘ggml_ds41_bulk_workspace ggml_ds41_bulk_layout(int, int, int, int, int)’:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::native_input’ [-Wmissing-field-initializers]
+   27 |     struct ggml_ds41_bulk_workspace w = {0};
+      |                                           ^
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::hidden’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::native_hidden’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::routed’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::ids_src’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::ids_dst’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::bounds’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::desc_big’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::desc_small’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::bytes’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::big_tiles’ [-Wmissing-field-initializers]
+/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4/../../deps/llama.cpp/ggml/src/ggml-ds41-bulk.h:27:43: warning: missing initializer for member ‘ggml_ds41_bulk_workspace::small_tiles’ [-Wmissing-field-initializers]
+[2/3] Linking HIP static library runtime/libluce_common.a
+[3/3] Linking HIP executable ds41-server

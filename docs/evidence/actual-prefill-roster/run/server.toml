@@ -1,0 +1,16 @@
+[model]
+mtp = false
+checkpoint = "/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017"
+prepared_model = "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/model.gguf"
+hot_index = "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/official-experts.json"
+
+[server]
+host = "127.0.0.1"
+port = 8144
+context = 401408
+chunk = 2048
+threads = 32
+concurrency = 4
+
+[adaptive]
+state = "/home/llm-server/ds41-adaptive-runtime/state"

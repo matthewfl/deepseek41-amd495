@@ -84,6 +84,16 @@ The spatial-entropy control has now run: the SAME207VGPR/no-scratch register-onl
 
 The next priority returns to real four-stream profile geometry and route classes: whole routed FFN averages far below the uniform eight-expert control. The retained production trace must identify dominant compact/native GU/down and large/small cases before another kernel candidate. Missing route histograms must be reported as missing rather than inferred from descriptor capacity. Serving remains401.849TPS;1000TPS still requires an end-to-end2.489× improvement, not a collection of diagnostic passes.
 
+## Actual routed workload captured
+
+The opt-in lease-held snapshot is implemented and qualified on four fresh8192-token requests. The CPU validation test, paired host build and offline artifact validation pass. Actuallayer8/position2048 has8192rows,49,152routes,281active experts and103unused; allselectedformats arecompact16 at epoch0.48experts withQ>=256 carry65.72%routes;21withQ>=512 carry46.62%. Validdescriptors are427BIG+134SMALL, not the769+769reserved capacities. Issued16-fragment rows51,504 mean only4.79%dotpadding. Unique active encodedweights2.797GB versus5.584GB descriptor-repeated bytes identifies codec/reuse exposure, not measured DDR traffic. [Actual capture and hashes](evidence/actual-prefill-roster/README.md).
+
+The run completed allrequests and had zero system swap-in/out delta. Its346.611TPS rate is diagnostic4x8192 with extra snapshot retention/IO, not the4x128K baseline or an optimization gain. Startup's live loader was allowed to finish by pausing only its readiness controller; exact intervention and controlled shutdown receipts are retained. No model restart, admission bypass, power or precision change.
+
+A bounded CPU extraction now supplies the three layer8 prepared-GGUF baseline tensors (3.822GB) with streaming hashes and checked file identity. Epoch0 is source-consistent with baseline, but capture-time selected-payload hashes were not exported; the next fixture is explicitly a baseline-weight control with actual captured inputs/routes, not authenticated captured-version replay. [Provenance qualification](evidence/actual-roster-baseline-provenance/README.md), [bounded extraction](evidence/actual-layer8-baseline-extraction/README.md).
+
+Next concrete test: apply the previously qualified BN256GU only to the48experts withQ>=256, preserving originalBIG/SMALL paths for others. Include packed-input gathering and its owner cost, validate full outputs against unchanged kernels, and time complete compact FFN stages. This tests the actual skew rather than assuming uniformQ128. No production dispatch change or new throughput claim yet. A lossless3/4bit transient expansion is documented as a possible later codec experiment, with increased traffic/VALU/owner costs explicit; it is not presumed a2x win. [Assessment](design/iq2-lossless-transient-expansion.md).
+
 ## Validation ladder
 
 1. Identify a wait/dependency or traffic amplification in a real profile and baseline ISA.
