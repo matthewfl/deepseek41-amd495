@@ -1,0 +1,7 @@
+ninja: Entering directory `build/server'
+[1/6] Building HIP object runtime/deps/llama.cpp/ggml/src/ggml-hip/CMakeFiles/ggml-hip.dir/__/ggml-cuda/mmb.cu.o
+[2/6] Linking HIP shared library runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11
+[3/6] Creating library symlink runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0 runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so
+[4/6] Linking CXX shared library runtime/deps/llama.cpp/ggml/src/libggml.so.0.9.11
+[5/6] Creating library symlink runtime/deps/llama.cpp/ggml/src/libggml.so.0 runtime/deps/llama.cpp/ggml/src/libggml.so
+[6/6] Linking HIP executable ds41-server
