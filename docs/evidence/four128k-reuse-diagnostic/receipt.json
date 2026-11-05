@@ -1,0 +1,144 @@
+{
+  "scope": "Completed opt-in diagnostic, not a new speedup benchmark",
+  "artifact_directory": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1",
+  "accepted": true,
+  "fresh_tokens": 524288,
+  "cached_tokens": 0,
+  "wall_s": 1166.460148347,
+  "aggregate_tps": 449.46927740563166,
+  "gpu_union_s": 1072.650024041,
+  "outside_kernel_union_s": 93.810124306,
+  "families": {
+    "copy_fill": {
+      "count": 1543677,
+      "sum_s": 30.084846177,
+      "union_s": 30.084824685
+    },
+    "conversion": {
+      "count": 236138,
+      "sum_s": 64.972395463,
+      "union_s": 64.972386614
+    },
+    "hyperconnections": {
+      "count": 42744,
+      "sum_s": 39.602649991,
+      "union_s": 39.602649991
+    },
+    "normalization": {
+      "count": 35413,
+      "sum_s": 27.979700393,
+      "union_s": 27.979700393
+    },
+    "dense_GEMM": {
+      "count": 87647,
+      "sum_s": 257.184560846,
+      "union_s": 257.184560846
+    },
+    "rope": {
+      "count": 18936,
+      "sum_s": 3.678787547,
+      "union_s": 3.678787547
+    },
+    "other_unclassified": {
+      "count": 55350,
+      "sum_s": 4.477873492,
+      "union_s": 4.477873492
+    },
+    "attention": {
+      "count": 756,
+      "sum_s": 12.83821124,
+      "union_s": 12.83821124
+    },
+    "expert_prep_combine": {
+      "count": 5220,
+      "sum_s": 27.475723376,
+      "union_s": 27.475723376
+    },
+    "expert_GU": {
+      "count": 2610,
+      "sum_s": 193.485597974,
+      "union_s": 193.485597974
+    },
+    "native_FFN": {
+      "count": 6525,
+      "sum_s": 108.765520823,
+      "union_s": 108.765520823
+    },
+    "expert_down": {
+      "count": 2610,
+      "sum_s": 107.769193505,
+      "union_s": 107.769193505
+    },
+    "indexer": {
+      "count": 2800,
+      "sum_s": 40.873175099,
+      "union_s": 40.873175099
+    },
+    "selection": {
+      "count": 6814,
+      "sum_s": 15.254872652,
+      "union_s": 15.254872232
+    },
+    "attention_QK": {
+      "count": 4540,
+      "sum_s": 54.201299612,
+      "union_s": 54.201299612
+    },
+    "attention_softmax": {
+      "count": 4540,
+      "sum_s": 20.91267118,
+      "union_s": 20.91267118
+    },
+    "attention_PV": {
+      "count": 4540,
+      "sum_s": 48.3219888,
+      "union_s": 48.3219888
+    },
+    "attention_Qpack": {
+      "count": 4540,
+      "sum_s": 14.770999998,
+      "union_s": 14.770999998
+    }
+  },
+  "selection_coverage": {
+    "expected": 44,
+    "observed": 12,
+    "64K_complete": true,
+    "128K_complete": false,
+    "cause": "Diagnostic window incorrectly used context target131072 instead of bulk query endpoint131071; fixed after run, no data fabricated"
+  },
+  "route_coverage": {
+    "expected_max_keys": 120,
+    "expected_plan_keys": 85,
+    "valid_keys": 85,
+    "expected_keys_observed": 85,
+    "all_120_keys_present": false,
+    "all_expected_plan_keys_present": true,
+    "status": "complete_planned_selected_grid"
+  },
+  "baseline": {
+    "demand_loaded_bytes": 0,
+    "demand_loaded_groups": 0,
+    "demand_wait_count": 0,
+    "demand_wait_ns": 0,
+    "missing_groups": 0,
+    "ready": true,
+    "reason_code": 0,
+    "reclaimed_bytes": 0,
+    "reloaded_bytes": 0,
+    "total_groups": 7680
+  },
+  "process_swap_bytes": 0,
+  "hashes": {
+    "analysis.json": "50b77f02344c802262b20f034cde1f00d687edb8100e65ce4d769afdfad32adc",
+    "band-analysis.json": "b8d47d919bf9d24a5ef672eb0abd395f8633326bb8d80c62e52985bfcb7161a9",
+    "control128k/summary.json": "b8f8e8a6b927ef7f62a3f7396c201a8184e763f9b228d516486807b49625b6d1",
+    "snapshot-receipt.json": "5b7ab04ec8234a22fc4ddb4fcc204fda0a7dcaad46fc85a81cab3aaf27ccda5a",
+    "launch-receipt.json": "19e702cfeeed8d34a95318173790e1a28b17094111eb2fc77db12dd6532ea9ca",
+    "launcher-result.json": "df4d721d233a2334088d2d2e0110346ae9e509ff46bf0b379fbcfa85c715af4d",
+    "control-result.json": "e09c115ba58148d1075e88060145ef71da8ef5411fc42b00bad0155d479cfe64",
+    "final-metrics.json": "9e6184b2078568ddef83ceedb9a3447a22e72bb9a1ee006a6e9e38acc24335e2",
+    "route-hist-final-corrected.json": "53a963c7df5154247a9a7f8caa172c9734a89c753e14d999a18535a700bdfe22",
+    "selection-overlap-64k-partial.json": "6288a99895f8848b39530079caede541f460c5f747dbe2effa4d332ffa9a1bd3"
+  }
+}
