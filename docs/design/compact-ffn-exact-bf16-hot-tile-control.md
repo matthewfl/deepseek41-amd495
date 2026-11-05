@@ -1,5 +1,11 @@
 # Exact BF16 hot-expert GU control: conditional opportunity
 
+## Current disposition (2026-11-05)
+
+The proposed exact expansion control was subsequently tested with the custom BF16-weight routed MMB kernel and lost. That result does **not** reject an optimized library GEMM: it retained the custom kernel's compute schedule. See the [vendor F32-output audit](../evidence/vendor-f32-gu/README.md). A bounded hipBLASLt BF16-input/F32-output control is now being qualified against the compact implementation, including expansion, gathering and the canonical clamped SwiGLU/BF16 hidden boundary. Library-only throughput is not an end-to-end FFN result.
+
+The alternative wave-specialized pipeline was also tested through complete weight/activation prefetch and a split-consumer implementation. It remained about 30% slower than the matched compact control. ATT confirmed the intended prefetch while showing increased instruction and LDS-load counts; this avenue is stopped. See the [NT640 trace evidence](../evidence/compact-gu-wave-specialized-probe/nt640/att/README.md). The conditional recommendations below are historical reasoning, not instructions to repeat those rejected controls.
+
 Source-only, no proposed production integration. The macroband proposal in the adjacent document is currently rejected for implementation: existing incremental8192-to16384 evidence is too small/distribution-dependent to justify the transaction and memory change. This assessment addresses a larger algorithmic experiment instead, without claiming a demonstrated speedup.
 
 ## What explains the apparent gap
