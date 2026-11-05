@@ -8,7 +8,7 @@ a = p.parse_args()
 out = a.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
 original = pathlib.Path('/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1')
-for name in ['server.toml', 'profile_clock.py', 'diagnostic_driver.py', 'analyze.py']:
+for name in ['server.toml', 'profile_clock.py', 'diagnostic_driver.py', 'analyze.py', 'analyze_bands.py']:
     shutil.copy2(original/name, out/name)
 s = (original/'launch.py').read_text()
 s = s.replace('import sys,os,json,subprocess', 'import sys,os,json,subprocess,resource')
@@ -42,7 +42,7 @@ s = (original/'snapshot.py').read_text().replace('d39802f','16dace9e').replace('
 s = s.replace("'16dace9e..HEAD'", "'16dace9e'")
 s = s.replace('runtime changed since Q2 production build: verify/rebuild paired artifacts before snapshot', 'runtime changed since paired16dace9e build91723: verify/rebuild before snapshot')
 (out/'snapshot.py').write_text(s)
-plan={'scope':'prepared only; snapshot and launch NOT executed','reference_artifact':str(original),'runtime_production_commit':'16dace9e','required_paired_build_normal0':91723,'context_capacity':401408,'slots':4,'member_rows':2048,'fresh_tokens':524288,'streams':4,'tokens_per_stream':131072,'ready_deadline_seconds':900,'workload_deadline_seconds':3600,'profile':['--kernel-trace','--marker-trace'],'excluded':['gprofng','HIP API trace'],'nofile_soft':524288,'memlock':'unlimited, unchanged','config_sha256':hashlib.sha256((out/'server.toml').read_bytes()).hexdigest(),'reference_config_sha256':hashlib.sha256((original/'server.toml').read_bytes()).hexdigest(),'commands_after_parent_release':[['python3',str(out/'snapshot.py')],['python3',str(out/'launch.py')],['python3',str(out/'control.py')],['python3',str(out/'analyze.py')]],'note':'Launcher holds shared GPU flock; controller separate. Original workload/precision/power/guard unchanged. No microbenchmarks during run.'}
+plan={'scope':'prepared only; snapshot and launch NOT executed','reference_artifact':str(original),'runtime_production_commit':'16dace9e','required_paired_build_normal0':91723,'context_capacity':401408,'slots':4,'member_rows':2048,'fresh_tokens':524288,'streams':4,'tokens_per_stream':131072,'ready_deadline_seconds':900,'workload_deadline_seconds':3600,'profile':['--kernel-trace','--marker-trace'],'excluded':['gprofng','HIP API trace'],'nofile_soft':524288,'memlock':'unlimited, unchanged','config_sha256':hashlib.sha256((out/'server.toml').read_bytes()).hexdigest(),'reference_config_sha256':hashlib.sha256((original/'server.toml').read_bytes()).hexdigest(),'commands_after_parent_release':[['python3',str(out/'snapshot.py')],['python3',str(out/'launch.py')],['python3',str(out/'control.py')],['python3',str(out/'analyze.py')],['python3',str(out/'analyze_bands.py'),str(out),'--output',str(out/'band-analysis.json')]],'note':'Launcher holds shared GPU flock; controller separate. Original workload/precision/power/guard unchanged. No microbenchmarks during run.'}
 assert plan['config_sha256']==plan['reference_config_sha256']
 (out/'PLAN.json').write_text(json.dumps(plan,indent=2)+'\n')
 for path in out.glob('*.py'):
