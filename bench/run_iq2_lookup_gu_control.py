@@ -9,7 +9,7 @@ header=(original.parent/'mmb-quant.cuh').read_text().replace('if constexpr (WTYP
 old="""    uint2 iq2_g[IQ2_ROWS], iq2_u[IQ2_ROWS]; half iq2_gd[IQ2_ROWS], iq2_ud[IQ2_ROWS];"""
 new=old+"""
     uint2 lookup_g[IQ2_ROWS],lookup_u[IQ2_ROWS];
-    float lookup_gd[IQ2_ROWS],lookup_ud[IQ2_ROWS];
+    half lookup_gd[IQ2_ROWS],lookup_ud[IQ2_ROWS];
 
 """
 assert text.count(old)==1;text=text.replace(old,new)
@@ -17,11 +17,12 @@ old="""                } else {iq2_g[i]=iq2_u[i]=make_uint2(0,0);iq2_gd[i]=iq2_u
 """
 new=old+"""                if constexpr(WTYPE==148){
                 const int il=(tid&7)>>1;
-                auto lookup=[&](uint2 q,half scale,uint2 &grid,float &d){
+                auto lookup=[&](uint2 q,half scale,uint2 &grid,half &d){
                     grid=*reinterpret_cast<const uint2*>(iq2xxs_grid+((q.x>>(8*il))&255));
                     const uint8_t signs=ksigns_iq2xs[(q.y>>(7*il))&127];
                     for(int j=0;j<8;j++){unsigned mask=unsigned((signs>>j)&1)<<(8*(j&3)+7);if(j<4)grid.x|=mask;else grid.y|=mask;}
-                    d=float(scale)*(0.5f+(q.y>>28))*0.25f;
+                    for(int j=0;j<4;j++)grid.x|=((q.y>>(28+j))&1u)<<(8*j+6);
+                    d=scale;
                 };
                 lookup(iq2_g[i],iq2_gd[i],lookup_g[i],lookup_gd[i]);
                 lookup(iq2_u[i],iq2_ud[i],lookup_u[i],lookup_ud[i]);
@@ -31,10 +32,12 @@ assert text.count(old)==1;text=text.replace(old,new)
 begin=text.index('                    auto decode=[&](uint2 q,half scale,uint16_t *dst) {');end=text.index('                }\n            }',begin)
 original_decode=text[begin:end]
 text=text[:begin]+"""                    if constexpr(WTYPE==148){
-                    auto decode=[&](uint2 grid,float d,uint16_t *dst) {
+                    auto decode=[&](uint2 grid,half scale,uint16_t *dst) {
+                        unsigned nibble=0;for(int j=0;j<4;j++)nibble|=((grid.x>>(8*j+6))&1u)<<j;
+                        const float d=float(scale)*(0.5f+nibble)*0.25f;
 #pragma unroll
                         for(int j=0;j<8;++j){const unsigned word=j<4?grid.x:grid.y;
-                            const unsigned code=(word>>(8*(j&3)))&255,magnitude=code&127;
+                            const unsigned code=(word>>(8*(j&3)))&255,magnitude=code&63;
                             dst[row*MMB_LDS_STRIDE+(tid&1)*32+il*8+j]=q4x_f2bf(d*magnitude*(code&128?-1.f:1.f));}
                     };
                     decode(lookup_g[i],lookup_gd[i],Ag);
