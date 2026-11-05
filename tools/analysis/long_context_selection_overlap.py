@@ -9,7 +9,7 @@ import re
 from selected_id_overlap import analyze
 
 
-def collect(directory, sources, streams=4, sources_by_frontier=None):
+def collect(directory, sources, streams=4, sources_by_frontier=None, query_endpoint=131072):
     if sources_by_frontier is None:
         sources_by_frontier = {f: sources for f in (65536, 131072)}
     expected = {(s, layer, frontier) for s in range(streams)
@@ -25,14 +25,22 @@ def collect(directory, sources, streams=4, sources_by_frontier=None):
             raise ValueError(f'unexpected or duplicate capture: {key}')
         stream, source, frontier = key
         meta = json.loads(path.read_text())
+        query_end = min(frontier, query_endpoint)
+        if query_end < frontier-1:
+            raise ValueError('execution endpoint too short for capture window')
         required = {'schema': 'ds41-final-selection-v1', 'diagnostic_untimed': True,
                     'source_layer': source, 'context_frontier': frontier,
-                    'query_first': frontier-512, 'query_rows': 512,
+                    'query_first': query_end-512, 'query_rows': 512,
                     'selected_columns': 512, 'output_bytes': 1048576,
                     'raw_window_included': False}
         for field, value in required.items():
             if meta.get(field) != value:
                 raise ValueError(f'{path}: {field} expected {value!r}')
+        if 'query_end_exclusive' in meta and meta['query_end_exclusive'] != query_end:
+            raise ValueError(f'{path}: wrong executed query endpoint')
+        if ('actual_prefill_query_endpoint' in meta and
+                meta['actual_prefill_query_endpoint'] != query_endpoint):
+            raise ValueError(f'{path}: actual prefill endpoint differs from execution plan')
         identity = meta.get('stream_cache_identity')
         if not identity or identity in ('(nil)', '0x0'):
             raise ValueError(f'{path}: missing stream identity')
@@ -80,7 +88,8 @@ def main():
             not layers or len(layers) != len(set(layers)) or not set(layers) <= set(sources)
             for layers in expected.values()):
         raise ValueError('invalid execution-plan coverage')
-    result = collect(args.directory, sources, sources_by_frontier=expected)
+    result = collect(args.directory, sources, sources_by_frontier=expected,
+                     query_endpoint=plan['endpoint'])
     result['execution_plan'] = plan
     result['execution_plan_sha256'] = hashlib.sha256(args.execution_plan.read_bytes()).hexdigest()
     result['execution_plan_excluded_sources_by_frontier'] = {
