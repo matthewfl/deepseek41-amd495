@@ -1,0 +1,28 @@
+{
+  "scope": "source-derived conservative bulk expert-dot bound using completed128K route observations/call count, not exact whole-profile issued census",
+  "source_constants": {
+    "route_observations_total_upper_R": 63654890,
+    "bulk_operator_calls_C": 1305,
+    "experts_E": 384,
+    "D": 5120,
+    "H": 2304,
+    "query_fragment": 16
+  },
+  "extra_rows_upper": 7516800,
+  "useful_route_dot_FLOPs_upper": 4505421820723200,
+  "issued_bulk_dot_FLOPs_upper": 5037452505907200,
+  "upper_over_observation_useful": 1.1180867644261108,
+  "upper_issued_TFs_over_468_767746748_family_seconds": 10.74615849928607,
+  "existing_actual_roster": {
+    "valid_routes": 49152,
+    "active16_rows": 51504,
+    "factor": 1.0478515625,
+    "scope": "oneearlylayer8/allcompact; not full128K census"
+  },
+  "limitations": [
+    "Final route observations include other committed work/finaldecode; using them as a bulk route upperbound is conservative, not exact usefulbulk denominator.",
+    "Null payload, sentinel and wrong-format returns do not issue WMMA.",
+    "Issued dot bound excludes decode/activation/address/scale/LDS/barrier instruction work.",
+    "No wholeprofile expert histograms were captured; cannot split exact BIG/SMALL/native issued work."
+  ]
+}
