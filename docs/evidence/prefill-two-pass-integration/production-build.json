@@ -1,0 +1,14 @@
+{
+  "runtime_change_commit": "93471b7",
+  "source_head_at_build_start": "e08d092",
+  "command": "flock -n ~/.cache/ds41-gpu.lock cmake --build build/server --target ds41-server ds41-prefill-owner-sizing -j32",
+  "session": 1656,
+  "returncode": 0,
+  "scope": "production rebuild only; fresh server/stager qualification remains pending",
+  "warning": "existing GGML_BACKEND_API extern plus extern C duplicate declaration warning; build successful",
+  "files": {
+    "build/server/ds41-server": "061cac127fd73820d0373b637561f311327c6672920191ca2feee773764141af",
+    "build/server/ds41-prefill-owner-sizing": "b67a60769b12e473df2820c4cecdc7d3ceb7591e4da4db619dbcff0a03ed6e03",
+    "build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0": "5d0a70c9e4fc0060c81d96e695c15e8cc739246f5b275816a7d51f8b6aa4d57d"
+  }
+}
