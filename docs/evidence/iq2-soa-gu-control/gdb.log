@@ -1,0 +1,17 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9e5ff6c0 (LWP 327498) (id 2)]
+[New Thread 0x7fff9ddfe6c0 (LWP 327499) (id 3)]
+[New Thread 0x7fff9d2ff6c0 (LWP 327500) (id 4)]
+[Thread 0x7fff9d2ff6c0 (LWP 327500) (id 4) exited]
+RESULT roster=uniform original_total_rows=8192 experts=48..55 selected_routes=1024 count_min=128 count_max=128 descriptors=8 compact_GU_ms=2.93131995 SOA_GU_ms=2.86328101 bitexact=1 inversepack_exact=1 output_bytes=9437184 checked_BF16_words=188743680 same_encoded_bytes=48660480 verification_BF16_temporary_bytes=377487360 CPU_pack_and_inversecheck_ms=23.982209 SOA_upload_ms=0.94611 ops=48318382080 native_and_unselected_work=excluded_symmetrically no_fullpipeline_claim=1
+RESULT roster=hot original_total_rows=8192 experts=48..55 selected_routes=2734 count_min=341 count_max=342 descriptors=24 compact_GU_ms=7.60084009 SOA_GU_ms=7.39760017 bitexact=1 inversepack_exact=1 output_bytes=25196544 checked_BF16_words=188743680 same_encoded_bytes=48660480 verification_BF16_temporary_bytes=377487360 CPU_pack_and_inversecheck_ms=23.982209 SOA_upload_ms=0.94611 ops=129006305280 native_and_unselected_work=excluded_symmetrically no_fullpipeline_claim=1
+[Thread 0x7fff9ddfe6c0 (LWP 327499) (id 3) exited]
+[Thread 0x7fff9e5ff6c0 (LWP 327498) (id 2) exited]
+[Inferior 1 (process 327493) exited normally]
