@@ -13,3 +13,8 @@ Parent compile39751 exited0. Offline extraction found256VGPR,38SGPR,55,296B LDS,
 Gate **PASS**: steady-state code/LUT requests0x9c528..0x9c740 write directly to persistent code registers and LUT pairs v193:v208. All eight LUT b64 plus eight code b32 requests precede current matrix work, whose first WMMA is0x9c90c. No vmcnt drain or LUT-result component copy appears between these loads and current WMMA. Unlike prior AoSoA's0x9c564/9c61c/9c6d4/9c78c waits, the outstanding-payload drain is deferred until0x9cad8, AFTER the K16 matrix-loop backedge0x9cad0 and immediately before the postmatrix barrier/next-tile decode. The stage backedge0x9d0c4 returns to0x9c480, so this is the repeated steady-state path rather than initialization-only scheduling. Existing LDS fragment waits remain.
 
 Source/codeobject/resource hashes and window counts are in `isa-gate.json`. This establishes the requested machine scheduling change; numerical tests and performance remain **UNRUN**. No GPU was used for this gate.
+
+
+## Numerical and warm timing qualification
+
+GDB53543 completed normally. Every actual packed BF16 word and inverse code/table check, full hidden output and routed final output passes unchanged. The candidate includes transient repacking on every invocation. Raw paired windows and medians are retained in timing-summary.json; complete FFN does not establish a material win despite successful deferral of the measured early waits. This is not a production integration or new HTTP throughput result. The next action must profile the remaining packet/decode/WMMA dependencies rather than assume the ISA scheduling improvement solves the bottleneck.
