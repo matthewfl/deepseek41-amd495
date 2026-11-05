@@ -14,7 +14,9 @@ HG2/PAD8 was **21.565 → 16.842 ms (1.280×)**, including selection and RoPE wo
 Both query layouts, changed-input capture/replay, partial selections and
 FP64 checks passed. The request is 240.25 MiB and its charged full operator
 pool is 258.08 MiB. Production rebuild, fresh admission and stager qualification
-are still pending while the frozen 2048-row configuration screen runs.
+remain pending. The frozen 2048-row retry passed startup admission but failed
+post-load physical readmission by 737,382,400 bytes; no requests ran and no TPS
+was measured. See [physical admission evidence](evidence/cohort2048-physical-readmission-rejection/README.md).
 See [integration evidence](evidence/prefill-two-pass-integration/README.md).
 
 The smaller compact BIG gate/up tile genuinely doubled theoretical occupancy
