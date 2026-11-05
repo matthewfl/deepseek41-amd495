@@ -1,0 +1,24 @@
+81367057154619 
+81367057185459 This GDB supports auto-downloading debuginfo from the following URLs:
+81367057189509   <https://debuginfod.archlinux.org>
+81367057192509 Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+81367057195049 Debuginfod has been disabled.
+81367057197309 To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+81367068340948 [Thread debugging using libthread_db enabled]
+81367068348108 Using host libthread_db library "/usr/lib/libthread_db.so.1".
+81367234351753 [New Thread 0x7fffed1ff6c0 (LWP 260728) (id 2)]
+81367234512593 [New Thread 0x7fffec9fe6c0 (LWP 260729) (id 3)]
+81367235070373 [New Thread 0x7fffebeff6c0 (LWP 260730) (id 4)]
+81367235540583 [Thread 0x7fffebeff6c0 (LWP 260730) (id 4) exited]
+81367241569263 RESOURCE registers=129 static_lds=0 local_bytes=0 active_blocks_per_CU=11 operand_payload_VGPR=64 accumulator_payload_VGPR=64
+81367252749923 BEGIN varying=0
+81367859886485 RESULT varying=0 mean_ms=4.015957187 TFps=42.779014775 repeats=150 full_exact=1
+81367864218505 BEGIN varying=1
+81368470834727 RESULT varying=1 mean_ms=3.967923389 TFps=43.296877236 repeats=152 full_exact=1
+81368474748726 BEGIN varying=1
+81369080591808 RESULT varying=1 mean_ms=3.930920772 TFps=43.704440204 repeats=153 full_exact=1
+81369084280428 BEGIN varying=0
+81369690721480 RESULT varying=0 mean_ms=3.864910732 TFps=44.450882241 repeats=156 full_exact=1
+81369696584180 [Thread 0x7fffec9fe6c0 (LWP 260729) (id 3) exited]
+81369696631410 [Thread 0x7fffed1ff6c0 (LWP 260728) (id 2) exited]
+81369705982860 [Inferior 1 (process 260721) exited normally]

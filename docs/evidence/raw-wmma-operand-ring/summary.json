@@ -1,0 +1,25 @@
+{
+  "source_commit": "78751ac",
+  "session": 24081,
+  "normal_gdb_exit": true,
+  "full_exact_all_windows": true,
+  "static_wmma_instructions": 32,
+  "vgpr": 129,
+  "sgpr": 10,
+  "lds_bytes": 0,
+  "private_bytes": 0,
+  "spills": 0,
+  "hip_active_blocks_per_CU": 11,
+  "constant_TFps": [
+    42.779014775,
+    44.450882241
+  ],
+  "varying_TFps": [
+    43.296877236,
+    43.704440204
+  ],
+  "constant_mean_TFps": 43.614948508,
+  "varying_mean_TFps": 43.500658720000004,
+  "varying_over_constant": 0.997379573015453,
+  "qualification": "On-chip issue diagnostic; order/power drift prevents precise isolated toggle penalty, not GEMM ceiling."
+}

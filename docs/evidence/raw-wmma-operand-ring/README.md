@@ -13,3 +13,12 @@ python3 bench/screen_raw_wmma_operand_ring.py --run --output /home/llm-server/.c
 ```
 
 The driver acquires the existing shared GPU flock nonblocking for compilation and execution, runs under GDB, and saves exact commands, compile log, output/resources and telemetry. Source preparation did not compile or execute GPU code. Compare same-mode first/last windows for thermal drift before comparing constant/varying.
+
+
+## Executed receipt
+
+Session24081 returned0 under the shared lock; GDB exited normally and all four full-output comparisons were exact. ISA contains32BF16 WMMA instructions in the loop, no scratch operations. Codeobject reports129VGPR,10SGPR,0LDS/private/spills; HIP API reports11active blocks per CU at128threads. Constant/varying use identical binary/kernel.
+
+ABBA TF/s: constant42.7790, varying43.2969, varying43.7044, constant44.4509. Mode averages43.6149/43.5007 differ by about0.26%, while first-to-last constant rises3.91%. Thus this bounded test does not show a large throughput collapse from temporal operand toggling; it cannot resolve a subpercent toggle effect. The read-only samples rise with warmup: window-average reported power28.93/40.27/46.40/49.83W and freq1.056/1.598/1.904/2.091GHz. Sampled telemetry and kernel events differ in temporal averaging; do not claim fixed-power/fixed-clock causality. No device modes were changed. Historical singleton45.14TF/s was measured at another time/resource setup, not a matched thermal control.
+
+All complete resource notes, ISA, timestamped output and telemetry are retained. This supports attainable high on-chip issue throughput for this simple dyadic operand pattern; it does not establish29.47TF/s attainable for actual prefill, nor a universal hardware/library ceiling.
