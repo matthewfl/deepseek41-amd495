@@ -1,0 +1,18 @@
+Functions sorted by metric: Exclusive Total CPU Time
+
+Excl. Total   Incl. Total    Name
+CPU           CPU
+ sec.      %   sec.      %
+0.100 100.00  0.100 100.00   <Total>
+0.050  50.00  0.070  70.00   quantize_row_mxfp8_ref
+0.020  20.00  0.020  20.00   frexpf
+0.010  10.00  0.010  10.00   <static>@0x0 (<libhsa-runtime64.so.1.18.0>)
+0.010  10.00  0.100 100.00   main
+0.010  10.00  0.010  10.00   munmap
+0.      0.    0.020  20.00   <static>@0x276f5 (<libc.so.6>)
+0.      0.    0.010  10.00   <static>@0x2fc9b0 (<libamdhip64.so.7.2.53211>)
+0.      0.    0.010  10.00   <static>@0x3d35e2 (<libamdhip64.so.7.2.53211>)
+0.      0.    0.010  10.00   <static>@0xa5beb (<libc.so.6>)
+0.      0.    0.010  10.00   ggml_backend_cuda_synchronize(ggml_backend*)
+0.      0.    0.010  10.00   ggml_backend_graph_compute
+

@@ -1,0 +1,23 @@
+{
+  "scope": "Signal CPU sampler capability, not server/TPS profile",
+  "gprofng_returncode": 0,
+  "session": 17743,
+  "fixture": "actual GGML Q_B2048 MXFP8 plus independent reference",
+  "quality": "full67108864outputsbitexact and64FP64spotsmaxabs0",
+  "collection": [
+    "gprofng",
+    "collect",
+    "app",
+    "-a",
+    "off",
+    "-p",
+    "10",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/parent-cpu-profile-probe/qb.er",
+    "/home/llm-server/.cache/ds41-runs/ggml-qb2048/check-ggml-qb2048",
+    "--run"
+  ],
+  "lock": "shared GPU flock; normalterminal0",
+  "root_changes": "none; no perf_event permission adjustment",
+  "profile_samples_scope": "actual observed user function PCs/stack attribution; short fixture mainly quantization setup, not representative host gaps"
+}
