@@ -1,0 +1,32 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O2",
+    "--offload-arch=gfx1151",
+    "/home/llm-server/ds41-lt-exhaustive-bf16-output/bench/rocblas_all_bf16.cpp",
+    "-lrocblas",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/rocblas-all-bf16/rocblas-all-bf16"
+  ],
+  "source_sha256": "352545ac07307390d15a89fe14fa5df22a6413c613df720736f197edc1b8447d",
+  "query_shapes": [
+    [
+      "out_b",
+      1024
+    ],
+    [
+      "out_b",
+      2048
+    ],
+    [
+      "shared_gu",
+      4096
+    ],
+    [
+      "shared_gu",
+      8192
+    ]
+  ],
+  "workspace_cap": 268435456,
+  "query_only": true
+}

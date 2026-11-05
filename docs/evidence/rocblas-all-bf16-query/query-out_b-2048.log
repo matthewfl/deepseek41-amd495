@@ -1,0 +1,65 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffe21ff6c0 (LWP 288739) (id 2)]
+[New Thread 0x7fffe19fe6c0 (LWP 288740) (id 3)]
+[New Thread 0x7fffe0eff6c0 (LWP 288741) (id 4)]
+[Thread 0x7fffe0eff6c0 (LWP 288741) (id 4) exited]
+[New Thread 0x7ffec29ff6c0 (LWP 288742) (id 5)]
+[Thread 0x7ffec29ff6c0 (LWP 288742) (id 5) exited]
+FILTER default=1 signed_id=0 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086081 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-581 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086080 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086083 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086084 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-588 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-589 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-590 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-591 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-592 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-593 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-594 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086082 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086085 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086086 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086087 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086088 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086089 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086090 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086091 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086092 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086093 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086094 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086095 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086096 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086097 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086098 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086099 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086100 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086101 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086102 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086103 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086104 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086105 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086106 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086107 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086108 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086109 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-1162086110 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-582 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-587 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-583 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-584 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-585 status=10 workspace=0 eligible=1
+FILTER default=0 signed_id=-586 status=10 workspace=0 eligible=1
+ENUM role=out_b M=5120 N=2048 K=8192 TN=1 batch=1 input=BF16 output=BF16 accum=F32 version=5.2.0.dabb6df2b98-dirty all=45 eligible=45 rejected=0 workspace_cap=268435456 operands_allocated_bytes=138412032
+[Thread 0x7fffe21ff6c0 (LWP 288739) (id 2) exited]
+[Thread 0x7fffe19fe6c0 (LWP 288740) (id 3) exited]
+QUERY_ONLY gemm_kernels=0 input_conversion_kernels=0
+[Inferior 1 (process 288736) exited normally]

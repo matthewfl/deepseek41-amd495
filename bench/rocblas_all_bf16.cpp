@@ -24,7 +24,7 @@ int main(int argc,char**argv)try{
  Buffer a(na*2),b(nb*2),c(nc*2);rocblas_handle h;R(rocblas_create_handle(&h));float alpha=1,beta=0;auto dt=rocblas_datatype_bf16_r;
 #define PARAM h,rocblas_operation_transpose,rocblas_operation_none,m,n,k,&alpha,a.p,dt,k,rocblas_stride(na),b.p,dt,k,rocblas_stride(nb),&beta,c.p,dt,m,rocblas_stride(nc),c.p,dt,m,rocblas_stride(nc),1,rocblas_datatype_f32_r
  int count=0;R(rocblas_gemm_strided_batched_ex_get_solutions(PARAM,rocblas_gemm_algo_solution_index,0,nullptr,&count));std::vector<int> ids(count);R(rocblas_gemm_strided_batched_ex_get_solutions(PARAM,rocblas_gemm_algo_solution_index,0,ids.data(),&count));ids.resize(count);
- auto call=[&](int id,bool def){return rocblas_gemm_strided_batched_ex(PARAM,def?rocblas_gemm_algo_standard:rocblas_gemm_algo_solution_index,def?0:id,0);};
+ auto call=[&](int id,bool def){return (rocblas_gemm_strided_batched_ex)(PARAM,def?rocblas_gemm_algo_standard:rocblas_gemm_algo_solution_index,def?0:id,0);};
  std::vector<int> eligible;int rejected=0;size_t maxbytes=0;
  auto filter=[&](int id,bool def){R(rocblas_start_device_memory_size_query(h));auto status=call(id,def);size_t bytes=0;R(rocblas_stop_device_memory_size_query(h,&bytes));bool ok=(status==rocblas_status_success||status==rocblas_status_size_increased||status==rocblas_status_size_unchanged)&&bytes<=cap;std::printf("FILTER default=%d signed_id=%d status=%d workspace=%zu eligible=%d\n",def,id,int(status),bytes,ok);if(ok)maxbytes=std::max(maxbytes,bytes);return ok;};
  if(!filter(0,true))throw std::runtime_error("default exceeds workspace or query failed");for(int id:ids){if(filter(id,false))eligible.push_back(id);else rejected++;}
