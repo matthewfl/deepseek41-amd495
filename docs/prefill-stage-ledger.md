@@ -99,3 +99,11 @@ The present evidence supports targeted reuse and operand-delivery investigations
 - [Dense shape and role audit](evidence/current128k-dense-role-audit/README.md)
 
 - [Representative Q_B request-counter result](evidence/dense-qb-stage-counters/README.md)
+
+## Follow-up: actual indexer and Q_B controls
+
+The [actual indexer receipt](evidence/indexer-prefill-counter/actual-counter.json) now covers the exact uncached F32-query scorer at 2048 queries / 65536 keys / ratio 2. It passed full finite/causal-mask validation and 64 FP64 spots. One counter dispatch took 108.993 ms, reading 36.491 GB and writing 0.537 GB of downstream requests (339.73 GB/s). This rate exceeds the streaming comparator, so the unresolved counter/cache domain prevents interpreting it as physical DDR bandwidth. It is not evidence of DDR saturation.
+
+A [matched key-fragment reuse control](evidence/indexer-prefill-counter/cache-control-result.json) changes only the existing CACHE_B template parameter. All 134,217,728 score words match bitwise, and the FP64 spots remain exact. Initial separate-invocation event averages improve from 101.435 ms to 81.896 ms (1.24×); this is not a sustained alternating benchmark. Registers increase from 85 to 139, with unchanged LDS and zero spills. Candidate request counters and the ratio-1 history check remain pending. Even extrapolating this gain to all 49.56 s of indexer scoring saves only about 9.5 s of the full run, so this is a bounded component improvement, not the route to 1000 TPS by itself.
+
+The [actual GGML Q_B receipt](evidence/current128k-dense-role-audit/qb-gcea-result.json) measures 596.473 MB reads and 133.857 MB writes in 6.738 ms: 108.39 GB/s requests and 25.50 useful TFLOP/s. Its full symbol matches the four selected serving Q_B dispatches. This matching scope does not identify every global dense symbol or reproduce the production admitted allocator/cache state. Full output equality and independent FP64 spots pass. Earlier prose claiming that these selected Q_B calls used a different SIA/SUM variant was incorrect and has been corrected against the raw receipts.
