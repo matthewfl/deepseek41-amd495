@@ -1,0 +1,8 @@
+ad170a9bb84b00e88c3076c37079f2d0e34cacf72519971ff78a7e7aa572dee2  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/lib/ggml-hip/libggml-hip.so
+a9ff0cf6265207258fed59132620549c6b7de71352b9a9522d73b3e9a64cdca2  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/benchmark-0
+d9e860ae0ecfad000bfbb559858493c63aef85cdd8fe5fe2da702e6c17b12b45  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/benchmark-48
+56c3064a19989a30fa0f11aaee7252517b8e80d8e54b93c75c1ba87f97521a2f  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/0-malloc.bin
+56c3064a19989a30fa0f11aaee7252517b8e80d8e54b93c75c1ba87f97521a2f  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/0-vmm.bin
+bd61306477f8803a2961d9e1e59e8bf4b9d4caff407dfa947e6b1fb6afd7f29c  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/48-malloc.bin
+bd61306477f8803a2961d9e1e59e8bf4b9d4caff407dfa947e6b1fb6afd7f29c  /home/llm-server/.cache/ds41-runs/compact-vmm-allocator/48-vmm.bin
+e321d09878458252786de2dae1509966ab306d7dc3b2d1e88660062914356bce  /home/llm-server/ds41-compact-vmm-allocator/bench/prefill_ffn_four_chunks.cpp

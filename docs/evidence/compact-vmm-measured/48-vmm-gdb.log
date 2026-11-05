@@ -1,0 +1,32 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffa29ff6c0 (LWP 272151) (id 2)]
+[New Thread 0x7fffa21fe6c0 (LWP 272152) (id 3)]
+[New Thread 0x7fffa16ff6c0 (LWP 272153) (id 4)]
+[Thread 0x7fffa16ff6c0 (LWP 272153) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+ALLOCATOR mode=vmm both_payloads_resident=1 malloc_bytes=3822059520 vmm_bytes=3822059520 group_experts=2 groups=192 segmented=1 granularity=4096 group_gu_bytes=6082560 group_down_bytes=7741440 tail_guard_bytes=0 native_unchanged=1 member_rows=1024 total_rows=4096
+POINTER allocator=malloc query_status=0 type=2 device=0 managed=0 flags=0 host_alias=0
+POINTER allocator=vmm query_status=0 type=2 device=0 managed=0 flags=0 host_alias=0
+VMM_PROP source_requested=1 type=1 location_type=1 device=0 handle_type=0 compression=0 rdma=0 usage=0
+PRECISION native_experts=48 compact_experts=336 native_payload_bytes=902430720 source=official-six-address-spans
+ALLOC compact_weights=3822059520 tensor_buffer=2383399168 split_scratch_each=203479280 split_scratch_sum=813917120 combined_scratch=813898544 split_pool=0 combined_pool=0 input_pack_logical_bytes=335937536 output_scatter_bytes=83886080
+ROUTING scenario=0 native_routes=3072 total_routes=24576
+CHECK scenario=0 NMSE=0 maxabs=0
+RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=64 group_max=64 split4x1024_ms=440.351929 packed4096_ms=173.885117 speedup=2.5324 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+ROUTING scenario=1 native_routes=8178 total_routes=24576
+CHECK scenario=1 NMSE=0 maxabs=0
+RESULT roster=common_hot_skew active_split_sum=1536 active_union=384 group_min=28 group_max=172 split4x1024_ms=485.356079 packed4096_ms=213.663879 speedup=2.2716 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+ROUTING scenario=2 native_routes=3072 total_routes=24576
+CHECK scenario=2 NMSE=0 maxabs=0
+RESULT roster=disjoint_stream96 active_split_sum=384 active_union=384 group_min=64 group_max=64 split4x1024_ms=166.724167 packed4096_ms=178.336075 speedup=0.9349 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
+[Thread 0x7fffa29ff6c0 (LWP 272151) (id 2) exited]
+[Thread 0x7fffa21fe6c0 (LWP 272152) (id 3) exited]
+[Inferior 1 (process 272147) exited normally]
