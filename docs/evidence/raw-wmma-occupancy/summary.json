@@ -1,0 +1,38 @@
+{
+  "acc8_lds0": {
+    "mean_ms_windows": [
+      3.934324735,
+      3.819178993,
+      3.773068959,
+      3.880926108
+    ],
+    "median_window_ms": 3.8500525505,
+    "median_window_TFps": 44.6252973715,
+    "windows": 4,
+    "total_repeats": 158
+  },
+  "acc16_lds0": {
+    "mean_ms_windows": [
+      3.965851828,
+      3.700288837,
+      3.71294538,
+      3.889723056
+    ],
+    "median_window_ms": 3.801334218,
+    "median_window_TFps": 45.218761777500006,
+    "windows": 4,
+    "total_repeats": 159
+  },
+  "acc16_lds55296": {
+    "mean_ms_windows": [
+      3.851486206,
+      3.738403059,
+      3.737960368,
+      3.783800966
+    ],
+    "median_window_ms": 3.7611020125,
+    "median_window_TFps": 45.679417634,
+    "windows": 4,
+    "total_repeats": 161
+  }
+}
