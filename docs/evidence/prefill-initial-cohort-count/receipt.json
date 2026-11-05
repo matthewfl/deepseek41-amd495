@@ -1,0 +1,12 @@
+{
+  "source_commit_at_build": "cac599a",
+  "production_changes": [
+    "e21569c",
+    "cc939fe",
+    "49b8420"
+  ],
+  "binary": "build/server/ds41-gpu-stager_executor",
+  "raw_root": "/home/llm-server/.cache/ds41-runs/prefill-initial-count",
+  "checks": "full serial cache/history/features/journal comparisons plus cancellation and mode retirement; numerical details in logs",
+  "build_exitcode": 0
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "case": "singleton-mixed",
+    "members": 1,
+    "rows": 2048,
+    "hot": 3,
+    "seconds": 17.32029415400757,
+    "passed": true,
+    "normal_exit": true
+  },
+  {
+    "case": "two-causal",
+    "members": 2,
+    "rows": 512,
+    "hot": 0,
+    "seconds": 2.668169630007469,
+    "passed": true,
+    "normal_exit": true
+  },
+  {
+    "case": "three-engram",
+    "members": 3,
+    "rows": 512,
+    "hot": 0,
+    "seconds": 5.436635308011319,
+    "passed": true,
+    "normal_exit": true
+  }
+]
