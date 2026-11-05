@@ -1,0 +1,22 @@
+{
+  "3": {
+    "static_native_WMMA": 16,
+    "static_ds128_including_epilogue": 32,
+    "flat_loads": 0,
+    "scratch_instructions": 0
+  },
+  "4": {
+    "static_native_WMMA": 16,
+    "static_ds128_including_epilogue": 32,
+    "flat_loads": 0,
+    "scratch_instructions": 0
+  },
+  "hashes": {
+    "gu-ablation.cu": "9f1bd1e5e3e57eed886f33eaaeadb8115b44f7268241d09df73d6cc5e82c530e",
+    "gu-ablation.o": "ea7ca171afc5f9f322a221b7c0369fbe4fb4444d7909263fc93958cee56ac3fd",
+    "gu-ablation": "d766655b18913bd3b42cebd8eac96b6bb30f0d3f468f1e488722a8290d36080a",
+    "k16.inc": "09843d27bcfb2511ee01a3b8d34a9f829cb21b3d87340f9d3dd4da2405c8918d",
+    "mode3-isa.txt": "41ee188ba2ea3c95801d65846175c6e62b847b52d499729f75c6aaa1310dc6e7",
+    "mode4-isa.txt": "5e48597f4e8e9c6d80fc0d90616c8a4274c37451f18ff74e7331e17c9764ebb2"
+  }
+}

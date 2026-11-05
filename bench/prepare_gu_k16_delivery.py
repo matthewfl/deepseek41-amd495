@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse,pathlib,subprocess,json,shlex,fcntl,shutil
+import argparse,pathlib,subprocess,json,shlex,fcntl,shutil,hashlib
 p=argparse.ArgumentParser();p.add_argument('--build',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');a=p.parse_args();root=pathlib.Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 subprocess.run(['python',str(root/'bench/prepare_iq2_gu_ablation.py'),'--build',str(a.build),'--output',str(out)],check=True)
 s=(out/'gu-ablation.cu').read_text();start=s.index('    for (int ks = 0; ks < nks; ++ks) {',s.index('void diagnostic_tile_gemm_glu'));b=s.index('{',start);i=b+1;d=1
@@ -40,6 +40,7 @@ lo=h.index(' original(false,g.p');h=h[:lo]+'''
 }catch(const std::exception&e){fprintf(stderr,"ERROR %s\\n",e.what());return 1;}
 '''
 inc=out/'k16.inc';inc.write_text(h);s=s[:s.rindex('#include "')]+f'#include "{inc}"\n';(out/'gu-ablation.cu').write_text(s)
+plan=json.loads((out/'plan.json').read_text());plan['source_sha256']=hashlib.sha256(s.encode()).hexdigest();plan['scope']='paired repeatedK16 LDSreload versus registerheld; canonical independentBF16 reference';(out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n')
 if not a.compile:print('SOURCE READY');raise SystemExit
 plan=json.loads((out/'plan.json').read_text());cmd=plan['compile'];cmd.append('-UNDEBUG')
 with (pathlib.Path.home()/'.cache/ds41-gpu.lock').open('a') as lock:
