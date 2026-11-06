@@ -1,0 +1,681 @@
+{
+  "scope": "CURRENT cached-scale selector; all recorded target CU1/SIMD0 lifetimes including sentinels crosschecked; no global readiness/idle inference",
+  "raw_ticks_only": true,
+  "observed_real_waves": 4,
+  "observed_sentinel_waves": 982,
+  "recorded_occupancy_events": 1972,
+  "predicates": {
+    "strict_four_real": {
+      "ticks": 829625,
+      "no_decoded_successful_issue_ticks": 583093,
+      "all_four_explicit_VMEM_preissue_wait_ticks": 31473,
+      "all_four_LGKM_or_WMMA_preissue_stall_ticks": 14231
+    },
+    "all_four_WMMA_core": {
+      "ticks": 775385,
+      "no_decoded_successful_issue_ticks": 542392,
+      "all_four_explicit_VMEM_preissue_wait_ticks": 25558,
+      "all_four_LGKM_or_WMMA_preissue_stall_ticks": 13144
+    },
+    "all_four_same_K64_core": {
+      "ticks": 410268,
+      "no_decoded_successful_issue_ticks": 328169,
+      "all_four_explicit_VMEM_preissue_wait_ticks": 0,
+      "all_four_LGKM_or_WMMA_preissue_stall_ticks": 5964
+    }
+  },
+  "K64_frontier_gap_ticks": {
+    "count": 316,
+    "p50": 3728.5,
+    "p90": 4900.0,
+    "p99": 6530.500000000003,
+    "max": 7445
+  },
+  "top_real_preissue_stall_PCs": [
+    {
+      "PC": "0x518fd4",
+      "op": "s_waitcnt lgkmcnt(3)",
+      "hits": 1280,
+      "stall_sum": 65690
+    },
+    {
+      "PC": "0x519040",
+      "op": "v_wmma_f32_16x16x16_bf16 v[65:72], v[153:160], v[169:176], v[65:72]",
+      "hits": 1280,
+      "stall_sum": 63777
+    },
+    {
+      "PC": "0x518f80",
+      "op": "v_add_nc_u32_e32 v251, 32, v251",
+      "hits": 1280,
+      "stall_sum": 62733
+    },
+    {
+      "PC": "0x519184",
+      "op": "v_wmma_f32_16x16x16_bf16 v[49:56], v[129:136], v[169:176], v[49:56]",
+      "hits": 1280,
+      "stall_sum": 60363
+    },
+    {
+      "PC": "0x51915c",
+      "op": "v_wmma_f32_16x16x16_bf16 v[81:88], v[145:152], v[169:176], v[81:88]",
+      "hits": 1280,
+      "stall_sum": 59572
+    },
+    {
+      "PC": "0x5191a8",
+      "op": "v_wmma_f32_16x16x16_bf16 v[33:40], v[137:144], v[169:176], v[33:40]",
+      "hits": 1280,
+      "stall_sum": 59431
+    },
+    {
+      "PC": "0x5191f0",
+      "op": "v_wmma_f32_16x16x16_bf16 v[1:8], v[153:160], v[169:176], v[1:8]",
+      "hits": 1280,
+      "stall_sum": 58982
+    },
+    {
+      "PC": "0x5191cc",
+      "op": "v_wmma_f32_16x16x16_bf16 v[17:24], v[145:152], v[169:176], v[17:24]",
+      "hits": 1280,
+      "stall_sum": 58418
+    },
+    {
+      "PC": "0x519138",
+      "op": "v_wmma_f32_16x16x16_bf16 v[97:104], v[137:144], v[169:176], v[97:104]",
+      "hits": 1280,
+      "stall_sum": 50658
+    },
+    {
+      "PC": "0x518f7c",
+      "op": "v_add_nc_u32_e32 v252, 32, v252",
+      "hits": 1280,
+      "stall_sum": 50100
+    },
+    {
+      "PC": "0x519b30",
+      "op": "s_waitcnt vmcnt(3) lgkmcnt(3)",
+      "hits": 76,
+      "stall_sum": 49833
+    },
+    {
+      "PC": "0x519104",
+      "op": "s_waitcnt lgkmcnt(2)",
+      "hits": 1280,
+      "stall_sum": 49561
+    },
+    {
+      "PC": "0x518e5c",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "hits": 76,
+      "stall_sum": 44540
+    },
+    {
+      "PC": "0x519114",
+      "op": "v_wmma_f32_16x16x16_bf16 v[113:120], v[129:136], v[169:176], v[113:120]",
+      "hits": 1280,
+      "stall_sum": 44466
+    },
+    {
+      "PC": "0x5193b4",
+      "op": "s_waitcnt vmcnt(3)",
+      "hits": 316,
+      "stall_sum": 41167
+    },
+    {
+      "PC": "0x519174",
+      "op": "s_waitcnt lgkmcnt(2)",
+      "hits": 1280,
+      "stall_sum": 31412
+    },
+    {
+      "PC": "0x518fec",
+      "op": "s_waitcnt lgkmcnt(3)",
+      "hits": 1280,
+      "stall_sum": 28195
+    },
+    {
+      "PC": "0x5191b0",
+      "op": "s_or_b32 exec_lo, exec_lo, s29",
+      "hits": 1280,
+      "stall_sum": 25074
+    },
+    {
+      "PC": "0x519110",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "hits": 1280,
+      "stall_sum": 25051
+    },
+    {
+      "PC": "0x518ba4",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "hits": 320,
+      "stall_sum": 24975
+    }
+  ],
+  "limits": [
+    "issue=time+stall schema consistent with retained SDK analysis; duration includes prior execution",
+    "No decoded issue is not pipeline inactivity",
+    "All resident means all recorded waves on target SIMD only",
+    "Strict sameK stage means all four between first and last WMMA of identical64WMMA stage; excludes cross-stage decoder frontier",
+    "VMEM wait category includes mixedLGKM wait; no independent latency attribution",
+    "different dispatch/population/source prevents old vs current absolute timing causality"
+  ],
+  "perwave_successful_WMMA_cadence_ticks": {
+    "within16": {
+      "count": 19200,
+      "p50": 51.0,
+      "p90": 170.0,
+      "p99": 340.0,
+      "max": 749
+    },
+    "K16_boundary": {
+      "count": 960,
+      "p50": 466.5,
+      "p90": 603.2,
+      "p99": 766.0999999999997,
+      "max": 1080
+    },
+    "K64_boundary": {
+      "count": 316,
+      "p50": 3728.5,
+      "p90": 4900.0,
+      "p99": 6530.500000000003,
+      "max": 7445
+    }
+  },
+  "largest_pooled_WMMA_gaps_with_four_real_lifetimes": [
+    {
+      "from_tick": 562029,
+      "to_tick": 567387,
+      "ticks": 5358,
+      "next_wave": 3,
+      "next_WMMA_ordinal": 3008,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 3008,
+          "next_WMMA_mod64": 0,
+          "next_stage": 47,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 3008,
+          "next_WMMA_mod64": 0,
+          "next_stage": 47,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 3008,
+          "next_WMMA_mod64": 0,
+          "next_stage": 47,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 3008,
+          "next_WMMA_mod64": 0,
+          "next_stage": 47,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 404855,
+      "to_tick": 410147,
+      "ticks": 5292,
+      "next_wave": 3,
+      "next_WMMA_ordinal": 1984,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 1984,
+          "next_WMMA_mod64": 0,
+          "next_stage": 31,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 1984,
+          "next_WMMA_mod64": 0,
+          "next_stage": 31,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 1984,
+          "next_WMMA_mod64": 0,
+          "next_stage": 31,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 1984,
+          "next_WMMA_mod64": 0,
+          "next_stage": 31,
+          "next_successful_instruction_PC": "0x518f80",
+          "next_op": "v_add_nc_u32_e32 v251, 32, v251"
+        }
+      ]
+    },
+    {
+      "from_tick": 113034,
+      "to_tick": 118091,
+      "ticks": 5057,
+      "next_wave": 1,
+      "next_WMMA_ordinal": 64,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 64,
+          "next_WMMA_mod64": 0,
+          "next_stage": 1,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 64,
+          "next_WMMA_mod64": 0,
+          "next_stage": 1,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 64,
+          "next_WMMA_mod64": 0,
+          "next_stage": 1,
+          "next_successful_instruction_PC": "0x518f80",
+          "next_op": "v_add_nc_u32_e32 v251, 32, v251"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 64,
+          "next_WMMA_mod64": 0,
+          "next_stage": 1,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 483533,
+      "to_tick": 488307,
+      "ticks": 4774,
+      "next_wave": 3,
+      "next_WMMA_ordinal": 2496,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 2496,
+          "next_WMMA_mod64": 0,
+          "next_stage": 39,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 2496,
+          "next_WMMA_mod64": 0,
+          "next_stage": 39,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 2496,
+          "next_WMMA_mod64": 0,
+          "next_stage": 39,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 2496,
+          "next_WMMA_mod64": 0,
+          "next_stage": 39,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 795945,
+      "to_tick": 800626,
+      "ticks": 4681,
+      "next_wave": 0,
+      "next_WMMA_ordinal": 4544,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 4544,
+          "next_WMMA_mod64": 0,
+          "next_stage": 71,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 4544,
+          "next_WMMA_mod64": 0,
+          "next_stage": 71,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 4544,
+          "next_WMMA_mod64": 0,
+          "next_stage": 71,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 4544,
+          "next_WMMA_mod64": 0,
+          "next_stage": 71,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 326867,
+      "to_tick": 331423,
+      "ticks": 4556,
+      "next_wave": 2,
+      "next_WMMA_ordinal": 1472,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 1472,
+          "next_WMMA_mod64": 0,
+          "next_stage": 23,
+          "next_successful_instruction_PC": "0x519268",
+          "next_op": "global_load_b128 v[130:133], v129, s[28:29]"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 1472,
+          "next_WMMA_mod64": 0,
+          "next_stage": 23,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 1472,
+          "next_WMMA_mod64": 0,
+          "next_stage": 23,
+          "next_successful_instruction_PC": "0x519270",
+          "next_op": "v_bfe_u32 v129, v200, v231, 7"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 1472,
+          "next_WMMA_mod64": 0,
+          "next_stage": 23,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        }
+      ]
+    },
+    {
+      "from_tick": 212074,
+      "to_tick": 216457,
+      "ticks": 4383,
+      "next_wave": 0,
+      "next_WMMA_ordinal": 704,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 704,
+          "next_WMMA_mod64": 0,
+          "next_stage": 11,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 704,
+          "next_WMMA_mod64": 0,
+          "next_stage": 11,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 704,
+          "next_WMMA_mod64": 0,
+          "next_stage": 11,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 704,
+          "next_WMMA_mod64": 0,
+          "next_stage": 11,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        }
+      ]
+    },
+    {
+      "from_tick": 124545,
+      "to_tick": 128680,
+      "ticks": 4135,
+      "next_wave": 2,
+      "next_WMMA_ordinal": 128,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 128,
+          "next_WMMA_mod64": 0,
+          "next_stage": 2,
+          "next_successful_instruction_PC": "0x518f8c",
+          "next_op": "s_cmp_gt_u32 s16, 47"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 128,
+          "next_WMMA_mod64": 0,
+          "next_stage": 2,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 128,
+          "next_WMMA_mod64": 0,
+          "next_stage": 2,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 128,
+          "next_WMMA_mod64": 0,
+          "next_stage": 2,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        }
+      ]
+    },
+    {
+      "from_tick": 756755,
+      "to_tick": 760796,
+      "ticks": 4041,
+      "next_wave": 0,
+      "next_WMMA_ordinal": 4288,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 4288,
+          "next_WMMA_mod64": 0,
+          "next_stage": 67,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 4288,
+          "next_WMMA_mod64": 0,
+          "next_stage": 67,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 4288,
+          "next_WMMA_mod64": 0,
+          "next_stage": 67,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 4288,
+          "next_WMMA_mod64": 0,
+          "next_stage": 67,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 602290,
+      "to_tick": 606323,
+      "ticks": 4033,
+      "next_wave": 0,
+      "next_WMMA_ordinal": 3264,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 3264,
+          "next_WMMA_mod64": 0,
+          "next_stage": 51,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 3264,
+          "next_WMMA_mod64": 0,
+          "next_stage": 51,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 3264,
+          "next_WMMA_mod64": 0,
+          "next_stage": 51,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 3264,
+          "next_WMMA_mod64": 0,
+          "next_stage": 51,
+          "next_successful_instruction_PC": "0x518f7c",
+          "next_op": "v_add_nc_u32_e32 v252, 32, v252"
+        }
+      ]
+    },
+    {
+      "from_tick": 366711,
+      "to_tick": 370736,
+      "ticks": 4025,
+      "next_wave": 2,
+      "next_WMMA_ordinal": 1728,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 1728,
+          "next_WMMA_mod64": 0,
+          "next_stage": 27,
+          "next_successful_instruction_PC": "0x519214",
+          "next_op": "v_bfe_u32 v129, v199, v230, 8"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 1728,
+          "next_WMMA_mod64": 0,
+          "next_stage": 27,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 1728,
+          "next_WMMA_mod64": 0,
+          "next_stage": 27,
+          "next_successful_instruction_PC": "0x519214",
+          "next_op": "v_bfe_u32 v129, v199, v230, 8"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 1728,
+          "next_WMMA_mod64": 0,
+          "next_stage": 27,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    },
+    {
+      "from_tick": 640174,
+      "to_tick": 644196,
+      "ticks": 4022,
+      "next_wave": 2,
+      "next_WMMA_ordinal": 3520,
+      "four_wave_next_context": [
+        {
+          "wave": 0,
+          "next_WMMA_ordinal": 3520,
+          "next_WMMA_mod64": 0,
+          "next_stage": 55,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        },
+        {
+          "wave": 1,
+          "next_WMMA_ordinal": 3520,
+          "next_WMMA_mod64": 0,
+          "next_stage": 55,
+          "next_successful_instruction_PC": "0x5191f8",
+          "next_op": "s_branch 65375"
+        },
+        {
+          "wave": 2,
+          "next_WMMA_ordinal": 3520,
+          "next_WMMA_mod64": 0,
+          "next_stage": 55,
+          "next_successful_instruction_PC": "0x519214",
+          "next_op": "v_bfe_u32 v129, v199, v230, 8"
+        },
+        {
+          "wave": 3,
+          "next_WMMA_ordinal": 3520,
+          "next_WMMA_mod64": 0,
+          "next_stage": 55,
+          "next_successful_instruction_PC": "0x519208",
+          "next_op": "buffer_gl0_inv"
+        }
+      ]
+    }
+  ]
+}
