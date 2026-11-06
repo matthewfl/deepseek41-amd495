@@ -1,0 +1,10 @@
+In file included from /home/llm-server/.cache/ds41-runs/iq2-selector-scale-reuse-compile-v1/selector-gu.cu:1537:
+/home/llm-server/.cache/ds41-runs/iq2-selector-scale-reuse-compile-v1/fixture.inc:12:195: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   12 | struct Allocation{void*p=nullptr;Allocation(size_t bytes){do{auto status=(hipMalloc(&p,bytes));if(status!=hipSuccess)throw std::runtime_error(hipGetErrorString(status));}while(0);}~Allocation(){hipFree(p);}};
+      |                                                                                                                                                                                                   ^~~~~~~~~~
+1 warning generated when compiling for gfx1151.
+In file included from /home/llm-server/.cache/ds41-runs/iq2-selector-scale-reuse-compile-v1/selector-gu.cu:1537:
+/home/llm-server/.cache/ds41-runs/iq2-selector-scale-reuse-compile-v1/fixture.inc:12:195: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   12 | struct Allocation{void*p=nullptr;Allocation(size_t bytes){do{auto status=(hipMalloc(&p,bytes));if(status!=hipSuccess)throw std::runtime_error(hipGetErrorString(status));}while(0);}~Allocation(){hipFree(p);}};
+      |                                                                                                                                                                                                   ^~~~~~~~~~
+1 warning generated when compiling for host.
