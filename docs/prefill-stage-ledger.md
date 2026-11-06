@@ -148,6 +148,14 @@ It preserves LDS size and has no spills, yet fails the resource gate. No GPU
 timing or numerical qualification was run; the rejected implementation is
 retained only as an evidence patch. Production attention source is unchanged.
 
+Subsequent resource revalidation finds the HIP occupancy API predicts one active
+512-thread block for BOTH188- and197-register kernels. The192 cutoff was
+therefore not proof of an occupancy loss. After explicitly amending that gate
+before timing, one complete-operator ABBA control passes numerical/FP64,
+ownership and captured replay tests but regresses20.1953→23.8112ms
+(17.90% more latency). Both paired rounds lose. The lookahead is now closed
+on measured performance, without integration or further variants.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
