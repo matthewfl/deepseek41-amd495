@@ -4,6 +4,24 @@ The latest completed instrumented run delivers **466.407 aggregate tokens/s**, t
 
 At **1000 aggregate tokens/s**, the workload must finish in **524.288s**. The remaining gap is **599.813s**, requiring **2.144×** throughput. Capacity401408×4, member rows2048, activation precision, adaptive policy and power mode remain unchanged. See the [completed ring-span comparison](evidence/four128k-ring-spans-profile/README.md). Older464/450/388TPS figures below are historical control evidence.
 
+## Integrated changes awaiting the next full profile
+
+The serving source now includes aligned GPU CONCAT, direct indexer-score top-k
+input, direct fresh HC-collapse output, and native BIG raw-packet prefetch.
+The three latter changes pass paired maintained stager checks including exact
+179,138,344-byte state dumps,2048+2048+6 geometry, cache/journal/cancellation
+and restart checks. The native prefetch retains the qualified private machine
+code exactly and adds no workspace. Current component controls are documented
+below; none replaces the466.407TPS full-run measurement. A matched fresh
+four-stream128K profile is prepared at
+`/home/llm-server/ds41-benchmarks/prefill1000/four128k-prefetch-copies-marker-profile-v1`.
+
+Generic CPY specialization is deferred: the large scorer and HC-collapse CONT
+callers have been eliminated, and no remaining current large eligible caller
+has been established. Its default-off serving code was removed while retaining
+reproducible evidence and the private patch. No CPY or FP32-HC-Lt gain is
+included in this pending run.
+
 ## What the numbers mean
 
 All bytes use decimal units. A useful dot product counts multiply-add as two FLOPs. Useful FLOPs exclude quantization decoding, softmax, normalization, padding and redundant execution. Logical bytes count operands requested by the source tiling model; they **are not measured DDR transfers**. Cache reuse can make logical rates exceed external memory bandwidth. Hardware request counters below are a separate measurement with a narrower scope.
@@ -229,9 +247,9 @@ The [current native GU trace](evidence/native-packet-current1024-att/README.md)
 now matches the post-packet-loader production body byte-for-byte. It finds
 raw packet/scale and dependent level-table waits in the LDS publication
 phase; unlike compact GU, this native path lacks raw-weight register prefetch
-across current matrix work. One unchanged-layout/rounding packet-prefetch
-control is being qualified, starting with emitted instruction order and
-resources. Sampled waits do not establish an exposed wall-time saving.
+across current matrix work. The unchanged-layout/rounding packet-prefetch
+control is now integrated after instruction/resource, full-output and paired
+maintained-stager gates; see [production receipts](evidence/native-raw-prefetch/README.md). Sampled waits do not establish an exposed wall-time saving.
 
 The [indexer direct-input control](evidence/indexer-direct-topk/README.md)
 passes all score/selection words, source immutability, another consumer and
