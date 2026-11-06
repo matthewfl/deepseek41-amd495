@@ -267,6 +267,35 @@ serving-throughput forecast. Tick frequency is uncalibrated; only one WGP/SIMD
 is observed, with differing wave populations and register allocations across
 raw and expert controls. No production change or TPS gain follows yet.
 
+### Qualified decoder candidate, not integrated
+
+The [selector-codebook control](evidence/iq2-selector-codebook-gu/README.md)
+keeps original IQ2 expert storage and uses 6KiB of immutable lookup tables to
+avoid repeated byte-selector/sign-mask construction. Its bounded decoder ISA
+has 235 VALU encodings versus 704, with unchanged 253 VGPR, 55296-byte LDS,
+zero private storage and unchanged matrix arithmetic. Both kernels already
+used vector LDS stores; that is not a new saving.
+
+| Nonperiodic synthetic fixture | Baseline complete GU | Selector complete GU | Speedup |
+|---|---:|---:|---:|
+| 128 routes/expert |2.689ms|2.444ms|1.100x|
+| 341 routes/expert |7.229ms|6.357ms|1.137x|
+
+All full F32 and BF16 outputs match baseline and independently CPU-decoded
+weights, with poisoned-output, FP64 spot and immutable-input checks. Each
+case uses matched three-second warmups and eight one-second ABBA windows;
+round drift limits the headline's precision. These are whole GU timings, not
+decoder-only timings or complete mixed-FFN/model performance.
+
+The [paired candidate trace](evidence/iq2-selector-codebook-gu/att/README.md)
+retains both raw-packet and new table-lookup dependencies. Its stage-frontier
+median does not improve (6587.5 to 7101.5 raw ticks); fewer decoder instructions
+must not be called a measured staging-latency reduction. Runtime phase and
+population differences affect the matrix-issue distributions even with
+identical vector instruction/register sequences. Complete mixed-FFN timing
+and maintained-serving capture/ownership qualification remain required before
+integration. The latest verified full-model result remains 573.333TPS.
+
 Doubling FFN and dense alone would reach only724.6TPS.
 Reaching1000 through those two buckets alone would require5.03× their
 combined throughput if every other duration stayed fixed. Eliminating all
