@@ -109,6 +109,18 @@ untraced copy API service with GPU kernels changes the trace population.
 |Indexer scoring|9.525TB|220.1|Unmeasured|
 |Other work|Unknown|Unknown|Unmeasured|
 
+The [current routed-FFN traffic audit](evidence/routed-ffn-traffic-current/README.md)
+now verifies all 1305 bulk operators. Fixed input preparation accounts for
+434.544GB over4.618s. Combine has434.544GB known shared/output payload plus
+conditional routed reads up to1.304TB over15.602s. Under complete, valid,
+nonzero-route assumptions, the entire FFN main-tensor payload is bounded at
+32.185–70.057TB over408.805s (78.73–171.37 logicalGB/s). This is a conditional
+representation-level bound, not measured requests or DDR. Exact per-format
+matrix totals remain unknown without the per-call expert rosters. Repeated
+activation/hidden reads are the largest logical term in the separate histogram
+sample; existing alias controls show why this does not imply proportional
+removable runtime.
+
 These are source requests potentially served from caches, not physical DDR.
 Sum bytes and matching disjoint durations before dividing; never sum GB/s.
 The validated245.314GB/s read-stream reference is not a mixed-read/write roof.
