@@ -1,0 +1,27 @@
+{
+  "status": "PASS HOST-ONLY compile/link; NO GPU",
+  "seconds": 24.990529537200928,
+  "records": [
+    {
+      "phase": "compile",
+      "returncode": 0
+    },
+    {
+      "phase": "link",
+      "returncode": 0
+    }
+  ],
+  "source_sha256": "ca351274f35735133bf4859f1575fe514d6787a1127d129cb9a207ff4ca258fd",
+  "host_object_sha256": "d4d62a952fe427f2f8bacba68cf2e14e4408ae99e9ee30291603b6a53d27216b",
+  "binary_sha256": "da41cb3ef5c323a1cebd99108a2e5600b09a984749dfce08816361545f0b5f4a",
+  "all_frozen_DSO_archive_pins_equal": true,
+  "no_host_embedded_device_object": true,
+  "loaded_resolution": [
+    "\tlibggml.so.0 => /home/llm-server/.cache/ds41-runs/iq2-selector-production-qualification-v1/candidate/libggml.so.0 (0x00007f61d158b000)",
+    "\tlibggml-cpu.so.0 => /home/llm-server/.cache/ds41-runs/iq2-selector-production-qualification-v1/candidate/libggml-cpu.so.0 (0x00007f61d0e6b000)",
+    "\tlibggml-hip.so.0 => /home/llm-server/.cache/ds41-runs/iq2-selector-production-qualification-v1/candidate/libggml-hip.so.0 (0x00007f61c6e00000)",
+    "\tlibggml-base.so.0 => /home/llm-server/.cache/ds41-runs/iq2-selector-production-qualification-v1/candidate/libggml-base.so.0 (0x00007f61c6d03000)"
+  ],
+  "current_HIP_DSO_sha256": "d42af260b1ecea6d3c99787dcbe033967b2a4bd728daffbe7fb65cfe4bd0bef3",
+  "GPU_executed": false
+}
