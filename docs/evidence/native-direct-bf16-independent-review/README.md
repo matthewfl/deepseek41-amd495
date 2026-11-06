@@ -1,0 +1,7 @@
+Independent CPU/source review, no build or GPU execution
+
+Normal finite BF16 encoding agrees with the exhaustive 4096-case proof at main984f1e1c, including negative zero. Packet helper's exceptional arithmetic remains verbatim, and direct tile call remains inside original shape/alignment guards with scalar fallback unchanged. Python exceptional fallback equality is not a GPU NaN-payload proof.
+
+Current c382 module versus candidate f0d746c1: 247 functions are raw-identical. The remaining eight non-native WTYPE61 functions differ only at proven PC-relative constant relocation immediates. The checker allows only s_getpc/add/addc sequences whose resolved target has the SAME object symbol/alias set, byte offset and entire object SHA256; every other decoded instruction/operand is identical. Thus 255 non-native functions are preserved, with four intended native changes. Full per-site resolution receipt is attached; reproduction script is bench/check_native_direct_bf16_relocations.py.
+
+GU BIG/SMALL resources remain190/102VGPR; down increases115→120 and85→90. LDS unchanged, private/spills0. Worker reports favorable normal-only lexical region132 ISA entries/112VALU versus baseline131/85, despite removing F32 multiplies/RNE and table loads. This fails the predeclared >=25% instruction/dependency-reduction gate. Source correctness and non-native preservation do not override that gate. Close without GPU numerical/timing, no alternative variant.

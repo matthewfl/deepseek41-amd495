@@ -1,0 +1,505 @@
+{
+  "pass": true,
+  "functions": 8,
+  "rule": "Only s_getpc/add/addc immediate resolved to SAME object name, offset, fullobject SHA256; all other instructions identical",
+  "baseline_SHA256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+  "candidate_SHA256": "f0d746c1eafeed2b41437bf6a1c20f026a9e60d2b6ed3e416473a66dcc260b34",
+  "records": [
+    {
+      "function": "_ZN12_GLOBAL__N_116mmb_dense_kernelILi128ELi256ELi64ELi64ELi61EEEvPKhPKtPfPtbiii",
+      "baseline": [
+        {
+          "instruction_PC": 1693276,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 1701028,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 1693276,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 1701028,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_116mmb_dense_kernelILi128ELi128ELi32ELi64ELi61EEEvPKhPKtPfPtbiii",
+      "baseline": [
+        {
+          "instruction_PC": 1730792,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 1736164,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 1730792,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 1736164,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi61ELb1EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline": [
+        {
+          "instruction_PC": 3507408,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3512260,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 3507408,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3512260,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi64ELi32ELi32ELi61ELb1EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline": [
+        {
+          "instruction_PC": 3532048,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3536072,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 3532048,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3536072,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi61ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline": [
+        {
+          "instruction_PC": 3548624,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3553476,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 3548624,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3553476,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi64ELi32ELi32ELi61ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline": [
+        {
+          "instruction_PC": 3571728,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3575752,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 3571728,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 3575752,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi64ELi128ELi32ELi32ELi61ELb0EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "baseline": [
+        {
+          "instruction_PC": 4839348,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4841912,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4846820,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4850012,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 4839348,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4841912,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4846820,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4850012,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "function": "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi64ELi64ELi16ELi32ELi61ELb0EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "baseline": [
+        {
+          "instruction_PC": 4867072,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4869632,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4873716,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4876636,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ],
+      "candidate": [
+        {
+          "instruction_PC": 4867072,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4869632,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4873716,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        },
+        {
+          "instruction_PC": 4876636,
+          "target": 563712,
+          "object": [
+            [
+              "_ZL13iq1s_grid_gpu",
+              0,
+              "29bb0f4450fab4aa61d9fa9bc62a06b4a129acf31ebf38266adb6a62ef424117"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
