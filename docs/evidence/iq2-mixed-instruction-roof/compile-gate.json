@@ -1,0 +1,27 @@
+{
+  "status": "STOPPED at instruction-mix equivalence gate; no GPU execution",
+  "compile_session": 72885,
+  "compile_exit": 0,
+  "artifact_directory": "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions",
+  "compiler": "/opt/rocm/bin/hipcc -O3 --offload-arch=gfx1151 -std=c++20 --save-temps probe.cpp -o probe",
+  "logical_VGPR": 208,
+  "private_bytes": 0,
+  "scratch_bytes": 0,
+  "dynamic_LDS_bytes": 55296,
+  "threads": 256,
+  "blocks": 80,
+  "accumulators_f8": 16,
+  "matrix_operands": "same varying operands for both runtime arms",
+  "decoder_packets_per_64_WMMA": 8,
+  "static_VALU_entries_per_packet": 67,
+  "packet_VALU_per_WMMA": 8.375,
+  "production_otherVALU_per_WMMA": 12.590625,
+  "no_gpu_run": true,
+  "hashes": {
+    "probe.cpp": "a0f9ca25e1378845014824464b472f5cdd8f53851642e456f4d65a8499969d91",
+    "probe": "18ba152fa843818c40344f8d11000dceff9d71f2dfabf9408ca9a513e76b82a8",
+    "probe-hip-amdgcn-amd-amdhsa-gfx1151.out": "2edcb45e32248381df87f88d07f10555683fa0fc1bf659d2f9a80a415a6e3896",
+    "probe-hip-amdgcn-amd-amdhsa-gfx1151.s": "3af7f214a81f6a8c6c649d0babc2b886bdd1f65549e3d9a1393131d149049d6b",
+    "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
