@@ -484,7 +484,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::
     return step_impl(decoders, error, nullptr);
 }
 AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, std::string &error,
-        AdaptivePrefillLayerBoundary *boundary, std::shared_ptr<const void> version_lease, uint64_t epoch) {
+        AdaptivePrefillLayerBoundary *boundary, std::shared_ptr<const void> version_lease, uint64_t epoch,
+        DeepSeek4StepTelemetry *telemetry, bool *kv_only_observed) {
     luce::deepseek4::SelectedIdCaptureEndpointScope capture_endpoint(prefix_);
 #if !defined(LUCE_BACKEND_HIP)
     error = "adaptive stager requires HIP";
@@ -527,6 +528,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
             w_.compress_ratios[size_t(layer_)] == 1 && !w_.layers[size_t(layer_)].engram_q &&
             kv_only_enabled_ &&
             ds4_prefill_kv_only_band(layer_, decoder_cut_, position_, rows_, cone);
+        if (kv_only_observed) *kv_only_observed = kv_only;
         const int executed_rows = kv_only ? 0 : slice.count;
         // Decoder graphs can regrow after every layer-sized yield. This
         // boundary precedes ALL compute phases (including HC/Engram), rather
@@ -587,13 +589,13 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
                 boundary->version_lease = snapshot.lease;
                 ok = deepseek4_prepare_adaptive_prefill_layer(backend_, device_, w_, cache_,
                     layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
-                    static_cast<const int32_t *>(tokens_->data()) + slice.first, *boundary);
+                    static_cast<const int32_t *>(tokens_->data()) + slice.first, *boundary, telemetry);
             } else {
                 ok = deepseek4_step_layer_range(
                     backend_, device_, w_, cache_, unused,
                     layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
                     slice.count, slice.first, layer_, layer_ + 1, nullptr,
-                    static_cast<const int32_t *>(tokens_->data()) + slice.first);
+                    static_cast<const int32_t *>(tokens_->data()) + slice.first, telemetry);
             }
             ggml_backend_synchronize(backend_);
             if (boundary && ok)
@@ -710,6 +712,12 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     std::array<AdaptivePrefillCohortRequest,4> requests{};
     std::array<bool,4> cancelled{};
     PrefillCohortWallTiming timing;
+    struct PrepareTiming {
+        DeepSeek4StepTelemetry nested{};
+        uint64_t calls=0, rows=0, full_calls=0, clipped_calls=0, failed_calls=0, outer_ns=0;
+    };
+    // 0: normal boundary, 1: KV-only execution, 2: no graph executed/yielded.
+    std::array<PrepareTiming,3> prepare_timing{};
     int member_rows=0;
     size_t member_count=0;
     PrefillPhaseCache preflight_cache;
@@ -825,6 +833,7 @@ bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest 
     const char *timing_env=std::getenv("LUCE_DS4_TIMING");
     const bool timing_enabled=timing_env && *timing_env && std::strcmp(timing_env,"0")!=0;
     p.timing.start(timing_enabled,uint32_t(count),timing_enabled?PrefillCohortWallTiming::now():0);
+    p.prepare_timing={};
     const PrefillCohortWallTiming::OperationScope timing_operation(p.timing);
     try {
         p.member_rows=int(p.weights.admitted_prefill_cohort_member_rows);
@@ -961,11 +970,25 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
                 b.owner=p.boundary;
             }
             Progress progress;
+            std::optional<DeepSeek4StepTelemetry> prepare_nested;
+            if(p.timing.live)prepare_nested.emplace();
+            bool prepare_kv_only=false;
+            const uint64_t prepare_started=p.timing.live?PrefillCohortWallTiming::now():0;
             {
                 auto member_metadata=phase_metadata;member_metadata.expert=int(i);
                 const DeepSeek4RoctxRange prepare("ds4.cohort.prepare_member",member_metadata);
                 const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Prepare);
-                progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch);
+                progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch,
+                    prepare_nested?&*prepare_nested:nullptr,p.timing.live?&prepare_kv_only:nullptr);
+            }
+            if(p.timing.live) {
+                auto &pt=p.prepare_timing[prepare_nested->total_us?(prepare_kv_only?1:0):2];
+                ++pt.calls;pt.rows+=uint64_t(slice.count);
+                pt.full_calls+=slice.count==p.member_rows;
+                pt.clipped_calls+=slice.count>0 && slice.count<p.member_rows;
+                pt.failed_calls+=progress==Progress::Failed;
+                pt.outer_ns+=PrefillCohortWallTiming::now()-prepare_started;
+                add_deepseek4_step_telemetry(pt.nested,*prepare_nested);
             }
             if(progress==Progress::Failed)throw std::runtime_error(error);
             if(b.state==AdaptivePrefillLayerBoundary::State::Prepared) {
@@ -1068,6 +1091,24 @@ void AdaptivePrefillCohortCoordinator::reset() {
             (unsigned long long)t.calls[t.Allocate],(unsigned long long)t.calls[t.Compute],
             (unsigned long long)t.calls[t.Finish],(unsigned long long)t.calls[t.Retire],
             (unsigned long long)t.calls[t.Advance],int(t.closes()));
+        for(size_t group=0;group<p.prepare_timing.size();++group) {
+            const auto &pt=p.prepare_timing[group];const auto &n=pt.nested;
+            const uint64_t classified=n.hc_pre_attn_us+n.attn_build_us+n.attn_compute_us+
+                n.attn_read_us+n.hc_post_attn_us+n.hc_pre_ffn_us;
+            const char *kind=group==0?"normal":group==1?"kv_only":"no_completed_graph";
+            std::fprintf(stderr,"[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=%s kind=%s calls=%llu rows=%llu full_calls=%llu clipped_calls=%llu failed_calls=%llu outer_ms=%.3f engine_total_ms=%.3f hc_pre_attn_ms=%.3f attention_graph_build_ms=%.3f attention_graph_compute_ms=%.3f attention_read_ms=%.3f hc_post_attn_ms=%.3f hc_pre_ffn_ms=%.3f engine_unclassified_ms=%.3f engine_accounting_valid=%d nested_hc_pre_build_ms=%.3f nested_hc_pre_input_ms=%.3f nested_hc_pre_compute_ms=%.3f diagnostic_engram_read_ms=%.3f diagnostic_engram_wait_ms=%.3f diagnostic_engram_apply_ms=%.3f\n",
+                t.cancelled?"partial_cancelled":(t.complete?"complete":"partial_reset_or_failed"),kind,
+                (unsigned long long)pt.calls,(unsigned long long)pt.rows,
+                (unsigned long long)pt.full_calls,(unsigned long long)pt.clipped_calls,
+                (unsigned long long)pt.failed_calls,ms(pt.outer_ns),double(n.total_us)*.001,
+                double(n.hc_pre_attn_us)*.001,double(n.attn_build_us)*.001,
+                double(n.attn_compute_us)*.001,double(n.attn_read_us)*.001,
+                double(n.hc_post_attn_us)*.001,double(n.hc_pre_ffn_us)*.001,
+                n.total_us>=classified?double(n.total_us-classified)*.001:0.0,int(n.total_us>=classified),
+                double(n.hc_pre_build_us)*.001,double(n.hc_pre_input_us)*.001,
+                double(n.hc_pre_compute_us)*.001,double(n.engram_read_us)*.001,
+                double(n.engram_wait_us)*.001,double(n.engram_apply_us)*.001);
+        }
     }
 }
 int AdaptivePrefillCohortCoordinator::selected_member_rows()const{return impl_->member_rows;}

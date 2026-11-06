@@ -55,7 +55,8 @@ class AdaptivePrefillStager {
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0);
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
-        std::shared_ptr<const void> = {}, uint64_t = 0);
+        std::shared_ptr<const void> = {}, uint64_t = 0,
+        DeepSeek4StepTelemetry * = nullptr, bool *kv_only_observed = nullptr);
     bool finish_cohort_layer(AdaptivePrefillLayerBoundary &, ggml_tensor *, ggml_tensor *, std::string &);
     Progress advance_finished_layer(bool, std::string &);
     Progress advance_layer(bool, int, int, bool, std::string &);

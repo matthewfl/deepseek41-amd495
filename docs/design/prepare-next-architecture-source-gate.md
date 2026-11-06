@@ -101,3 +101,49 @@ capture one actual representative operation with its producer/consumer and
 logical byte/FLOP census, retaining numerical and ownership boundaries. Until
 that evidence exposes a distinct deletion/reuse mechanism, this audit recommends
 no new preparation implementation or broad tuning sweep.
+
+## Minimal telemetry wiring (source edit, not yet compiled/run)
+
+The actual cohort omitted the optional telemetry argument at stager.cpp588;
+the serial/KV-only fallback omitted it too. Thus completed macro logs cannot
+recover the subphase counters. The prepare wrapper already forwards a supplied
+pointer through the exact same engine path; there is no need to instrument GPU
+kernels or add a synchronization. `ggml-backend.cpp:481–485` shows that its
+existing graph-compute calls already synchronize. The boundary also already
+fences before publication.
+
+The source edit passes an optional per-call telemetry record from the cohort
+through private step_impl and both existing engine calls. It is created only
+when the existing LUCE_DS4_TIMING switch is active. Cumulative fixed-size
+cohort counters are reset at begin and survive member retirement, then emit
+three bounded lines beside the existing final wall log. They separate normal
+execution, KV-only execution, and calls with no completed engine graph. The
+actual KV-only decision is observed where calculated, not recomputed by a
+second policy implementation. Calls, rows, full/clipped calls, failed calls and
+outer wall are recorded even when engine total is zero. A partial/cancelled
+cohort retains the existing explicit status; it is not labelled complete.
+The increased fixed control size is already included by control_payload_bytes
+through sizeof(Impl); no GPU/pinned payload or new data-dependent owner exists.
+
+Reported top-level engine wall fields are HCpre-attention, attention graph
+build, **attention graph compute including projections/indexer/KV/attention and
+conversions**, attention read, HCpost-attention, and HCpre-FFN. Their sum is
+compared with engine total; the remaining wall is explicitly unclassified.
+An invalid sum is flagged, not clamped into a claimed closing measurement.
+HCpre build/input/compute are separately labelled *nested* and are never added
+to the top-level sum. Engram counters are diagnostics, also excluded from that
+closure sum. Outer wall additionally includes stager work, current retirement
+and fences; it is not kernel-service time or a guaranteed exact subset of the
+engine counters. Full and clipped call counts are supplied, not invented
+per-shape timings. Dedicated shape timing can follow only if required.
+
+The minimal qualification is compile the CPU stager translation unit/server
+under the shared build lock, then run the existing bounded cohort/stager
+fixture with timing enabled and disabled. Verify numerical/owner behavior
+unchanged; summary appears only with timing enabled; normal/KV-only/no-graph
+calls sum to the existing Prepare call count; outer group spans approximately
+close to the existing macro Prepare span (timer/ROCTX boundaries differ
+slightly); cancelled/failed status is preserved. No full128K run is authorized
+by this source change. Once qualified, a single maintained bounded cohort run
+can establish whether graph-compute or another subphase is the actual large
+preparation target without per-kernel profiler workers.
