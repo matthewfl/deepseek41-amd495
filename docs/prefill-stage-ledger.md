@@ -2,7 +2,7 @@
 
 A completed [lightweight untraced wall profile](evidence/four128k-lightweight-wall/README.md) measured **573.333 TPS / 914.457 seconds**: member preparation 54.03%, packed FFN graph compute 42.26%, member finish 2.62%. These macro CPU-wall spans differ from the traced kernel-family attribution below. Preparation includes GPU execution, not just CPU setup. The previous timer-free control below remains the same-binary tracing comparison.
 
-The latest completed **untraced** control achieves **571.497 aggregate fresh
+The earlier timer-free **untraced** control achieves **571.497 aggregate fresh
 tokens/s**, taking **917.393s** for four fresh131072-token prompts (524288total,
 zero cached). [Completed same-binary control](evidence/four128k-untraced-control/README.md).
 The target1000TPS/524.288s remains open: **393.105s less wall /1.750x further
@@ -103,11 +103,19 @@ untraced copy API service with GPU kernels changes the trace population.
 
 |Stage|Source-proxy traffic|Source-proxy GB/s while active|Physical DDR bandwidth|
 |---|---:|---:|---|
-|Routed FFN|Unknown current full-run traffic|Unknown|Unmeasured|
+|Routed FFN|32.185–70.057TB conditional main-tensor payload|78.73–171.37 conditional logicalGB/s|Unmeasured|
 |Dense GEMMs|62.503TB|246.9|Unmeasured|
 |Attention|Unknown for current fused path|Unknown|Unmeasured|
 |Indexer scoring|9.525TB|220.1|Unmeasured|
 |Other work|Unknown|Unknown|Unmeasured|
+
+The FFN interval assumes complete valid nonzero routes; it is not an exact
+per-format census. All rates in this table use the corresponding **older
+traced** durations above, not the latest untraced macroprofile. Across the
+whole older trace, counted useful dots total approximately9.655PF, or9.16
+usefulTFLOP/s averaged over1054.520 seconds of wall time. This omits substantial
+non-dot work and is not total issued operations or hardware TOPS utilization.
+Stage rates are weighted by duration, never added together.
 
 The [current routed-FFN traffic audit](evidence/routed-ffn-traffic-current/README.md)
 now verifies all 1305 bulk operators. Fixed input preparation accounts for
