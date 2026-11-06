@@ -427,3 +427,15 @@ staging barriers; fewer global instructions and registers do not establish
 shorter runtime. This candidate is closed without full-FFN integration,
 profiling or tile variants. Production remains the qualified cached-selector
 implementation; no additional server TPS gain follows from this test.
+
+### Q2 down padding-free LDS: closed at compile gate
+
+The [fixed XOR layout](evidence/q2-big-xor-lds-compile/README.md) was motivated
+by captured operand waits and the compiler's six-wave LDS/register allocation
+ceiling. CPU address/inverse checks pass and LDS falls36864→32768B, but actual
+register use rises169→207, exceeding the192-register limit for eight waves.
+Compiler occupancy is seven individual waves; whole256-thread workgroup
+packing does not establish an increase beyond the original six. Paired weight
+stores survive, but selects/addressing add66 static instructions. The required
+resource gate fails, so no GPU test, production change or timing claim follows.
+This closes this layout without a mask/register-clamp sweep.
