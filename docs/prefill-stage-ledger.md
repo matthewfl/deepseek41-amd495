@@ -808,3 +808,14 @@ compiled schedule/resource improvement therefore does not establish faster
 complete execution. This test does not independently attribute the loss to LDS
 traffic, occupancy, decoder overlap or scheduling. No integration or additional
 variant follows. Production and measured server TPS remain unchanged.
+
+### Packed native decoder: explicit test-gate amendment
+
+Before any new compile/GPU result, root amended the source-only closure. The
+94-operation estimate is not a compiler result or lower bound. One fixed packed
+implementation will use the existing small FFN fixture, with no model load,
+subject to numerical/ownership/resource review. The actual complete-operation
+gate is at least 1.20x on two representative native-heavy rosters, both paired
+rounds agreeing; mixed full costs must be retained. There is no variant sweep
+or production default change. This resolves performance empirically rather than
+claiming a source count proves a slowdown.

@@ -1,3 +1,12 @@
+**Later decision amendment, before new compiler or GPU results:** The source
+budget below is a straightforward estimate, not a compiler result or lower
+bound. One fixed private implementation and bounded small-fixture qualification
+are now authorized to resolve actual performance. There will be no model load
+or variant sweep. Numerical correctness, ownership and resource checks remain
+required; the performance gate is at least 1.20x complete native-heavy FFN at two
+representative rosters, with both paired rounds agreeing. Mixed-roster full costs
+must also be reported. The historical source-only decision remains below.
+
 # Packed native BF16 register tables: source-only gate
 
 No completed equivalent was found in retained native packet, bits, prefetch or direct-BF16 controls. This differs from the scalar direct construction, but a straightforward implementation does **not** establish the requested 25% instruction reduction. No compilation or GPU run is proposed on this budget.
