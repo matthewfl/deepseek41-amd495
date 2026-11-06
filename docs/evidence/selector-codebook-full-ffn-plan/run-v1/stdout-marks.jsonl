@@ -1,0 +1,128 @@
+{"mono_ns": 202641477408849, "line": ""}
+{"mono_ns": 202641477451729, "line": "This GDB supports auto-downloading debuginfo from the following URLs:"}
+{"mono_ns": 202641477460389, "line": "  <https://debuginfod.archlinux.org>"}
+{"mono_ns": 202641477465459, "line": "Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]"}
+{"mono_ns": 202641477469999, "line": "Debuginfod has been disabled."}
+{"mono_ns": 202641477473289, "line": "To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit."}
+{"mono_ns": 202641496822059, "line": "[Thread debugging using libthread_db enabled]"}
+{"mono_ns": 202641496840159, "line": "Using host libthread_db library \"/usr/lib/libthread_db.so.1\"."}
+{"mono_ns": 202641663813474, "line": "[New Thread 0x7fffa21ff6c0 (LWP 566868) (id 2)]"}
+{"mono_ns": 202641664269284, "line": "[New Thread 0x7fffa19fe6c0 (LWP 566869) (id 3)]"}
+{"mono_ns": 202641665096544, "line": "[New Thread 0x7fffa0eff6c0 (LWP 566870) (id 4)]"}
+{"mono_ns": 202641665449064, "line": "[Thread 0x7fffa0eff6c0 (LWP 566870) (id 4) exited]"}
+{"mono_ns": 202641668553594, "line": "[hip-wait-policy] device=0 previous=1 requested=4 actual=4 schedule=blocking verified=1"}
+{"mono_ns": 202641668576904, "line": "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):"}
+{"mono_ns": 202641668585824, "line": "  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB"}
+{"mono_ns": 202642151222309, "line": "WEIGHTS physical_bytes=4724490240 active_compact=336 active_native=48 unused_compact_native48_retained_and_charged=1 official_versions_not_authenticated=1"}
+{"mono_ns": 202642409994191, "line": "FFN nodes=78 shared_GEMMs=3 shared_codec=MXFP8 router=BF16 rows=8192 graph_buffer_bytes=3122857088 bulk_scratch=1627790896"}
+{"mono_ns": 202642421427901, "line": "RESOURCE canonical_BIG VGPR253 LDS55296 private0"}
+{"mono_ns": 202642421446481, "line": "RESOURCE selector_BIG VGPR253 LDS55296 private0"}
+{"mono_ns": 202642421453671, "line": "SCOPE FFNonly1 rows8192 members4 memberrows2048 attention0 generic_capture0 owned_replay0 selector_BIG_only1"}
+{"mono_ns": 202642431885791, "line": "[New Thread 0x7ffbc8fff6c0 (LWP 566873) (id 5)]"}
+{"mono_ns": 202642432648291, "line": "[Thread 0x7ffbc8fff6c0 (LWP 566873) (id 5) exited]"}
+{"mono_ns": 202642790562600, "line": "FINITE words=41943040 energy=146991301 maxabs=15.3769531"}
+{"mono_ns": 202642838525509, "line": "FINITE words=41943040 energy=379532.797 maxabs=0.5390625"}
+{"mono_ns": 202642851120108, "line": "FINITE words=10485760 energy=9588600.07 maxabs=1.75803292"}
+{"mono_ns": 202642851428108, "line": "FINITE words=12288 energy=768.526651 maxabs=0.29125613"}
+{"mono_ns": 202642863383158, "line": "FINITE words=10485760 energy=38501751.3 maxabs=14.7962809"}
+{"mono_ns": 202642875421688, "line": "FINITE words=10485760 energy=9588675.35 maxabs=1.7577281"}
+{"mono_ns": 202642875606968, "line": "FINITE words=12288 energy=768.426177 maxabs=0.293504745"}
+{"mono_ns": 202642887541487, "line": "FINITE words=10485760 energy=35926521.1 maxabs=14.7177734"}
+{"mono_ns": 202642899896517, "line": "FINITE words=10485760 energy=9588663.41 maxabs=1.75743186"}
+{"mono_ns": 202642900088917, "line": "FINITE words=12288 energy=768.818788 maxabs=0.308157086"}
+{"mono_ns": 202642912033756, "line": "FINITE words=10485760 energy=33155657.1 maxabs=15.3769531"}
+{"mono_ns": 202642924020086, "line": "FINITE words=10485760 energy=9588623.08 maxabs=1.75851262"}
+{"mono_ns": 202642924171696, "line": "FINITE words=12288 energy=768.489115 maxabs=0.296892524"}
+{"mono_ns": 202642936045856, "line": "FINITE words=10485760 energy=39407371.3 maxabs=14.5701046"}
+{"mono_ns": 202643462611630, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202643474060800, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202643476908580, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643476961970, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643476992320, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643477006350, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643479851970, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643479928870, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643482761119, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643482810589, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643482827239, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643482847699, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643485694659, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643485750359, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643488673559, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643488724909, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643488747779, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643488768699, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643491732229, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643491789639, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643494616789, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643494669959, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643494699719, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643494705529, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643497534089, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643497590319, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643497596049, "line": "NUMERIC mode1 full_exact1 poisoned_hidden_routed1"}
+{"mono_ns": 202643959580205, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202643970943335, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202643973806615, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643973880945, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643973894285, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643973903565, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643976777285, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643976872335, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643979794355, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643979861225, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643979874105, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643979904605, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643982779805, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643982851105, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643985670174, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643985735534, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643985748644, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643985759324, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643988580244, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643988648884, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643991466194, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643991531074, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643991544334, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202643991553304, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202643994420084, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202643994487424, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202643994500934, "line": "NUMERIC mode0 full_exact1 poisoned_hidden_routed1"}
+{"mono_ns": 202643994517444, "line": "ROUTES native9425 total49152"}
+{"mono_ns": 202646833523960, "line": "WINDOW mode0 count8 GPU_ms279.83173 wall_ms280.356163 elapsed_GPU_ms2238.65384 whole_FFN1"}
+{"mono_ns": 202649014117255, "line": "WINDOW mode1 count8 GPU_ms271.864967 wall_ms272.334326 elapsed_GPU_ms2174.91974 whole_FFN1"}
+{"mono_ns": 202651130614452, "line": "WINDOW mode1 count8 GPU_ms263.868671 wall_ms264.31427 elapsed_GPU_ms2110.94937 whole_FFN1"}
+{"mono_ns": 202653348279645, "line": "WINDOW mode0 count8 GPU_ms276.553822 wall_ms276.960842 elapsed_GPU_ms2212.43057 whole_FFN1"}
+{"mono_ns": 202653770976583, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202653782473612, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=167772160"}
+{"mono_ns": 202653785315322, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653785390072, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653785406272, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653785435482, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202653788259942, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653788358732, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202653791164052, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653791230862, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653791244702, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653791254772, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202653794077992, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653794138592, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202653797024722, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653797104652, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653797112362, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653797116362, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202653800003762, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653800081002, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202653802936372, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653803005902, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653803021612, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=49152"}
+{"mono_ns": 202653803040312, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=47344"}
+{"mono_ns": 202653805884682, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=41943040"}
+{"mono_ns": 202653805960132, "line": "CHECK exact canonical_vs_partition_output_routes_journals_completion bytes=4"}
+{"mono_ns": 202653805967882, "line": "POST_TIMING candidate_poisoned_exact1"}
+{"mono_ns": 202654341919646, "line": "CHECK all compact/native weight bytes unchanged"}
+{"mono_ns": 202654341946036, "line": "PHYSICAL used11166674944 physical10092933120 peak11166674944 opaque1073741824 same_workspace1 no_new_tensor_owner1"}
+{"mono_ns": 202654448472513, "line": "PASS full_FFN_selector_BIG_modes01_outputs_hidden_routed_journals_immutable_refund"}
+{"mono_ns": 202654475556452, "line": "[Thread 0x7fffa21ff6c0 (LWP 566868) (id 2) exited]"}
+{"mono_ns": 202654475938852, "line": "[Thread 0x7fffa19fe6c0 (LWP 566869) (id 3) exited]"}
+{"mono_ns": 202654493867791, "line": "[Inferior 1 (process 566864) exited normally]"}

@@ -1,0 +1,15 @@
+{
+  "scope": "Source+emitted-host-code path audit, not a traced GPU dispatch census",
+  "host_assembly": "/home/llm-server/.cache/ds41-runs/selector-codebook-ffn-v1/mmb-selector-host-x86_64-pc-linux-gnu.s",
+  "sha256": "5f9c13f59d3f7b7a91abd77f1862bbe1b20217213e1522f2762b099d2cdeec95",
+  "setter": "ds41_selector_ffn_configure stores argument to the sole selector_codebook_mode TLS slot",
+  "dispatch": "ggml_cuda_op_ds41_bulk_ffn reads same TLS slot, tests r14d, nonzero selects mmb_selector_routed_glu_kernel",
+  "host_lines": [
+    29914,
+    30739,
+    30747,
+    30828
+  ],
+  "backend_call": "ggml_backend_graph_compute_async directly invokes backend iface on caller thread; capture/replay explicitly disabled",
+  "checks": "mode1 runs observed in stdout, configure returns true, nm-D sole private setter visible, pinned allGGML DSOs resolve private runtime"
+}

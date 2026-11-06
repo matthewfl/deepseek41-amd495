@@ -53,3 +53,20 @@ python3 bench/prepare_selector_codebook_ffn.py
 ## Compile-only gate completed
 
 One authorized build completed under the shared lock: HIP47.525s, DSO link0.115s, host24.395s and host link0.064s, all exit0. The generator now sends the host map to the **new** artifact and explicitly retains the frozen bulk-header include; the original source-only plan is superseded by the updated command record without changing the prior parity artifact. Candidate and original BIG both report253VGPR/46SGPR/55296B LDS/private0/spills0. All141 shared original routed GU/down/native/input/combine functions have identical compiler assembly after normalizing only per-function LLVM BB/constant-pool ordinal labels; registers, instructions, control and symbolic constant operands are preserved. Both private control exports are visible, and all four GGML DSOs resolve to the private artifact. See compile-gate and unchanged-kernel receipts. No GPU execution is claimed by this compile gate.
+
+## ONE complete-FFN run: normal exit, modest positive
+
+Authorized run85634 exits0 normally under GDB after13.218s, without retry or profiling. Shared lock is released. All full hidden/routed/metadata/output/journal comparisons, poisoned candidate rerun after timing, input/weight immutability and physical refunds pass. The graph contains78 nodes and all three shared GEMMs. Controlled learned routing has9425 native routes of49152, with336compact/48native formats. Graph buffer3,122,857,088B and bulk scratch1,627,790,896B are unchanged; peak booked11,166,674,944B includes the diagnostic owners, not a production admission claim.
+
+| Sustained complete8192-row FFN window | GPU ms/call | CPU wall ms/call | GPU window ms |
+|---|---:|---:|---:|
+| A original |279.832|280.356|2238.654|
+| B selector BIG |271.865|272.334|2174.920|
+| B selector BIG |263.869|264.314|2110.949|
+| A original |276.554|276.961|2212.431|
+
+Pooled two-window means are278.193→267.867ms, **1.03855×** or3.712% less complete-operation time in this run. Both candidate windows are faster than both original windows, but only two windows/arm were measured and clock drift is substantial: approximate raw gfxclock means rise1798.8→1902.0→1998.5→2062.9. The candidate itself changes by3.0% between windows. Do not normalize timing using those filtered samples, infer a confidence interval, or advertise3.7% serving improvement.
+
+The [path audit](run-v1/path-audit.json) checks the emitted host setter writes the same TLS slot read by the bulk dispatcher; its nonzero branch selects the candidate BIG stub. Capture/replay is disabled and backend dispatch remains on the caller thread, so mode1 selects this path rather than an old captured launch. This is a source/emitted-host-code audit, not a profiled GPU dispatch census. No additional profiling pass was launched.
+
+This result supports continuing the existing serving-qualification decision with a modest operator gain; it is not the main1000TPS mechanism. Capture/cache/cancellation/restart/stager checks remain open before production integration. Raw stdout, telemetry, immutable pins and analysis are retained in `run-v1/`. Reproduce the CPU analysis with `bench/analyze_selector_codebook_ffn.py ARTIFACT/run-v1 --output FILE`.

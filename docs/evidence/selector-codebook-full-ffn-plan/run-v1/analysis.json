@@ -1,0 +1,48 @@
+{
+  "scope": "ONE complete8192-row mixedFFN ABBA; two>=2second GPUwindows/arm; no serving throughput or confidence interval",
+  "windows": [
+    {
+      "mode": 0,
+      "calls": 8,
+      "GPU_ms": 279.83173,
+      "wall_ms": 280.356163,
+      "elapsed_GPU_ms": 2238.65384,
+      "telemetry_samples": 21,
+      "gfxclk_raw_mean": 1798.8095238095239
+    },
+    {
+      "mode": 1,
+      "calls": 8,
+      "GPU_ms": 271.864967,
+      "wall_ms": 272.334326,
+      "elapsed_GPU_ms": 2174.91974,
+      "telemetry_samples": 22,
+      "gfxclk_raw_mean": 1902.0454545454545
+    },
+    {
+      "mode": 1,
+      "calls": 8,
+      "GPU_ms": 263.868671,
+      "wall_ms": 264.31427,
+      "elapsed_GPU_ms": 2110.94937,
+      "telemetry_samples": 20,
+      "gfxclk_raw_mean": 1998.45
+    },
+    {
+      "mode": 0,
+      "calls": 8,
+      "GPU_ms": 276.553822,
+      "wall_ms": 276.960842,
+      "elapsed_GPU_ms": 2212.43057,
+      "telemetry_samples": 22,
+      "gfxclk_raw_mean": 2062.8636363636365
+    }
+  ],
+  "baseline_mean_ms": 278.192776,
+  "candidate_mean_ms": 267.86681899999996,
+  "speedup": 1.038548846917841,
+  "elapsed_cut_percent": 3.711799115876402,
+  "telemetry_scope": "raw GPUmetrics gfxclock offset174; approximate host-window/firmware-filtered association, not causal attribution",
+  "all_checks_passed": true,
+  "capture_replay_qualified": false
+}
