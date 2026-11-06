@@ -1,3 +1,5 @@
+**Later resource correction:** The Q2 XOR compile rejection cited below was revisited using the native HIP module query, which predicts two blocks versus one for the current baseline. See [the revalidation](../evidence/q2-big-xor-lds-revalidation/README.md). This does not change the negative GU/down overlap measurement.
+
 # GU/down overlap: no removable second GU LDS bank
 
 Read-only source/retained-evidence audit. Current `mmb.cu:16` defines BK64/stride72. `mmb_routed_glu_kernel` at lines884–886 has one Ag, one Au and one Bs plane, each128×72 BF16 =18432B, totaling55296B. The helper initially publishes at751 and retires readers/overwrites/publishes at843–845. These are three different operands, not two temporal banks. Halving55KiB to27KiB is not a single-buffer cleanup; it requires a different K/layout/geometry or serial gate/up computation.
