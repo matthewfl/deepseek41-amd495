@@ -37,6 +37,28 @@ it mixes BF16 and true-F32 work. Attention includes packing, selected QK,
 softmax, PV and inverse RoPE. Indexer scoring selects history candidates before
 separate top-k selection.
 
+The [complete dense-role census](evidence/latest-dense-role-census/README.md)
+accounts for all 87,647 dense dispatches. The largest roles are:
+
+|Dense projection role|Seconds|Full-wall fraction|Useful TFLOP/s proxy|
+|---|---:|---:|---:|
+|Attention output B|50.872|4.82%|17.49|
+|Grouped attention output A|44.406|4.21%|16.03|
+|Attention query expansion (Q B)|43.625|4.14%|20.40|
+|HC coefficient projections, true F32|34.888|3.31%|0.612|
+|Shared FFN gate/up|25.342|2.40%|19.75|
+|Engram WKV|19.343|1.83%|17.05|
+|Shared FFN down|11.810|1.12%|21.19|
+|Attention query compression (Q A)|7.446|0.71%|18.68|
+|Indexer query projection|6.106|0.58%|2.75|
+|Remaining dense roles|9.316|0.88%|Mixed|
+
+These are subsets of the 253.155s dense bucket, not additional runtime. Rates
+use the source useful-dot census; they are not per-dispatch issued work or
+hardware utilization. Ordinary large projections already sustain roughly
+16–21 useful TFLOP/s. The low-rate true-F32 HC and F32-output indexer paths
+must be assessed separately from those BF16 matrix kernels.
+
 |Other GPU subset|Seconds|Full-wall fraction|
 |---|---:|---:|
 |Precision/layout conversion|63.345|6.01%|
