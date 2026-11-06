@@ -70,10 +70,13 @@ def runtime_check(name):
    found[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest();assert found[str(path)]==plan['native_runtime_pins'][str(path)]
  assert any('libamdhip64' in x for x in found)and any('libhsa-runtime64' in x for x in found)
  (p/(name+'-native-pins.json')).write_text(json.dumps(found,indent=2)+'\n')
+def control_check(log,arm):
+ assert f"CONTROL replay_mode={int(arm=='uniform')} source_global_counts_only=1 tokens=8192" in log
+ assert "ROUTING scenario=0 native_routes=9751 total_routes=49152" in log
 gdb=['gdb','--return-child-result','-q','-batch','-ex','set auto-solib-add off','-ex','set debuginfod enabled off','-ex','run','-ex','thread apply all bt 8','--args']
 for arm in ['hist','uniform']:
  name=arm+'-numerical';run(name,gdb+[str(p/'pipeline'),'--run'],env=arm_env(arm,name),limit=120);runtime_check(name)
- log=(p/(name+'.log')).read_text();assert 'exited normally' in log and 'bitexact=1' in log and 'replay_NMSE=0' in log and 'IMMUTABLE all_referenced_weights=1' in log
+ log=(p/(name+'.log')).read_text();control_check(log,arm);assert 'exited normally' in log and 'bitexact=1' in log and 'replay_NMSE=0' in log and 'IMMUTABLE all_referenced_weights=1' in log
 for name,cmd in plan['profiles'].items():
  arm=name.split('-')[0];run(name,cmd,env=arm_env(arm,name),limit=120);runtime_check(name)
  files=list((p/name).glob('*counter_collection.csv'));assert len(files)==1,files
@@ -84,6 +87,13 @@ for name,cmd in plan['profiles'].items():
   assert 'mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>'in row['Kernel_Name']
   assert int(row['Grid_Size'])==18*769*256 and int(row['Workgroup_Size'])==256 and int(row['Scratch_Size'])==0
   assert math.isfinite(float(row['Counter_Value'])) and float(row['Counter_Value'])>=0
- log=(p/(name+'.log')).read_text();assert 'bitexact=1' in log and 'replay_NMSE=0' in log and 'IMMUTABLE all_referenced_weights=1' in log
+ traces=list((p/name).glob('*kernel_trace.csv'));markers=list((p/name).glob('*marker_api_trace.csv'));assert len(traces)==len(markers)==1
+ kernel=[r for r in csv.DictReader(traces[0].open())if r['Dispatch_Id']==counters[0]['Dispatch_Id']];assert len(kernel)==1
+ kr=kernel[0];assert 'mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>' in kr['Kernel_Name']
+ begin,end=int(counters[0]['Start_Timestamp']),int(counters[0]['End_Timestamp'])
+ assert (begin,end)==(int(kr['Start_Timestamp']),int(kr['End_Timestamp']))
+ scope=[r for r in csv.DictReader(markers[0].open())if r['Function']=='prefill_ffn scenario=0 mode=packed8192' and r['Process_Id']==counters[0]['Process_Id'] and int(r['Start_Timestamp'])<=begin<=end<=int(r['End_Timestamp'])];assert len(scope)==1
+ (p/(name+'-selection.json')).write_text(json.dumps({'counter_dispatch':counters[0]['Dispatch_Id'],'kernel':kr,'scope':scope[0],'counter_names':sorted(expected),'CONTROL':arm},indent=2)+'\n')
+ log=(p/(name+'.log')).read_text();control_check(log,arm);assert 'bitexact=1' in log and 'replay_NMSE=0' in log and 'IMMUTABLE all_referenced_weights=1' in log
 for f,h in plan['pins'].items():assert hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()==h,f
 (p/'execution.json').write_text(json.dumps({'normal':True,'prepost_pins':True,'scope':'2untraced numerical GDB then2separate groups x2arms; selected counteridentity/onepass integrity must be checked offline before any rate claim'},indent=2)+'\n');print('EXECUTION_PASS; counterselection analysis pending')
