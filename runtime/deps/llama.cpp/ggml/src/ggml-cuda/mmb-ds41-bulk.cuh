@@ -201,9 +201,20 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     constexpr int IQ2 = 32 + GGML_TYPE_IQ2_XXS, Q2 = 32 + GGML_TYPE_Q2_K;
 #if defined(DS41_MMB_PAIRED_BM128)
     const dim3 paired_big((inter + 127) / 128, w.big_tiles);
+#if defined(DS41_MMB_IQ2_PREFETCH)
+    // Only the qualified complete-weight-row shape uses the cached selector decoder.
+    // The original kernel handles other shapes without changing its guards or owners.
+    if (inter == 2304 && dim == 5120) {
+    mmb_iq2_selector_routed_glu_kernel<128,128,32,64,IQ2,true><<<paired_big,MMB_NT,0,stream>>>(
+        nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,
+        ids_src,ids_dst,bounds,big,inter,dim,limit,formats);
+    } else
+#endif
+    {
     mmb_routed_glu_kernel<128,128,32,64,IQ2,true><<<paired_big,MMB_NT,0,stream>>>(
         nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,
         ids_src,ids_dst,bounds,big,inter,dim,limit,formats);
+    }
 #else
     mmb_routed_glu_kernel<64,128,32,32,IQ2,true><<<big_inter,MMB_NT,0,stream>>>(
         nullptr,nullptr,table,table+experts,0,compact,nullptr,hidden,false,

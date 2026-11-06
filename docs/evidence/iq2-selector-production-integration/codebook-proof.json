@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "scope": "CPU byte selection/sign packing only; no GPU lowering or speed claim. Finite-scale rounding/sign identity is a separate existing proof in check_iq2_nibble_arithmetic.py.",
+  "header_sha256": "2e1b676dc8fb218561f5286a578d5ff2b3955b23dcc5164b92d3f4d9d9cbca6c",
+  "grid_entries": 256,
+  "sign_entries": 128,
+  "selector_bytes": 4096,
+  "sign_mask_bytes": 2048,
+  "codebook_bytes": 6144,
+  "magnitude_cases": 51,
+  "eight_weight_packets_checked": 1671168,
+  "packed_words_checked": 6684672
+}

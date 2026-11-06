@@ -15,6 +15,8 @@ typedef short v16s __attribute__((ext_vector_type(16)));
 typedef float v8f  __attribute__((ext_vector_type(8)));
 constexpr int MMB_BK = 64, MMB_NT = 256, MMB_LDS_STRIDE = MMB_BK + 8;
 
+#include "mmb-iq2-selector-tables.cuh"
+
 __constant__ int8_t mmb_kv_iq4nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 __device__ __forceinline__ float mmb_h2f(uint16_t h) { return (float) __builtin_bit_cast(_Float16, h); }
 
@@ -545,12 +547,14 @@ mmb_routed_kernel(const uint8_t * __restrict__ W, const void * const * __restric
         [&](int i) { return (i < cnt) ? ids_src[r0 + i] : -1; }, D, Dh, store_f32, M, [&](int i) { return (i < cnt) ? ids_dst[r0 + i] : -1; }, m0, cnt, As, Bs);
 }
 
-template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4, typename XRowFn, typename DRowFn>
+template <int BM, int BN, int WTM, int WTN, int WTYPE, bool TAIL, bool DS4, bool IQ2_SELECTOR = false, typename XRowFn, typename DRowFn>
 __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ Wg, const uint8_t * __restrict__ Wu, const size_t wrow_bytes, const int a_rows,
         const uint16_t * __restrict__ Xh, const int K, XRowFn xrow, float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32, const int M, DRowFn drow, const int m0,
         const int n_cols, uint16_t * Ag, uint16_t * Au, uint16_t * Bs, const float limit,
         const uint8_t *gate_scales = nullptr, const uint8_t *up_scales = nullptr,
         const float *native_routing = nullptr) {
+    static_assert(!IQ2_SELECTOR || (BM == 128 && BN == 128 && WTM == 32 && WTN == 64 &&
+            WTYPE == 32 + GGML_TYPE_IQ2_XXS && TAIL && DS4), "qualified IQ2 selector geometry");
     constexpr int WAVES_M = BM / WTM, TM = WTM / 16, TN = WTN / 16;
     constexpr int A_ITEMS = (BM + MMB_NT - 1) / MMB_NT;
     constexpr int B_ITEMS = (BN * 8) / MMB_NT;
@@ -605,8 +609,17 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
                     const uint16_t *qg=g->qs+4*ib,*qu=u->qs+4*ib;
                     iq2_g[i]=make_uint2(uint32_t(qg[0])|uint32_t(qg[1])<<16,uint32_t(qg[2])|uint32_t(qg[3])<<16);
                     iq2_u[i]=make_uint2(uint32_t(qu[0])|uint32_t(qu[1])<<16,uint32_t(qu[2])|uint32_t(qu[3])<<16);
-                    iq2_gd[i]=g->d;iq2_ud[i]=u->d;
-                } else {iq2_g[i]=iq2_u[i]=make_uint2(0,0);iq2_gd[i]=iq2_ud[i]=half(0);}
+                    // One IQ2 base half belongs to four K64 slices. Current Ag/Au are
+                    // already in LDS when the next block's scales replace this cache.
+                    if constexpr (IQ2_SELECTOR) {
+                        if ((ks & 3) == 0) { iq2_gd[i]=g->d; iq2_ud[i]=u->d; }
+                    } else { iq2_gd[i]=g->d; iq2_ud[i]=u->d; }
+                } else {
+                    iq2_g[i]=iq2_u[i]=make_uint2(0,0);
+                    if constexpr (IQ2_SELECTOR) {
+                        if ((ks & 3) == 0) { iq2_gd[i]=iq2_ud[i]=half(0); }
+                    } else { iq2_gd[i]=iq2_ud[i]=half(0); }
+                }
             }
         }
 #endif
@@ -656,11 +669,25 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
                 const int row=tid/8+i*(MMB_NT/8),il=(tid&7)>>1;
                 if(row<BM) {
                     auto decode=[&](uint2 q,half scale,uint16_t *dst) {
+                        if constexpr (IQ2_SELECTOR) {
+                            const uint4 selectors=iq2_selector_grid[(q.x>>(8*il))&255];
+                            const uint4 signs=iq2_selector_sign[(q.y>>(7*il))&127];
+                            const float d=float(scale)*(0.5f+(q.y>>28))*0.25f;
+                            const uint32_t lo=uint32_t(q4x_f2bf(d*8.f))|(uint32_t(q4x_f2bf(d*25.f))<<16);
+                            const uint32_t hi=uint32_t(q4x_f2bf(d*43.f));
+                            uint4 packet;
+                            packet.x=__builtin_amdgcn_perm(hi,lo,selectors.x)^signs.x;
+                            packet.y=__builtin_amdgcn_perm(hi,lo,selectors.y)^signs.y;
+                            packet.z=__builtin_amdgcn_perm(hi,lo,selectors.z)^signs.z;
+                            packet.w=__builtin_amdgcn_perm(hi,lo,selectors.w)^signs.w;
+                            *reinterpret_cast<uint4*>(dst+row*MMB_LDS_STRIDE+(tid&1)*32+il*8)=packet;
+                        } else {
                         const uint8_t *grid=(const uint8_t *)(iq2xxs_grid+((q.x>>(8*il))&255));
                         const float d=float(scale)*(0.5f+(q.y>>28))*0.25f;
                         const uint8_t signs=ksigns_iq2xs[(q.y>>(7*il))&127];
 #pragma unroll
                         for(int j=0;j<8;++j)dst[row*MMB_LDS_STRIDE+(tid&1)*32+il*8+j]=q4x_f2bf(d*grid[j]*(signs&kmask_iq2xs[j]?-1.f:1.f));
+                        }
                     };
                     decode(iq2_g[i],iq2_gd[i],Ag);decode(iq2_u[i],iq2_ud[i],Au);
                 }
@@ -873,6 +900,38 @@ mmb_routed_glu_kernel(const uint8_t * __restrict__ Wg, const uint8_t * __restric
         return;
     }
     mmb_tile_gemm_glu<BM, BN, WTM, WTN, WTYPE, true, DS4>(gate_weight + (size_t)m0 * wrow_bytes, up_weight + (size_t)m0 * wrow_bytes, wrow_bytes, M - m0, Xh, K,
+        [&](int i) { return (i < cnt) ? ids_src[r0 + i] : -1; }, D, Dh, store_f32, M, [&](int i) { return (i < cnt) ? ids_dst[r0 + i] : -1; }, m0, cnt, Ag, Au, Bs, limit);
+}
+
+// Keep canonical wrapper instantiations unchanged. This copy retains every
+// pointer/format/sentinel/invalid-expert guard; only its decoder is specialized.
+template <int BM, int BN, int WTM, int WTN, int WTYPE = 0, bool DS4 = false>
+__global__ void __launch_bounds__(MMB_NT, (DS4 && BM == 128 ? 1 : 2))
+mmb_iq2_selector_routed_glu_kernel(const uint8_t * __restrict__ Wg, const uint8_t * __restrict__ Wu,
+        const void * const * __restrict__ gate_pointers, const void * const * __restrict__ up_pointers, const size_t expert_bytes, const uint16_t * __restrict__ Xh,
+        float * __restrict__ D, uint16_t * __restrict__ Dh, const bool store_f32,
+        const int32_t * __restrict__ ids_src, const int32_t * __restrict__ ids_dst, const int32_t * __restrict__ bounds,
+        const uint32_t * __restrict__ desc, const int M, const int K, const float limit,
+        const uint8_t *formats = nullptr) {
+    __shared__ __align__(16) uint16_t Ag[BM * MMB_LDS_STRIDE];
+    __shared__ __align__(16) uint16_t Au[BM * MMB_LDS_STRIDE];
+    __shared__ __align__(16) uint16_t Bs[BN * MMB_LDS_STRIDE];
+    const uint32_t dsc = desc[blockIdx.y];
+    if (dsc == UINT32_MAX) return;
+    const int e = dsc & 0xffff, jt = dsc >> 16;
+    if (formats && formats[e] != 16) return;
+    const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
+    const int m0 = blockIdx.x * BM;
+    const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
+    const uint8_t *gate_weight = gate_pointers
+        ? static_cast<const uint8_t *>(gate_pointers[e]) : Wg + (size_t)e * expert_bytes;
+    const uint8_t *up_weight = up_pointers
+        ? static_cast<const uint8_t *>(up_pointers[e]) : Wu + (size_t)e * expert_bytes;
+    if(!gate_weight||!up_weight) {
+        mmb_invalid_expert_tile<BM,BN>(D,Dh,store_f32,ids_dst,r0,cnt,M,m0);
+        return;
+    }
+    mmb_tile_gemm_glu<BM, BN, WTM, WTN, WTYPE, true, DS4, true>(gate_weight + (size_t)m0 * wrow_bytes, up_weight + (size_t)m0 * wrow_bytes, wrow_bytes, M - m0, Xh, K,
         [&](int i) { return (i < cnt) ? ids_src[r0 + i] : -1; }, D, Dh, store_f32, M, [&](int i) { return (i < cnt) ? ids_dst[r0 + i] : -1; }, m0, cnt, Ag, Au, Bs, limit);
 }
 
