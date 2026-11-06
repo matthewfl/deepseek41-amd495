@@ -1,0 +1,31 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 words16777216 full_NMSE1.92736979453e-08 maxabs2.1243467927e-06 union_membership_exact1
+FP64 spots32 baseline_NMSE1.23267113682e-08 candidate_NMSE1.62213349659e-08 maxabs4.8659441097e-07/6.11794679511e-07
+WINDOW0 baseline reps25 total_ms151.129913 per_ms6.04519653
+WINDOW0 candidate reps15 total_ms132.072464 per_ms8.80483055
+WINDOW1 candidate reps18 total_ms158.466034 per_ms8.80366898
+WINDOW1 baseline reps28 total_ms165.899826 per_ms5.92499399
+WINDOW2 baseline reps26 total_ms152.931183 per_ms5.8819685
+WINDOW2 candidate reps17 total_ms148.433350 per_ms8.73137379
+WINDOW3 candidate reps18 total_ms156.015549 per_ms8.66753006
+WINDOW3 baseline reps28 total_ms162.140549 per_ms5.79073381
+RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 T512 base_ms5.90348125 candidate_with_GPUunion_ms8.76752138 speedup0.673335255 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1
+CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 words16777216 full_NMSE1.89498072979e-08 maxabs2.05938704312e-06 union_membership_exact1
+FP64 spots32 baseline_NMSE1.7100610529e-08 candidate_NMSE2.05217249709e-08 maxabs6.05778373403e-07/6.15115279942e-07
+WINDOW0 baseline reps26 total_ms150.164185 per_ms5.7755456
+WINDOW0 candidate reps13 total_ms146.016861 per_ms11.2320662
+WINDOW1 candidate reps14 total_ms157.078033 per_ms11.2198591
+WINDOW1 baseline reps29 total_ms165.193634 per_ms5.69633198
+WINDOW2 baseline reps27 total_ms150.972397 per_ms5.59157038
+WINDOW2 candidate reps14 total_ms154.352585 per_ms11.0251846
+WINDOW3 candidate reps14 total_ms154.898834 per_ms11.0642023
+WINDOW3 baseline reps29 total_ms161.313675 per_ms5.56254053
+RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 T512 base_ms5.64395118 candidate_with_GPUunion_ms11.1420307 speedup0.506546008 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1
+[Inferior 1 (process 432151) exited normally]

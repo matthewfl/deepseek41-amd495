@@ -1,0 +1,24 @@
+{
+  "artifact": "/home/llm-server/.cache/ds41-runs/ds41-fused-union-matched",
+  "sessions": {
+    "compile": 73530,
+    "gdb": 71698
+  },
+  "normal_exit": true,
+  "results": [
+    "CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 words16777216 full_NMSE1.92736979453e-08 maxabs2.1243467927e-06 union_membership_exact1",
+    "FP64 spots32 baseline_NMSE1.23267113682e-08 candidate_NMSE1.62213349659e-08 maxabs4.8659441097e-07/6.11794679511e-07",
+    "RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 T512 base_ms5.90348125 candidate_with_GPUunion_ms8.76752138 speedup0.673335255 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1",
+    "CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 words16777216 full_NMSE1.89498072979e-08 maxabs2.05938704312e-06 union_membership_exact1",
+    "FP64 spots32 baseline_NMSE1.7100610529e-08 candidate_NMSE2.05217249709e-08 maxabs6.05778373403e-07/6.15115279942e-07",
+    "RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 T512 base_ms5.64395118 candidate_with_GPUunion_ms11.1420307 speedup0.506546008 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1"
+  ],
+  "consumer_native_instruction_words_identical_to_195_resource": true,
+  "VGPR": 195,
+  "LDS": 57632,
+  "actual_scratch_instructions": 0,
+  "f16_WMMA_static": 16,
+  "baseline_header_sha256": "8f4db5901a90cd34880482c0514aab1660850239a829831cbad3c10f45958d22",
+  "binary_sha256": "b91e5ef237a3f36d932f5ec28e3bfd6a49f81cc78b6c2ef3146546969c9615dd",
+  "codeobject_sha256": "9a7d63f5acadf877a3e44767220b295d362a8ea75db469d32de0e1cd71cab10a"
+}
