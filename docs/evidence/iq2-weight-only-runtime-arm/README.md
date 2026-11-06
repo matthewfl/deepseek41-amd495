@@ -170,6 +170,27 @@ preserved. The successful plan records the resolved AQL library path andSHA256.
 
 ## Offline timeline: sampled issue gaps, not global hardware idle
 
+### K64 frontiers across the dispatch
+
+An independent [offline census](../../../bench/analyze_gu_stage_frontier_by_k.py)
+groups each wave's last-to-first WMMA issue gap at K64 boundaries by K stage.
+[Hashed results](timeline/frontier-by-k.json) use successful issue `time+stall`,
+16 complete waves per arm and exactly 5120 WMMA per wave.
+
+| K64 stage range | Full median gap, raw ticks | Weight-reuse median gap, raw ticks |
+|---|---:|---:|
+| 1–9 |6366.0|1397.5|
+| 10–39 |6039.0|1412.0|
+| 40–79 |6006.5|1432.5|
+
+The larger full-arm frontier gaps persist through the dispatch, rather than
+occurring only at its first few K stages. This does **not** establish warmed
+repeated-invocation behavior: later K stages access different addresses, and
+these are still the fixture's first captured calls. A warm trace remains a
+useful discriminator before designing around the longest memory waits. These
+per-wave statistics cannot be added into device time or converted to physical
+cycles from the available zero-frequency metadata. No GPU run was needed.
+
 The [reproducible offline analyzer](../../../bench/analyze_iq2_weight_reuse_timeline.py)
 now constructs a common shader-clock timeline for all observed waves of each
 captured WGP1/SIMD0. [Figure](timeline/sampled-timeline.png) shows resident-wave

@@ -1,0 +1,100 @@
+{
+  "predicate": "Successful WMMA issue = instruction time + stall. Per-wave gap from last WMMA of K64 stage s-1 to first of stage s.",
+  "limits": [
+    "One sampled WGP/SIMD; raw ticks cannot be converted to cycles or seconds.",
+    "Per-wave gap statistics are not additive device time or utilization.",
+    "Later K stages in a first invocation are not a warmed repeated invocation."
+  ],
+  "dispatches": {
+    "ui_output_agent_43252_dispatch_10": {
+      "observed_complete_waves": 16,
+      "input_sha256": {
+        "code.json": "ae8374d36d416cb2a23e2bcf8aee84e3fa1a58c318ff4c192ecf25dbc36f9ff2",
+        "se0_sm0_sl0_wv0.json": "d0b9e899f30094cb70f9eb7a1325d5fde48691aca9ab5b8abc3c34be1432d39f",
+        "se0_sm0_sl0_wv1.json": "1ab3982bf866fa8d8420eb235a87da4568aea923ffd04b728b74f95fb297ef4b",
+        "se0_sm0_sl0_wv2.json": "e1dd1de2ee56ad8c5660dd945cb18d7a88c4b6f40e9222dc6d288869248a934f",
+        "se0_sm0_sl0_wv3.json": "a2a30a953bed24a7fed3a7b96f6111318e57ac4b4c690ea80bfc5af64138c1f7",
+        "se0_sm0_sl1_wv0.json": "fc97c1a1144725816a8057feb6076b122a4989e0fe92745d0e5dcb818522a53e",
+        "se0_sm0_sl1_wv1.json": "cef0f049489c7e6168252427cfcc1ac9dfc90d554353084fd65eb7e9b60bcc93",
+        "se0_sm0_sl1_wv2.json": "0530e07d5080c34f63dd1a148a3557b2659cc30f9e43d4fbb990be8579633a34",
+        "se0_sm0_sl1_wv3.json": "d4e4013a1838f327094be70a79b89f2e61042dbe2eb6b8a599fe89b9ad44017a",
+        "se0_sm0_sl2_wv0.json": "80ec49e3229a4e7a8779f5a4587a0e0dc10c30e266d18b4e5cbd24359d231658",
+        "se0_sm0_sl2_wv1.json": "d7df6fb258ba0a46a05eb63a496f8f91a8cf7c80a92bdafe4e63f726b278cc05",
+        "se0_sm0_sl2_wv2.json": "0812d3b5b0c5747a200f4e3f6f5ee561cdf6b91b29c2ae4600721ed8b6dc3fc8",
+        "se0_sm0_sl2_wv3.json": "2909c2b84f3ce5b9525e6b06ac63e1b4262c0db545d8ae3fcafb2f220b624ded",
+        "se0_sm0_sl3_wv0.json": "437213cf805dddf6f5ded5ecf1ade4f18eee6344edd3ba3230f3824c4d508bbf",
+        "se0_sm0_sl3_wv1.json": "bc95143107ee8f0040beaaa722fbde801d99e6be3b530a13af8ae9e409a558f0",
+        "se0_sm0_sl3_wv2.json": "625671aaec8b50bb08151bcb3d42888ab3946b3dae698484818c7fa2aa56ce94",
+        "se0_sm0_sl3_wv3.json": "7fc13914aafc84f14848fd1d73e34027f67ae1835e54b196b9a0084e1b4870ab"
+      },
+      "frontier_gap_ticks": {
+        "01-09": {
+          "count": 144,
+          "p50": 1397.5,
+          "p90": 1900.9,
+          "p99": 2405.84,
+          "max": 2777
+        },
+        "10-39": {
+          "count": 480,
+          "p50": 1412.0,
+          "p90": 2043.5,
+          "p99": 2522.869999999999,
+          "max": 3436
+        },
+        "40-79": {
+          "count": 640,
+          "p50": 1432.5,
+          "p90": 2020.8000000000002,
+          "p99": 2591.4900000000002,
+          "max": 3129
+        }
+      }
+    },
+    "ui_output_agent_43252_dispatch_8": {
+      "observed_complete_waves": 16,
+      "input_sha256": {
+        "code.json": "74fb15169d922def6e9beeb29b051afdcebf06e9bfebf061ad11e959bb68ae5b",
+        "se0_sm0_sl0_wv0.json": "4f05ec9f64d97198c1b35a98377da69bc5ba36fccaa74a5ef7c3c7c32665a40c",
+        "se0_sm0_sl0_wv1.json": "ac887538d150d8cbb6bfba773df7125af1e07e85e30338e136ea2aa41026c2c0",
+        "se0_sm0_sl0_wv2.json": "2df25ca32c066c082a637f721da11b5c361450fb7e56efa53da2149727e936df",
+        "se0_sm0_sl0_wv3.json": "369963ed159cd755a148c79a90675485ae5324515e46872871073ea9c609d921",
+        "se0_sm0_sl1_wv0.json": "de098a804387c726f6a5be7dc6cf1eb9ff98be39088f00e616525208720e637e",
+        "se0_sm0_sl1_wv1.json": "e669061356c2c0472e9791d9631c220216bf367fbff97e4173ef7fbbd1055ad5",
+        "se0_sm0_sl1_wv2.json": "1798d8bd81ace2ef31a51118ed4c7d98ab858fccee9a99a20855f551d578cb8f",
+        "se0_sm0_sl1_wv3.json": "97cec7e9059521303b777d2bd6ced9f7237c7d6c7663ec44ccf651391006d5c3",
+        "se0_sm0_sl2_wv0.json": "44ea9eae6f8db1adfae42edde2a6ed613272f09d110c69cb28de23248d5af4a8",
+        "se0_sm0_sl2_wv1.json": "b1c364cb6044985219246d277860fa8e2fe747a1f5a389893063ac4792c3e77b",
+        "se0_sm0_sl2_wv2.json": "437750c8763d1344d713bebeb7a6116796950c3a96684189a97b5fa316208ac6",
+        "se0_sm0_sl2_wv3.json": "95edab52cc69d185e6b1a596a3236d20c3757003b2613d2d225c02e87acae3ef",
+        "se0_sm0_sl3_wv0.json": "49a9a10d110e157e7c022dd593ca5ad27b2c5492139f00c4375ffd9879b90010",
+        "se0_sm0_sl3_wv1.json": "218ac114ef9cfaa584ab976b6c94393eefb0b67eb813a0aada20787f09e3b63c",
+        "se0_sm0_sl3_wv2.json": "61a34b736ea7ecc41314a2893b2bbcfca0a4b668e9409b14d4a2c3280ffb3d34",
+        "se0_sm0_sl3_wv3.json": "094f130c0207f6e86bb733bf0ac1f2379e6116e4d4adfcfca9ca4b3a257774ca"
+      },
+      "frontier_gap_ticks": {
+        "01-09": {
+          "count": 144,
+          "p50": 6366.0,
+          "p90": 8084.3,
+          "p99": 17481.799999999996,
+          "max": 17842
+        },
+        "10-39": {
+          "count": 480,
+          "p50": 6039.0,
+          "p90": 8013.700000000001,
+          "p99": 15402.499999999962,
+          "max": 64209
+        },
+        "40-79": {
+          "count": 640,
+          "p50": 6006.5,
+          "p90": 8421.800000000001,
+          "p99": 9646.85,
+          "max": 76059
+        }
+      }
+    }
+  }
+}
