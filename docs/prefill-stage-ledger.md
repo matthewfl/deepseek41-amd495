@@ -66,8 +66,13 @@ The historical same-kernel whole-weight-path ablation already exists; its old
 1.435x synthetic result must not be transferred onto the newer selector decoder
 or repeated as a new experiment.
 
-The next measurement being prepared is one detailed current full-server profile,
-using the frozen four-stream/128K selector benchmark. The latest 920.398 s wall
+One detailed current full-server profile is now running, using the frozen
+four-stream/128K selector benchmark. Its [frozen plan](evidence/current-selector-full-profile-plan/README.md)
+and [validated terminal-only analyzer](evidence/current-profile-attribution-parser/README.md)
+are committed. The active artifact is
+`/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4`;
+original launch/controller handles are 29820/76568. The four fresh requests
+formed the intended 2048-row cohort; final results remain pending. The latest 920.398 s wall
 has no per-kernel trace; older detailed profiles and two synthetic PREP layers do
 not establish the current whole-model decomposition. The new profile must retain
 exact workload, activation precision, expert policy, capacity and power mode.
