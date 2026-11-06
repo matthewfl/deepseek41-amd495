@@ -8,10 +8,15 @@ speedups are 1.05070x at q128 and 1.07652x at q341; mixed rosters are near unity
 It fails the 1.20x gate and is closed without integration. See
 [the qualification](evidence/native-packed-bf16-qualified/README.md).
 
-One IREE Q_B compile-first probe is now being prepared as a compiler/backend
-architecture discriminator, not a claim that a single dense operator solves
-1000 tokens/s. It preserves current operand layout and BF16/F32 boundaries;
-GPU timing requires actual target-WMMA and numerical review first.
+The IREE Q_B compiler probe passed compilation and numerical qualification,
+but its default generated kernel measured 11.799 ms versus 7.097 ms for the
+current rocBLAS path (14.560 versus 24.209 TFLOP/s). Both paired rounds lose;
+it is not integrated. See the [complete result](evidence/iree-qb-compile-first/README.md).
+The source comparison establishes the same WMMA work but more synchronization
+and smaller output stores. One unchanged-kernel instruction trace is authorized
+to distinguish main-loop operand waits from epilogue cost, using the existing
+qualified rocBLAS trace as reference. No tuning sweep is authorized. This is a
+compiler/backend discriminator; Q_B alone cannot close the 1000 TPS system gap.
 
 ## Current decision
 
