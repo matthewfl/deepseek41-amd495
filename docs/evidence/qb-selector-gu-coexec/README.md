@@ -15,7 +15,9 @@ artifact; hipBLAS/rocBLAS and their hashes are recorded in compile-gate.json.
 
 This measures **pure BF16 Q_B GEMM**, M=32768, N=2048, K=1280, BF16 output
 and F32 accumulation, using the existing attention_dense_overlap.cpp data
-formula and hipBLAS operation. It excludes Q_B conversion and restoration.
+formula and hipBLAS operation. These are deterministic synthetic operands,
+not captured model activations or weights. It excludes MXFP8-to-BF16 Q_B
+weight conversion, activation conversion, and F32 output restoration.
 The actual selected rocBLAS kernel cannot be asserted before execution;
 the earlier frozen dispatch's resource identity is source-gate evidence,
 not proof that this process selects it. There is no full-model or production
