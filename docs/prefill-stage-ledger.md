@@ -1,6 +1,17 @@
 # Four-stream128K prefill: current stage ledger
 
-A completed [lightweight untraced wall profile](evidence/four128k-lightweight-wall/README.md) measured **573.333 TPS / 914.457 seconds**: member preparation 54.03%, packed FFN graph compute 42.26%, member finish 2.62%. These macro CPU-wall spans differ from the traced kernel-family attribution below. Preparation includes GPU execution, not just CPU setup. The previous timer-free control below remains the same-binary tracing comparison.
+The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
+
+|Latest lightweight phase|Seconds|HTTP wall fraction|
+|---|---:|---:|
+|Member preparation|520.419|56.54%|
+|Packed FFN graph compute|364.012|39.55%|
+|Member finish|25.255|2.74%|
+|All remaining phases|10.712|1.16%|
+
+Within preparation, the graph containing projections, indexer and attention takes368.804s; HC attention prelude41.322s, HC attention postlude9.274s, HC FFN prelude46.602s, other engine work46.175s and stager work outside engine counters7.575s. Attention graph construction/allocation is only0.666s. Thus graph construction is not the large missing opportunity. The Engram-apply diagnostic32.179s is nested, not another additive stage. Reaching1000TPS requires saving396.110s from this run. These are owner-thread wall spans at existing synchronized boundaries, not isolated kernel or DDR measurements.
+
+The previous [lightweight wall profile](evidence/four128k-lightweight-wall/README.md) measured573.333TPS/914.457s: preparation494.064s and packed FFN386.477s. Preparation includes GPU execution. Neither lightweight run supplies detailed per-kernel attribution; the older traced tables below retain their own measurement scope.
 
 The earlier timer-free **untraced** control achieves **571.497 aggregate fresh
 tokens/s**, taking **917.393s** for four fresh131072-token prompts (524288total,
@@ -394,11 +405,11 @@ produced identical179138344-byte state with baseline, candidate, and
 candidate plus [expanded lightweight timing](evidence/cohort-prepare-timing/README.md).
 This qualifies execution, not a full-model throughput improvement.
 
-A new frozen four-by131072 fresh-token run is in progress at
+The frozen four-by131072 fresh-token run completed at
 `/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1`.
 It keeps the earlier configuration/environment, activation precision,
 adaptive policy and power settings. The only environment difference is
 the private library snapshot directory. Existing engine subphase timers
 now cover actual cohort preparation, without new GPU synchronization or
-SDK interception. Until that run completes and validates, the verified
-full-model result remains573.333TPS and the1000TPS goal remains open.
+SDK interception. The completed run measured569.632TPS; the previous best remains573.333TPS.
+The1000TPS goal remains open; see the latest report at the top of this ledger.
