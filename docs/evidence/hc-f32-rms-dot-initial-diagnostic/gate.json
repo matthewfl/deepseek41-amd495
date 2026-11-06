@@ -1,0 +1,39 @@
+{
+  "status": "initial baseline route invalid; no architecture rejection or timing result",
+  "geometry": "T8/256threads/splitK8,8waves\u00d73coeff,10\u00d7K256stages",
+  "resources": {
+    "partial": {
+      "VGPR": 63,
+      "SGPR": 18,
+      "LDS": 8192,
+      "private": 0,
+      "spills": 0
+    },
+    "finish": {
+      "VGPR": 25,
+      "SGPR": 9,
+      "LDS": 0,
+      "private": 0,
+      "spills": 0
+    }
+  },
+  "initial_fullmix_NMSE": 5.59000017482e-08,
+  "initial_maxabs": 0.00625610351562,
+  "unchanged_threshold_NMSE": 1e-10,
+  "FP64_spot_count": 128,
+  "baseline_FP64_NMSE": 1.0801488866631673e-07,
+  "candidate_FP64_NMSE": 4.032094557004134e-14,
+  "diagnostic_gdb_inferior": 601300,
+  "diagnostic_code": 1,
+  "capture_timing_extremes_refund_gates": "NOT REACHED; no qualified timing or final refund assertion",
+  "baseline_route_issue": "copied old fixture PREC_F32 plus current MMB_F32_SPLIT1 enables existing approximate MMB; production HC graph leaves PREC_DEFAULT",
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-v3/gdb.log": "c0a7de1f1541094f753834f49b597dce167705f568b187a378cd54443fb51ce5",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-diagnostic-v4/gdb.log": "ab11d3acb4484a8671dbe75c88fa7833a1b25b1965440f385efe2d93aea81ac9",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-diagnostic-v4/reference-mix.f32": "1262589de145c32b6afa8c73dec9b91a8157dc3d38301eb3b7a7b2e9acde856d",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-diagnostic-v4/candidate-mix.f32": "ecc2f5d6437ab725d24c1d6ded8e052867e5a1a89f95ab3756c784478b0bccbc",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-diagnostic-v4/partials.f32": "556ba26b196770cc76067a35836fa45aae64c225b8dca40f73d662f136e16cf7",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-v3/hc_f32_rms_dot.o": "59d51a9124ecb2ca62d730e7237d9e5c782be091120ad577bd7144461ac7d13d",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-dot-diagnostic-v4/hc_f32_rms_dot.o": "59d51a9124ecb2ca62d730e7237d9e5c782be091120ad577bd7144461ac7d13d"
+  }
+}
