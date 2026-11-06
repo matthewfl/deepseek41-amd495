@@ -32,10 +32,20 @@ These are sampled wave observations, not whole-device utilization or CTA counts.
 The capture's full-output mode differs from hidden-only timing; stage-cadence
 conclusions do not convert its epilogue into a performance comparison.
 
-The next resource audit revisits the existing Q2 padding-free candidate's
-compile-only rejection using actual module occupancy. It adds no extra pass,
-global traffic or barriers. No numerical test or new full-model run is yet
-authorized for that candidate.
+The [Q2 resource revalidation](evidence/q2-big-xor-lds-revalidation/README.md)
+corrects the earlier compile-only rejection: the native HIP API predicts two
+blocks per multiprocessor for the retained padding-free XOR layout versus one
+for the exact current production kernel. This is a capacity prediction, not
+measured residency or throughput. Current baseline instructions match the
+retained baseline; the candidate adds integer address work but no extra matrix
+pass, global traffic or barriers.
+
+A bounded correctness-first complete-operation comparison is now being prepared
+with independent host ABI review. The fixed candidate must pass full-output,
+reference, tail and ownership checks before timing. Integration requires at
+least 1.20x speedup at both representative route counts (128 and 341 per expert),
+with both paired rounds agreeing in direction. No new tile variants or full-model
+run are authorized by this test. Production defaults remain unchanged.
 
 ## Current PREP diagnostic qualification
 
