@@ -1,0 +1,59 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+process 564032 is executing new program: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/weight-reuse
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+W1106 05:41:57.339683  564032 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.054395 sec
+W1106 05:41:57.355767  564032 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/weight-reuse' ::     0.000000 sec
+W1106 05:41:57.586801  564032 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1106 05:41:57.616055  564032 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_gfx1151_code_object_id_1.out
+E1106 05:41:57.714955  564032 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_gfx1151_code_object_id_2.out
+E1106 05:41:58.433007  564038 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_1072_shader_engine_0_100.att
+E1106 05:41:58.447193  564038 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_1072_shader_engine_0_106.att
+W1106 05:41:58.580993  564032 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/weight-reuse' ::     1.225225 sec
+E1106 05:41:58.586148  564032 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_kernel_trace.csv
+E1106 05:41:58.587278  564032 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-warm-att-v1/capture/warm-reuse_agent_info.csv
+W1106 05:42:01.142923  564032 simple_timer.cpp:55] [rocprofv3] output generation ::     2.558694 sec
+W1106 05:42:01.143009  564032 simple_timer.cpp:55] [rocprofv3] tool finalization ::     2.558813 sec
+RESOURCE mode0 VGPR_reported253 LDS_bytes55296 local_bytes0 max_active_blocks_per_CU1
+SIGNAL nonzero2359296 sumsq114.97226852872146
+CHECK full_vs_original bitexact1 full_elements2359296
+SIGNAL nonzero2359296 sumsq114.97226852872146
+CHECK full_vs_independent_BF16 bitexact1 full_elements2359296
+SIGNAL nonzero2359296 sumsq114.97226852872146
+CHECK weight_reuse_vs_full_same_kernel bitexact1 full_elements2359296
+SIGNAL nonzero2359296 sumsq114.97226852872146
+CHECK weight_reuse_vs_independent_BF16 bitexact1 full_elements2359296
+CHECK repeated_weight_BF16_words188743680 varying_activation_words41359577 same_kernel_runtime_arm1 no_GPU_result_before_run1
+WEIGHT_REUSE window0 arm0 median_ms3.09012008 no_TPS_claim1
+WEIGHT_REUSE window0 arm1 median_ms2.15544009 no_TPS_claim1
+WEIGHT_REUSE window0 arm1 median_ms2.0756011 no_TPS_claim1
+WEIGHT_REUSE window0 arm0 median_ms3.05907989 no_TPS_claim1
+WEIGHT_REUSE window1 arm1 median_ms2.12292004 no_TPS_claim1
+WEIGHT_REUSE window1 arm0 median_ms3.05895996 no_TPS_claim1
+WEIGHT_REUSE window1 arm0 median_ms2.94172001 no_TPS_claim1
+WEIGHT_REUSE window1 arm1 median_ms2.07891989 no_TPS_claim1
+WEIGHT_REUSE window2 arm0 median_ms3.01920104 no_TPS_claim1
+WEIGHT_REUSE window2 arm1 median_ms2.10460091 no_TPS_claim1
+WEIGHT_REUSE window2 arm1 median_ms2.2040801 no_TPS_claim1
+WEIGHT_REUSE window2 arm0 median_ms2.97820091 no_TPS_claim1
+WEIGHT_REUSE window3 arm1 median_ms2.13136005 no_TPS_claim1
+WEIGHT_REUSE window3 arm0 median_ms2.96476007 no_TPS_claim1
+WEIGHT_REUSE window3 arm0 median_ms3.08247995 no_TPS_claim1
+WEIGHT_REUSE window3 arm1 median_ms1.88531995 no_TPS_claim1
+IMMUTABLE gate bytes24330240 fnv1a642cb1d5192342f8c5 exact1
+IMMUTABLE up bytes24330240 fnv1a643201cc9bb21af365 exact1
+IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1
+IMMUTABLE src bytes4096 fnv1a648ac57dc4332077e5 exact1
+IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1
+IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1
+IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1
+[Inferior 1 (process 564032) exited normally]
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Same successful-issue predicate for raw/full/bypass; sampled SIMD envelope only."""
-import pathlib,json,numpy as np,collections,hashlib,struct
+import pathlib,json,numpy as np,collections,hashlib,struct,sys
 cache=pathlib.Path.home()/'.cache/ds41-runs';out=cache/'raw-wmma-actual-att-v1';raw=next((out/'capture').glob('ui_output*'));arms=[('actual_raw',raw)]+[(name,ui) for name,ui in zip(['canonical_full','weight_bypass'],sorted((cache/'iq2-weight-reuse-runtime-att-v2/capture').glob('ui_output*'),key=lambda p:int(p.name.rsplit('_',1)[1])))]
+destination=out
+if len(sys.argv)>1:
+ destination=pathlib.Path(sys.argv[1]);warmuis=sorted((destination/'capture').glob('ui_output*'),key=lambda p:int(p.name.rsplit('_',1)[1]));assert len(warmuis)==2;arms +=list(zip(['warm_full','warm_bypass'],warmuis))
 def category(op):
  if op.startswith(('global_','flat_','buffer_','s_buffer_')):return 'VMEM'
  if op.startswith(('ds_','ds_read','ds_write')):return 'LDS'
@@ -71,5 +74,5 @@ captured=elf_sections(out/'capture/actual-raw_gfx1151_code_object_id_2.out');fro
 for section in ['.text','.note']:
  assert captured[section]==frozen[section];report['captured_codeobject_sections'][section]={'bytes':len(captured[section]),'sha256':hashlib.sha256(captured[section]).hexdigest(),'equals_frozen':True}
 report['raw_capture_sha256']=hashlib.sha256(next((out/'capture').glob('*.att')).read_bytes()).hexdigest();report['capture_bytes']=next((out/'capture').glob('*.att')).stat().st_size
-(out/'cadence-analysis.json').write_text(json.dumps(report,indent=2)+'\n')
+(destination/'cadence-analysis.json').write_text(json.dumps(report,indent=2)+'\n')
 for name,r in report['arms'].items():print(name,{k:r[k] for k in ['observed_complete_waves','WMMA_envelope_ticks','baseline17_times_Nminus1','positive_excess_ticks','negative_deficit_ticks']},'matched_pooled',r['matched4resident_pooled_delta']['quantiles'],'groups',r['nextWMMA_PC_tailgroups'][:1])
