@@ -1,0 +1,247 @@
+{
+  "scope": "CU1/SIMD0/SE0, first actual integrated consumer dispatch; sampled units NOT wall fractions",
+  "dispatch": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "2",
+    "Stream_Id": "1",
+    "Thread_Id": "475054",
+    "Dispatch_Id": "15",
+    "Kernel_Id": "89",
+    "Kernel_Name": "ds41_prefill_fused64::kernel(float*, unsigned short const*, unsigned short const*, int const*, int const*, int const*, int, int, float, float const*)",
+    "Correlation_Id": "15",
+    "Start_Timestamp": "171295869832921",
+    "End_Timestamp": "171295886412966",
+    "LDS_Block_Size": "57856",
+    "Scratch_Size": "0",
+    "VGPR_Count": "192",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "512",
+    "Workgroup_Size_Y": "1",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "1048576",
+    "Grid_Size_Y": "1",
+    "Grid_Size_Z": "1"
+  },
+  "logical_resources": {
+    "VGPR": 188,
+    "SGPR": 28,
+    "LDS": 57632,
+    "private": 0,
+    "spills": 0
+  },
+  "complete_waves": 408,
+  "wave_WMMA_histogram": {
+    "640": 408
+  },
+  "integrity_failures": [],
+  "observed_peak_SIMD_waves": 8,
+  "median_barrier_latency_units": 94.0,
+  "dynamic_instruction_entries": {
+    "control_other": 1199928,
+    "other_VALU": 3714440,
+    "wait": 628320,
+    "global_load": 65688,
+    "barrier": 48960,
+    "LDS_store": 342720,
+    "LDS_load": 1044480,
+    "WMMA": 261120,
+    "global_store": 26112
+  },
+  "entries_per_WMMA": {
+    "control_other": 4.5953125,
+    "other_VALU": 14.225030637254902,
+    "wait": 2.40625,
+    "global_load": 0.2515625,
+    "barrier": 0.1875,
+    "LDS_store": 1.3125,
+    "LDS_load": 4.0,
+    "WMMA": 1.0,
+    "global_store": 0.1
+  },
+  "top_stall_PCs": [
+    {
+      "PC": "0x49388",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 15912,
+      "stall_units": 16617499,
+      "stall_per_hit": 1044.3375439919557
+    },
+    {
+      "PC": "0x49298",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 15912,
+      "stall_units": 6645127,
+      "stall_per_hit": 417.6173328305681
+    },
+    {
+      "PC": "0x49678",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4574717,
+      "stall_per_hit": 280.31354166666665
+    },
+    {
+      "PC": "0x496e0",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4535268,
+      "stall_per_hit": 277.89632352941175
+    },
+    {
+      "PC": "0x49758",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4527961,
+      "stall_per_hit": 277.4485906862745
+    },
+    {
+      "PC": "0x497c0",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4504575,
+      "stall_per_hit": 276.015625
+    },
+    {
+      "PC": "0x49838",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4494840,
+      "stall_per_hit": 275.41911764705884
+    },
+    {
+      "PC": "0x498a0",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4481490,
+      "stall_per_hit": 274.60110294117646
+    },
+    {
+      "PC": "0x49600",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 4209167,
+      "stall_per_hit": 257.9146446078431
+    },
+    {
+      "PC": "0x49c0c",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3589391,
+      "stall_per_hit": 219.93817401960786
+    },
+    {
+      "PC": "0x49c28",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3352942,
+      "stall_per_hit": 205.44987745098038
+    },
+    {
+      "PC": "0x49460",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3259457,
+      "stall_per_hit": 199.7216299019608
+    },
+    {
+      "PC": "0x49bf0",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3189822,
+      "stall_per_hit": 195.45477941176472
+    },
+    {
+      "PC": "0x4947c",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3175983,
+      "stall_per_hit": 194.60680147058824
+    },
+    {
+      "PC": "0x49c44",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3159934,
+      "stall_per_hit": 193.6234068627451
+    },
+    {
+      "PC": "0x49c60",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3061899,
+      "stall_per_hit": 187.61636029411764
+    },
+    {
+      "PC": "0x49c7c",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3015833,
+      "stall_per_hit": 184.7936887254902
+    },
+    {
+      "PC": "0x49498",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 3014031,
+      "stall_per_hit": 184.68327205882352
+    },
+    {
+      "PC": "0x49c98",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2944751,
+      "stall_per_hit": 180.43817401960786
+    },
+    {
+      "PC": "0x494b4",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2873090,
+      "stall_per_hit": 176.04718137254903
+    },
+    {
+      "PC": "0x494d0",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2730416,
+      "stall_per_hit": 167.30490196078432
+    },
+    {
+      "PC": "0x494ec",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2513416,
+      "stall_per_hit": 154.00833333333333
+    },
+    {
+      "PC": "0x49598",
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 16320,
+      "stall_units": 2363434,
+      "stall_per_hit": 144.81825980392156
+    },
+    {
+      "PC": "0x49508",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2133330,
+      "stall_per_hit": 130.71875
+    },
+    {
+      "PC": "0x491e8",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 16320,
+      "stall_units": 2058804,
+      "stall_per_hit": 126.15220588235294
+    }
+  ],
+  "sha256": {
+    "captured.text": "25c2e17668b9c3f32ecd18a368b0ee7ae01584c4d4c33860c6737000c4f9a3f1",
+    "qualified_private.text": "25c2e17668b9c3f32ecd18a368b0ee7ae01584c4d4c33860c6737000c4f9a3f1",
+    "fused64_kernel_trace.csv": "b6650f6980546826b5cd5b5ec51c5c40ac07c4249e00f861b500213597918868",
+    "fused64_gfx1151_code_object_id_2.out": "eb52a7bd1ed06dab9fe24699e4d2769c2fb313b6826d114c75ccde0b5fbde539"
+  },
+  "oracle_normal0": true
+}
