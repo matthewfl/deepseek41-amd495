@@ -1,0 +1,12 @@
+{
+  "scope": "source-only; no counter collection/build/GPU",
+  "cached_primary_commit": "7da43026e4f2ef7600433c38c820732f7a205d22",
+  "installed_files": {
+    "/home/llm-server/.cache/ds41-sdk-attach-7.14/share/rocprofiler-sdk/basic_counters.xml": "510cb2f0bd7400b5e2ac7dd3ff473d39ecb77d126042b99c1fcd4b0a38ea39f9",
+    "/home/llm-server/.cache/ds41-sdk-attach-7.14/share/rocprofiler-sdk/config.yaml": "9ae8c8e260b3fee8eb16ab5a30ee1261bebb8e5dc3168949801d3722fd46bd48"
+  },
+  "primary_git_blobs": {
+    "projects/aqlprofile/linux/soc21_enum.h": "1fffd9b5ca3b93c765ecc029938e01fa8a99fef248ca4ecdfa7b8eb1710022bd",
+    "projects/rocprofiler-compute/src/rocprof_compute_soc/analysis_configs/gfx115x/0700_workgroup_processor.yaml": "7932f3feb24e49534a93d4383a57669585771cb9ac14dec3d546979a12a0a94e"
+  }
+}
