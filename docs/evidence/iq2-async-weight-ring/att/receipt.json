@@ -1,0 +1,348 @@
+{
+  "scope": "SE0/CU1/SIMD0 complete observed waves only; overlapping ATT timeline units, not additive device-wall cycles",
+  "arms": {
+    "baseline": {
+      "dispatch": 22,
+      "complete_waves": {
+        "consumer": 24
+      },
+      "WMMA": 122880,
+      "raw_bytes": 8818688,
+      "top_stall_PCs": [
+        {
+          "pc": "0x96cbc",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 1896,
+          "stall": 1804781,
+          "latency": 1806677
+        },
+        {
+          "pc": "0x96b90",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 1896,
+          "stall": 1693094,
+          "latency": 1694990
+        },
+        {
+          "pc": "0x97c88",
+          "instruction": "s_waitcnt vmcnt(1)",
+          "hits": 1896,
+          "stall": 1013007,
+          "latency": 1014903
+        },
+        {
+          "pc": "0x97760",
+          "instruction": "s_waitcnt vmcnt(3)",
+          "hits": 1896,
+          "stall": 863056,
+          "latency": 864952
+        },
+        {
+          "pc": "0x97d8c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 1896,
+          "stall": 704531,
+          "latency": 706427
+        },
+        {
+          "pc": "0x97188",
+          "instruction": "s_waitcnt vmcnt(1)",
+          "hits": 1896,
+          "stall": 449299,
+          "latency": 451195
+        },
+        {
+          "pc": "0x96e9c",
+          "instruction": "s_waitcnt lgkmcnt(3)",
+          "hits": 7680,
+          "stall": 249036,
+          "latency": 256716
+        },
+        {
+          "pc": "0x96f08",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[73:80], v[153:160], v[169:176], v[73:80]",
+          "hits": 7680,
+          "stall": 222807,
+          "latency": 230487
+        },
+        {
+          "pc": "0x96e44",
+          "instruction": "v_add_nc_u32_e32 v251, 32, v251",
+          "hits": 7680,
+          "stall": 222589,
+          "latency": 230269
+        },
+        {
+          "pc": "0x97094",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[17:24], v[145:152], v[169:176], v[17:24]",
+          "hits": 7680,
+          "stall": 218862,
+          "latency": 226542
+        },
+        {
+          "pc": "0x970b8",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[153:160], v[169:176], v[1:8]",
+          "hits": 7680,
+          "stall": 218058,
+          "latency": 225738
+        },
+        {
+          "pc": "0x97070",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[33:40], v[137:144], v[169:176], v[33:40]",
+          "hits": 7680,
+          "stall": 206007,
+          "latency": 213687
+        },
+        {
+          "pc": "0x97024",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[89:96], v[145:152], v[169:176], v[89:96]",
+          "hits": 7680,
+          "stall": 203152,
+          "latency": 210832
+        },
+        {
+          "pc": "0x9704c",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[49:56], v[129:136], v[169:176], v[49:56]",
+          "hits": 7680,
+          "stall": 178134,
+          "latency": 185814
+        },
+        {
+          "pc": "0x96fcc",
+          "instruction": "s_waitcnt lgkmcnt(2)",
+          "hits": 7680,
+          "stall": 174538,
+          "latency": 182218
+        },
+        {
+          "pc": "0x9703c",
+          "instruction": "s_waitcnt lgkmcnt(2)",
+          "hits": 7680,
+          "stall": 161205,
+          "latency": 168885
+        },
+        {
+          "pc": "0x97000",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[105:112], v[137:144], v[169:176], v[105:112]",
+          "hits": 7680,
+          "stall": 156501,
+          "latency": 164181
+        },
+        {
+          "pc": "0x96eb4",
+          "instruction": "s_waitcnt lgkmcnt(3)",
+          "hits": 7680,
+          "stall": 146688,
+          "latency": 154368
+        },
+        {
+          "pc": "0x96e48",
+          "instruction": "v_add_nc_u32_e32 v250, 32, v250",
+          "hits": 7680,
+          "stall": 144863,
+          "latency": 152543
+        },
+        {
+          "pc": "0x970c8",
+          "instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+          "hits": 1920,
+          "stall": 144160,
+          "latency": 146080
+        }
+      ],
+      "handoff_PCs": []
+    },
+    "candidate": {
+      "dispatch": 23,
+      "complete_waves": {
+        "producer": 12,
+        "consumer": 24
+      },
+      "WMMA": 122880,
+      "raw_bytes": 13213728,
+      "top_stall_PCs": [
+        {
+          "pc": "0x91720",
+          "instruction": "s_waitcnt vmcnt(1)",
+          "hits": 7680,
+          "stall": 3476625,
+          "latency": 3484305
+        },
+        {
+          "pc": "0x916b4",
+          "instruction": "s_waitcnt vmcnt(1)",
+          "hits": 7680,
+          "stall": 2887783,
+          "latency": 2895463
+        },
+        {
+          "pc": "0x9178c",
+          "instruction": "s_waitcnt vmcnt(1)",
+          "hits": 7680,
+          "stall": 2820504,
+          "latency": 2828184
+        },
+        {
+          "pc": "0x918d0",
+          "instruction": "s_waitcnt vmcnt(0) lgkmcnt(2)",
+          "hits": 7680,
+          "stall": 2586777,
+          "latency": 2594457
+        },
+        {
+          "pc": "0x93100",
+          "instruction": "s_waitcnt vmcnt(4)",
+          "hits": 1920,
+          "stall": 1363155,
+          "latency": 1365075
+        },
+        {
+          "pc": "0x940c4",
+          "instruction": "s_waitcnt vmcnt(4)",
+          "hits": 1920,
+          "stall": 1261904,
+          "latency": 1263824
+        },
+        {
+          "pc": "0x93b88",
+          "instruction": "s_waitcnt vmcnt(4)",
+          "hits": 1920,
+          "stall": 1215851,
+          "latency": 1217771
+        },
+        {
+          "pc": "0x93648",
+          "instruction": "s_waitcnt vmcnt(4)",
+          "hits": 1920,
+          "stall": 1128793,
+          "latency": 1130713
+        },
+        {
+          "pc": "0x948e8",
+          "instruction": "s_waitcnt_vscnt null, 0x0",
+          "hits": 1920,
+          "stall": 780233,
+          "latency": 782153
+        },
+        {
+          "pc": "0x931a4",
+          "instruction": "s_waitcnt vmcnt(3)",
+          "hits": 1920,
+          "stall": 484609,
+          "latency": 486529
+        },
+        {
+          "pc": "0x94168",
+          "instruction": "s_waitcnt vmcnt(3)",
+          "hits": 1920,
+          "stall": 438984,
+          "latency": 440904
+        },
+        {
+          "pc": "0x912f4",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 10370,
+          "stall": 318798,
+          "latency": 329168
+        },
+        {
+          "pc": "0x91320",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 10370,
+          "stall": 317325,
+          "latency": 327695
+        },
+        {
+          "pc": "0x9133c",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 9839,
+          "stall": 300745,
+          "latency": 310584
+        },
+        {
+          "pc": "0x91360",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 9839,
+          "stall": 300472,
+          "latency": 310311
+        },
+        {
+          "pc": "0x93c2c",
+          "instruction": "s_waitcnt vmcnt(3)",
+          "hits": 1920,
+          "stall": 299422,
+          "latency": 301342
+        },
+        {
+          "pc": "0x913a0",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 9389,
+          "stall": 286899,
+          "latency": 296288
+        },
+        {
+          "pc": "0x9137c",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 9389,
+          "stall": 286544,
+          "latency": 295933
+        },
+        {
+          "pc": "0x91868",
+          "instruction": "v_wmma_f32_16x16x16_bf16 v[72:79], v[153:160], v[169:176], v[72:79]",
+          "hits": 7680,
+          "stall": 272431,
+          "latency": 280111
+        },
+        {
+          "pc": "0x913e0",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 8917,
+          "stall": 271766,
+          "latency": 280683
+        }
+      ],
+      "handoff_PCs": [
+        {
+          "pc": "0x948e4",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 1920,
+          "stall": 3840
+        },
+        {
+          "pc": "0x948e8",
+          "instruction": "s_waitcnt_vscnt null, 0x0",
+          "hits": 1920,
+          "stall": 780233
+        },
+        {
+          "pc": "0x912f8",
+          "instruction": "buffer_gl0_inv",
+          "hits": 10370,
+          "stall": 0
+        },
+        {
+          "pc": "0x91a0c",
+          "instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+          "hits": 3840,
+          "stall": 7680
+        },
+        {
+          "pc": "0x91a10",
+          "instruction": "s_waitcnt_vscnt null, 0x0",
+          "hits": 3840,
+          "stall": 0
+        },
+        {
+          "pc": "0x91a20",
+          "instruction": "buffer_gl0_inv",
+          "hits": 3840,
+          "stall": 99
+        }
+      ]
+    }
+  },
+  "frozen_text_sha256": "7341a7251a5eb6e90da8f3d0dbecccbaf22aac2b4d9e54514f8e0495e71e87cf",
+  "captured_text_sha256": "7341a7251a5eb6e90da8f3d0dbecccbaf22aac2b4d9e54514f8e0495e71e87cf",
+  "artifacts": "/home/llm-server/.cache/ds41-runs/iq2-async-ring-control-v2-att"
+}
