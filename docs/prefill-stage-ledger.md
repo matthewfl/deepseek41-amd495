@@ -225,6 +225,25 @@ The validated fused-attention path is now selected by the engine gfx1151 sparse-
 
 ## Current architectural discriminators after the466TPS confirmation
 
+The [current native GU trace](evidence/native-packet-current1024-att/README.md)
+now matches the post-packet-loader production body byte-for-byte. It finds
+raw packet/scale and dependent level-table waits in the LDS publication
+phase; unlike compact GU, this native path lacks raw-weight register prefetch
+across current matrix work. One unchanged-layout/rounding packet-prefetch
+control is being qualified, starting with emitted instruction order and
+resources. Sampled waits do not establish an exposed wall-time saving.
+
+The [indexer direct-input control](evidence/indexer-direct-topk/README.md)
+passes all score/selection words, source immutability, another consumer and
+capture/replay on the exact serving F32-query cached-B scorer. Removing CONT
+improves complete fixture time108.428→105.272ms native and124.888→105.449ms
+mapped. The production graph edit still needs actual-stager qualification;
+these timings are not a server forecast. The separate [FP32 HC library
+control](evidence/hc-f32-library-control/README.md) finds1.494× with identical
+test outputs, but its optimistic whole-symbol saving is only11.60s and
+actual-HC qualification remains open. Neither result changes the466.407TPS
+full-run baseline.
+
 The [unchanged-kernel weight-address test](evidence/iq2-gu-weight-address-alias/README.md) reduces the GU weight footprint86.5MB→338KB while preserving arithmetic, values, geometry and output. GCEA read requests fall95.6%; warm timing improves only1.112×. This does not support a2× opportunity from weight prefetch/cache residency alone in that fixed scope. It does not eliminate activation delivery or prove all production rosters equivalent.
 
 The [global outside-kernel partition](evidence/ring-spans-uncovered/README.md) attributes the remaining88.052s by actual marker nesting. Some gaps align with source D2D copies invisible to kernel tracing; these are not automatically CPU/GPU idle. The next bounded actual-graph API trace must identify those copies before changing packing. Current attention's [ID-hoist discriminator](evidence/fused64-id-hoist/README.md) also removes a proven dependency without a reliable complete-operation gain. Single-wave wait reductions are not sufficient evidence of exposed whole-device latency.
