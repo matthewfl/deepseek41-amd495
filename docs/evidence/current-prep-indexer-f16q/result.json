@@ -1,0 +1,83 @@
+{
+  "scope": "Existing post-QAT F16 query setting; synthetic complete PREP; current frozen DSO, no device build",
+  "original_host_build": 64235,
+  "original_run": 33423,
+  "inferior": 599936,
+  "execution": {
+    "exit": 0,
+    "wall_seconds": 13.466826877993299,
+    "pins_after_equal": true
+  },
+  "all_crossarm_outputs_states_carrier_coefficients_immutable_refund_pass": true,
+  "CACHE_B_both_arms": true,
+  "baseline_F16_Q": false,
+  "candidate_F16_Q": true,
+  "baseline_scorer_source_dispatch": "<true,true,false>",
+  "candidate_scorer_source_dispatch": "<true,true,true>",
+  "graph_cast_census": "CPY F16[128,32,2048],16777216bytes",
+  "actual_scorer_symbol_not_traced": "No extra trace because wholePREP material gate failed; existing typed dispatcher follows graph query type and explicit CACHE_B1",
+  "timing_order": [
+    {
+      "arm": 0,
+      "wall_us": 194346,
+      "attention_telemetry_us": 175379
+    },
+    {
+      "arm": 1,
+      "wall_us": 202039,
+      "attention_telemetry_us": 183064
+    },
+    {
+      "arm": 1,
+      "wall_us": 204443,
+      "attention_telemetry_us": 185561
+    },
+    {
+      "arm": 0,
+      "wall_us": 196679,
+      "attention_telemetry_us": 177870
+    },
+    {
+      "arm": 0,
+      "wall_us": 194395,
+      "attention_telemetry_us": 175879
+    },
+    {
+      "arm": 1,
+      "wall_us": 192240,
+      "attention_telemetry_us": 172832
+    },
+    {
+      "arm": 1,
+      "wall_us": 190930,
+      "attention_telemetry_us": 172161
+    },
+    {
+      "arm": 0,
+      "wall_us": 194796,
+      "attention_telemetry_us": 175806
+    }
+  ],
+  "median_wall_us": {
+    "0": 194595.5,
+    "1": 197139.5
+  },
+  "baseline_over_candidate": 0.9870954324222188,
+  "paired_round_speedups": [
+    0.9619737159333008,
+    1.0157136519038548
+  ],
+  "followup_gate": {
+    "whole_PREP_required": 1.1,
+    "passed": false,
+    "scorer_isolated_not_measured": true
+  },
+  "timing_caveat": "one initial numerical/census call per arm,8 restored census0 calls,4 perarm; opposite pairedround directions show drift; no sustained/endtoend claim",
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/current-prep-packet-f16q-v5/fixture": "aaa275a2a9dd3af791b2b3d56cf219c3dd703c668f26f0afdf913b79ec718942",
+    "/home/llm-server/.cache/ds41-runs/current-prep-packet-f16q-v5/gdb.log": "136286aeeef9d910362d7d48fd39ec282f2634aada21cd21c26eb2e1b27cb2d9",
+    "/home/llm-server/.cache/ds41-runs/current-prep-packet-f16q-v5/run-plan.json": "62e56fa8df45174b5ffa53c374c9eff60c9e7d0f93c7cabc01a1082a630f83e8",
+    "/home/llm-server/.cache/ds41-runs/current-prep-packet-f16q-v5/plan.json": "716e173dd765f14249478825e65268bd68cf85256456c6e29623cd35b1cb5daf"
+  },
+  "envelope_line": "ENVELOPE weights249171712 cache424861696 selections104857600 transports377683968 phase1594716304 reserve536870912 total3288162192 cap17179869184"
+}
