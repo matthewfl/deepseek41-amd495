@@ -3,7 +3,7 @@
 import argparse,fcntl,hashlib,json,os,subprocess,shutil
 from pathlib import Path
 ap=argparse.ArgumentParser();ap.add_argument('--compile',action='store_true');args=ap.parse_args()
-repo=Path(__file__).resolve().parents[1];old=Path.home()/'.cache/ds41-runs/iq2-selector-codebook-gu-v2';out=Path.home()/'.cache/ds41-runs/qb-selector-gu-coexec-v1';out.mkdir(exist_ok=True);p=json.loads((old/'plan.json').read_text());sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+repo=Path(__file__).resolve().parents[1];old=Path.home()/'.cache/ds41-runs/iq2-selector-codebook-gu-v2';out=Path.home()/'.cache/ds41-runs/qb-selector-gu-coexec-v2';out.mkdir(exist_ok=True);p=json.loads((old/'plan.json').read_text());sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
 assert sha(old/'selector-gu.cu')==p['source_sha256'];assert sha(old/'fixture.inc')==p['fixture_sha256'];assert all(sha(f)==h for f,h in p['DSO_hashes'].items())
 h=(old/'fixture.inc').read_text();h=h.replace('#include <hip/hip_bfloat16.h>','#include <hip/hip_bfloat16.h>\n#include <hipblas/hipblas.h>')
 h=h.replace('const int queries=argc>1?std::atoi(argv[1]):128;if(queries!=128&&queries!=341)throw std::runtime_error("q128 or q341 only");','const int queries=128;(void)argc;(void)argv;')

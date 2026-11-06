@@ -67,3 +67,41 @@ host-asynchronous, poison and Q_B can race. A bounded diagnostic should
 first fix this harness ordering by placing poison on the join stream before
 the existing start event, and quantify any remaining discrepancy. This is
 a hypothesis, not a demonstrated cause or authorization to rerun.
+
+## Ordered-poison repair and one successful requalification
+
+A separate v2 artifact puts both poison fills on the join stream using
+hipMemsetAsync. The existing start event is recorded after both fills on
+that same stream, and both worker streams wait on it. Thus poison precedes
+all Q_B/GU writes without entering the measured event interval. V1 remains
+immutable. Before throwing on any remaining Q_B mismatch, v2 now reports
+counts, finite/nonfinite and poison words, first eight differing bit pairs,
+finite-pair maxabs/NMSE, input hashes, and saves both full BF16 matrices.
+No numerical tolerance changed.
+
+Compile session 58507 exited 0. Device `.text` and `.note` remain identical
+to the qualified selector v2. The single authorized GPU session 83126
+exited 0, with GDB normal exit. All four-panel F32/BF16, decoded-weight,
+FP64, poison, nonzero and pre/post immutability checks passed. All four
+serial/concurrent pre/post packets matched the entire Q_B BF16 gold.
+This supports the harness-ordering explanation for the first failure,
+but the earlier artifact did not save mismatch data, so it is not proof
+of its exact cause.
+
+| Joined operation | Mean GPU time |
+|---|---:|
+| Serial, one Q_B + four GU | 18.06833 ms |
+| Concurrent, identical work | 17.76746 ms |
+
+The speedup is **1.01693×**, or **1.665% less elapsed time**, far below the
+predeclared 20% pair improvement gate. Both ABBA rounds ran after matched
+three-second warmups, and all eight windows exceeded two seconds in both
+GPU and wall time. This is a small result subject to normal clock/order
+variation; it does not establish a useful production overlap opportunity.
+No profile, priority variant, alternate enqueue order or resource partition
+was run. Actual rocBLAS dispatch identity and overlap are not inferred from
+this unprofiled result. The model-level wavefront redesign remains deferred.
+
+Reproduce the CPU summary with `bench/analyze_qb_gu_coexec.py ARTIFACT/run-v1`.
+The run-v2 directory here stores compact logs/receipts; 50ms raw telemetry
+and timestamped stdout remain in `~/.cache/ds41-runs/qb-selector-gu-coexec-v2/run-v1`.

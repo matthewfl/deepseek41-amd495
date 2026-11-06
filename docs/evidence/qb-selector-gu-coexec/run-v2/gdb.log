@@ -1,0 +1,70 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+RESOURCE arm0 threads256 registers253 LDS55296 private0
+RESOURCE arm1 threads256 registers253 LDS55296 private0
+CHECK canonical_vs_selector_F32_poisoned bytes37748736 bitexact1
+CHECK F32_vs_CPUdecoded_BF16_GEMM_poisoned bytes37748736 bitexact1
+CHECK canonical_vs_selector_full_hidden bytes18874368 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes18874368 bitexact1
+CHECK hidden_phasebefore_timing words9437184 finite1 nonzero9437184 no_NaN_poison1
+CHECK FP64spots32 NMSE2.18031030053e-10 CPUdecoded_words188743680 queries128
+IMMUTABLE gate bytes24330240 fnv1a649a1707d10b3e4138 exact1
+IMMUTABLE up bytes24330240 fnv1a64c8c9c29281cb9b2d exact1
+IMMUTABLE activation bytes335544320 fnv1a64d66879fcc1b87061 exact1
+IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1
+IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1
+IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1
+IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1
+QB_FP64 spots64 maxabs0.000233139144257 fullfinite_nonzero67108864
+CHECK serial_concurrent_fourGU_hidden_oracle bytes18874368 bitexact1
+PACKET_CHECK mode0 QBwords67108864 GUwords9437184 fullbitexact1 poisoned1
+CHECK serial_concurrent_fourGU_hidden_oracle bytes18874368 bitexact1
+PACKET_CHECK mode1 QBwords67108864 GUwords9437184 fullbitexact1 poisoned1
+SCOPE pure_QB_BF16_GEMM_no_conversion_restore1 QB_M32768_N2048_K1280 GUq128_panels4 independent_inputs_outputs1 selector_only1 streams_QB0x55555782bab0_GU0x555557325540_join0x555557832c40 direct_hipLaunchKernel1
+OWNERS QBbytes223346688 fourGU_inputbytes335544320 fourGU_hiddenbytes18874368 no_alias1 references_retained1 library_private_workspace_not_measured1
+BEGIN phasewarmup mode0 window-1
+WINDOW phasewarmup mode0 window-1 calls155 elapsed_GPU_ms3017.04929 elapsed_wall_ms3020.04846 mean_GPU_ms19.4648341 mean_wall_ms19.4841836 QB1_GU4_joined1
+BEGIN phasewarmup mode1 window-1
+WINDOW phasewarmup mode1 window-1 calls170 elapsed_GPU_ms3010.96063 elapsed_wall_ms3013.81028 mean_GPU_ms17.7115331 mean_wall_ms17.7282958 QB1_GU4_joined1
+BEGIN phasetiming mode0 window0
+WINDOW phasetiming mode0 window0 calls113 elapsed_GPU_ms2009.73482 elapsed_wall_ms2011.72963 mean_GPU_ms17.7852639 mean_wall_ms17.8029171 QB1_GU4_joined1
+BEGIN phasetiming mode1 window1
+WINDOW phasetiming mode1 window1 calls115 elapsed_GPU_ms2007.27468 elapsed_wall_ms2009.20497 mean_GPU_ms17.4545624 mean_wall_ms17.4713476 QB1_GU4_joined1
+BEGIN phasetiming mode1 window2
+WINDOW phasetiming mode1 window2 calls113 elapsed_GPU_ms2005.12491 elapsed_wall_ms2006.89319 mean_GPU_ms17.7444682 mean_wall_ms17.7601167 QB1_GU4_joined1
+BEGIN phasetiming mode0 window3
+WINDOW phasetiming mode0 window3 calls112 elapsed_GPU_ms2012.6756 elapsed_wall_ms2014.44389 mean_GPU_ms17.9703178 mean_wall_ms17.9861062 QB1_GU4_joined1
+BEGIN phasetiming mode0 window4
+WINDOW phasetiming mode0 window4 calls110 elapsed_GPU_ms2014.89559 elapsed_wall_ms2016.68337 mean_GPU_ms18.3172326 mean_wall_ms18.3334852 QB1_GU4_joined1
+BEGIN phasetiming mode1 window5
+WINDOW phasetiming mode1 window5 calls111 elapsed_GPU_ms2008.34759 elapsed_wall_ms2010.18461 mean_GPU_ms18.0932215 mean_wall_ms18.1097713 QB1_GU4_joined1
+BEGIN phasetiming mode1 window6
+WINDOW phasetiming mode1 window6 calls113 elapsed_GPU_ms2008.8662 elapsed_wall_ms2010.64923 mean_GPU_ms17.777577 mean_wall_ms17.793356 QB1_GU4_joined1
+BEGIN phasetiming mode0 window7
+WINDOW phasetiming mode0 window7 calls110 elapsed_GPU_ms2002.05457 elapsed_wall_ms2003.92984 mean_GPU_ms18.2004961 mean_wall_ms18.217544 QB1_GU4_joined1
+CHECK serial_concurrent_fourGU_hidden_oracle bytes18874368 bitexact1
+PACKET_CHECK mode0 QBwords67108864 GUwords9437184 fullbitexact1 poisoned1
+CHECK serial_concurrent_fourGU_hidden_oracle bytes18874368 bitexact1
+PACKET_CHECK mode1 QBwords67108864 GUwords9437184 fullbitexact1 poisoned1
+CHECK canonical_vs_selector_full_hidden bytes18874368 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes18874368 bitexact1
+CHECK hidden_phaseafter_timing words9437184 finite1 nonzero9437184 no_NaN_poison1
+QB_IMMUTABLE weights bytes83886080 exact1
+QB_IMMUTABLE input bytes5242880 exact1
+IMMUTABLE gate bytes24330240 fnv1a649a1707d10b3e4138 exact1
+IMMUTABLE up bytes24330240 fnv1a64c8c9c29281cb9b2d exact1
+IMMUTABLE activation bytes335544320 fnv1a64d66879fcc1b87061 exact1
+IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1
+IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1
+IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1
+IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1
+PASS QB_selector_GU_coexec pureBF16_GEMM fourdistinctGU q128 hiddenBF16 nonzero immutable1
+[Inferior 1 (process 569707) exited normally]
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2

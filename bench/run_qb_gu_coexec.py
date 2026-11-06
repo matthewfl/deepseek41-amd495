@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One authorized fixed QB/GU coexecution run; no retry or profiling."""
 import pathlib,json,hashlib,fcntl,subprocess,os,threading,time,struct,re
-p=pathlib.Path.home()/'.cache/ds41-runs/qb-selector-gu-coexec-v1'
+p=pathlib.Path.home()/'.cache/ds41-runs/qb-selector-gu-coexec-v2'
 plan=json.loads((p/'plan.json').read_text());gate=json.loads((p/'compile-gate.json').read_text());sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()
 pins={**gate['pins'],str(p/'selector-gu.cu'):plan['source_sha256'],str(p/'fixture.inc'):plan['host_sha256'],str(p/'selector-codebooks.inc'):plan['qualified_codebooks_sha256'],str(p/'selector-gu-hip-amdgcn-amd-amdhsa-gfx1151.out'):sha(p/'selector-gu-hip-amdgcn-amd-amdhsa-gfx1151.out')}
 def pincheck():
@@ -21,7 +21,7 @@ with(pathlib.Path.home()/'.cache/ds41-gpu.lock').open('a')as lock:
  thread=threading.Thread(target=sample);thread.start();t0=time.monotonic()
  try:
   with(out/'gdb.log').open('w')as log,(out/'stdout-marks.jsonl').open('w')as marks:
-   child=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env,start_new_session=True)
+   child=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env,start_new_session=True,cwd=out)
    print('START',child.pid,out,flush=True)
    for line in child.stdout:marks.write(json.dumps({'mono_ns':time.monotonic_ns(),'line':line.rstrip('\n')})+'\n');marks.flush();log.write(line);log.flush()
    code=child.wait()

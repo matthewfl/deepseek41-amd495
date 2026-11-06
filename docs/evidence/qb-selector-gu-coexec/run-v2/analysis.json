@@ -1,0 +1,97 @@
+{
+  "scope": "one pure BF16 QB GEMM plus four distinct-input/output selector GU; synthetic operands; joined total",
+  "windows": [
+    {
+      "mode": 0.0,
+      "window": 0.0,
+      "calls": 113.0,
+      "elapsed_GPU_ms": 2009.73482,
+      "elapsed_wall_ms": 2011.72963,
+      "mean_GPU_ms": 17.7852639,
+      "mean_wall_ms": 17.8029171
+    },
+    {
+      "mode": 1.0,
+      "window": 1.0,
+      "calls": 115.0,
+      "elapsed_GPU_ms": 2007.27468,
+      "elapsed_wall_ms": 2009.20497,
+      "mean_GPU_ms": 17.4545624,
+      "mean_wall_ms": 17.4713476
+    },
+    {
+      "mode": 1.0,
+      "window": 2.0,
+      "calls": 113.0,
+      "elapsed_GPU_ms": 2005.12491,
+      "elapsed_wall_ms": 2006.89319,
+      "mean_GPU_ms": 17.7444682,
+      "mean_wall_ms": 17.7601167
+    },
+    {
+      "mode": 0.0,
+      "window": 3.0,
+      "calls": 112.0,
+      "elapsed_GPU_ms": 2012.6756,
+      "elapsed_wall_ms": 2014.44389,
+      "mean_GPU_ms": 17.9703178,
+      "mean_wall_ms": 17.9861062
+    },
+    {
+      "mode": 0.0,
+      "window": 4.0,
+      "calls": 110.0,
+      "elapsed_GPU_ms": 2014.89559,
+      "elapsed_wall_ms": 2016.68337,
+      "mean_GPU_ms": 18.3172326,
+      "mean_wall_ms": 18.3334852
+    },
+    {
+      "mode": 1.0,
+      "window": 5.0,
+      "calls": 111.0,
+      "elapsed_GPU_ms": 2008.34759,
+      "elapsed_wall_ms": 2010.18461,
+      "mean_GPU_ms": 18.0932215,
+      "mean_wall_ms": 18.1097713
+    },
+    {
+      "mode": 1.0,
+      "window": 6.0,
+      "calls": 113.0,
+      "elapsed_GPU_ms": 2008.8662,
+      "elapsed_wall_ms": 2010.64923,
+      "mean_GPU_ms": 17.777577,
+      "mean_wall_ms": 17.793356
+    },
+    {
+      "mode": 0.0,
+      "window": 7.0,
+      "calls": 110.0,
+      "elapsed_GPU_ms": 2002.05457,
+      "elapsed_wall_ms": 2003.92984,
+      "mean_GPU_ms": 18.2004961,
+      "mean_wall_ms": 18.217544
+    }
+  ],
+  "serial_gpu_ms_mean": 18.0683276,
+  "concurrent_gpu_ms_mean": 17.767457274999998,
+  "speedup": 1.0169337863231194,
+  "elapsed_reduction_percent": 1.6651808161813553,
+  "paired_rounds": [
+    {
+      "serial_ms": 17.87779085,
+      "concurrent_ms": 17.5995153,
+      "speedup": 1.0158115462418444
+    },
+    {
+      "serial_ms": 18.25886435,
+      "concurrent_ms": 17.93539925,
+      "speedup": 1.018035009730826
+    }
+  ],
+  "normal_exit": true,
+  "all_numerical_checks_pass": true,
+  "telemetry_samples": 493,
+  "no_profile": true
+}
