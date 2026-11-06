@@ -1,0 +1,38 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot3
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=Q8_0
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->142.5 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->142.6 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->3.8 MiB across 1 chunk(s)
+CANONICAL_FIXTURE cap654410240 packed654410240 attention149560448 prefix1030 rows512
+[ds41-prefill-preflight] fallback=ordinary512 reason=unsupported conditional prefill row policy
+FAIL cohortactualbegin
+[Inferior 1 (process 489502) exited with code 01]

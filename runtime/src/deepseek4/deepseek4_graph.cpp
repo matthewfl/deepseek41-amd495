@@ -2307,8 +2307,15 @@ ggml_tensor * deepseek4_build_indexer_topk(
                     ctx, scores, ggml_cont(ctx, candidates->blocks), w.candidate_block_size);
             }
         }
-        selected = ggml_top_k(
-            ctx, ranked ? ranked : ggml_cont(ctx, scores), top_k);
+        if (!ranked) {
+            // Both scorer constructors allocate fresh contiguous F32 scores.
+            // Top-k reads keys and writes a separate I32 tensor; retaining the
+            // producer edge avoids an otherwise redundant full score copy.
+            GGML_ASSERT(scores->op == GGML_OP_DS4_INDEXER_SCORE &&
+                        scores->type == GGML_TYPE_F32 &&
+                        ggml_is_contiguous(scores) && !scores->view_src);
+        }
+        selected = ggml_top_k(ctx, ranked ? ranked : scores, top_k);
     }
     if (first_scored == 0) return selected;
 
