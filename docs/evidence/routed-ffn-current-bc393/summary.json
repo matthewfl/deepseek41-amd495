@@ -1,0 +1,114 @@
+{
+  "scope": "singlecurrent-librarycounterpassuniform8192fixture,noproductionDDRextrapolation",
+  "runtime": "bc393863 frozenfull464TPSsnapshot",
+  "stages": [
+    {
+      "role": "compact_gu",
+      "dispatch": "80",
+      "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "ms": 114.8902,
+      "read_GB": 10.358497888,
+      "write_GB": 0.235763584,
+      "read_GBs": 90.15997785711924,
+      "write_GBs": 2.052077409561477,
+      "useful_TF": 2.02937204736,
+      "useful_TFs": 17.663578332703747,
+      "grid": {
+        "Grid_Size_X": "4608",
+        "Grid_Size_Y": "769",
+        "Workgroup_Size_X": "256",
+        "LDS_Block_Size": "55296",
+        "Scratch_Size": "0"
+      },
+      "SDK_VGPR": "256",
+      "raw_counters": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 323703059.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 7367612.0
+      }
+    },
+    {
+      "role": "native_gu",
+      "dispatch": "82",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+      "ms": 20.92776,
+      "read_GB": 3.872751936,
+      "write_GB": 0.029754112,
+      "read_GBs": 185.05334235484352,
+      "write_GBs": 1.4217533075685118,
+      "useful_TF": 0.28991029248,
+      "useful_TFs": 13.852906019564445,
+      "grid": {
+        "Grid_Size_X": "9216",
+        "Grid_Size_Y": "769",
+        "Workgroup_Size_X": "256",
+        "LDS_Block_Size": "36864",
+        "Scratch_Size": "0"
+      },
+      "SDK_VGPR": "224",
+      "raw_counters": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 121023498.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 929816.0
+      }
+    },
+    {
+      "role": "compact_down",
+      "dispatch": "85",
+      "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "ms": 64.25396,
+      "read_GB": 7.5199072,
+      "write_GB": 0.879676416,
+      "read_GBs": 117.03414388778526,
+      "write_GBs": 13.69061791677898,
+      "useful_TF": 1.01468602368,
+      "useful_TFs": 15.791805262741779,
+      "grid": {
+        "Grid_Size_X": "10240",
+        "Grid_Size_Y": "769",
+        "Workgroup_Size_X": "256",
+        "LDS_Block_Size": "36864",
+        "Scratch_Size": "0"
+      },
+      "SDK_VGPR": "224",
+      "raw_counters": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 234997100.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 27489888.0
+      }
+    },
+    {
+      "role": "native_down",
+      "dispatch": "87",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+      "ms": 9.7832,
+      "read_GB": 0.465990752,
+      "write_GB": 0.12487488,
+      "read_GBs": 47.631731130918304,
+      "write_GBs": 12.764216207375908,
+      "useful_TF": 0.14495514624,
+      "useful_TFs": 14.81674158148663,
+      "grid": {
+        "Grid_Size_X": "20480",
+        "Grid_Size_Y": "769",
+        "Workgroup_Size_X": "256",
+        "LDS_Block_Size": "27648",
+        "Scratch_Size": "0"
+      },
+      "SDK_VGPR": "176",
+      "raw_counters": {
+        "GCEA_RDRAM_SIZE_REQ_sum": 14562211.0,
+        "GCEA_WDRAM_SIZE_REQ_sum": 3902340.0
+      }
+    }
+  ],
+  "marker": {
+    "Domain": "MARKER_CORE_RANGE_API",
+    "Function": "prefill_ffn scenario=0 mode=packed8192",
+    "Process_Id": "453926",
+    "Thread_Id": "453926",
+    "Correlation_Id": "5",
+    "Start_Timestamp": "167542424435463",
+    "End_Timestamp": "167542663082205"
+  },
+  "units": "GCEA SIZE_REQ sum x32 bytes empiricalstore/streamcalibrationdomain;notindependentlyprovenphysicalDDR",
+  "oracles": "all3scenariosNMSE0/maxabs0,fullbitexact/cachedreplay,return0",
+  "ISA": "offlineextractfromhashpinnedDSO,all4nativeBF16WMMAtemplates;actualcounterpassdidnotemitcodeobjectorprocessmapcapture"
+}
