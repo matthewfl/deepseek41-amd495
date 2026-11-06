@@ -1,0 +1,32 @@
+[
+  {
+    "name": "link",
+    "returncode": 0,
+    "seconds": 0.10605502128601074
+  },
+  {
+    "name": "hostcompile",
+    "returncode": 0,
+    "seconds": 1.8003084659576416
+  },
+  {
+    "name": "q0-0-baseline",
+    "returncode": 0,
+    "seconds": 20.773448944091797
+  },
+  {
+    "name": "q0-1-candidate",
+    "returncode": 0,
+    "seconds": 20.80393075942993
+  },
+  {
+    "name": "q0-2-candidate",
+    "returncode": 0,
+    "seconds": 20.81781268119812
+  },
+  {
+    "name": "q0-3-baseline",
+    "returncode": 0,
+    "seconds": 21.10718870162964
+  }
+]

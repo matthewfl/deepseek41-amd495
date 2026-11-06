@@ -55,7 +55,7 @@ def run(name,cmd,env=None,cwd=None,limit=90):
  records.append({'name':name,'returncode':rc,'seconds':time.time()-t});(p/'run-completion.json').write_text(json.dumps(records,indent=2));assert rc==0,name
 run('link',link,cwd=build)
 # Add only host-side full BF16 hidden dumps to the already-qualified fixture.
-plan=json.loads((pathlib.Path.home()/'.cache/ds41-runs/native-packet-current1024-att/plan.json').read_text());cmd=plan['compile'];src=pathlib.Path(cmd[cmd.index('-o')-7]) if False else pathlib.Path('/home/llm-server/ds41-raw-ring-tail/bench/prefill_ffn_four_chunks.cpp');text=src.read_text();anchor='        if(dump_path)dump_values.insert(dump_values.end(),actual.begin(),actual.end());';assert anchor in text
+plan=json.loads((pathlib.Path.home()/'.cache/ds41-runs/native-packet-current1024-att/plan.json').read_text());cmd=[x.replace('-DDS41_PREFILL_NATIVE_EXPERTS=1','-DDS41_PREFILL_NATIVE_EXPERTS=48') if '--native48' in sys.argv else x for x in plan['compile']];src=pathlib.Path(cmd[cmd.index('-o')-7]) if False else pathlib.Path('/home/llm-server/ds41-raw-ring-tail/bench/prefill_ffn_four_chunks.cpp');text=src.read_text();anchor='        if(dump_path)dump_values.insert(dump_values.end(),actual.begin(),actual.end());';assert anchor in text
 text=text.replace(anchor,anchor+'''
         if(const char *path=std::getenv("DS41_NATIVE_HIDDEN_DUMP")) {
             auto layout=ggml_ds41_bulk_layout(D,H,R,N,E);
@@ -65,7 +65,7 @@ text=text.replace(anchor,anchor+'''
         }
 ''');host=p/'host.cpp';host.write_text(text);cmd=[str(host) if x==str(src) else x for x in cmd];cmd[cmd.index('-o')+1]=str(p/'pipeline');run('hostcompile',cmd)
 exe=str(p/'pipeline');gdb=['gdb','--return-child-result','-q','-batch','-ex','set auto-solib-add off','-ex','run','--args',exe,'--run'];results=[];hashes={}
-for knob in [0,1]:
+for knob in ([0] if '--native48' in sys.argv else [0,1]):
  for turn,arm in enumerate(['baseline','candidate','candidate','baseline']):
   name=f'q{knob}-{turn}-{arm}';env=os.environ.copy();env.update({'LD_LIBRARY_PATH':str(frozen if arm=='baseline' else candidate)+':/opt/rocm/lib','DS41_FFN_NATIVE_DIR':str(pathlib.Path.home()/'.cache/ds41-runs/prefill-native-big-payloads'),'DS41_FFN_EVENT_REPEATS':'7','DS41_FFN_NATIVE_ATT_Q1024':str(knob),'DS41_FFN_OUTPUT_DUMP':str(p/'final.bin'),'DS41_NATIVE_HIDDEN_DUMP':str(p/'hidden.bin')});run(name,gdb,env=env)
   log=(p/(name+'.log')).read_text();assert 'exited normally' in log
@@ -79,4 +79,4 @@ for knob in [0,1]:
   if knob not in hashes:hashes[knob]=h
   assert hashes[knob]==h,'cross-library full hidden/final mismatch'
   results.append({'name':name,'rows':rows,'full_output_hashes':h});(p/'results.json').write_text(json.dumps(results,indent=2))
-print('PASS fullhidden/final cross-library exact; eightprocess ABBA complete')
+print('PASS fullhidden/final cross-library exact; process count',len(results))

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "link",
+    "returncode": 0,
+    "seconds": 0.10597395896911621
+  },
+  {
+    "name": "hostcompile",
+    "returncode": 0,
+    "seconds": 1.7989978790283203
+  },
+  {
+    "name": "q0-0-baseline",
+    "returncode": 0,
+    "seconds": 20.0847430229187
+  },
+  {
+    "name": "q0-1-candidate",
+    "returncode": 0,
+    "seconds": 20.16845965385437
+  },
+  {
+    "name": "q0-2-candidate",
+    "returncode": 0,
+    "seconds": 20.045588731765747
+  },
+  {
+    "name": "q0-3-baseline",
+    "returncode": 0,
+    "seconds": 20.096983194351196
+  },
+  {
+    "name": "q1-0-baseline",
+    "returncode": 0,
+    "seconds": 20.477020978927612
+  },
+  {
+    "name": "q1-1-candidate",
+    "returncode": 0,
+    "seconds": 20.271689891815186
+  },
+  {
+    "name": "q1-2-candidate",
+    "returncode": 0,
+    "seconds": 20.40110445022583
+  },
+  {
+    "name": "q1-3-baseline",
+    "returncode": 0,
+    "seconds": 20.508167028427124
+  }
+]

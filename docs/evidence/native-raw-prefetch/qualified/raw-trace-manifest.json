@@ -1,0 +1,26 @@
+{
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/baseline-trace/stages_kernel_trace.csv": {
+    "bytes": 73993,
+    "sha256": "580c8cd2d2a067beecc7bdc42a5ef87f242c3f4e756b2e1bafb0ce35a5cc5fbf"
+  },
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/baseline-trace/stages_marker_api_trace.csv": {
+    "bytes": 1872,
+    "sha256": "c349f9a3a94b912ae6a9ab296ae66757836c8f5bfc0de3490546a81a836180d9"
+  },
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/baseline-trace/plan.json": {
+    "bytes": 1211,
+    "sha256": "98dd1dc8a09a286cc1dadbb5189e263676db8723d21573692d7ce66e966c3ee3"
+  },
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/candidate-trace/stages_kernel_trace.csv": {
+    "bytes": 74260,
+    "sha256": "85e1622fffee8f8277db70849da04e2ce926652bd6cc50553788d823d6655b8c"
+  },
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/candidate-trace/stages_marker_api_trace.csv": {
+    "bytes": 1872,
+    "sha256": "e732c2e0752243fcf4790c2615743ec70fe0bc56ac57feb97e56006b8ba366f5"
+  },
+  "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only-48/candidate-trace/plan.json": {
+    "bytes": 1191,
+    "sha256": "f40d21adc153c52de228aca2a1694def1974d49d30d04e4f98129a5228e7ed69"
+  }
+}
