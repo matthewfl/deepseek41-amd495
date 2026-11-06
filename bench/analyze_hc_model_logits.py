@@ -25,11 +25,21 @@ for case in m['cases']:
   assert row['top1_same'] or not row['winner_protected_by_2error_bound'],'inconsistent rank/error computation'
   rows.append(row)
 assert len(rows)==32
-summary={'rows':32,'top1_agreement':sum(x['top1_same']for x in rows),'mean_KL':math.fsum(x['KL_OFF_ON']for x in rows)/32,'max_KL':max(x['KL_OFF_ON']for x in rows),'mean_delta_NLL':math.fsum(x['delta_NLL']for x in rows)/32,'max_TV':max(x['TV']for x in rows),'max_OFF_winner_ON_rank':max(x['OFF_winner_ON_rank']for x in rows)}
+summary={'rows':32,'top1_agreement':sum(x['top1_same']for x in rows),'mean_KL':math.fsum(x['KL_OFF_ON']for x in rows)/32,'max_KL':max(x['KL_OFF_ON']for x in rows),'mean_delta_NLL':math.fsum(x['delta_NLL']for x in rows)/32,'mean_TV':math.fsum(x['TV']for x in rows)/32,'max_delta_NLL':max(x['delta_NLL']for x in rows),'max_TV':max(x['TV']for x in rows),'max_OFF_winner_ON_rank':max(x['OFF_winner_ON_rank']for x in rows)}
 # A policy must be explicitly approved before observation, not inferred here.
 verdict='REPORT_ONLY_NO_QUALITY_ALLOWANCE'
 if 'predeclared_policy'in m:
- q=m['predeclared_policy'];assert q['approved_before_run'] and all(q[k]>=0 for k in ['mean_KL','case_KL','mean_delta_NLL'])
- percase={name:math.fsum(x['KL_OFF_ON']for x in rows if x['case']==name)/16 for name in {x['case']for x in rows}}
- verdict='PASS_INITIAL_SCREEN' if summary['mean_KL']<=q['mean_KL'] and max(percase.values())<=q['case_KL'] and summary['mean_delta_NLL']<=q['mean_delta_NLL'] and (not q.get('require_all_top1',True)or summary['top1_agreement']==32)else 'FAIL_PREDECLARED_SCREEN'
-report={'scope':'32 actual-model forced-prefix distributions only; no comprehensive quality or semantic-equivalence claim','manifest_sha256':hashlib.sha256(a.manifest.read_bytes()).hexdigest(),'summary':summary,'verdict':verdict,'rows':rows};a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(summary),verdict)
+ q=m['predeclared_policy'];assert q['approved_before_run']
+ criteria={
+  'mean_KL':summary['mean_KL']<=q['mean_KL'],
+  'max_KL':summary['max_KL']<=q['max_KL'],
+  'mean_TV':summary['mean_TV']<=q['mean_TV'],
+  'max_TV':summary['max_TV']<=q['max_TV'],
+  'mean_NLL_increase':summary['mean_delta_NLL']<=q['mean_NLL_increase'],
+  'max_NLL_increase':summary['max_delta_NLL']<=q['max_NLL_increase'],
+  'max_reference_winner_rank':summary['max_OFF_winner_ON_rank']<=q['max_reference_winner_rank'],
+  'top1_changes_only_small_margin':all(x['top1_same'] or x['OFF_top1_margin']<=q['changed_top1_max_reference_margin']for x in rows)}
+ summary['criteria']=criteria
+ verdict='PASS_INITIAL_SCREEN' if all(criteria.values()) else 'FAIL_PREDECLARED_SCREEN'
+
+report={'scope':('UNIT_ONLY synthetic logits and explicit fake ownership; no model claim' if m.get('unit_only') else '32 actual-model forced-prefix distributions only; no comprehensive quality or semantic-equivalence claim'),'manifest_sha256':hashlib.sha256(a.manifest.read_bytes()).hexdigest(),'summary':summary,'verdict':verdict,'rows':rows};a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(summary),verdict)

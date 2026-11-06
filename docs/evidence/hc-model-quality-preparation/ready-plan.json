@@ -1,0 +1,86 @@
+{
+  "scope": "READY CPU/host only; model/GPU not launched. Root conditionalGO applies after commit.",
+  "command": [
+    "python3",
+    "/home/llm-server/ds41-prep-packet/bench/run_hc_model_quality.py"
+  ],
+  "compiled_driver_sha256": "d0d0eac4681b63f49b84d1a1ae8fff9b3e7558af4722bf759b6c78c983705672",
+  "native_manifest_sha256": "c82c0602e6c080ad1b2c669b34af5273adbecc1d40b69b1704b8146a53015264",
+  "CPU_oracles_sha256": "86291b4e1620e53b28481bde5500ca21dfecfc767a727a351c185ea718f4710a",
+  "compiled_owner_review_fixes": true,
+  "native_cases": [
+    {
+      "name": "systems2049",
+      "prompt_tokens": 2049,
+      "forced_token_ids": [
+        41940,
+        19195,
+        305,
+        5118,
+        35721,
+        2231,
+        366,
+        9720,
+        25997,
+        1936,
+        10046,
+        19026,
+        19521,
+        14,
+        305,
+        1750
+      ]
+    },
+    {
+      "name": "science4097",
+      "prompt_tokens": 4097,
+      "forced_token_ids": [
+        3901,
+        15669,
+        13453,
+        23656,
+        4123,
+        295,
+        28497,
+        7376,
+        538,
+        31654,
+        5169,
+        305,
+        24394,
+        4680,
+        14,
+        1901
+      ]
+    }
+  ],
+  "policy": {
+    "mean_KL": 0.0001,
+    "max_KL": 0.001,
+    "mean_TV": 0.002,
+    "max_TV": 0.01,
+    "mean_NLL_increase": 0.002,
+    "max_NLL_increase": 0.02,
+    "max_reference_winner_rank": 2,
+    "changed_top1_max_reference_margin": 0.01,
+    "scope": "root predeclared conservative32position localscreen, not general semanticquality/productionpermission",
+    "approved_before_run": true
+  },
+  "source_pins": {
+    "/home/llm-server/ds41-prep-packet/bench/check_hc_model_quality.cpp": "3a88a9aacbb762a5a022e51bc91ae500b8ca6ee6f9d1d6683a7ba8ff1ecccefd",
+    "/home/llm-server/ds41-prep-packet/bench/prepare_hc_model_quality.py": "fd885b24245b8936eb8078972bbcdec3b9398ae6df711350b7fad20b49ac4815",
+    "/home/llm-server/ds41-prep-packet/bench/run_hc_model_quality.py": "bc728f25d13af47d880201cc561b80d9d0a8b330f56799b8f0ffaf047a387d1c",
+    "/home/llm-server/ds41-prep-packet/bench/analyze_hc_model_logits.py": "651572edae7c1508fb3e7b867077038316b9e9a93dd33fdef14d04ea605b9344",
+    "/home/llm-server/ds41-prep-packet/bench/check_hc_logit_metrics_cpu.py": "9a049058077e3f3c44f3c4d9017c8209b124ec92eb62c3d817729d6f5b6965e4"
+  },
+  "artifact": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3",
+  "GPU_executed": false,
+  "deadlines": {
+    "startup_s": 300,
+    "after_OWNER_FREEZE_s": 180,
+    "GDB_total_s": 600
+  },
+  "trace": "same run SDK7.14 kernel/API/marker; all kernel dispatches retained; actual HC OFF0/ON>0 required; not performance",
+  "immutable_sources": "model+catalog+every sidecar regular file stat identity before/after; loaded expert content fingerprint must match both cases+arms; source files never intentionally written",
+  "execution_difference": "normal monolithic Generate(paged_attention=false) diagnostic;401408context/chunk2048/native-onlysame; specOFF/capture_samples0 botharms; not multi-request engine qualification"
+}
