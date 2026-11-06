@@ -151,6 +151,20 @@ production runtime identities and review startup placement before retrying.
 The prepared `four128k-hc-f32-composed-v1` benchmark remains blocked by its
 explicit pending-quality receipt; no new full-server timing has run.
 
+The [native-runtime actual-model screen](evidence/hc-model-quality-screen/README.md)
+has now completed with identical frozen expert fingerprints, passing owner
+checks and immutable runtime/payload identities. Both arms exit normally.
+The systems2049 case is fallback-only and bit-exact; science4097 exercises42
+fused HC pairs over2048-row layers0–20. Thus only16 of32 distributions actively
+test the fusion. All32 top1 predictions match, but six predeclared numerical
+criteria fail. Active-case mean KL is0.007332, mean TV0.03959 and mean heldout
+NLL increase0.01619nats (maximum0.30390). These are comparisons with the same
+quantized baseline, not a full-precision DS reference or general semantic eval.
+The failed screen is retained without threshold changes. HC remains opt-in,
+and the prepared integrated benchmark remains pending; no throughput gain has
+been qualified. Further HC quality work must be weighed against its limited
+whole-server saving, while larger profile-driven mechanisms remain necessary.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
