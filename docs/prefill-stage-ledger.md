@@ -122,6 +122,23 @@ Different lifetimes/scopes prevent treating this as a measured additive peak.
 Engram tables stay on NVMe. All7680 baseline groups remain resident with no
 demand-load waits/reclaim/reload. Memory policy can pause optional promotions.
 
+## Hardware observations during this run
+
+[Read-only telemetry](evidence/four128k-prefetch-copies-profile/telemetry-summary.json)
+contains 70 observations inside the measured wall, approximately 15 seconds
+apart. Median reported GPU clock is **1.5225GHz** (mean 1.5134GHz), reported
+power is **53.986W** median, and GPU busy is **99%** median. These are sparse
+sysfs observations, not per-stage measurements or active-cycle integrals;
+GPU busy includes stalled kernels and does not measure arithmetic utilization.
+The power sensor scope is not assumed to isolate GPU power. Power mode is unchanged.
+
+For context, the [conditional RDNA BF16 WMMA construction](evidence/iq2-mixed-instruction-roof/README.md) `20.48*f_GHz`
+would give 31.18TFLOP/s at that sampled median clock. This is neither a measured
+mixed-operation ceiling nor a basis for normalizing individual kernel timings.
+The advertised roughly50TFLOP/s therefore cannot simply be used as a measured
+sustained ceiling for this run. The raw register-only controls and current
+serving kernels have different instruction mixes, operand delivery and clocks.
+
 ## Observed gains and their limits
 
 Outside traced kernels falls88.052→47.334s. Native FFN falls109.096→96.792s;
