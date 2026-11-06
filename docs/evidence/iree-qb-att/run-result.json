@@ -1,0 +1,12 @@
+{
+  "exit": 0,
+  "reason": "normal",
+  "wall_s": 18.245595546002733,
+  "pins_before_after_equal": true,
+  "native_maps_pass": true,
+  "telemetry_errors": [],
+  "known_process_tree": [
+    642442,
+    642467
+  ]
+}

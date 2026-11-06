@@ -1,0 +1,11 @@
+{
+  "first_matching_dispatch_id": "8",
+  "matching_calls": 578,
+  "raw_files": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-att-v2/capture/iree-qb_65343_shader_engine_0_8.att": 8730496
+  },
+  "selected_HSACO_sha256": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
+  "codeobject_match_count": 1,
+  "wave_integrity": "PENDING_OFFLINE_ENTRY_END_WMMA1280_BARRIER80_TIMESTAMP_SCOPE_CHECK",
+  "instrumented_timing_not_performance": true
+}
