@@ -1,0 +1,5 @@
+{
+  "hc_f32_partial": true,
+  "hc_f32_partial_packet": true,
+  "hc_f32_finish": true
+}

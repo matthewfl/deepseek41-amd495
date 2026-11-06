@@ -54,3 +54,7 @@ extern "C" __global__ __launch_bounds__(256) void hc_f32_partial_packet(const fl
     }
   }
 }
+extern "C" void hc_f32_rms_dot_packet(const float *x, const float *w, float *partial, float *mix, float eps, hipStream_t stream) {
+  hc_f32_partial_packet<<<dim3(N / T, S), 256, 0, stream>>>(x, w, partial);
+  hc_f32_finish<<<N / 8, 256, 0, stream>>>(partial, mix, eps);
+}
