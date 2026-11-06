@@ -1,0 +1,18 @@
+{
+  "artifact": "/home/llm-server/.cache/ds41-runs/ds41-fused-union-qk-pv-fence",
+  "compile_normal0": true,
+  "GPU_executed": false,
+  "gate": "FAIL195logicalVGPR>192allocationbound",
+  "VGPR": 195,
+  "SGPR": 28,
+  "LDS": 57632,
+  "private": 0,
+  "spills": 0,
+  "actual_scratch_instructions": 0,
+  "codeobject_sha256": "29ce22ce5fd1c7d63e1998ce593a65538578fcad8a10fc596cfc6e1db6d3b11f",
+  "QK_K_fragment": "v178:185 reused across8WMMAs246c..2530",
+  "QK_score": "v186:193",
+  "PV_V_fragment": "v187:194 reused across8WMMAs2c24..2ce8",
+  "persistent_Q": "v1:64",
+  "persistent_O": "v65:128"
+}
