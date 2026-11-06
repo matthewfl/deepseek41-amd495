@@ -126,8 +126,12 @@ def remap(command):
             .replace(str(prior/'fixture.o'), str(out/'fixture.o'))
             .replace(str(prior/'runtime'), str(rt))
             .replace(str(prior/'check-parity'), str(out/'check-selector-ffn'))
+            .replace(str(prior/'link.map'), str(out/'link.map'))
             for value in command]
 commands = {name: remap(plan[name]) for name in ['compile', 'link', 'host_compile', 'host_link']}
+bulk_include = '-I'+str(base/'runtime/deps/llama.cpp/ggml/src')
+if bulk_include not in commands['host_compile']:
+    commands['host_compile'].append(bulk_include)
 archive_by_name = {Path(name).name: expected for name, expected in plan['archive_hashes'].items()}
 for value in commands['host_link']:
     if value.endswith('.a') and Path(value).name in archive_by_name:

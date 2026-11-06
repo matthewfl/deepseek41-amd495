@@ -1,0 +1,22 @@
+[
+  {
+    "command": "compile",
+    "returncode": 0,
+    "elapsed_s": 47.5246856212616
+  },
+  {
+    "command": "link",
+    "returncode": 0,
+    "elapsed_s": 0.11506414413452148
+  },
+  {
+    "command": "host_compile",
+    "returncode": 0,
+    "elapsed_s": 24.39522647857666
+  },
+  {
+    "command": "host_link",
+    "returncode": 0,
+    "elapsed_s": 0.06433773040771484
+  }
+]

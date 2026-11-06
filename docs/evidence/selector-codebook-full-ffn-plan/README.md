@@ -49,3 +49,7 @@ Reproduce source preparation only:
 ```
 python3 bench/prepare_selector_codebook_ffn.py
 ```
+
+## Compile-only gate completed
+
+One authorized build completed under the shared lock: HIP47.525s, DSO link0.115s, host24.395s and host link0.064s, all exit0. The generator now sends the host map to the **new** artifact and explicitly retains the frozen bulk-header include; the original source-only plan is superseded by the updated command record without changing the prior parity artifact. Candidate and original BIG both report253VGPR/46SGPR/55296B LDS/private0/spills0. All141 shared original routed GU/down/native/input/combine functions have identical compiler assembly after normalizing only per-function LLVM BB/constant-pool ordinal labels; registers, instructions, control and symbolic constant operands are preserved. Both private control exports are visible, and all four GGML DSOs resolve to the private artifact. See compile-gate and unchanged-kernel receipts. No GPU execution is claimed by this compile gate.

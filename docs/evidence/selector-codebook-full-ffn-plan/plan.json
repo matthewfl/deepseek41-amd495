@@ -1335,7 +1335,7 @@
       "-lgcc",
       "-latomic_asneeded",
       "-lgcc",
-      "-Wl,-Map,/home/llm-server/.cache/ds41-runs/ffn-expert-parity-v1/link.map"
+      "-Wl,-Map,/home/llm-server/.cache/ds41-runs/selector-codebook-ffn-v1/link.map"
     ]
   },
   "cwd": "/home/llm-server/ds41-adaptive-runtime/build/server",
