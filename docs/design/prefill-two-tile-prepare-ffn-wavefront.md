@@ -107,6 +107,17 @@ Q/context remains one current2048-member prepare, not a packed8192 Q plane.
 Engram keys may need an extra192MiB across four members if double-buffered;
 serialized event-owned reuse avoids that payload at possible IO latency cost.
 
+The current `MandatoryWorkspaceCudaProvider::acquire_eager_replay_opaque`
+(`mandatory_workspace_cuda_provider.h:251`) has one device-provider replay
+permit, guarded by `replay_opaque_live_`. Two independent captured replay
+contexts cannot silently share that reservation. The first overlap discriminator
+therefore disables generic and owned replay and measures ordinary asynchronous
+dispatch with independent context pools. It establishes neither captured-server
+scheduling nor multi-replay admission. If concurrency wins, production capture
+needs explicitly priced multiple permits and corresponding fence/teardown proof,
+or one authenticated executor that owns the complete concurrent DAG. Disabling
+capture in the server is not the proposed production solution.
+
 Keep ONE bank generation and charge both child phase owners. Current13GiB cap
 is not free capacity;401408 context/four slots/8GiB guard and ordinary fallback
 remain unchanged. Actual gallocr+pool union, retained owners and full physical
