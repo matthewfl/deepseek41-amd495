@@ -1,0 +1,116 @@
+{
+  "status": "NUMERICAL_ONLY_CAPTURE_COMPLETE",
+  "full_output_words": 2621440,
+  "unique_words_per_wave": 4096,
+  "all640waves_identical": true,
+  "all_finite": true,
+  "old_CPU_reference_bitmatches_dump": true,
+  "BF16_products_exact_F32_normal": true,
+  "FP64_dots_and_final_mathematical_sum_exact_rational_crosscheck": true,
+  "F32_fmaf_model": "ascending k0..15 for each original ((acc+r)%4) pair, 512repeats/4pairs; products exactly representable F32, so F32 RNE addition equals scalarfmaf; diagnostic model, not documented WMMA reduction order",
+  "scope": {
+    "all": {
+      "GPU_vs_FP64_mathematical": {
+        "maxabs": 0.008331298828125,
+        "NMSE": 1.0717630022397829e-08,
+        "unequal_unique_words": 4096,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.0029778480529785156
+      },
+      "GPU_vs_old_grouped_F32": {
+        "maxabs": 0.00812530517578125,
+        "NMSE": 1.0615334619780173e-08,
+        "unequal_unique_words": 4088,
+        "reference_absmax": 80.66446685791016,
+        "reference_absmin": 0.0029598670080304146
+      },
+      "GPU_vs_sequential_F32_fmaf": {
+        "maxabs": 0.009349822998046875,
+        "NMSE": 1.2330524094555759e-08,
+        "unequal_unique_words": 4082,
+        "reference_absmax": 80.66130828857422,
+        "reference_absmin": 0.00294316653162241
+      },
+      "old_vs_FP64": {
+        "maxabs": 0.001146078109741211,
+        "NMSE": 1.1744290612832745e-10,
+        "unequal_unique_words": 4090,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.0029778480529785156
+      },
+      "sequential_F32_fmaf_vs_FP64": {
+        "maxabs": 0.0061855316162109375,
+        "NMSE": 1.4752432151379391e-09,
+        "unequal_unique_words": 4092,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.0029778480529785156
+      },
+      "gamma_bound_max": 0.3341193040523044,
+      "gamma_bound_min": 0.13252018669113486,
+      "max_abs_error_over_gamma_bound": 0.043804803399556454,
+      "outside_gamma_envelope_unique_words": 0,
+      "sumabs_min": 67.71781539916992,
+      "sumabs_max": 170.73496437072754
+    },
+    "acc0": {
+      "GPU_vs_FP64_mathematical": {
+        "maxabs": 0.0062503814697265625,
+        "NMSE": 6.780344650867282e-09,
+        "unequal_unique_words": 256,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.10601300001144409
+      },
+      "GPU_vs_old_grouped_F32": {
+        "maxabs": 0.00641632080078125,
+        "NMSE": 6.718001477328102e-09,
+        "unequal_unique_words": 256,
+        "reference_absmax": 80.66446685791016,
+        "reference_absmin": 0.10601337999105453
+      },
+      "GPU_vs_sequential_F32_fmaf": {
+        "maxabs": 0.005626678466796875,
+        "NMSE": 6.916253991764073e-09,
+        "unequal_unique_words": 255,
+        "reference_absmax": 80.66130828857422,
+        "reference_absmin": 0.10601331293582916
+      },
+      "old_vs_FP64": {
+        "maxabs": 0.0007436275482177734,
+        "NMSE": 6.813893847508197e-11,
+        "unequal_unique_words": 254,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.10601300001144409
+      },
+      "sequential_F32_fmaf_vs_FP64": {
+        "maxabs": 0.0038623809814453125,
+        "NMSE": 8.168564668523807e-10,
+        "unequal_unique_words": 255,
+        "reference_absmax": 80.66517066955566,
+        "reference_absmin": 0.10601300001144409
+      },
+      "gamma_bound_max": 0.3047650966159052,
+      "gamma_bound_min": 0.13252018669113486,
+      "max_abs_error_over_gamma_bound": 0.03373685468918901,
+      "outside_gamma_envelope_unique_words": 0,
+      "sumabs_min": 67.71781539916992,
+      "sumabs_max": 155.73496437072754
+    }
+  },
+  "gamma": {
+    "u": 5.960464477539063e-08,
+    "n": 32768,
+    "gamma_n": 0.0019569471624266144,
+    "bound_expression": "gamma_32768*(abs(initialacc)+512*sum_all4pairs_all16terms abs(A*B))",
+    "conditional_assumption": "At most32768RNE F32 accumulation roundings from exact BF16products, no overflow/underflow or lower internal precision; NOT a hardware guarantee or proof of its reduction order.",
+    "other_hardware_orders": "None asserted; no source establishes a different exact WMMA order here."
+  },
+  "hashes": {
+    "probe": "42398415c907bee0d78a3e3e7fbebf9013c2a7485d531223af48ee7474d8578a",
+    "probe.cpp": "7018b6a98d2a264d8e76977f65583c13d8957bb9eb06b371502f60730015b2e4",
+    "output.f32": "5b2dde431f0a149dea9c0cc583f00cd5d123e8b7b8ffc3aa0a4e9b612ccf41fe",
+    "old-reference.f32": "4c3c50040197ce1fad0f140b21c564b03fb589daac71663348da55067fae4ad1",
+    "mapping.f32": "e78e0566a3a28c95cb5c536580193eaf9b6fb401e4c57372ea0600d224a054f5",
+    "actual-fragments.bf16": "b36eb7b0ab3c5aa69155c89434e468e580244fd66a7274314080d794c10e6300",
+    "gdb.log": "245f7d7d59fd3a444b83d4f9f3a09fce935f69d4a1e00723f3b43378cb77f101"
+  }
+}
