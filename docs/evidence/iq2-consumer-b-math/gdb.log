@@ -1,0 +1,36 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 437605) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 437606) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 437607) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 437607) (id 4) exited]
+CHECK N97 role0 words4194304 bit_mismatches0
+CHECK N97 role1 words4194304 bit_mismatches0
+ORACLE N97 spots64 FP64_NMSE4.68042646889e-11 maxabs7.13006738806e-06 owner_quant_bytes86507520 total_device_bytes155027456
+CHECK N64 role0 words4194304 bit_mismatches0
+CHECK N64 role1 words4194304 bit_mismatches0
+ORACLE N64 spots64 FP64_NMSE4.84551773743e-11 maxabs9.63325146586e-06 owner_quant_bytes86507520 total_device_bytes154993664
+CHECK N128 role0 words4194304 bit_mismatches0
+CHECK N128 role1 words4194304 bit_mismatches0
+ORACLE N128 spots64 FP64_NMSE6.25758279682e-11 maxabs1.06767038233e-05 owner_quant_bytes86507520 total_device_bytes155059200
+RESOURCE module baseline regs252 shared55296 local0
+RESOURCE module candidate regs204 shared61484 local0
+WINDOW0 arm0 reps30 per_launch_ms5.11504269 total_ms153.451279
+WINDOW0 arm1 reps25 per_launch_ms6.19660521 total_ms154.915131
+WINDOW1 arm1 reps25 per_launch_ms6.06909227 total_ms151.72731
+WINDOW1 arm0 reps30 per_launch_ms4.95562792 total_ms148.668839
+WINDOW2 arm0 reps30 per_launch_ms4.9125185 total_ms147.375549
+WINDOW2 arm1 reps25 per_launch_ms5.81683826 total_ms145.420959
+WINDOW3 arm1 reps25 per_launch_ms5.69669437 total_ms142.417358
+WINDOW3 arm0 reps30 per_launch_ms4.63125134 total_ms138.937546
+RESULT base_ms4.93407321 next_ms5.94296527 speedup0.830237598 independent_tiles256 weight_owner_bytes86507520 rawGU_same_F32_contract1 not_full_FFN_or_TPS1
+PASS all rawGU full/tails checks
+[Thread 0x7fffed1ff6c0 (LWP 437605) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 437606) (id 3) exited]
+[Inferior 1 (process 437601) exited normally]
