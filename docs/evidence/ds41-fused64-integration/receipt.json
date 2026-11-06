@@ -1,0 +1,123 @@
+{
+  "scope": "Model-free actual GGML operator qualification; not serving TPS or model quality",
+  "runtime_commit": "bfed344e",
+  "cases": {
+    "operator-1024": {
+      "normal_exit": true,
+      "sha256": "d03d4689f77c9cfcccd2009294f1ab0d86c2d4fa1b2f1be2d031df0c8022625a",
+      "HIP_ms": {
+        "0": [
+          10.8935452,
+          10.7637444,
+          10.7647524,
+          10.7305126
+        ],
+        "1": [
+          5.71300793,
+          5.70528793,
+          5.67791224,
+          5.65388775
+        ]
+      },
+      "median_ms": {
+        "0": 10.7642484,
+        "1": 5.691600085
+      },
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0,
+      "speedup": 1.8912517111609397
+    },
+    "operator-2048": {
+      "normal_exit": true,
+      "sha256": "c53a53e166ca804894546c521664d03f51a77b701924f18b0a365b1d3d187dda",
+      "HIP_ms": {
+        "0": [
+          32.6397514,
+          32.8580017,
+          32.8658752,
+          33.0397224
+        ],
+        "1": [
+          21.9188232,
+          21.6740227,
+          21.8326149,
+          21.7829781
+        ]
+      },
+      "median_ms": {
+        "0": 32.86193845,
+        "1": 21.807796500000002
+      },
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0,
+      "speedup": 1.506889448917959
+    },
+    "operator-1024-fullspan": {
+      "normal_exit": true,
+      "sha256": "7884620db40e3e0bf22cd21a7bd5842ec043b1564c14147ab82963f297a1282a",
+      "HIP_ms": {
+        "0": [
+          15.3838377,
+          15.4129276,
+          15.4298077,
+          15.3440886
+        ],
+        "1": [
+          10.115201,
+          10.0503445,
+          10.0618563,
+          9.99171257
+        ]
+      },
+      "median_ms": {
+        "0": 15.39838265,
+        "1": 10.0561004
+      },
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0,
+      "speedup": 1.5312479030141743
+    },
+    "operator-2048-inverse-fullspan": {
+      "normal_exit": true,
+      "sha256": "c70cbd3e5d4f0b1925c95e2b1fbae8b406d3cc46feaabd6203b2a3f7632d1c0e",
+      "HIP_ms": {
+        "0": [
+          30.7440529,
+          30.557663,
+          30.5874786,
+          30.2314949
+        ],
+        "1": [
+          20.3683052,
+          20.1930485,
+          19.9798717,
+          19.6978493
+        ]
+      },
+      "median_ms": {
+        "0": 30.5725708,
+        "1": 20.0864601
+      },
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0,
+      "speedup": 1.5220487157913902
+    }
+  },
+  "current_source_sha256": {
+    "runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu": "6cccb406133b1c0a8735adfac5d10ba97c0a7bad9c48a3d3b30f50593330dbe2",
+    "runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh": "93e6a14eef0d2814b3986a54ea5978828820547edfb28c8a94675f1fe911ac15"
+  },
+  "code_object_sha256": "71c81036a4b6dcc923fec7a341b6359c52531345e4cb2653d844573c3f33ddb7",
+  "resources": {
+    "VGPR": 188,
+    "SGPR": 28,
+    "LDS_bytes": 57632,
+    "private_bytes": 0,
+    "scratch_instructions": 0
+  },
+  "provenance_note": "build.json records fattn.cu and prior headers, not the new fused64 header. Three comments only in fused64 header changed after compilation; no executable tokens changed. Its current hash is recorded separately. source_commit in build.json is pre-integration HEAD; modified source was compiled."
+}
