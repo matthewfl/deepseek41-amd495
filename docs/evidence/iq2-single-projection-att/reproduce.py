@@ -1,0 +1,16 @@
+import pathlib,json,collections,hashlib,subprocess,csv
+root=pathlib.Path.home()/'.cache/ds41-runs/iq2-single-projection-att';result={'scope':'Complete observed SE0/CU1/SIMD0 wave instruction timelines; not device-wall fractions or matrix-utilization counters','arms':{}}
+for arm,dispatch in [('canonical',44),('single',45)]:
+ r=root/arm;ui=next(r.glob('ui_output*'));code=json.loads((ui/'code.json').read_text())['code'];roles=collections.Counter();cat=collections.Counter();st=collections.Counter();regions=collections.defaultdict(collections.Counter);pcs=collections.defaultdict(lambda:[0,0]);codeids=set()
+ for p in ui.glob('se*wv*.json'):
+  d=json.loads(p.read_text());ins=d['wave']['instructions'];ops=[code[i[4]] for i in ins];assert len(ins)==d['num_insts']==d['num_stitched'] and ops[-1][0]=='s_endpgm';n=sum('wmma' in c[0] for c in ops);assert n in ([5120] if arm=='canonical' else [0,2560]);role='consumer' if n else 'producer';roles[role]+=1
+  for i,c in zip(ins,ops):
+   codeids.add(c[4]);op=c[0];pc=c[5];kind='WMMA' if 'wmma' in op else 'otherVALU' if op.startswith('v_') else 'VMEMload' if op.startswith(('global_load','flat_load','buffer_load')) else 'LDSload' if op.startswith('ds_load') else 'LDSstore' if op.startswith('ds_store') else 'wait' if op.startswith('s_wait') else 'SALU_control';cat[kind]+=1;st[kind]+=i[2];pkey=(hex(pc),op);pcs[pkey][0]+=1;pcs[pkey][1]+=i[2]
+   cl='Bretired' if 0x28b4<=pc<0x2b04 else 'Bcompletion' if pc==0x2b04 else 'Barrived' if 0x2b70<=pc<0x2dec else 'GUready' if 0x2dec<=pc<0x3090 else 'LDS_WMMA' if 0x30f0<=pc<0x3320 else 'other';z=regions[role+':'+cl];z['entries']+=1;z['stall']+=i[2];z['latency']+=i[3]
+ wm=cat['WMMA'];trace=list(csv.DictReader(next(r.glob('*kernel_trace.csv')).open()));packet=[{'dispatch':x['Dispatch_Id'],'kernel':x['Kernel_Name'],'ms':(int(x['End_Timestamp'])-int(x['Start_Timestamp']))/1e6} for x in trace if 44<=int(x['Dispatch_Id'])<=47]
+ hashes={}
+ for p in r.glob('*code_object_id*.out'):
+  dst=r/(p.name+'.text');subprocess.run(['/opt/rocm/lib/llvm/bin/llvm-objcopy','--dump-section','.text='+str(dst),str(p)],check=True);hashes[p.name]=hashlib.sha256(dst.read_bytes()).hexdigest()
+ frozen=root.parent/'iq2-single-projection-math'/('canonical.hsaco' if arm=='canonical' else 'kernel.hsaco');dst=r/'frozen.text';subprocess.run(['/opt/rocm/lib/llvm/bin/llvm-objcopy','--dump-section','.text='+str(dst),str(frozen)],check=True);fh=hashlib.sha256(dst.read_bytes()).hexdigest();assert len(codeids)==1;id=next(iter(codeids));assert hashes[f'{arm}_gfx1151_code_object_id_{id}.out']==fh
+ result['arms'][arm]={'dispatch':dispatch,'observed_complete_waves':dict(roles),'WMMA':wm,'counts':dict(cat),'counts_per_WMMA':{k:v/wm for k,v in cat.items()},'stall_per_WMMA':{k:v/wm for k,v in st.items()},'regions':{k:dict(v) for k,v in regions.items()} if arm=='single' else {},'top_stalls':[{'pc':p,'op':op,'hits':v[0],'stall':v[1]} for (p,op),v in sorted(pcs.items(),key=lambda x:x[1][1],reverse=True)[:16]],'packet_durations_instrumented':packet,'text_sha256':fh,'captured_code_object_id':id,'raw_bytes':next(r.glob('*.att')).stat().st_size}
+out=pathlib.Path('/home/llm-server/ds41-route-hist/docs/evidence/iq2-single-projection-att/receipt.json');out.write_text(json.dumps(result,indent=2)+'\n')
