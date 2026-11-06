@@ -1,0 +1,541 @@
+{
+  "scope": "Different retained dispatches and contexts, not paired waves. Decoder cu=1 denotes WGP1/SIMD0 on gfx11. Raw ticks only; no frequency or wall attribution. num_insts==num_stitched is not independent completeness.",
+  "IREE": {
+    "UI": "/home/llm-server/.cache/ds41-runs/iree-qb-att-v2/capture/ui_output_agent_65343_dispatch_8",
+    "code_JSON_SHA256": "c6a084918bc61394e6b8e2a240543d5fc9aa31ac8cdd22a0a747537bc0bb2b88",
+    "complete_full_work_waves": 204,
+    "excluded": [],
+    "peak_recorded_complete_wave_overlap": 7,
+    "raw_tick_phase_stats": {
+      "lifetime": {
+        "count": 204,
+        "min": 342955,
+        "median": 511248.5,
+        "p90": 658017.2,
+        "max": 779221,
+        "mean": 521305.59803921566,
+        "sum": 106346342
+      },
+      "entry_to_first_MMA": {
+        "count": 204,
+        "min": 5453,
+        "median": 15411.0,
+        "p90": 22692.600000000002,
+        "max": 45281,
+        "mean": 16476.441176470587,
+        "sum": 3361194
+      },
+      "first_to_last_MMA": {
+        "count": 204,
+        "min": 296269,
+        "median": 455875.5,
+        "p90": 572391.2000000001,
+        "max": 699833,
+        "mean": 457370.3039215686,
+        "sum": 93303542
+      },
+      "last_MMA_to_end": {
+        "count": 204,
+        "min": 3195,
+        "median": 46583.5,
+        "p90": 64508.10000000001,
+        "max": 82617,
+        "mean": 47458.85294117647,
+        "sum": 9681606
+      },
+      "first_store_to_end": {
+        "count": 204,
+        "min": 3017,
+        "median": 46185.0,
+        "p90": 63796.4,
+        "max": 80867,
+        "mean": 46857.598039215685,
+        "sum": 9558950
+      },
+      "first_store_minus_last_MMA": {
+        "count": 204,
+        "min": 145,
+        "median": 359.5,
+        "p90": 1467.9000000000008,
+        "max": 3823,
+        "mean": 601.2549019607843,
+        "sum": 122656
+      }
+    },
+    "WMMA_cadence_raw_ticks": {
+      "within_K16": {
+        "count": 244800,
+        "min": 1,
+        "median": 1.0,
+        "p90": 181.0,
+        "max": 5936,
+        "mean": 61.2912908496732,
+        "sum": 15004108
+      },
+      "K16_frontier": {
+        "count": 8160,
+        "min": 4,
+        "median": 215.0,
+        "p90": 671.1000000000004,
+        "max": 7311,
+        "mean": 338.3656862745098,
+        "sum": 2761064
+      },
+      "K32_frontier": {
+        "count": 7956,
+        "min": 382,
+        "median": 8943.5,
+        "p90": 15227.0,
+        "max": 78122,
+        "mean": 9494.516088486676,
+        "sum": 75538370
+      }
+    },
+    "instruction_entries_per_wave": {
+      "other_VALU": 891.0,
+      "SALU_control_other": 286.0,
+      "wait": 841.0,
+      "VMEM_load": 320.0,
+      "LDS_write": 320.0,
+      "barrier": 80.0,
+      "LDS_read": 1280.0,
+      "WMMA": 1280.0,
+      "VMEM_store": 128.0
+    },
+    "top_wait_sites": [
+      {
+        "PC": 7808,
+        "op": "s_waitcnt vmcnt(7)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 33284304,
+        "stall_per_wave_raw_ticks": 163158.35294117648,
+        "context": [
+          "v_wmma_f32_16x16x16_bf16 v[1:8], v[174:181], v[206:213], v[1:8]",
+          "s_barrier",
+          "s_cmpk_lt_u32 s12, 0x4c",
+          "s_mov_b32 s12, s13",
+          "s_waitcnt vmcnt(7)",
+          "ds_store_2addr_b64 v167, v[214:215], v[216:217] offset1:1",
+          "s_waitcnt vmcnt(6)"
+        ]
+      },
+      {
+        "PC": 7844,
+        "op": "s_waitcnt vmcnt(2)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 2707183,
+        "stall_per_wave_raw_ticks": 13270.504901960785,
+        "context": [
+          "s_waitcnt vmcnt(6)",
+          "ds_store_2addr_b64 v166, v[218:219], v[220:221] offset1:1",
+          "s_waitcnt vmcnt(5)",
+          "ds_store_2addr_b64 v169, v[222:223], v[224:225] offset1:1",
+          "s_waitcnt vmcnt(2)",
+          "ds_store_2addr_b64 v168, v[230:231], v[232:233] offset1:1",
+          "ds_store_2addr_b64 v171, v[226:227], v[228:229] offset1:1"
+        ]
+      },
+      {
+        "PC": 7820,
+        "op": "s_waitcnt vmcnt(6)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 1190693,
+        "stall_per_wave_raw_ticks": 5836.730392156863,
+        "context": [
+          "s_cmpk_lt_u32 s12, 0x4c",
+          "s_mov_b32 s12, s13",
+          "s_waitcnt vmcnt(7)",
+          "ds_store_2addr_b64 v167, v[214:215], v[216:217] offset1:1",
+          "s_waitcnt vmcnt(6)",
+          "ds_store_2addr_b64 v166, v[218:219], v[220:221] offset1:1",
+          "s_waitcnt vmcnt(5)"
+        ]
+      },
+      {
+        "PC": 7476,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 943996,
+        "stall_per_wave_raw_ticks": 4627.431372549019,
+        "context": [
+          "v_wmma_f32_16x16x16_bf16 v[41:48], v[174:181], v[198:205], v[41:48]",
+          "v_wmma_f32_16x16x16_bf16 v[33:40], v[174:181], v[206:213], v[33:40]",
+          "ds_load_2addr_b64 v[178:181], v143 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v141 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[25:32], v[174:181], v[182:189], v[25:32]",
+          "v_wmma_f32_16x16x16_bf16 v[17:24], v[174:181], v[190:197], v[17:24]"
+        ]
+      },
+      {
+        "PC": 7656,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 911399,
+        "stall_per_wave_raw_ticks": 4467.642156862745,
+        "context": [
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[97:104], v[174:181], v[206:213], v[97:104]",
+          "ds_load_2addr_b64 v[178:181], v149 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v147 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[89:96], v[174:181], v[182:189], v[89:96]",
+          "v_wmma_f32_16x16x16_bf16 v[81:88], v[174:181], v[190:197], v[81:88]"
+        ]
+      },
+      {
+        "PC": 7708,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 895979,
+        "stall_per_wave_raw_ticks": 4392.053921568628,
+        "context": [
+          "v_wmma_f32_16x16x16_bf16 v[73:80], v[174:181], v[198:205], v[73:80]",
+          "v_wmma_f32_16x16x16_bf16 v[65:72], v[174:181], v[206:213], v[65:72]",
+          "ds_load_2addr_b64 v[178:181], v142 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v140 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[57:64], v[174:181], v[182:189], v[57:64]",
+          "v_wmma_f32_16x16x16_bf16 v[49:56], v[174:181], v[190:197], v[49:56]"
+        ]
+      },
+      {
+        "PC": 7760,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 845263,
+        "stall_per_wave_raw_ticks": 4143.446078431372,
+        "context": [
+          "v_wmma_f32_16x16x16_bf16 v[41:48], v[174:181], v[198:205], v[41:48]",
+          "v_wmma_f32_16x16x16_bf16 v[33:40], v[174:181], v[206:213], v[33:40]",
+          "ds_load_2addr_b64 v[178:181], v139 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v138 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[25:32], v[174:181], v[182:189], v[25:32]",
+          "v_wmma_f32_16x16x16_bf16 v[17:24], v[174:181], v[190:197], v[17:24]"
+        ]
+      },
+      {
+        "PC": 7424,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 842552,
+        "stall_per_wave_raw_ticks": 4130.156862745098,
+        "context": [
+          "v_wmma_f32_16x16x16_bf16 v[73:80], v[174:181], v[198:205], v[73:80]",
+          "v_wmma_f32_16x16x16_bf16 v[65:72], v[174:181], v[206:213], v[65:72]",
+          "ds_load_2addr_b64 v[178:181], v145 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v144 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[57:64], v[174:181], v[182:189], v[57:64]",
+          "v_wmma_f32_16x16x16_bf16 v[49:56], v[174:181], v[190:197], v[49:56]"
+        ]
+      },
+      {
+        "PC": 7372,
+        "op": "s_waitcnt lgkmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 820811,
+        "stall_per_wave_raw_ticks": 4023.5833333333335,
+        "context": [
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[97:104], v[174:181], v[206:213], v[97:104]",
+          "ds_load_2addr_b64 v[178:181], v148 offset1:1",
+          "ds_load_2addr_b64 v[174:177], v146 offset1:1",
+          "s_waitcnt lgkmcnt(0)",
+          "v_wmma_f32_16x16x16_bf16 v[89:96], v[174:181], v[182:189], v[89:96]",
+          "v_wmma_f32_16x16x16_bf16 v[81:88], v[174:181], v[190:197], v[81:88]"
+        ]
+      },
+      {
+        "PC": 7884,
+        "op": "s_waitcnt vmcnt(0)",
+        "hits": 7956,
+        "stall_sum_raw_ticks": 797789,
+        "stall_per_wave_raw_ticks": 3910.7303921568628,
+        "context": [
+          "ds_store_2addr_b64 v171, v[226:227], v[228:229] offset1:1",
+          "s_waitcnt vmcnt(1)",
+          "ds_store_2addr_b64 v170, v[234:235], v[236:237] offset1:1",
+          "ds_store_2addr_b64 v173, v[129:130], v[131:132] offset1:1",
+          "s_waitcnt vmcnt(0)",
+          "ds_store_2addr_b64 v172, v[133:134], v[135:136] offset1:1",
+          "s_cbranch_scc1 65329"
+        ]
+      }
+    ]
+  },
+  "retained_rocBLAS": {
+    "UI": "/home/llm-server/.cache/ds41-runs/dense-qb-rocblas-att/ui_output_agent_37700_dispatch_1",
+    "code_JSON_SHA256": "c50537f7c349a48e6fa8febfe3ea1c1502ce2da4b1a47f5cca7a86d6990b608c",
+    "complete_full_work_waves": 202,
+    "excluded": [],
+    "peak_recorded_complete_wave_overlap": 2,
+    "raw_tick_phase_stats": {
+      "lifetime": {
+        "count": 202,
+        "min": 62779,
+        "median": 96383.0,
+        "p90": 127837.5,
+        "max": 155218,
+        "mean": 100990.07920792079,
+        "sum": 20399996
+      },
+      "entry_to_first_MMA": {
+        "count": 202,
+        "min": 1278,
+        "median": 3668.0,
+        "p90": 7906.400000000001,
+        "max": 16694,
+        "mean": 4416.8564356435645,
+        "sum": 892205
+      },
+      "first_to_last_MMA": {
+        "count": 202,
+        "min": 53317,
+        "median": 75936.5,
+        "p90": 92986.2,
+        "max": 138448,
+        "mean": 76687.20792079208,
+        "sum": 15490816
+      },
+      "last_MMA_to_end": {
+        "count": 202,
+        "min": 4840,
+        "median": 17481.0,
+        "p90": 37132.5,
+        "max": 57725,
+        "mean": 19886.01485148515,
+        "sum": 4016975
+      },
+      "first_store_to_end": {
+        "count": 202,
+        "min": 4373,
+        "median": 16778.0,
+        "p90": 36677.4,
+        "max": 56967,
+        "mean": 19314.361386138615,
+        "sum": 3901501
+      },
+      "first_store_minus_last_MMA": {
+        "count": 202,
+        "min": 321,
+        "median": 517.0,
+        "p90": 776.9,
+        "max": 906,
+        "mean": 571.6534653465346,
+        "sum": 115474
+      }
+    },
+    "WMMA_cadence_raw_ticks": {
+      "within_K16": {
+        "count": 242400,
+        "min": 1,
+        "median": 15.0,
+        "p90": 32.0,
+        "max": 3853,
+        "mean": 18.510870462046206,
+        "sum": 4487035
+      },
+      "K16_frontier": {
+        "count": 8080,
+        "min": 183,
+        "median": 328.0,
+        "p90": 470.0,
+        "max": 47759,
+        "mean": 405.314603960396,
+        "sum": 3274942
+      },
+      "K32_frontier": {
+        "count": 7878,
+        "min": 241,
+        "median": 530.0,
+        "p90": 2015.3000000000002,
+        "max": 63293,
+        "mean": 981.0661335364306,
+        "sum": 7728839
+      }
+    },
+    "instruction_entries_per_wave": {
+      "SALU_control_other": 1102.0,
+      "other_VALU": 977.0,
+      "wait": 474.0,
+      "VMEM_load": 320.0,
+      "LDS_write": 320.0,
+      "barrier": 40.0,
+      "LDS_read": 1280.0,
+      "WMMA": 1280.0,
+      "VMEM_store": 64.0
+    },
+    "top_wait_sites": [
+      {
+        "PC": 1966244,
+        "op": "s_waitcnt vmcnt(7)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 4032440,
+        "stall_per_wave_raw_ticks": 19962.574257425742,
+        "context": [
+          "ds_load_b128 v[179:182], v233 offset:37376",
+          "ds_load_b128 v[183:186], v233 offset:37392",
+          "ds_load_b128 v[187:190], v233 offset:37440",
+          "ds_load_b128 v[191:194], v233 offset:37456",
+          "s_waitcnt vmcnt(7)",
+          "ds_store_b128 v195, v[200:203]",
+          "s_waitcnt lgkmcnt(1)"
+        ]
+      },
+      {
+        "PC": 1965468,
+        "op": "s_waitcnt vmcnt(7)",
+        "hits": 4040,
+        "stall_sum_raw_ticks": 611392,
+        "stall_per_wave_raw_ticks": 3026.6930693069307,
+        "context": [
+          "ds_load_b128 v[179:182], v233 offset:4608",
+          "ds_load_b128 v[183:186], v233 offset:4624",
+          "ds_load_b128 v[187:190], v233 offset:4672",
+          "ds_load_b128 v[191:194], v233 offset:4688",
+          "s_waitcnt vmcnt(7)",
+          "ds_store_b128 v195, v[200:203] offset:32768",
+          "s_waitcnt lgkmcnt(1)"
+        ]
+      },
+      {
+        "PC": 1965116,
+        "op": "s_waitcnt vmcnt(0)",
+        "hits": 202,
+        "stall_sum_raw_ticks": 503231,
+        "stall_per_wave_raw_ticks": 2491.2425742574255,
+        "context": [
+          "v_mov_b32_e32 v126, 0",
+          "v_mov_b32_e32 v127, 0",
+          "s_cmp_eq_u32 s5, 0",
+          "s_cbranch_scc0 6",
+          "s_waitcnt vmcnt(0)",
+          "ds_store_b128 v195, v[200:203]",
+          "ds_store_b128 v195, v[204:207] offset:576"
+        ]
+      },
+      {
+        "PC": 1965824,
+        "op": "s_waitcnt lgkmcnt(7)",
+        "hits": 4040,
+        "stall_sum_raw_ticks": 266519,
+        "stall_per_wave_raw_ticks": 1319.40099009901,
+        "context": [
+          "s_waitcnt vmcnt(1)",
+          "ds_store_b128 v196, v[224:227] offset:33920",
+          "s_waitcnt vmcnt(0)",
+          "ds_store_b128 v196, v[228:231] offset:34496",
+          "s_waitcnt lgkmcnt(7)",
+          "v_wmma_f32_16x16x16_bf16 v[0:7], v[163:170], v[130:137], v[0:7]",
+          "v_wmma_f32_16x16x16_bf16 v[8:15], v[163:170], v[138:145], v[8:15]"
+        ]
+      },
+      {
+        "PC": 1966600,
+        "op": "s_waitcnt lgkmcnt(7)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 209650,
+        "stall_per_wave_raw_ticks": 1037.8712871287128,
+        "context": [
+          "s_waitcnt vmcnt(1)",
+          "ds_store_b128 v196, v[224:227] offset:1152",
+          "s_waitcnt vmcnt(0)",
+          "ds_store_b128 v196, v[228:231] offset:1728",
+          "s_waitcnt lgkmcnt(7)",
+          "v_wmma_f32_16x16x16_bf16 v[0:7], v[163:170], v[130:137], v[0:7]",
+          "v_wmma_f32_16x16x16_bf16 v[8:15], v[163:170], v[138:145], v[8:15]"
+        ]
+      },
+      {
+        "PC": 1965480,
+        "op": "s_waitcnt lgkmcnt(1)",
+        "hits": 4040,
+        "stall_sum_raw_ticks": 201290,
+        "stall_per_wave_raw_ticks": 996.4851485148515,
+        "context": [
+          "ds_load_b128 v[187:190], v233 offset:4672",
+          "ds_load_b128 v[191:194], v233 offset:4688",
+          "s_waitcnt vmcnt(7)",
+          "ds_store_b128 v195, v[200:203] offset:32768",
+          "s_waitcnt lgkmcnt(1)",
+          "v_wmma_f32_16x16x16_bf16 v[0:7], v[163:170], v[130:137], v[0:7]",
+          "v_wmma_f32_16x16x16_bf16 v[8:15], v[163:170], v[138:145], v[8:15]"
+        ]
+      },
+      {
+        "PC": 1966552,
+        "op": "s_waitcnt vmcnt(3)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 167031,
+        "stall_per_wave_raw_ticks": 826.8861386138614,
+        "context": [
+          "s_waitcnt vmcnt(5)",
+          "ds_store_b128 v195, v[208:211] offset:1152",
+          "s_waitcnt vmcnt(4)",
+          "ds_store_b128 v195, v[212:215] offset:1728",
+          "s_waitcnt vmcnt(3)",
+          "ds_store_b128 v196, v[216:219]",
+          "s_waitcnt vmcnt(2)"
+        ]
+      },
+      {
+        "PC": 1966528,
+        "op": "s_waitcnt vmcnt(5)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 97621,
+        "stall_per_wave_raw_ticks": 483.2722772277228,
+        "context": [
+          "ds_load_b128 v[187:190], v233 offset:37472",
+          "ds_load_b128 v[191:194], v233 offset:37488",
+          "s_waitcnt vmcnt(6)",
+          "ds_store_b128 v195, v[204:207] offset:576",
+          "s_waitcnt vmcnt(5)",
+          "ds_store_b128 v195, v[208:211] offset:1152",
+          "s_waitcnt vmcnt(4)"
+        ]
+      },
+      {
+        "PC": 1966588,
+        "op": "s_waitcnt vmcnt(0)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 91243,
+        "stall_per_wave_raw_ticks": 451.6980198019802,
+        "context": [
+          "s_waitcnt vmcnt(2)",
+          "ds_store_b128 v196, v[220:223] offset:576",
+          "s_waitcnt vmcnt(1)",
+          "ds_store_b128 v196, v[224:227] offset:1152",
+          "s_waitcnt vmcnt(0)",
+          "ds_store_b128 v196, v[228:231] offset:1728",
+          "s_waitcnt lgkmcnt(7)"
+        ]
+      },
+      {
+        "PC": 1966576,
+        "op": "s_waitcnt vmcnt(1)",
+        "hits": 3838,
+        "stall_sum_raw_ticks": 87647,
+        "stall_per_wave_raw_ticks": 433.8960396039604,
+        "context": [
+          "s_waitcnt vmcnt(3)",
+          "ds_store_b128 v196, v[216:219]",
+          "s_waitcnt vmcnt(2)",
+          "ds_store_b128 v196, v[220:223] offset:576",
+          "s_waitcnt vmcnt(1)",
+          "ds_store_b128 v196, v[224:227] offset:1152",
+          "s_waitcnt vmcnt(0)"
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Full-work means1280 observed WMMA plus entry/end; historical baseline trace has cutoff warning outside selected complete-wave restriction.",
+    "First-to-last MMA includes useful computation, packet/LDS waits and barriers; not pure matrix execution.",
+    "Last-MMA tail excludes rounding already interleaved into final MMA. First-store tail excludes earlier rounding/address work.",
+    "K32 ordinal grouping is known IREE tile K32; baseline template K32 but instruction-order boundaries must retain source caveat.",
+    "Recorded-wave peak is not CTA count or global occupancy. Per-wave stall fields overlap among waves and are not exclusive latency."
+  ],
+  "full_local_analysis_SHA256": "8789acfec5f91256f0ec929a983cfc6d0ac6af065a2bb64a0b17bd6265e8a115"
+}
