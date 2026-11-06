@@ -1,0 +1,97 @@
+{
+  "scope": "one complete actualGGML2048 operator ABBA, no full model",
+  "original_exec_session": 30491,
+  "authoritative_exit_code": 0,
+  "timestamp_UTC": "2026-11-06T17:22:41.160862+00:00",
+  "amended_gate_before_timing_commit": "06d4aeea",
+  "historical_compile_gate_preserved": true,
+  "median_baseline_ms": 20.19527245,
+  "median_candidate_ms": 23.811224,
+  "speedup": 0.8481408788561227,
+  "candidate_latency_change_fraction": 0.1790494066842856,
+  "paired_process_speedups": [
+    0.8465673373195768,
+    0.8513622308520131
+  ],
+  "followup_gate_1p10_and_both_directions": false,
+  "decision": "CLOSE negative; no source variants/integration/profile/full-model follows",
+  "processes": [
+    {
+      "arm": "baseline",
+      "path": "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-0-baseline",
+      "HIP_samples_ms": [
+        20.2987366,
+        20.3141441,
+        20.0168724,
+        19.8432484
+      ],
+      "median_ms": 20.1578045,
+      "inferior_PID": 612732,
+      "full_oracles_PASS": true,
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0
+    },
+    {
+      "arm": "candidate",
+      "path": "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-1-candidate",
+      "HIP_samples_ms": [
+        24.1855431,
+        23.9377346,
+        23.6847134,
+        23.4180393
+      ],
+      "median_ms": 23.811224,
+      "full_output_bytes_bitexact": 3221225472,
+      "inferior_PID": 612808,
+      "full_oracles_PASS": true,
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0
+    },
+    {
+      "arm": "candidate",
+      "path": "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-2-candidate",
+      "HIP_samples_ms": [
+        24.0841675,
+        23.9435444,
+        23.568821,
+        23.4240303
+      ],
+      "median_ms": 23.7561827,
+      "full_output_bytes_bitexact": 3221225472,
+      "inferior_PID": 612904,
+      "full_oracles_PASS": true,
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0
+    },
+    {
+      "arm": "baseline",
+      "path": "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-3-baseline",
+      "HIP_samples_ms": [
+        20.5003357,
+        20.3584251,
+        20.0918083,
+        19.8299122
+      ],
+      "median_ms": 20.2251167,
+      "full_output_bytes_bitexact": 3221225472,
+      "inferior_PID": 612978,
+      "full_oracles_PASS": true,
+      "captures": 4,
+      "replays": 8,
+      "fallbacks": 0
+    }
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/driver.log": "0f20fd6791434128aaf9c54c5584ca40903f835e8906e017d9a546eb6e0ea821",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/ABBA-results.json": "5d4b5d731583bcd61c926f3fef608162cad3fa607da127168a35997c619c7927",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/baseline/lib/ggml-hip/libggml-hip.so.0.9.11": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/candidate/lib/ggml-hip/libggml-hip.so.0.9.11": "ad9491c84e16f91787c9a38650fb177a074ff2a38f92c48515071263f1c03d5b",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-0-baseline/check": "84d6c7c876c4d6659a904903061efaefef92e82588be43d7fafd3c82b978f0a4",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-1-candidate/check": "43de58750cfcc775a63c5f06f00d8e5eefc21206ba1486e21247a9bb40e8aeb6",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-2-candidate/check": "0588c3d64ee6053dd8c0d5ee50772d7d56a4375f536948327317dece81b5ddbf",
+    "/home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/operator-2048-3-baseline/check": "eb302a307f2d1358cbbed989185357da539f714e53756d99626c85b427f71a61"
+  }
+}
