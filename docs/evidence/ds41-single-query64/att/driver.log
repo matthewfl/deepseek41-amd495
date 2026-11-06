@@ -1,0 +1,35 @@
+W1105 19:37:33.285134  435471 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.054079 sec
+W1105 19:37:33.285531  435471 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/ds41-single-query64/matched/control /home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 /home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32' ::     0.000000 sec
+W1105 19:37:33.861066  435471 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+E1105 19:37:33.879788  435471 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_gfx1151_code_object_id_1.out
+E1105 19:37:33.886441  435471 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_gfx1151_code_object_id_2.out
+E1105 19:37:33.890169  435475 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_35158_shader_engine_0_4.att
+E1105 19:37:33.893101  435475 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_35158_shader_engine_0_6.att
+E1105 19:37:33.897778  435475 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_35158_shader_engine_0_7.att
+CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 words16777216 full_NMSE1.90809520849e-08 maxabs2.1755695343e-06 input_mapping_valid1
+FP64 spots32 baseline_NMSE1.23267113682e-08 candidate_NMSE1.43405780935e-08 maxabs4.8659441097e-07/5.78722199068e-07
+WINDOW0 baseline reps25 total_ms157.224991 per_ms6.28899956
+WINDOW0 candidate reps39 total_ms156.156281 per_ms4.00400734
+WINDOW1 candidate reps38 total_ms151.981628 per_ms3.99951649
+WINDOW1 baseline reps24 total_ms149.436264 per_ms6.226511
+WINDOW2 baseline reps25 total_ms154.510071 per_ms6.18040276
+WINDOW2 candidate reps40 total_ms153.397308 per_ms3.8349328
+WINDOW3 candidate reps40 total_ms150.832901 per_ms3.77082253
+WINDOW3 baseline reps25 total_ms151.033737 per_ms6.04134941
+RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 T512 base_ms6.20345688 candidate_with_GPUunion_ms3.91722465 speedup1.58363572 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1
+CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 words16777216 full_NMSE1.88739128201e-08 maxabs1.90222635865e-06 input_mapping_valid1
+FP64 spots32 baseline_NMSE1.7100610529e-08 candidate_NMSE2.16538999174e-08 maxabs6.05778373403e-07/6.24661336332e-07
+WINDOW0 baseline reps25 total_ms149.954910 per_ms5.9981966
+WINDOW0 candidate reps41 total_ms153.434326 per_ms3.74230075
+WINDOW1 candidate reps42 total_ms153.537674 per_ms3.65565896
+WINDOW1 baseline reps26 total_ms151.810501 per_ms5.83886528
+WINDOW2 baseline reps26 total_ms151.560028 per_ms5.82923174
+WINDOW2 candidate reps42 total_ms153.057526 per_ms3.64422679
+WINDOW3 candidate reps41 total_ms149.854904 per_ms3.65499759
+WINDOW3 baseline reps26 total_ms151.558395 per_ms5.82916927
+RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 T512 base_ms5.83404851 candidate_with_GPUunion_ms3.65532827 speedup1.59603955 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1
+W1105 19:37:37.026448  435471 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/ds41-single-query64/matched/control /home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 /home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32' ::     3.740916 sec
+E1105 19:37:37.030410  435471 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_kernel_trace.csv
+E1105 19:37:37.032332  435471 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/ds41-single-query64/att/matched_agent_info.csv
+W1105 19:37:40.813316  435471 simple_timer.cpp:55] [rocprofv3] output generation ::     3.784873 sec
+W1105 19:37:40.813399  435471 simple_timer.cpp:55] [rocprofv3] tool finalization ::     3.784990 sec

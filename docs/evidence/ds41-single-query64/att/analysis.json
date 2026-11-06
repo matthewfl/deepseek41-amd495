@@ -1,0 +1,512 @@
+{
+  "artifact": "/home/llm-server/.cache/ds41-runs/ds41-single-query64/att",
+  "scope": "selectedCU1SIMD0SE0,firstlowunionnumericdispatch;notdevicewallfractions",
+  "arms": {
+    "QK": {
+      "dispatch": {
+        "Kind": "KERNEL_DISPATCH",
+        "Agent_Id": "Agent 1",
+        "Queue_Id": "3",
+        "Stream_Id": "1",
+        "Thread_Id": "435471",
+        "Dispatch_Id": "4",
+        "Kernel_Id": "22",
+        "Kernel_Name": "ds4_prefill_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+        "Correlation_Id": "4",
+        "Start_Timestamp": "164395877758841",
+        "End_Timestamp": "164395880045358",
+        "LDS_Block_Size": "18432",
+        "Scratch_Size": "0",
+        "VGPR_Count": "112",
+        "Accum_VGPR_Count": "0",
+        "SGPR_Count": "128",
+        "Workgroup_Size_X": "32",
+        "Workgroup_Size_Y": "4",
+        "Workgroup_Size_Z": "1",
+        "Grid_Size_X": "320",
+        "Grid_Size_Y": "2048",
+        "Grid_Size_Z": "1"
+      },
+      "WMMA_wave_histogram": {
+        "128": 256
+      },
+      "integrity_problems": [],
+      "all_complete": true,
+      "observed_max_SIMD_wave_concurrency": 7,
+      "median_barrier_latency_units": 33.0,
+      "dynamic_decoded_entries": {
+        "control": 304992,
+        "VALU": 338592,
+        "wait": 71104,
+        "global_load": 29632,
+        "LDS": 81920,
+        "barrier": 4096,
+        "WMMA": 32768
+      },
+      "entries_per_observed_WMMA": {
+        "control": 9.3076171875,
+        "VALU": 10.3330078125,
+        "wait": 2.169921875,
+        "global_load": 0.904296875,
+        "LDS": 2.5,
+        "barrier": 0.125,
+        "WMMA": 1.0
+      },
+      "top_stall_PCs": [
+        {
+          "PC": "0x4228",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8192,
+          "stall_units": 10980934,
+          "stall_per_hit": 1340.446044921875
+        },
+        {
+          "PC": "0x42f8",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8192,
+          "stall_units": 7832307,
+          "stall_per_hit": 956.0921630859375
+        },
+        {
+          "PC": "0x427c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8192,
+          "stall_units": 6111290,
+          "stall_per_hit": 746.007080078125
+        },
+        {
+          "PC": "0x582c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 328006,
+          "stall_per_hit": 1281.2734375
+        },
+        {
+          "PC": "0x4728",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 324012,
+          "stall_per_hit": 1265.671875
+        },
+        {
+          "PC": "0x48f8",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 289099,
+          "stall_per_hit": 1129.29296875
+        },
+        {
+          "PC": "0x4810",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 282091,
+          "stall_per_hit": 1101.91796875
+        },
+        {
+          "PC": "0x59a4",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 278110,
+          "stall_per_hit": 1086.3671875
+        },
+        {
+          "PC": "0x4640",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 272743,
+          "stall_per_hit": 1065.40234375
+        },
+        {
+          "PC": "0x5038",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 271885,
+          "stall_per_hit": 1062.05078125
+        },
+        {
+          "PC": "0x5480",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 269084,
+          "stall_per_hit": 1051.109375
+        },
+        {
+          "PC": "0x58e8",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 269081,
+          "stall_per_hit": 1051.09765625
+        },
+        {
+          "PC": "0x49e0",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 266176,
+          "stall_per_hit": 1039.75
+        },
+        {
+          "PC": "0x56b4",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 264495,
+          "stall_per_hit": 1033.18359375
+        },
+        {
+          "PC": "0x553c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 264351,
+          "stall_per_hit": 1032.62109375
+        },
+        {
+          "PC": "0x4e68",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 256,
+          "stall_units": 264093,
+          "stall_per_hit": 1031.61328125
+        }
+      ]
+    },
+    "PV": {
+      "dispatch": {
+        "Kind": "KERNEL_DISPATCH",
+        "Agent_Id": "Agent 1",
+        "Queue_Id": "3",
+        "Stream_Id": "1",
+        "Thread_Id": "435471",
+        "Dispatch_Id": "6",
+        "Kernel_Id": "20",
+        "Kernel_Name": "ds4_prefill_two_pass::pv_tiled(float*, __half const*, float const*, __half const*, int const*, int const*, int const*, int, float const*, bool)",
+        "Correlation_Id": "6",
+        "Start_Timestamp": "164395881589821",
+        "End_Timestamp": "164395883682138",
+        "LDS_Block_Size": "18432",
+        "Scratch_Size": "0",
+        "VGPR_Count": "104",
+        "Accum_VGPR_Count": "0",
+        "SGPR_Count": "128",
+        "Workgroup_Size_X": "32",
+        "Workgroup_Size_Y": "4",
+        "Workgroup_Size_Z": "1",
+        "Grid_Size_X": "256",
+        "Grid_Size_Y": "2048",
+        "Grid_Size_Z": "1"
+      },
+      "WMMA_wave_histogram": {
+        "160": 203
+      },
+      "integrity_problems": [],
+      "all_complete": true,
+      "observed_max_SIMD_wave_concurrency": 7,
+      "median_barrier_latency_units": 198.0,
+      "dynamic_decoded_entries": {
+        "control": 202391,
+        "VALU": 339619,
+        "wait": 62118,
+        "global_load": 29232,
+        "LDS": 138040,
+        "barrier": 4060,
+        "WMMA": 32480
+      },
+      "entries_per_observed_WMMA": {
+        "control": 6.23125,
+        "VALU": 10.45625,
+        "wait": 1.9125,
+        "global_load": 0.9,
+        "LDS": 4.25,
+        "barrier": 0.125,
+        "WMMA": 1.0
+      },
+      "top_stall_PCs": [
+        {
+          "PC": "0x63c0",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8120,
+          "stall_units": 6181554,
+          "stall_per_hit": 761.2751231527094
+        },
+        {
+          "PC": "0x641c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8120,
+          "stall_units": 5109859,
+          "stall_per_hit": 629.2929802955665
+        },
+        {
+          "PC": "0x647c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 8120,
+          "stall_units": 4421636,
+          "stall_per_hit": 544.5364532019704
+        },
+        {
+          "PC": "0x6450",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 6496,
+          "stall_units": 411006,
+          "stall_per_hit": 63.27062807881774
+        },
+        {
+          "PC": "0x6434",
+          "instruction": "v_add_nc_u32_e32 v36, s6, v60",
+          "hits": 8120,
+          "stall_units": 365033,
+          "stall_per_hit": 44.95480295566502
+        },
+        {
+          "PC": "0x60f8",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 2030,
+          "stall_units": 265558,
+          "stall_per_hit": 130.8167487684729
+        },
+        {
+          "PC": "0x62c8",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 2030,
+          "stall_units": 215313,
+          "stall_per_hit": 106.06551724137931
+        },
+        {
+          "PC": "0x6208",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 2030,
+          "stall_units": 109675,
+          "stall_per_hit": 54.02709359605911
+        },
+        {
+          "PC": "0x6274",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 2030,
+          "stall_units": 107640,
+          "stall_per_hit": 53.02463054187192
+        },
+        {
+          "PC": "0x63fc",
+          "instruction": "ds_store_b16_d16_hi v36, v35 offset:1008",
+          "hits": 8120,
+          "stall_units": 104925,
+          "stall_per_hit": 12.92179802955665
+        },
+        {
+          "PC": "0x63f4",
+          "instruction": "ds_store_b16 v36, v35 offset:864",
+          "hits": 8120,
+          "stall_units": 98603,
+          "stall_per_hit": 12.143226600985221
+        },
+        {
+          "PC": "0x63ec",
+          "instruction": "ds_store_b16_d16_hi v36, v34 offset:720",
+          "hits": 8120,
+          "stall_units": 92222,
+          "stall_per_hit": 11.357389162561576
+        },
+        {
+          "PC": "0x657c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 203,
+          "stall_units": 90977,
+          "stall_per_hit": 448.1625615763547
+        },
+        {
+          "PC": "0x66e0",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 203,
+          "stall_units": 86469,
+          "stall_per_hit": 425.95566502463055
+        },
+        {
+          "PC": "0x63e4",
+          "instruction": "ds_store_b16 v36, v34 offset:576",
+          "hits": 8120,
+          "stall_units": 84883,
+          "stall_per_hit": 10.45357142857143
+        },
+        {
+          "PC": "0x63dc",
+          "instruction": "ds_store_b16_d16_hi v36, v33 offset:432",
+          "hits": 8120,
+          "stall_units": 81395,
+          "stall_per_hit": 10.024014778325123
+        }
+      ]
+    },
+    "fused": {
+      "dispatch": {
+        "Kind": "KERNEL_DISPATCH",
+        "Agent_Id": "Agent 1",
+        "Queue_Id": "3",
+        "Stream_Id": "1",
+        "Thread_Id": "435471",
+        "Dispatch_Id": "7",
+        "Kernel_Id": "19",
+        "Kernel_Name": "ds41_fused_union_probe",
+        "Correlation_Id": "7",
+        "Start_Timestamp": "164395884639575",
+        "End_Timestamp": "164395888147088",
+        "LDS_Block_Size": "57856",
+        "Scratch_Size": "0",
+        "VGPR_Count": "200",
+        "Accum_VGPR_Count": "0",
+        "SGPR_Count": "128",
+        "Workgroup_Size_X": "512",
+        "Workgroup_Size_Y": "1",
+        "Workgroup_Size_Z": "1",
+        "Grid_Size_X": "512",
+        "Grid_Size_Y": "512",
+        "Grid_Size_Z": "1"
+      },
+      "WMMA_wave_histogram": {
+        "640": 104
+      },
+      "integrity_problems": [],
+      "all_complete": true,
+      "observed_max_SIMD_wave_concurrency": 8,
+      "median_barrier_latency_units": 102.0,
+      "dynamic_decoded_entries": {
+        "control": 165672,
+        "VALU": 844728,
+        "wait": 117000,
+        "global_load": 16744,
+        "barrier": 12480,
+        "LDS": 241280,
+        "WMMA": 66560
+      },
+      "entries_per_observed_WMMA": {
+        "control": 2.4890625,
+        "VALU": 12.691225961538462,
+        "wait": 1.7578125,
+        "global_load": 0.2515625,
+        "barrier": 0.1875,
+        "LDS": 3.625,
+        "WMMA": 1.0
+      },
+      "top_stall_PCs": [
+        {
+          "PC": "0x8e2c",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 4056,
+          "stall_units": 4695981,
+          "stall_per_hit": 1157.7862426035504
+        },
+        {
+          "PC": "0x8d84",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 4056,
+          "stall_units": 1293531,
+          "stall_per_hit": 318.91789940828403
+        },
+        {
+          "PC": "0x8ff8",
+          "instruction": "s_waitcnt lgkmcnt(5)",
+          "hits": 4160,
+          "stall_units": 686185,
+          "stall_per_hit": 164.94831730769232
+        },
+        {
+          "PC": "0x8888",
+          "instruction": "s_waitcnt vmcnt(0)",
+          "hits": 104,
+          "stall_units": 535728,
+          "stall_per_hit": 5151.2307692307695
+        },
+        {
+          "PC": "0x8cec",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 508807,
+          "stall_per_hit": 122.309375
+        },
+        {
+          "PC": "0x8fc0",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 268209,
+          "stall_per_hit": 64.47331730769231
+        },
+        {
+          "PC": "0x8ed4",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 164663,
+          "stall_per_hit": 39.582451923076924
+        },
+        {
+          "PC": "0x8eb4",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 161754,
+          "stall_per_hit": 38.88317307692308
+        },
+        {
+          "PC": "0x8f7c",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 158894,
+          "stall_per_hit": 38.19567307692308
+        },
+        {
+          "PC": "0x90b0",
+          "instruction": "s_waitcnt lgkmcnt(1)",
+          "hits": 4160,
+          "stall_units": 152997,
+          "stall_per_hit": 36.778125
+        },
+        {
+          "PC": "0x8ef0",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 150033,
+          "stall_per_hit": 36.065625
+        },
+        {
+          "PC": "0x945c",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 149291,
+          "stall_per_hit": 35.887259615384615
+        },
+        {
+          "PC": "0x8f60",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 147667,
+          "stall_per_hit": 35.496875
+        },
+        {
+          "PC": "0x8f44",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 147399,
+          "stall_per_hit": 35.432451923076925
+        },
+        {
+          "PC": "0x8f0c",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 147379,
+          "stall_per_hit": 35.42764423076923
+        },
+        {
+          "PC": "0x8f28",
+          "instruction": "s_waitcnt lgkmcnt(0)",
+          "hits": 4160,
+          "stall_units": 147295,
+          "stall_per_hit": 35.40745192307692
+        }
+      ]
+    }
+  },
+  "trace_case_split_low_candidate_calls": 162,
+  "builder_trace_durations_ms": null,
+  "consumer_trace_durations_ms": {
+    "low_median_excludingfirst": 3.906,
+    "high_median_excludingfirst": 3.65402,
+    "low_calls": 162,
+    "total_calls": 333
+  },
+  "frozen_text_sha256": "db4938255dd2cfce75b9a44e3c2f4530ed3442400bf33cae0625ccf992edfab9",
+  "captured_text_sha256": "db4938255dd2cfce75b9a44e3c2f4530ed3442400bf33cae0625ccf992edfab9",
+  "trace_csv_sha256": "6775333f8cedbbd91b39e7aafaa2eff0734af43896e43a1ea7cffe7e3f8f754e"
+}
