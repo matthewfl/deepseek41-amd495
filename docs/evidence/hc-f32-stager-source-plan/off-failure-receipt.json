@@ -13,7 +13,7 @@
       "log_sha256": "b2d1b8304cafb26fb29359eb46e3630965dc29e8e1599bbe2dc35b958a31c130"
     }
   ],
-  "failed_field": "snapshot state5: layer0 indexer compressor state_kv for ratio2 geometry with all preceding KV fields present",
+  "failed_field": "snapshot state5: layer1 raw_kv F16; ratio2 null indexer compressor fields skipped, five tensors/layer",
   "NMSE": 9.71611343e-07,
   "maxabs": 0.0162353516,
   "refmax": 3.76953125,
@@ -27,5 +27,10 @@
   "ON_launched": false,
   "retry_launched": false,
   "candidate_speed_or_quality_claim": false,
-  "log_sha256": "b2d1b8304cafb26fb29359eb46e3630965dc29e8e1599bbe2dc35b958a31c130"
+  "log_sha256": "b2d1b8304cafb26fb29359eb46e3630965dc29e8e1599bbe2dc35b958a31c130",
+  "mapping_correction": "earlier layer0 indexer compressor label was wrong",
+  "packed_rows": {
+    "full": 4096,
+    "tail": 12
+  }
 }
