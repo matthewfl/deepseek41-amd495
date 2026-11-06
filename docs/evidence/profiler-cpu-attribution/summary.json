@@ -1,0 +1,22 @@
+{
+  "scope": "Existing completed four16k CPU/HIP attribution run, not current128k performance; sampled CPU time across threads, not wall time",
+  "experiment": "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/cpu.er",
+  "commands": [
+    "gprofng display text -functions <experiment>",
+    "gprofng display text -limit 15 -calltree <experiment>"
+  ],
+  "sampled_total_cpu_seconds": 816.04,
+  "hsa_static_0x72815_exclusive_cpu_seconds": 766.65,
+  "hsa_static_0x72815_exclusive_percent": 93.95,
+  "sdk_queue_interposition_taskgroup_attributed_cpu_seconds": 462.65,
+  "sdk_queue_interposition_taskgroup_percent": 56.69,
+  "cpu_collection_gate_seconds": 176.082623722,
+  "sdk_branch_average_core_equivalents_over_gate": 2.6274597130630775,
+  "next_control": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-unprofiled-frozen-v1",
+  "limitations": [
+    "Inclusive branch CPU time is not removable critical-path wall time.",
+    "The exact internal HSA function is unresolved; exported nearest-symbol addr2line names must not be treated as accurate internal identification.",
+    "CPU profile and HIP tracing are instrumented; no causal power or throughput effect established yet.",
+    "SDK signal-wait attribution should be confirmed from source/stack evidence; no runtime wait-policy change is made."
+  ]
+}
