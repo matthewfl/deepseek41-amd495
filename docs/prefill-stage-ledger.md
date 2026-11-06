@@ -138,6 +138,35 @@ cannot simply be renamed DDR bytes. The obsolete routed and two-pass attention
 proxies are intentionally excluded. Current byte definitions and conditional
 allocation arithmetic are preserved in the profile stage-targets.json.
 
+### Independent low-rate firmware read estimate
+
+The [SMU pulse/integral gate](evidence/sensor-integral-gate/README.md) supplies
+an independent memory observation for a **separate model-free complete FFN**,
+not retroactive physical-byte attribution to the full-model trace above.
+Its known64.425GB streaming pulse integrates to66.168GB after background
+correction. Eight unchanged canonical FFNs, spaced two seconds apart to keep
+the filtered sensor below its ambiguous high range, estimate7.856GB read
+per FFN. Observed background/edge bounds are broad:4.940–8.396GB.
+
+| Fixture quantity | Estimate |
+|---|---:|
+| Packed rows / streams |8192 / four2048 members|
+| Mean complete FFN GPU event time |281.185ms|
+| Firmware readmetric bytes per FFN |7.856GB (4.940–8.396)|
+| Readmetric bytes divided by FFN active time |27.94GB/s (17.57–29.86)|
+| Useful routed + shared + router matrix dots |4.091TFLOP / FFN|
+| Useful matrix dot rate |14.55TFLOP/s|
+
+The rate divides an integral-derived byte estimate by active GPU time; it is
+not the approximately0.5Hz duty-cycle bandwidth. Dots omit activation, codec,
+normalization, selection and control instructions. The fixture has336 compact
+and48 native expert owners, with9425/49152 native routes, not the full model's
+adaptive roster. Sleeping between calls can alter caches/clocks. Prebaseline
+settling and unknown firmware semantics prevent an exact DDR or instantaneous
+stage-bandwidth claim; writes are not calibrated. Nevertheless, these data do
+not support treating this fixture's complete FFN as a saturated245GB/s read
+stream. No performance gain or full-model TPS rescaling follows.
+
 |Memory owner|Reported size|Scope|
 |---|---:|---|
 |Startup weights|152.130GiB|Includes142.383GiB baseline expert payload|
