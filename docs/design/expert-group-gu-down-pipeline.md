@@ -1,5 +1,23 @@
 # Pipeline expert groups within one packed FFN
 
+## Completed decision
+
+The [complete-operation control and trace](../evidence/ffn-expert-parity/README.md)
+passed numerical, intermediate-buffer, journal, immutability and ownership
+checks. Original serial averaged280.256ms, partition serial286.931ms and
+partition overlap288.000ms: overlap is2.76% slower than the original.
+The candidate is not integrated into serving.
+
+The same-binary trace confirms actual GU/down dispatch overlap. Median odd GU
+grew74.930→115.467ms and even down42.067→65.333ms; their union barely changed
+(116.914ms partition serial versus115.467ms overlap). Nonoverlapping even GU
+and odd down remained close. Profiling drift prevents exact causal accounting,
+and dispatch intervals do not prove CTA co-residency, but the result rules out
+the simple assumption that resource-fit arithmetic makes this overlap free.
+Root independently reproduced the retained25-packet analysis exactly from the
+raw kernel CSV and driver log. No group-count/tile sweep or additional GPU run
+is justified by this negative complete-operation result.
+
 ## Motivation and scope
 
 The latest four-stream 128K prefill measured 573.333 aggregate tokens/s.
