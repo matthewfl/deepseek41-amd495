@@ -99,6 +99,12 @@ in-wave prefetch lead; the faster retained rocBLAS trace has less. Extra barrier
 do not establish a safe fix, and raw trace ticks do not establish whole-device
 idle time. No tuning sweep follows. The next evidence review returns to routed
 FFN using retained late-context route histograms and existing stage counters.
+The [retained full-cohort census](evidence/retained-route-census-provenance/README.md)
+provides one four-member 8192-token case with 49152 routes and only 4.75%
+issued-row padding. It is suitable for a current-kernel synthetic-input probe,
+not an exact replay or a census of the latest full-server run. Original per-token
+route identities and activations are unavailable; reconstructed assignments must
+preserve exact expert counts and six unique experts per token.
 
 The recent Q2 layout candidate remains rejected: exact outputs passed, but
 speedups of 0.998x/1.050x missed the 1.20x gate. Its instruction trace did not
