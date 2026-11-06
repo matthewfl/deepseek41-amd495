@@ -61,6 +61,19 @@ BLAS nodes and the HIP registered-symbol key; they reached no timings and are
 preserved separately. Full-PREP and multi-layer stager qualification remain
 required; the optimization is opt-in and no new server TPS is established.
 
+The [full PREP cross-arm control](evidence/current-prep-packet-hc-f32/README.md)
+now passes20 packets with exact cache/carrier/counters/journals and the
+predeclared HC output gates. This synthetic fixture happens to produce equal
+HC outputs; actual-weight component error is reported separately above. Its
+trace proves two fused partial kernels plus two finish kernels in every ON
+packet and none OFF. HC-pre kernel phases fall from approximately6.4–7.0ms to
+3.1–3.5ms; attention cost is similar. Untraced source8 packet wall
+194.6275→193.051ms is inconclusive amid drift, while consumer9
+78.2015→71.417ms improves1.095x consistently across both paired rounds.
+These local results do not establish a full-server gain. Multi-layer stager
+carry/cancellation/restart qualification is the remaining integration gate
+before a full-model measurement.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
