@@ -1,0 +1,116 @@
+{
+  "source_origin": "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp",
+  "source_origin_SHA256": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+  "source_SHA256": "879dcc8e237c49f8b5349a1188e99625e46a0a02154252ee71d47cfa95b601eb",
+  "changes": [
+    {
+      "old": "hipModule_t ref_module,prod_module;",
+      "new": "hipModule_t ref_module,prod_module,baseline_module;",
+      "count": 1
+    },
+    {
+      "old": "hipFunction_t decoder,raw_gu,bf_gu,cached_gu,local_gu;",
+      "new": "CK(hipModuleLoad(&baseline_module,\"/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/baseline.hsaco\"));\n hipFunction_t decoder,raw_gu,bf_gu,cached_gu,local_gu,gate_gu;",
+      "count": 1
+    },
+    {
+      "old": "hipModuleGetFunction(&cached_gu,prod_module,",
+      "new": "hipModuleGetFunction(&cached_gu,baseline_module,",
+      "count": 1
+    },
+    {
+      "old": "_ZN12_GLOBAL__N_135mmb_local_barrier_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "new": "_ZN12_GLOBAL__N_122compact_k32_sequentialILb1EEEvPKhmPKtPfPtbPKiS8_S8_PKjiifPKf",
+      "count": 1
+    },
+    {
+      "old": " auto module_gu=[&]",
+      "new": " CK(hipModuleGetFunction(&gate_gu,prod_module,\"_ZN12_GLOBAL__N_122compact_k32_sequentialILb0EEEvPKhmPKtPfPtbPKiS8_S8_PKjiifPKf\"));\n auto module_gu=[&]",
+      "count": 1
+    },
+    {
+      "old": "Allocation base(count*4),",
+      "new": "Allocation gate_plane(count*4);\n Allocation base(count*4),",
+      "count": 1
+    },
+    {
+      "old": "auto launch=[&](int arm,bool bf=false){",
+      "new": "auto launch=[&](int arm,bool bf=false){\n  if(arm==2&&!bf){\n   const uint16_t*input=(const uint16_t*)x.p;const int32_t*si=(const int32_t*)ds.p,*di=(const int32_t*)dd.p,*bo=(const int32_t*)db.p;const uint32_t*des=(const uint32_t*)de.p;\n   int m=M,k=K;float limit=10.f;size_t eb=qb;const float*gp=nullptr;const uint8_t*weight=(const uint8_t*)g.p;float*outg=(float*)gate_plane.p;uint16_t*nohidden=nullptr;bool sf=true;\n   void*ga[]={&weight,&eb,&input,&outg,&nohidden,&sf,&si,&di,&bo,&des,&m,&k,&limit,&gp};\n   CK(hipModuleLaunchKernel(gate_gu,grid.x,grid.y,grid.z,256,1,1,0,nullptr,ga,nullptr));\n   weight=(const uint8_t*)u.p;gp=(const float*)gate_plane.p;float*out=(float*)ldsout.p;uint16_t*hout=(uint16_t*)ldsh.p;sf=!hidden_only;\n   void*ua[]={&weight,&eb,&input,&out,&hout,&sf,&si,&di,&bo,&des,&m,&k,&limit,&gp};\n   CK(hipModuleLaunchKernel(local_gu,grid.x,grid.y,grid.z,256,1,1,0,nullptr,ua,nullptr));return;\n  }\n",
+      "count": 1
+    },
+    {
+      "old": "for(void*p:{base.p,cand.p,reference.p,ldsout.p})",
+      "new": "CK(hipMemset(gate_plane.p,0xff,count*4));\n for(void*p:{base.p,cand.p,reference.p,ldsout.p})",
+      "count": 1
+    },
+    {
+      "old": "hidden_only=true;for(void*p:{bh.p,ch.p,referenceh.p,ldsh.p})",
+      "new": "hidden_only=true;CK(hipMemset(gate_plane.p,0xff,count*4));for(void*p:{bh.p,ch.p,referenceh.p,ldsh.p})",
+      "count": 2
+    },
+    {
+      "old": "std::vector<float>rg(K),ru(K);",
+      "new": "std::vector<float>rg(K),ru(K),gate_words(count);CK(hipMemcpy(gate_words.data(),gate_plane.p,count*4,hipMemcpyDeviceToHost));for(float v:gate_words)if(!std::isfinite(v))throw std::runtime_error(\"raw F32 gate unwritten/nonfinite\");double gate_error=0,gate_norm=0;",
+      "count": 1
+    },
+    {
+      "old": "vg=std::min(vg,10.0);",
+      "new": "double gdiff=gate_words[(size_t(e)*queries+qr)*M+m]-vg;gate_error+=gdiff*gdiff;gate_norm+=vg*vg;vg=std::min(vg,10.0);",
+      "count": 1
+    },
+    {
+      "old": "size_t immutable_index=0;",
+      "new": "if(gate_error/std::max(gate_norm,1e-30)>1e-9)throw std::runtime_error(\"raw G FP64 spot reference\");printf(\"CHECK RAW_GATE FP64spots32 NMSE%.12g owner_bytes%zu all_finite1\\n\",gate_error/std::max(gate_norm,1e-30),count*4);\n size_t immutable_index=0;",
+      "count": 1
+    },
+    {
+      "old": " hidden_check(\"after_timing\");",
+      "new": "\n hidden_check(\"after_timing\");\n hidden_only=false;CK(hipMemset(gate_plane.p,0xff,count*4));for(void*p:{base.p,cand.p,reference.p,ldsout.p})CK(hipMemset(p,0xff,count*4));\n launch(0);launch(1);launch(2);launch(0,true);CK(hipDeviceSynchronize());\n full_equal(base.p,cand.p,count*4,\"fresh_post_F32_cached\");full_equal(base.p,ldsout.p,count*4,\"fresh_post_F32_K32\");full_equal(base.p,reference.p,count*4,\"fresh_post_F32_CPUdecoded_reference\");\n std::vector<float> post_f32(count),post_gate(count);CK(hipMemcpy(post_f32.data(),ldsout.p,count*4,hipMemcpyDeviceToHost));CK(hipMemcpy(post_gate.data(),gate_plane.p,count*4,hipMemcpyDeviceToHost));\n if(std::memcmp(post_f32.data(),actual.data(),count*4)||std::memcmp(post_gate.data(),gate_words.data(),count*4))throw std::runtime_error(\"fresh post F32 or gate differs from FP64-qualified initial values\");\n hidden_check(\"after_fresh_F32\");puts(\"CHECK fresh_post_F32_gate_FP64qualified_exact1\");\n",
+      "count": 1
+    },
+    {
+      "old": "sustained(0,3000,\"warmup\",-1);",
+      "new": "if(!std::getenv(\"DS41_K32_NUMERICAL_ONLY\")){sustained(0,3000,\"warmup\",-1);",
+      "count": 1
+    },
+    {
+      "old": "sustained(arm,1000,\"timing\",window++);",
+      "new": "sustained(arm,1000,\"timing\",window++);}",
+      "count": 1
+    }
+  ],
+  "compile": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-x",
+    "hip",
+    "--cuda-host-only",
+    "--offload-arch=gfx1151",
+    "-O3",
+    "-std=c++17",
+    "-D__HIP_PLATFORM_AMD__",
+    "-I/opt/rocm/include",
+    "-I/home/llm-server/ds41-iq2-selector-integration/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-iq2-selector-integration/runtime/deps/llama.cpp/ggml/include",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture.cpp",
+    "-L/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1",
+    "-l:libggml-hip.so.0",
+    "-l:libggml-base.so.0",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture"
+  ],
+  "modules": {
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/production.hsaco": "bcf1a7ee8cffd0ad471770b924e5e20f6beadc9c9fc51aecde0860947351dcfc",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420"
+  },
+  "DSOs": {
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  },
+  "GPU_executed": false,
+  "timing": "optional identical binary after NUMERICAL_ONLY PASS; currentc382cached-selector baseline vs two sequential256thread passes+explicitF32G;3swarmupeach,2ABBA>=1s/window, >=1.20x BOTHq128/q341+bothroundsdirection; no retries",
+  "binary_SHA256": "5acbf81909d112d9d01acc68c83a40d7e2a2bcc85d1ce3d63bf8bddd73befcd5"
+}

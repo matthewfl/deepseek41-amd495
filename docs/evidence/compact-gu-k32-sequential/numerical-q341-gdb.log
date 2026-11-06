@@ -1,0 +1,70 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+SCALE_STATE block0 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block1 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block2 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block3 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block4 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block5 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block6 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block7 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block8 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block9 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block10 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block11 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block12 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block13 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block14 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block15 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block16 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block17 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block18 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block19 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+MODULE_ROUTED explicit_args17 nonnull_pointer_arrays1 formats16 immutable_device_modules1 baseline_separate_c382_candidate_sequential2launches1
+CHECK canonical_vs_cached_selector_F32_poisoned bytes25141248 bitexact1
+CHECK canonical_vs_K32_sequential_F32_poisoned bytes25141248 bitexact1
+CHECK F32_vs_CPUdecoded_BF16_GEMM_poisoned bytes25141248 bitexact1
+CHECK canonical_vs_cached_selector_full_hidden bytes12570624 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes12570624 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes12570624 bitexact1
+CHECK hidden_phasebefore_timing words6285312 finite1 nonzero6285312 no_NaN_poison1
+CHECK FP64spots32 NMSE2.15313979232e-10 CPUdecoded_words188743680 queries341
+CHECK RAW_GATE FP64spots32 NMSE6.64912719292e-11 owner_bytes25141248 all_finite1
+IMMUTABLE_ROUTED pointer_arrays_formats exact1
+IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1
+IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1
+IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1
+IMMUTABLE src bytes10912 fnv1a644c9cabed9fa850fd exact1
+IMMUTABLE dst bytes10912 fnv1a6463792dd0bcf889fd exact1
+IMMUTABLE bounds bytes36 fnv1a64caca5c5a319e7760 exact1
+IMMUTABLE desc bytes96 fnv1a64ce9809cff2928ee5 exact1
+CHECK canonical_vs_cached_selector_full_hidden bytes12570624 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes12570624 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes12570624 bitexact1
+CHECK hidden_phaseafter_timing words6285312 finite1 nonzero6285312 no_NaN_poison1
+CHECK fresh_post_F32_cached bytes25141248 bitexact1
+CHECK fresh_post_F32_K32 bytes25141248 bitexact1
+CHECK fresh_post_F32_CPUdecoded_reference bytes25141248 bitexact1
+CHECK canonical_vs_cached_selector_full_hidden bytes12570624 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes12570624 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes12570624 bitexact1
+CHECK hidden_phaseafter_fresh_F32 words6285312 finite1 nonzero6285312 no_NaN_poison1
+CHECK fresh_post_F32_gate_FP64qualified_exact1
+IMMUTABLE_ROUTED pointer_arrays_formats exact1
+IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1
+IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1
+IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1
+IMMUTABLE src bytes10912 fnv1a644c9cabed9fa850fd exact1
+IMMUTABLE dst bytes10912 fnv1a6463792dd0bcf889fd exact1
+IMMUTABLE bounds bytes36 fnv1a64caca5c5a319e7760 exact1
+IMMUTABLE desc bytes96 fnv1a64ce9809cff2928ee5 exact1
+PASS canonical/cached/K32sequential IQ2 GU same BM128 BN128 WTM32 WTN64 q341 hiddenBF16 nonzero immutable1
+[Inferior 1 (process 619312) exited normally]
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2

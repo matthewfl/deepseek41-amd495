@@ -1,0 +1,249 @@
+{
+  "scope": "fixed current cached-selector versus K32 sequential complete GU",
+  "predeclared_gate": "at least1.20x each q128/q341, with both ABBA round directions positive",
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture": "5acbf81909d112d9d01acc68c83a40d7e2a2bcc85d1ce3d63bf8bddd73befcd5",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture.cpp": "879dcc8e237c49f8b5349a1188e99625e46a0a02154252ee71d47cfa95b601eb",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/production.hsaco": "bcf1a7ee8cffd0ad471770b924e5e20f6beadc9c9fc51aecde0860947351dcfc",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  },
+  "records": [
+    {
+      "phase": "numerical",
+      "queries": 128,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture",
+        "128"
+      ],
+      "returncode": 0,
+      "wall_seconds": 1.6682625600078609,
+      "inferior_PID": 619277,
+      "all_oracles_PASS": true,
+      "full_inputs_immutable_before_after": true,
+      "full_CPUdecoded_BF16_words": 188743680,
+      "F32_gate_owner_bytes": 9437184
+    },
+    {
+      "phase": "numerical",
+      "queries": 341,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture",
+        "341"
+      ],
+      "returncode": 0,
+      "wall_seconds": 1.5168089150101878,
+      "inferior_PID": 619312,
+      "all_oracles_PASS": true,
+      "full_inputs_immutable_before_after": true,
+      "full_CPUdecoded_BF16_words": 188743680,
+      "F32_gate_owner_bytes": 25141248
+    },
+    {
+      "phase": "timing",
+      "queries": 128,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture",
+        "128"
+      ],
+      "returncode": 0,
+      "wall_seconds": 15.525268686993513,
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "mean_ms": 2.45754149
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "mean_ms": 3.01013185
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "mean_ms": 2.78556773
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "mean_ms": 2.25346006
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "mean_ms": 2.25332231
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "mean_ms": 2.78362696
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "mean_ms": 2.92564078
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "mean_ms": 2.37468622
+        }
+      ],
+      "baseline_mean_ms": 2.3347525200000003,
+      "candidate_mean_ms": 2.87624183,
+      "speedup": 0.8117372105668876,
+      "round_speedups": [
+        0.8128443313826836,
+        0.8106133291972748
+      ],
+      "gate_PASS": false,
+      "inferior_PID": 619347,
+      "all_oracles_PASS": true,
+      "full_inputs_immutable_before_after": true,
+      "full_CPUdecoded_BF16_words": 188743680,
+      "F32_gate_owner_bytes": 9437184
+    },
+    {
+      "phase": "timing",
+      "queries": 341,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture",
+        "341"
+      ],
+      "returncode": 0,
+      "wall_seconds": 15.781443309999304,
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "mean_ms": 6.41975531
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "mean_ms": 7.15828591
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "mean_ms": 7.14495704
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "mean_ms": 6.20548705
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "mean_ms": 6.06516451
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "mean_ms": 7.07777117
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "mean_ms": 7.117144
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "mean_ms": 6.01068062
+        }
+      ],
+      "baseline_mean_ms": 6.1752718725,
+      "candidate_mean_ms": 7.12453953,
+      "speedup": 0.8667608406827101,
+      "round_speedups": [
+        0.8826839063095129,
+        0.8507162589827579
+      ],
+      "gate_PASS": false,
+      "inferior_PID": 619385,
+      "all_oracles_PASS": true,
+      "full_inputs_immutable_before_after": true,
+      "full_CPUdecoded_BF16_words": 188743680,
+      "F32_gate_owner_bytes": 25141248
+    }
+  ],
+  "both_case_followup_gate_PASS": false,
+  "original_exec_session": 74797,
+  "authoritative_exit_code": 0,
+  "host_compile_original_exec_session": 43874,
+  "host_compile_exit_code": 0,
+  "decision": "CLOSE negative; no variants, extra profile, fullFFN or model run"
+}
