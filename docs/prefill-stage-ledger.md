@@ -40,7 +40,8 @@ measured residency or throughput. Current baseline instructions match the
 retained baseline; the candidate adds integer address work but no extra matrix
 pass, global traffic or barriers.
 
-The fixed complete-operation test completed normally (original handle 95360).
+The [fixed complete-operation test](evidence/q2-big-xor-lds-qualified/README.md)
+completed normally (original handle 95360).
 Both route counts passed full F32 baseline/candidate bit equality, independent
 canonical Q2-to-BF16 CPU reference, FP64 spots, poison/tail/guard and immutable
 owner checks before and after timing. The predeclared 1.20x integration gate
