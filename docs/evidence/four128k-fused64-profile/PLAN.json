@@ -1,0 +1,18 @@
+{
+  "status": "prepared, not launched; production build44971 must complete and snapshot must validate",
+  "scope": "matched instrumented four fresh128K prefill, only fused64 attention env changes",
+  "reference": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-current-marker-profile-v1",
+  "build_session": 44971,
+  "runtime_commit": "bc393863",
+  "streams": 4,
+  "tokens_per_stream": 131072,
+  "capacity": 401408,
+  "member_rows": 2048,
+  "max_build_threads": 32,
+  "power_policy": "unchanged balanced",
+  "env_change": {
+    "GGML_CUDA_DS41_PREFILL_FUSED64": "1"
+  },
+  "diagnostic_payload_readbacks": false,
+  "config_sha256": "c0426c3892e06f5933d8ddda4bde8fd1eec44fd616f4b9eebbc885224e2789dd"
+}
