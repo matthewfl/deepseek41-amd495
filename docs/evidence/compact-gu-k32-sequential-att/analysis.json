@@ -1,0 +1,431 @@
+{
+  "scope": "One selected CU1/SIMD0. Raw ticks only; wave count does not prove CTA count. Stall fields overlap across waves; not wall fractions.",
+  "expected_dispatch_id_correction": "Plan guessed 4/5/6. Actual first matching baseline/GATE/UP are 16/17/18, verified from kernel trace. No rerun.",
+  "native_runtime_verified": true,
+  "numerical_and_immutable_oracles": "PASS",
+  "raw_ATT_bytes": {
+    "k32_46254_shader_engine_0_16.att": 4330272,
+    "k32_46254_shader_engine_0_18.att": 2801056,
+    "k32_46254_shader_engine_0_17.att": 1660896
+  },
+  "warnings": [],
+  "dispatches": [
+    {
+      "role": "baseline",
+      "dispatch": 16,
+      "kernel": "void (anonymous namespace)::mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "code_object_hashes": [
+        "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420"
+      ],
+      "complete_real_waves": 16,
+      "complete_sentinel_waves": 0,
+      "peak_recorded_resident_waves": 4,
+      "real_wave_duration_raw_ticks": {
+        "min": 816064,
+        "median": 835670,
+        "p90": 906253,
+        "max": 906297,
+        "sum": 13553713
+      },
+      "K_stage_frontier_gap_raw_ticks": {
+        "min": 2286,
+        "median": 5163,
+        "p90": 6828,
+        "max": 10614,
+        "sum": 6415244
+      },
+      "barriers_per_real_wave": {
+        "min": 177,
+        "median": 177,
+        "p90": 177,
+        "max": 177,
+        "sum": 2832
+      },
+      "barrier_stall_field_raw_ticks": {
+        "min": 0,
+        "median": 0,
+        "p90": 0,
+        "max": 7,
+        "sum": 133
+      },
+      "waves": [
+        {
+          "file": "se0_sm0_sl0_wv2.json",
+          "begin": 1769178,
+          "end": 2599446,
+          "duration": 830268,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl0_wv0.json",
+          "begin": 27046,
+          "end": 933299,
+          "duration": 906253,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl2_wv2.json",
+          "begin": 1769254,
+          "end": 2599685,
+          "duration": 830431,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl3_wv1.json",
+          "begin": 933526,
+          "end": 1769196,
+          "duration": 835670,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl3_wv0.json",
+          "begin": 27131,
+          "end": 933428,
+          "duration": 906297,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl1_wv0.json",
+          "begin": 27050,
+          "end": 933297,
+          "duration": 906247,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl1_wv1.json",
+          "begin": 933376,
+          "end": 1769120,
+          "duration": 835744,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl3_wv2.json",
+          "begin": 1769258,
+          "end": 2599680,
+          "duration": 830422,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl0_wv1.json",
+          "begin": 933372,
+          "end": 1769121,
+          "duration": 835749,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl3_wv3.json",
+          "begin": 2599744,
+          "end": 3415808,
+          "duration": 816064,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl2_wv1.json",
+          "begin": 933522,
+          "end": 1769192,
+          "duration": 835670,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl2_wv0.json",
+          "begin": 27127,
+          "end": 933410,
+          "duration": 906283,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl1_wv3.json",
+          "begin": 2599632,
+          "end": 3415729,
+          "duration": 816097,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl1_wv2.json",
+          "begin": 1769182,
+          "end": 2599532,
+          "duration": 830350,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl2_wv3.json",
+          "begin": 2599740,
+          "end": 3415804,
+          "duration": 816064,
+          "WMMA": 5120
+        },
+        {
+          "file": "se0_sm0_sl0_wv3.json",
+          "begin": 2599628,
+          "end": 3415732,
+          "duration": 816104,
+          "WMMA": 5120
+        }
+      ]
+    },
+    {
+      "role": "gate",
+      "dispatch": 17,
+      "kernel": "void (anonymous namespace)::compact_k32_sequential<false>(unsigned char const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, float const*)",
+      "code_object_hashes": [
+        "bcf1a7ee8cffd0ad471770b924e5e20f6beadc9c9fc51aecde0860947351dcfc"
+      ],
+      "complete_real_waves": 10,
+      "complete_sentinel_waves": 0,
+      "peak_recorded_resident_waves": 10,
+      "real_wave_duration_raw_ticks": {
+        "min": 452348,
+        "median": 1264734,
+        "p90": 1269139,
+        "max": 1269145,
+        "sum": 11029436
+      },
+      "K_stage_frontier_gap_raw_ticks": {
+        "min": 1035,
+        "median": 3652,
+        "p90": 5805,
+        "max": 55235,
+        "sum": 6241993
+      },
+      "barriers_per_real_wave": {
+        "min": 337,
+        "median": 337,
+        "p90": 337,
+        "max": 337,
+        "sum": 3370
+      },
+      "barrier_stall_field_raw_ticks": {
+        "min": 0,
+        "median": 0,
+        "p90": 0,
+        "max": 6,
+        "sum": 166
+      },
+      "waves": [
+        {
+          "file": "se0_sm0_sl0_wv0.json",
+          "begin": 32264,
+          "end": 1297089,
+          "duration": 1264825,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl9_wv0.json",
+          "begin": 1293106,
+          "end": 1745454,
+          "duration": 452348,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl3_wv0.json",
+          "begin": 32349,
+          "end": 1297081,
+          "duration": 1264732,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl1_wv0.json",
+          "begin": 32268,
+          "end": 1297088,
+          "duration": 1264820,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl5_wv0.json",
+          "begin": 32429,
+          "end": 1296098,
+          "duration": 1263669,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl2_wv0.json",
+          "begin": 32345,
+          "end": 1297079,
+          "duration": 1264734,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl6_wv0.json",
+          "begin": 32505,
+          "end": 1301650,
+          "duration": 1269145,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl7_wv0.json",
+          "begin": 32509,
+          "end": 1301648,
+          "duration": 1269139,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl8_wv0.json",
+          "begin": 1293102,
+          "end": 1745457,
+          "duration": 452355,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl4_wv0.json",
+          "begin": 32425,
+          "end": 1296094,
+          "duration": 1263669,
+          "WMMA": 2560
+        }
+      ]
+    },
+    {
+      "role": "up",
+      "dispatch": 18,
+      "kernel": "void (anonymous namespace)::compact_k32_sequential<true>(unsigned char const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, float const*)",
+      "code_object_hashes": [
+        "bcf1a7ee8cffd0ad471770b924e5e20f6beadc9c9fc51aecde0860947351dcfc"
+      ],
+      "complete_real_waves": 16,
+      "complete_sentinel_waves": 0,
+      "peak_recorded_resident_waves": 10,
+      "real_wave_duration_raw_ticks": {
+        "min": 1062763,
+        "median": 1231294,
+        "p90": 1234072,
+        "max": 1235086,
+        "sum": 18379312
+      },
+      "K_stage_frontier_gap_raw_ticks": {
+        "min": 1480,
+        "median": 3174,
+        "p90": 4272,
+        "max": 12652,
+        "sum": 8446083
+      },
+      "barriers_per_real_wave": {
+        "min": 337,
+        "median": 337,
+        "p90": 337,
+        "max": 337,
+        "sum": 5392
+      },
+      "barrier_stall_field_raw_ticks": {
+        "min": 0,
+        "median": 0,
+        "p90": 0,
+        "max": 7,
+        "sum": 256
+      },
+      "waves": [
+        {
+          "file": "se0_sm0_sl0_wv0.json",
+          "begin": 31212,
+          "end": 1265284,
+          "duration": 1234072,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl9_wv0.json",
+          "begin": 1262556,
+          "end": 2328093,
+          "duration": 1065537,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl3_wv1.json",
+          "begin": 1262692,
+          "end": 2328700,
+          "duration": 1066008,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl3_wv0.json",
+          "begin": 31297,
+          "end": 1262591,
+          "duration": 1231294,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl1_wv0.json",
+          "begin": 31216,
+          "end": 1265286,
+          "duration": 1234070,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl1_wv1.json",
+          "begin": 1265929,
+          "end": 2328692,
+          "duration": 1062763,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl5_wv0.json",
+          "begin": 31377,
+          "end": 1263319,
+          "duration": 1231942,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl4_wv1.json",
+          "begin": 1265933,
+          "end": 2328768,
+          "duration": 1062835,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl0_wv1.json",
+          "begin": 1265925,
+          "end": 2328689,
+          "duration": 1062764,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl2_wv1.json",
+          "begin": 1262688,
+          "end": 2328697,
+          "duration": 1066009,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl2_wv0.json",
+          "begin": 31293,
+          "end": 1262593,
+          "duration": 1231300,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl6_wv0.json",
+          "begin": 31453,
+          "end": 1266539,
+          "duration": 1235086,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl5_wv1.json",
+          "begin": 1265937,
+          "end": 2328759,
+          "duration": 1062822,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl7_wv0.json",
+          "begin": 31457,
+          "end": 1266540,
+          "duration": 1235083,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl8_wv0.json",
+          "begin": 1262552,
+          "end": 2328094,
+          "duration": 1065542,
+          "WMMA": 2560
+        },
+        {
+          "file": "se0_sm0_sl4_wv0.json",
+          "begin": 31373,
+          "end": 1263558,
+          "duration": 1232185,
+          "WMMA": 2560
+        }
+      ]
+    }
+  ]
+}

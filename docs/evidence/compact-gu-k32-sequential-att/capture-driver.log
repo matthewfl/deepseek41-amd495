@@ -1,0 +1,134 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+Catchpoint 1 (load)
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+process 620419 is executing new program: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2
+0x00007ffff7800000  0x00007ffff7e96000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+0x00007ffff6c00000  0x00007ffff7789000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+0x00007fffee800000  0x00007ffff6b50000  No          /home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-hip.so.0
+0x00007ffff7ea0000  0x00007ffff7f9d000  No          /home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/libggml-base.so.0
+0x00007fffecc00000  0x00007fffee648000  No          /opt/rocm/lib/libamdhip64.so.7
+0x00007fffec800000  0x00007fffecad3000  No          /usr/lib/libstdc++.so.6
+0x00007fffee6c9000  0x00007fffee800000  No          /usr/lib/libm.so.6
+0x00007ffff77d3000  0x00007ffff7800000  No          /usr/lib/libgcc_s.so.1
+0x00007fffec400000  0x00007fffec623000  Yes (*)     /usr/lib/libc.so.6
+0x00007fffec6c9000  0x00007fffec800000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../librocprofiler-sdk-rocpd.so.1
+0x00007ffff7e97000  0x00007ffff7e9c000  Yes (*)     /usr/lib/libpthread.so.0
+0x00007ffff77ce000  0x00007ffff77d3000  No          /usr/lib/libdl.so.2
+0x00007ffff77c9000  0x00007ffff77ce000  No          /usr/lib/librt.so.1
+0x00007ffff77be000  0x00007ffff77c9000  No          /usr/lib/libatomic.so.1
+0x00007fffecb4e000  0x00007fffecc00000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+0x00007fffeb600000  0x00007fffec26f000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../libamd_comgr.so.3
+0x00007ffff779c000  0x00007ffff77bc000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+0x00007fffec2a4000  0x00007fffec400000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+0x00007ffff6be6000  0x00007ffff6c00000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+0x00007ffff6bcd000  0x00007ffff6be6000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+0x00007fffec629000  0x00007fffec6c9000  No          /opt/rocm/lib/libhipblas.so.3
+0x00007fffeb000000  0x00007fffeb507000  No          /opt/rocm/lib/libhipblaslt.so.1
+0x00007fffe0000000  0x00007fffeae2c000  No          /opt/rocm/lib/librocblas.so.5
+0x00007ffff6b89000  0x00007ffff6bcd000  No          /opt/rocm/lib/librocprofiler-register.so.0
+0x00007fffdfa00000  0x00007fffdfe22000  No          /opt/rocm/lib/libhsa-runtime64.so.1
+0x00007ffff6b68000  0x00007ffff6b89000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+0x00007fffeb52c000  0x00007fffeb600000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+0x00007fffee694000  0x00007fffee6c9000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+0x00007fffee679000  0x00007fffee694000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+0x00007fffdaa00000  0x00007fffdf991000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../llvm/lib/libclang-cpp.so.23.0git
+0x00007fffd3200000  0x00007fffda947000  No          /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/../llvm/lib/libLLVM.so.23.0git
+0x00007fffa8200000  0x00007fffd3026000  No          /opt/rocm/lib/librocsolver.so.0
+0x00007ffff778f000  0x00007ffff7794000  No          /opt/rocm/lib/libroctx64.so.4
+0x00007fffa6600000  0x00007fffa812a000  No          /opt/rocm/lib/librocroller.so.1
+0x00007fffee64f000  0x00007fffee679000  No          /usr/lib/libfmt.so.12
+0x00007fffecafa000  0x00007fffecb4e000  No          /usr/lib/libglog.so.2
+0x00007fffecadb000  0x00007fffecafa000  No          /usr/lib/libelf.so.1
+0x00007ffff6b51000  0x00007ffff6b68000  No          /usr/lib/libdrm.so.2
+0x00007fffec297000  0x00007fffec2a4000  No          /usr/lib/libdrm_amdgpu.so.1
+0x00007fffec289000  0x00007fffec297000  No          /usr/lib/libnuma.so.1
+0x00007fffeafa9000  0x00007fffeb000000  No          /usr/lib/libyaml-cpp.so.0.9
+0x00007fffeaf7a000  0x00007fffeafa9000  No          /usr/lib/libgflags.so.2.2
+0x00007fffeb511000  0x00007fffeb52c000  No          /usr/lib/libz.so.1
+0x00007fffeae94000  0x00007fffeaf7a000  No          /usr/lib/libzstd.so.1
+(*): Shared library is missing debugging information.
+W1106 13:31:09.332602  620419 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.055859 sec
+W1106 13:31:09.349317  620419 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture 128' ::     0.000000 sec
+W1106 13:31:09.508153  620419 tool.cpp:3082] HSA version 1.18.0 initialized (instance=0)
+E1106 13:31:09.519060  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_gfx1151_code_object_id_1.out
+E1106 13:31:09.545316  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_gfx1151_code_object_id_2.out
+E1106 13:31:09.587337  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_gfx1151_code_object_id_3.out
+SCALE_STATE block0 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block1 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block2 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block3 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block4 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block5 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block6 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block7 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block8 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block9 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block10 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block11 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block12 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block13 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block14 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block15 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block16 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block17 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block18 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+SCALE_STATE block19 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1
+E1106 13:31:09.704336  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_gfx1151_code_object_id_4.out
+MODULE_ROUTED explicit_args17 nonnull_pointer_arrays1 formats16 immutable_device_modules1 baseline_separate_c382_candidate_sequential2launches1
+E1106 13:31:10.502532  620425 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_46254_shader_engine_0_16.att
+E1106 13:31:10.504987  620425 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_46254_shader_engine_0_17.att
+E1106 13:31:10.507312  620425 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_46254_shader_engine_0_18.att
+CHECK canonical_vs_cached_selector_F32_poisoned bytes9437184 bitexact1
+CHECK canonical_vs_K32_sequential_F32_poisoned bytes9437184 bitexact1
+CHECK F32_vs_CPUdecoded_BF16_GEMM_poisoned bytes9437184 bitexact1
+CHECK canonical_vs_cached_selector_full_hidden bytes4718592 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes4718592 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes4718592 bitexact1
+CHECK hidden_phasebefore_timing words2359296 finite1 nonzero2359296 no_NaN_poison1
+CHECK FP64spots32 NMSE2.41141893031e-10 CPUdecoded_words188743680 queries128
+CHECK RAW_GATE FP64spots32 NMSE4.5218407699e-11 owner_bytes9437184 all_finite1
+IMMUTABLE_ROUTED pointer_arrays_formats exact1
+IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1
+IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1
+IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1
+IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1
+IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1
+IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1
+IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1
+CHECK canonical_vs_cached_selector_full_hidden bytes4718592 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes4718592 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes4718592 bitexact1
+CHECK hidden_phaseafter_timing words2359296 finite1 nonzero2359296 no_NaN_poison1
+CHECK fresh_post_F32_cached bytes9437184 bitexact1
+CHECK fresh_post_F32_K32 bytes9437184 bitexact1
+CHECK fresh_post_F32_CPUdecoded_reference bytes9437184 bitexact1
+CHECK canonical_vs_cached_selector_full_hidden bytes4718592 bitexact1
+CHECK canonical_vs_K32_sequential_full_hidden bytes4718592 bitexact1
+CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes4718592 bitexact1
+CHECK hidden_phaseafter_fresh_F32 words2359296 finite1 nonzero2359296 no_NaN_poison1
+CHECK fresh_post_F32_gate_FP64qualified_exact1
+IMMUTABLE_ROUTED pointer_arrays_formats exact1
+IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1
+IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1
+IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1
+IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1
+IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1
+IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1
+IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1
+PASS canonical/cached/K32sequential IQ2 GU same BM128 BN128 WTM32 WTN64 q128 hiddenBF16 nonzero immutable1
+W1106 13:31:10.824345  620419 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/compact-k32-sequential-host-v1/fixture 128' ::     1.475027 sec
+E1106 13:31:10.830700  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_kernel_trace.csv
+E1106 13:31:10.831879  620419 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/k32_agent_info.csv
+W1106 13:31:13.939748  620419 simple_timer.cpp:55] [rocprofv3] output generation ::     3.111158 sec
+W1106 13:31:13.940260  620419 simple_timer.cpp:55] [rocprofv3] tool finalization ::     3.111699 sec
+[Inferior 1 (process 620419) exited normally]
