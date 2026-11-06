@@ -1566,10 +1566,19 @@ extern "C" __global__ __launch_bounds__(256) void ds4_hc_f32_partial(const float
     for (int j = 0; j < T; ++j)
       xs[j][tid] = x[(token + j) * K + base + tid];
     __syncthreads();
+    // Independent coefficient packet; arithmetic below remains ascending K32.
+    float coeff[8][3];
+#pragma unroll
+    for (int q = 0; q < 8; ++q) {
+      const int i = lane + q * 32;
+#pragma unroll
+      for (int r = 0; r < 3; ++r)
+        coeff[q][r] = w[(wave * 3 + r) * K + base + i];
+    }
 #pragma unroll 1
-    for (int i = lane; i < C; i += 32) {
-      const float a = w[(wave * 3 + 0) * K + base + i], b = w[(wave * 3 + 1) * K + base + i],
-                  c = w[(wave * 3 + 2) * K + base + i];
+    for (int q = 0; q < 8; ++q) {
+      const int i = lane + q * 32;
+      const float a = coeff[q][0], b = coeff[q][1], c = coeff[q][2];
 #pragma unroll
       for (int j = 0; j < T; ++j) {
         const float v = xs[j][i];
