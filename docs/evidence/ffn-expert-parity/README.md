@@ -1,0 +1,11 @@
+# Complete FFN expert parity control
+
+Private ordinary asynchronous control, same DSO and immutable helpers/weights/workspace, compares canonical serial (0), partition serial (1), and two-group overlap (2). No production source changed. GU even BIG+SMALL records readiness; child executes even compact down while main executes odd GU; main joins child before all native work, odd down, native down, and combine. Fixture-owned stream/events precede execution and child drains before owners retire. No attention or second backend.
+
+One device compile succeeded; initial host compile failed only for missing ggml-ds41-bulk.h include. Host-only repair reused the identical compiled HIP object/DSO. Original build.log and host-repair-build.log retained. Both private APIs are dynamically exported. Fresh metadata: big GU 253 VGPR/46 SGPR/55296 LDS; big down169/48/36864; small GU114/36/27648; small down107/40/27648. All wave32, private0, spills0. Necessary resource fit does not establish simultaneous placement.
+
+GDB exited normally (inferior557626, status0). Canonical reference full output/shared/normalized/routes/journals/completions, scratch routing IDs/bounds/descriptors, and full poisoned hidden+routed matched modes1/2/0 exactly. Full input and mixed compact/native weights stayed unchanged; owners refunded. Routes:9425 native of49152. No native_hidden comparison was made.
+
+Six symmetric timing windows, each four whole FFN calls and over1s, produced mean GPU times280.255890ms canonical,286.931118ms partition serial,288.000134ms overlap. Thus overlap is2.76% slower than canonical and0.37% slower than partition serial in this fixture. Validation copies and input poison are outside timing; per-call journal reset precedes the start event equally for all modes. All compute/conversion/descriptor/partition/event/join/combine costs lie inside. This result does not distinguish failed concurrent placement from interference; no trace has yet run. No clock telemetry, cold/capture serving claim, or TPS forecast.
+
+Artifacts: ~/.cache/ds41-runs/ffn-expert-parity-v1, including exact commands, host/source hashes, frozen runtime/archive pins and hashes of every imported HIP link object. Frozen graph ABI source is bfbfe642; non-MMB HIP objects are explicitly recorded current-build inputs, so this is a private comparative DSO, not the exact frozen serving DSO.
