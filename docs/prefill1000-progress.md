@@ -2,7 +2,17 @@
 
 The current objective is **1000 aggregate fresh prefill tokens/s across four concurrent 131072-token streams**, keeping current activation precision, adaptive expert policy and power mode. The earlier 1600-TPS analysis remains historical context, not the current completion gate.
 
-The completed baseline is 401.849 TPS, or 1304.689 seconds for 524288 prompt tokens. The new target allows 524.288 seconds and needs a 2.489× end-to-end improvement. The executed arithmetic schedule requires approximately 18.416 useful TFLOPS at the target rate. This arithmetic requirement excludes codec/scalar overhead and does not itself prove attainability.
+The latest completed lightweight untraced run measures **573.333 TPS / 914.457 seconds**. The same-binary timer-free tracing control measures **571.497 TPS**, versus 497.182 TPS with tracing; those two runs show why profiler overhead must be separated from kernel gains. The 1000 TPS target remains open. The latest result requires saving 390.169 seconds, or about 1.744x further throughput.
+
+The [current stage ledger](prefill-stage-ledger.md) links both measurement scopes. The [untraced phase profile](evidence/four128k-lightweight-wall/README.md) attributes 54.03% to preparation, 42.26% to packed FFN compute and 2.62% to member finish; preparation includes GPU work. Build/allocation and scheduler gaps are negligible at this scale. These wall spans must not be added to the separate traced kernel-family table.
+
+The current architectural discriminator is [complete FFN plus four independent current attention operators](evidence/ffn-current-fused64-overlap/README.md): all correctness/refund gates pass, but serial 402.215 ms versus concurrent 377.782 ms gives only 1.0647x for this controlled packet. This omits dense/indexer/HC/Engram preparation, uses a different native-route distribution, and is not a serving TPS result. A bounded same-binary trace is pending to attribute temporal overlap and contention. The [two-tile wavefront source audit](design/prefill-two-tile-prepare-ffn-wavefront.md) records real frontier, selection-buffer, replay-permit and simultaneous-memory requirements; no server rewrite is yet justified.
+
+The following sections retain the investigation history and closed controls. Their references to “next” describe the decision at that point, not additional queued experiments.
+
+## Historical starting point
+
+The original completed baseline was 401.849 TPS, or 1304.689 seconds for 524288 prompt tokens. The new target allows 524.288 seconds and needs a 2.489× end-to-end improvement. The executed arithmetic schedule requires approximately 18.416 useful TFLOPS at the target rate. This arithmetic requirement excludes codec/scalar overhead and does not itself prove attainability.
 
 ## Current evidence and next decision
 
