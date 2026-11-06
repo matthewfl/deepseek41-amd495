@@ -1,0 +1,24 @@
+{
+  "DSO_sha256": "686a4136539ca3978c7867f4623753d08218fcd464095c6bffad438ff6a0ee74",
+  "exact_module_membership": {
+    "selector": {
+      "module_sha256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+      "occurrences": 1
+    },
+    "HC": {
+      "module_sha256": "3f1fb45269690dcfb9cfeaec62a6a0fae29c66ddc47bde4e6585136b8cab9df1",
+      "occurrences": 1
+    },
+    "backend": {
+      "module_sha256": "18c1b52de99caaa0c7b42fc544dd5e3e7cb412a87a8186411990923a912af303",
+      "occurrences": 1
+    },
+    "old_MMB": {
+      "module_sha256": "fc178d3e65e08661887e2ac782215645d520d23902c5c2ff16bb66fd9b6e460a",
+      "occurrences": 0
+    }
+  },
+  "all234_inputpins_unchanged": true,
+  "immutable231objects_preserved": true,
+  "GPU_executed": false
+}
