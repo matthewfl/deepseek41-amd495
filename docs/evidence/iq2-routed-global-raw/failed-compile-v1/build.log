@@ -1,0 +1,72 @@
+/home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1003:55: error: no viable overloaded '='
+ 1003 |                         if ((ks & 3) == 0) { iq2_gd[i]=g->d; iq2_ud[i]=u->d; }
+      |                                              ~~~~~~~~~^~~~~
+/home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:976:40: note: while substituting into a lambda expression here
+  976 |     auto load_regs = [&](const int ks) {
+      |                                        ^
+/home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1290:5: note: in instantiation of function template specialization '(anonymous namespace)::mmb_global_raw_tile_gemm_glu<128, 128, 32, 64, 48, true, true, true, (lambda at /home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1291:9), (lambda at /home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1291:87)>' requested here
+ 1290 |     mmb_global_raw_tile_gemm_glu<BM, BN, WTM, WTN, WTYPE, true, DS4, true>(gate_weight + (size_t)m0 * wrow_bytes, up_weight + (size_t)m0 * wrow_bytes, wrow_bytes, M - m0, Xh, K,
+      |     ^
+/home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1297:2: note: in instantiation of function template specialization '(anonymous namespace)::mmb_global_raw_routed_glu_kernel<128, 128, 32, 64, 48, true>' requested here
+ 1297 |  mmb_global_raw_routed_glu_kernel<128,128,32,64,48,true><<<grid,256,0,stream>>>(g,u,gp,up,eb,x,d,dh,sf,src,dst,bounds,desc,M,K,limit,formats);
+      |  ^
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:124:11: note: candidate function not viable: cannot bind reference in address space '1' to object in generic address space in 1st argument
+  124 |   __half& operator=(const __half&) = default;
+      |           ^         ~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:126:11: note: candidate function not viable: cannot bind reference in address space '1' to object in generic address space in 1st argument
+  126 |   __half& operator=(__half&&) = default;
+      |           ^         ~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:128:11: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const __half_raw' for 1st argument
+  128 |   __half& operator=(const __half_raw& x) {
+      |           ^         ~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:133:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const __half_raw' for 1st argument
+  133 |   volatile __half& operator=(const __half_raw& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:137:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const volatile __half_raw &' for 1st argument
+  137 |   volatile __half& operator=(const volatile __half_raw& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:141:11: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to '__half_raw' for 1st argument
+  141 |   __half& operator=(__half_raw&& x) {
+      |           ^         ~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:145:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to '__half_raw' for 1st argument
+  145 |   volatile __half& operator=(__half_raw&& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:149:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'volatile __half_raw' for 1st argument
+  149 |   volatile __half& operator=(volatile __half_raw&& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:86:40: note: candidate template ignored: disabled by 'enable_if' [with T = ggml_half]
+   86 |     typename __hip_internal::enable_if<cond, T>::type;
+      |                                        ^
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:86:40: note: candidate template ignored: disabled by 'enable_if' [with T = ggml_half]
+/home/llm-server/.cache/ds41-runs/iq2-routed-global-raw-compile-v1/mmb.cu:1003:71: error: no viable overloaded '='
+ 1003 |                         if ((ks & 3) == 0) { iq2_gd[i]=g->d; iq2_ud[i]=u->d; }
+      |                                                              ~~~~~~~~~^~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:124:11: note: candidate function not viable: cannot bind reference in address space '1' to object in generic address space in 1st argument
+  124 |   __half& operator=(const __half&) = default;
+      |           ^         ~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:126:11: note: candidate function not viable: cannot bind reference in address space '1' to object in generic address space in 1st argument
+  126 |   __half& operator=(__half&&) = default;
+      |           ^         ~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:128:11: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const __half_raw' for 1st argument
+  128 |   __half& operator=(const __half_raw& x) {
+      |           ^         ~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:133:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const __half_raw' for 1st argument
+  133 |   volatile __half& operator=(const __half_raw& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:137:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'const volatile __half_raw &' for 1st argument
+  137 |   volatile __half& operator=(const volatile __half_raw& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:141:11: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to '__half_raw' for 1st argument
+  141 |   __half& operator=(__half_raw&& x) {
+      |           ^         ~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:145:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to '__half_raw' for 1st argument
+  145 |   volatile __half& operator=(__half_raw&& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:149:20: note: candidate function not viable: no known conversion from 'const __attribute__((address_space(1))) ggml_half' (aka 'const __attribute__((address_space(1))) __half') to 'volatile __half_raw' for 1st argument
+  149 |   volatile __half& operator=(volatile __half_raw&& x) volatile {
+      |                    ^         ~~~~~~~~~~~~~~~~~~~~~~~
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:86:40: note: candidate template ignored: disabled by 'enable_if' [with T = ggml_half]
+   86 |     typename __hip_internal::enable_if<cond, T>::type;
+      |                                        ^
+/opt/rocm/include/hip/amd_detail/amd_hip_fp16.h:86:40: note: candidate template ignored: disabled by 'enable_if' [with T = ggml_half]
+2 errors generated when compiling for host.

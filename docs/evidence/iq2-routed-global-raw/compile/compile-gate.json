@@ -1,0 +1,185 @@
+{
+  "status": "PASS compile/resource/source identity; NO GPU",
+  "unchanged_existing_functions": 259,
+  "baseline_name": "_ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+  "candidate_name": "_ZN12_GLOBAL__N_132mmb_global_raw_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+  "resources": {
+    "baseline": {
+      "vgpr_count": 253,
+      "sgpr_count": 46,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "wavefront_size": 32,
+      "workgroup_processor_mode": 1,
+      "LDS": 55296
+    },
+    "candidate": {
+      "vgpr_count": 253,
+      "sgpr_count": 46,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "wavefront_size": 32,
+      "workgroup_processor_mode": 1,
+      "LDS": 55296
+    }
+  },
+  "exact16_WMMA_register_operand_order": true,
+  "same_kernel_argument_offset_sizes": [
+    [
+      0,
+      8
+    ],
+    [
+      8,
+      8
+    ],
+    [
+      16,
+      8
+    ],
+    [
+      24,
+      8
+    ],
+    [
+      32,
+      8
+    ],
+    [
+      40,
+      8
+    ],
+    [
+      48,
+      8
+    ],
+    [
+      56,
+      8
+    ],
+    [
+      64,
+      1
+    ],
+    [
+      72,
+      8
+    ],
+    [
+      80,
+      8
+    ],
+    [
+      88,
+      8
+    ],
+    [
+      96,
+      8
+    ],
+    [
+      104,
+      4
+    ],
+    [
+      108,
+      4
+    ],
+    [
+      112,
+      4
+    ],
+    [
+      120,
+      8
+    ],
+    [
+      128,
+      4
+    ],
+    [
+      132,
+      4
+    ],
+    [
+      136,
+      4
+    ],
+    [
+      140,
+      2
+    ],
+    [
+      142,
+      2
+    ],
+    [
+      144,
+      2
+    ],
+    [
+      146,
+      2
+    ],
+    [
+      148,
+      2
+    ],
+    [
+      150,
+      2
+    ],
+    [
+      168,
+      8
+    ],
+    [
+      176,
+      8
+    ],
+    [
+      184,
+      8
+    ],
+    [
+      192,
+      2
+    ]
+  ],
+  "static_opcode_delta": {
+    "flat_load_b64": -16,
+    "flat_load_d16_b16": -8,
+    "flat_load_d16_hi_b16": -8,
+    "global_load_b64": 16,
+    "global_load_d16_b16": 8,
+    "global_load_d16_hi_b16": 8,
+    "s_waitcnt": -3
+  },
+  "baseline_flat_loads": {
+    "b64": 16,
+    "d16_b16": 8,
+    "d16_hi_b16": 8
+  },
+  "candidate_FLAT": 0,
+  "candidate_global_raw_loads": {
+    "b64": 16,
+    "d16_b16": 8,
+    "d16_hi_b16": 8
+  },
+  "barriers": 35,
+  "baseline_gl0_inv": 27,
+  "candidate_gl0_inv": 27,
+  "caveat": "GLOBAL reads remove raw G/U FLAT instruction counter participation; current trace producer links do not establish prior FLAT interference, and data-dependent VMEM waits/barriers remain. No performance claim.",
+  "hashes": {
+    "mmb.cu": "8cd02a0ad74c9a21cda4ac38f4211993578b85eee942210d715226380cf0f3e2",
+    "helper.cuh": "64d4cbd8e4f40c3af52483a44e210da5952c15263b9ffafc94f771a62d8e5a45",
+    "wrapper.cuh": "cabe64fdef1ec2337a273e1e27ac49c402e0bbdb4526ee317a826fbeb9633999",
+    "mmb-hip-amdgcn-amd-amdhsa-gfx1151.out": "4c514db448e3b0d8d06d28295550677bb180e75c58e1183e31c6a5289d13a1c9",
+    "libggml-hip.so.0": "c390a6379022c1028ea04278569bdfe829b08113d1d7c14cdd04e9517c30a23c",
+    "baseline.s": "d996a2f3d758864b015721ab9f85f24ebc82b0be05ef3af6ebf5f4333489941c",
+    "candidate.s": "ab6ceeb477d0930410537a3e610ca1f8e4305d7179f50b87da33ffab614a2a4d",
+    "metadata.txt": "653a610f5bc97e5e8cf117944ecc935fb8802d539418d2742082b8fcf8dab7fd"
+  }
+}
