@@ -1,0 +1,52 @@
+{
+  "run": {
+    "arm": "OFF",
+    "exit": 1,
+    "wall_s": 46.06569562701043,
+    "pins_equal": true
+  },
+  "first_failure": "baseline VMM bootstrap failed: out of memory",
+  "stack": [
+    "VmmExpertArena::load",
+    "VmmBaselineSource::bootstrap",
+    "load_deepseek4_gguf_partial",
+    "DeepSeek4Backend::load_model",
+    "DeepSeek4Backend::init",
+    "driver main"
+  ],
+  "OFF_failed_before_owner_freeze": true,
+  "ON_started": false,
+  "logit_files": 0,
+  "external_files_statchecked": 67,
+  "external_stat_changes": [],
+  "runtime_difference": {
+    "profiled_failed": {
+      "libamdhip64.so.7": {
+        "path": "/home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7",
+        "sha256": "6f3c9fe6b655a611e04a9a5a157cb46c425717e2873973f11a67bb6bbf6587b5"
+      },
+      "libamd_comgr.so.3": {
+        "path": "/home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamd_comgr.so.3",
+        "sha256": "e92325739513af0c8cc770e52ab21d599335f1c9910bf46324e1fb3c5f4ed43c"
+      },
+      "libhsa-runtime64.so.1": {
+        "path": "/home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1",
+        "sha256": "1961df7d395b62d9b7c0086e0a247a02d0e97129eb9d8b28acb0e0a597e819f5"
+      }
+    },
+    "production_order": {
+      "libamdhip64.so.7": {
+        "path": "/opt/rocm/lib/libamdhip64.so.7",
+        "sha256": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91"
+      },
+      "libhsa-runtime64.so.1": {
+        "path": "/opt/rocm/lib/libhsa-runtime64.so.1",
+        "sha256": "94ad6c085a80ad77b8effa4f6d441f0d2aa9689e468308493ff8716163b36bfa"
+      },
+      "libamd_comgr.so.3": {
+        "path": "/opt/rocm/lib/libamd_comgr.so.3",
+        "sha256": "448e4594dde293d9407e1b8cbb73a1320de9f79a43bf0f3c786b8a950c799f73"
+      }
+    }
+  }
+}
