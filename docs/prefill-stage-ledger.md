@@ -26,6 +26,25 @@ packets, not new full-server throughput measurements. The indexer is the next
 instruction-level diagnostic; its older full-run43.271s scoring budget alone
 cannot close the396.110s saving required by the latest production run.
 
+## Qualified F32 HC component control
+
+The [F32 RMS/coefficient control](evidence/hc-f32-rms-dot-qualified/README.md)
+passes actual-weight numerical/FP64/extreme-input checks, captured replay,
+guard bands and workspace refunds. Normalization plus projection measured
+4.4240→2.7432ms (1.613x); complete HC-pre with the unchanged Sinkhorn/split and
+previous-coefficient collapse measured6.3611→4.73285ms (1.344x). Both paired
+rounds agree in direction. These are component measurements, not integrated
+PREP or full-model results. The approximately2x stage aim was missed.
+
+An initial fixture incorrectly forced `GGML_PREC_F32`, which, with the saved
+MMB split flag, selected an approximate baseline absent from production HC.
+That result is excluded. The corrected baseline preserves production's default
+precision metadata, and all original numerical thresholds remain unchanged.
+The new kernel retains F32 operands/arithmetic but reassociates normalization
+and dot reductions. Next steps are instruction profiling of this positive
+control and a guarded backend-fusion design; production defaults and the
+569.632TPS server measurement are unchanged.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
