@@ -1,0 +1,19 @@
+{
+  "run": {
+    "arm": "OFF",
+    "exit": 255,
+    "wall_s": 303.2276988730009,
+    "pins_equal": true
+  },
+  "scope": "native runtime corrected attempt; startup deadline, NOTdeadlock/quality/OOM failure",
+  "native_runtime_actual_maps": true,
+  "model_forward_reached": false,
+  "baseline_completed_line": "[ds41-baseline-vmm] resident_bytes=152882544640 metadata=8MiB staging=8MiB group_experts=2 ready=1 original_tensor_strides=1",
+  "ON_started": false,
+  "logits_files": 0,
+  "external_stat_changes": [],
+  "external_stat_checked": 67,
+  "kernel_csv_bytes": 0,
+  "HIP_csv_bytes": 0,
+  "log_sha256": "414246586215abb4098f4503f1006c5b759b65b27f4a095f758b9a43b82dfef0"
+}

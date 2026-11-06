@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One root-authorized OFF/ON model screen, immutable binary, no retry."""
 import pathlib,json,hashlib,subprocess,fcntl,os,time,signal,threading,csv,re
-h=pathlib.Path.home()/'.cache/ds41-runs';p=h/'hc-model-quality-v3';out=p/'run-v2';out.mkdir(exist_ok=False);j=json.load(open(p/'plan.json'));gate=json.load(open(p/'compile-gate.json'));sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest();pins={**j['pins'],str(p/'driver'):gate['binary_sha256'],str(p/'prompts.json'):sha(p/'prompts.json')};assert all(sha(f)==v for f,v in pins.items());sdk=pathlib.Path.home()/'.cache/ds41-sdk-attach-7.14';results=[]
+h=pathlib.Path.home()/'.cache/ds41-runs';p=h/'hc-model-quality-v3';out=p/'run-v3';out.mkdir(exist_ok=False);j=json.load(open(p/'plan.json'));gate=json.load(open(p/'compile-gate.json'));sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest();pins={**j['pins'],str(p/'driver'):gate['binary_sha256'],str(p/'prompts.json'):sha(p/'prompts.json')};assert all(sha(f)==v for f,v in pins.items());sdk=pathlib.Path.home()/'.cache/ds41-sdk-attach-7.14';results=[]
 # Pin all external payload identities without rereading the huge model tensor payload.
 model=pathlib.Path(j['model']);paths=[model,pathlib.Path(j['environment']['LUCE_DS41_CHECKPOINT_CATALOG'])] if 'LUCE_DS41_CHECKPOINT_CATALOG'in j['environment']else[model]
 sidecar=j['environment'].get('LUCE_DS41_EXPERT_SIDECARS')
@@ -32,12 +32,12 @@ with(pathlib.Path.home()/'.cache/ds41-gpu.lock').open('a')as lock,(pathlib.Path.
    if 'libamdhip64.so' in line or 'libhsa-runtime64.so' in line:
     f=pathlib.Path(line.split('=>')[1].strip().split()[0]);assert str(f).startswith('/opt/rocm/lib/');native_maps[f.name.split('.so')[0]]=str(f.resolve());pins[str(f)]=sha(f)
   assert len(native_maps)==2
-  cmd=['timeout' ,'--kill-after=5s','600s','gdb','--batch','--return-child-result','-x',str(gdb),'--args','/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),'--kernel-trace','--marker-trace','--hip-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(d/'sdk'),'--output-file','quality','--',str(p/'driver'),'--run',str(p/'prompts.json'),str(data)]
-  (d/'plan.json').write_text(json.dumps({'command':cmd,'environment':env,'pins':pins,'external_stat_pins':external,'expected_native_runtime_maps':native_maps,'ready_forward_deadline_s':180,'startup_deadline_s':300},indent=2)+'\n');done=threading.Event();ready=threading.Event();t=time.monotonic()
+  cmd=['timeout' ,'--kill-after=5s','900s','gdb','--batch','--return-child-result','-x',str(gdb),'--args','/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),'--kernel-trace','--marker-trace','--hip-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(d/'sdk'),'--output-file','quality','--',str(p/'driver'),'--run',str(p/'prompts.json'),str(data)]
+  (d/'plan.json').write_text(json.dumps({'command':cmd,'environment':env,'pins':pins,'external_stat_pins':external,'expected_native_runtime_maps':native_maps,'ready_forward_deadline_s':180,'startup_deadline_s':600},indent=2)+'\n');done=threading.Event();ready=threading.Event();t=time.monotonic()
   with(d/'gdb.log').open('w')as log:
    child=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=env,start_new_session=True);print('RUN',arm,'PROCESS',child.pid,flush=True)
    def deadline():
-    if not ready.wait(300):
+    if not ready.wait(600):
      if not done.is_set():killtree(child.pid)
      return
     if not done.wait(180):killtree(child.pid)

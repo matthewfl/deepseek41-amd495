@@ -1,0 +1,37 @@
+{
+  "scope": "ONE predeclared fresh run-v3; same native runtime/binary/cfg/policy/prompts; only startup600/ready180/total900 limits changed",
+  "source": "/home/llm-server/ds41-prep-packet/bench/run_hc_model_quality.py",
+  "source_sha256": "9d01ab62e26c4781666cd165365e1d03963b67dc8aa591e93475c6c2178fc8ab",
+  "command": [
+    "python3",
+    "/home/llm-server/ds41-prep-packet/bench/run_hc_model_quality.py"
+  ],
+  "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3/runtime:/opt/rocm/lib:/home/llm-server/.cache/ds41-sdk-attach-7.14/lib",
+  "native_runtime_pins": {
+    "/opt/rocm/lib/libamdhip64.so.7": {
+      "resolved": "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+      "sha256": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91"
+    },
+    "/opt/rocm/lib/libhsa-runtime64.so.1": {
+      "resolved": "/opt/rocm/lib/libhsa-runtime64.so.1.18.0",
+      "sha256": "94ad6c085a80ad77b8effa4f6d441f0d2aa9689e468308493ff8716163b36bfa"
+    },
+    "/opt/rocm/lib/libamd_comgr.so.3": {
+      "resolved": "/opt/rocm/lib/libamd_comgr.so.3.0.0",
+      "sha256": "448e4594dde293d9407e1b8cbb73a1320de9f79a43bf0f3c786b8a950c799f73"
+    }
+  },
+  "driver_sha256": "d0d0eac4681b63f49b84d1a1ae8fff9b3e7558af4722bf759b6c78c983705672",
+  "prompts_sha256": "c82c0602e6c080ad1b2c669b34af5273adbecc1d40b69b1704b8146a53015264",
+  "actual_maps_gate": "/proc/inferior/maps snapshot at ggml_cuda_init; nativeHIP/HSA exactrealpaths required; SDKruntimeforbidden; kill/reap onobserverfailure",
+  "deadlines": {
+    "startup_s": 600,
+    "after_OWNER_FREEZE_s": 180,
+    "GDB_total_s": 900
+  },
+  "GPU_executed": false,
+  "previous_known_processes_verified_gone": [
+    614363,
+    614390
+  ]
+}
