@@ -1,0 +1,50 @@
+{
+  "scope": "Offline HTTP-clipped census; adjacency does not prove tensor/API identity.",
+  "analysis": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/analysis.json",
+  "analysis_sha256": "50b77f02344c802262b20f034cde1f00d687edb8100e65ce4d769afdfad32adc",
+  "trace": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/sdk/cohort-prefill128k4_kernel_trace.csv",
+  "trace_sha256": "20495f2424bbae55e02d4829f156af58d9bec097db8eeb0cacb20c3f496c436e",
+  "begin_ns": 159940602241514,
+  "end_ns": 161107062389861,
+  "wall_s": 1166.460148347,
+  "gpu_uncovered_wall_s": 93.810124306,
+  "groups": {
+    "copy512": {
+      "calls": 731926,
+      "kernel_s": 2.472153866004114,
+      "token_rows": 0
+    },
+    "ds4_hc_collapse_kernel": {
+      "calls": 10768,
+      "kernel_s": 10.501216039999953,
+      "token_rows": 21726208
+    },
+    "ds4_hc_pre_mix_kernel_t": {
+      "calls": 10688,
+      "kernel_s": 9.58919366500002,
+      "token_rows": 21725888
+    },
+    "half": {
+      "calls": 705788,
+      "kernel_s": 1.1894597980005288,
+      "token_rows": 0
+    },
+    "ds4_hc_post_vec4_kernel": {
+      "calls": 10440,
+      "kernel_s": 16.97478320700003,
+      "token_rows": 21217984
+    }
+  },
+  "adjacency": {
+    "half->copy512": {
+      "count": 700094,
+      "actual_globally_uncovered_gap_s": 2.264723668,
+      "median_gap_us": 2.36
+    },
+    "copy512->half": {
+      "count": 694378,
+      "actual_globally_uncovered_gap_s": 2.239019829,
+      "median_gap_us": 2.36
+    }
+  }
+}
