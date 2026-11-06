@@ -1,0 +1,202 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[hip-wait-policy] device=0 previous=1 requested=4 actual=4 schedule=blocking verified=1
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+STREAMS A=0x555556434320 B=0x555556490900 generic_graphs=0 owned_eager_replay=0 bank_cap=17179869184
+WEIGHTS physical_bytes=4724490240 active_compact=336 active_native=48 unused_compact_native48_retained_and_charged=1 official_versions_not_authenticated=1
+FFN nodes=78 shared_GEMMs=3 shared_codec=MXFP8 router=BF16 rows=8192 graph_buffer_bytes=3122857088 bulk_scratch=1627790896
+ATTENTION member=0 position=129024..131071 buffer=610402560 distinct_owner=1
+ATTENTION member=1 position=129024..131071 buffer=610402560 distinct_owner=1
+ATTENTION member=2 position=129024..131071 buffer=610402560 distinct_owner=1
+ATTENTION member=3 position=129024..131071 buffer=610402560 distinct_owner=1
+OWNER FFN_output ptr=0x7ffc179ce400 bytes=167772160 memory_type=2 host=(nil) device=0x7ffc179ce400 buffer=0x55555680dad0 buft=ROCm0
+OWNER FFN_scratch ptr=0x7ffc219ce400 bytes=1627790896 memory_type=2 host=(nil) device=0x7ffc219ce400 buffer=0x55555680dad0 buft=ROCm0
+OWNER shared_MXFP8_weight ptr=0x7ffc885c5600 bytes=12165120 memory_type=2 host=(nil) device=0x7ffc885c5600 buffer=0x55555695fdf0 buft=ROCm0
+OWNER attention_Q ptr=0x7ffba3e00000 bytes=268435456 memory_type=2 host=(nil) device=0x7ffba3e00000 buffer=0x555556874720 buft=ROCm0
+OWNER attention_KV ptr=0x7ffbb3e00000 bytes=69337088 memory_type=2 host=(nil) device=0x7ffbb3e00000 buffer=0x555556874720 buft=ROCm0
+OWNER attention_output ptr=0x7ffbb8420100 bytes=268435456 memory_type=2 host=(nil) device=0x7ffbb8420100 buffer=0x555556874720 buft=ROCm0
+OWNER attention_Q ptr=0x7ffb7f400000 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb7f400000 buffer=0x55555687a120 buft=ROCm0
+OWNER attention_KV ptr=0x7ffb8f400000 bytes=69337088 memory_type=2 host=(nil) device=0x7ffb8f400000 buffer=0x55555687a120 buft=ROCm0
+OWNER attention_output ptr=0x7ffb93a20100 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb93a20100 buffer=0x55555687a120 buft=ROCm0
+OWNER attention_Q ptr=0x7ffb5aa00000 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb5aa00000 buffer=0x55555687fb20 buft=ROCm0
+OWNER attention_KV ptr=0x7ffb6aa00000 bytes=69337088 memory_type=2 host=(nil) device=0x7ffb6aa00000 buffer=0x55555687fb20 buft=ROCm0
+OWNER attention_output ptr=0x7ffb6f020100 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb6f020100 buffer=0x55555687fb20 buft=ROCm0
+OWNER attention_Q ptr=0x7ffb36000000 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb36000000 buffer=0x555556885520 buft=ROCm0
+OWNER attention_KV ptr=0x7ffb46000000 bytes=69337088 memory_type=2 host=(nil) device=0x7ffb46000000 buffer=0x555556885520 buft=ROCm0
+OWNER attention_output ptr=0x7ffb4a620100 bytes=268435456 memory_type=2 host=(nil) device=0x7ffb4a620100 buffer=0x555556885520 buft=ROCm0
+FINITE words=41943040 energy=146991301 maxabs=15.3769531
+FINITE words=41943040 energy=379532.797 maxabs=0.5390625
+FINITE words=10485760 energy=9588600.07 maxabs=1.75803292
+FINITE words=12288 energy=768.526651 maxabs=0.29125613
+FINITE words=10485760 energy=9588675.35 maxabs=1.7577281
+FINITE words=12288 energy=768.426177 maxabs=0.293504745
+FINITE words=10485760 energy=9588663.41 maxabs=1.75743186
+FINITE words=12288 energy=768.818788 maxabs=0.308157086
+FINITE words=10485760 energy=9588623.08 maxabs=1.75851262
+FINITE words=12288 energy=768.489115 maxabs=0.296892524
+FINITE words=67108864 energy=1524.24183 maxabs=0.0406981632
+FP64_ATTENTION member=0 spots=32 NMSE=2.4852308488e-08 maxabs=3.19904612141e-06
+FINITE words=67108864 energy=1345.04886 maxabs=0.0412709936
+FP64_ATTENTION member=1 spots=32 NMSE=2.40403710369e-08 maxabs=1.69876645454e-06
+FINITE words=67108864 energy=1523.45299 maxabs=0.0405201577
+FP64_ATTENTION member=2 spots=32 NMSE=6.23204349575e-08 maxabs=2.4911272412e-06
+FINITE words=67108864 energy=1458.41268 maxabs=0.0392122976
+FP64_ATTENTION member=3 spots=32 NMSE=3.76234360051e-08 maxabs=1.98463375302e-06
+ROUTES native=9425 total=49152 synthetic_learned_routes_not_fullrun_roster=1
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+WINDOW members=1 mode=0 packets=1 GPU_ms=318.561981 wall_ms=318.610581 window_GPU_ms=318.561981
+WINDOW members=1 mode=1 packets=1 GPU_ms=314.282257 wall_ms=314.31489 window_GPU_ms=314.282257
+WINDOW members=1 mode=2 packets=1 GPU_ms=319.065735 wall_ms=319.091461 window_GPU_ms=319.065735
+WINDOW members=1 mode=2 packets=1 GPU_ms=314.168915 wall_ms=314.19673 window_GPU_ms=314.168915
+WINDOW members=1 mode=1 packets=1 GPU_ms=312.373779 wall_ms=312.402131 window_GPU_ms=312.373779
+WINDOW members=1 mode=0 packets=1 GPU_ms=314.49408 wall_ms=314.523821 window_GPU_ms=314.49408
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=167772160
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=41943040
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=49152
+CHECK exact full serial/concurrent output_route_journal bytes=47344
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+CHECK exact full serial/concurrent output_route_journal bytes=268435456
+WINDOW members=4 mode=0 packets=1 GPU_ms=373.822357 wall_ms=373.873529 window_GPU_ms=373.822357
+WINDOW members=4 mode=1 packets=1 GPU_ms=391.032837 wall_ms=391.082518 window_GPU_ms=391.032837
+WINDOW members=4 mode=2 packets=1 GPU_ms=394.385223 wall_ms=394.431139 window_GPU_ms=394.385223
+WINDOW members=4 mode=2 packets=1 GPU_ms=405.620026 wall_ms=405.638308 window_GPU_ms=405.620026
+WINDOW members=4 mode=1 packets=1 GPU_ms=373.753845 wall_ms=373.772159 window_GPU_ms=373.753845
+WINDOW members=4 mode=0 packets=1 GPU_ms=374.484222 wall_ms=374.533299 window_GPU_ms=374.484222
+CHECK all compact/native weight bytes unchanged
+PHYSICAL used=15055470592 physical=13981728768 peak=15055470592 opaque=1073741824 refs_pinned_and_charged=1 no_MAX_credit=1
+PASS complete_packed_FFN_current_fused64_independent_1_and4_attention_packet_refund
+[Inferior 1 (process 546830) exited normally]
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2

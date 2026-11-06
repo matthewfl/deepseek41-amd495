@@ -1,0 +1,11 @@
+{
+  "returncode": 0,
+  "graph_archive_object_not_pulled": true,
+  "runtime_hashes": {
+    "libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "libggml-hip.so.0": "6a25095040b58c334fcb00b40a1988a035fab85cb96cabda908d9c66dd13d23c"
+  },
+  "binary_sha256": "ca71b2c3e430290957fd54185e0013d2b5c55ac3cd34530de3c5efec18e25665"
+}
