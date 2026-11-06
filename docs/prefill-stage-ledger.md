@@ -132,6 +132,15 @@ must distinguish those quality comparisons from input-independent ownership,
 range, mask, generation and retirement contracts. ON cancellation/restart
 coverage remains incomplete; no full qualification is claimed.
 
+The [semantic lifecycle diagnostic](evidence/hc-f32-stager-semantic/README.md)
+subsequently completed all31 boundaries, cancellation/restart and zero
+outstanding tickets in BOTH arms, with independent per-arm routing coverage,
+selection validity, source generation, format authority and owner checks.
+It retains26 OFF and135 ON quality failures and returns quality-failure status;
+it is not a numerical PASS. Of43,068 observed selected-token sets,42,494 retain
+both entries,571 retain one and3 retain neither. Actual-model logit quality
+remains the next independent gate before integrated timing.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
