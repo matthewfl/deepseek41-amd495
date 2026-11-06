@@ -1,0 +1,199 @@
+{
+  "scope": "whole hidden-only GU GPU-event means; telemetry host-window association with 1s firmware filter, not causal attribution",
+  "cases": {
+    "128": {
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "launches": 408,
+          "elapsed_ms": 1000.19794,
+          "mean_ms": 2.45146554,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1855.35
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "launches": 434,
+          "elapsed_ms": 1000.64466,
+          "mean_ms": 2.30563285,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1876.55
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "launches": 441,
+          "elapsed_ms": 1000.98266,
+          "mean_ms": 2.26980196,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1886.1
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "launches": 413,
+          "elapsed_ms": 1002.43954,
+          "mean_ms": 2.42721439,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1922.85
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "launches": 387,
+          "elapsed_ms": 1000.73982,
+          "mean_ms": 2.58589102,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1872.5
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "launches": 408,
+          "elapsed_ms": 1001.55606,
+          "mean_ms": 2.45479427,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1790.15
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "launches": 422,
+          "elapsed_ms": 1000.6567,
+          "mean_ms": 2.37122442,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1768.8
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "launches": 410,
+          "elapsed_ms": 1002.37518,
+          "mean_ms": 2.44481751,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1835.5
+        }
+      ],
+      "median_baseline_ms": 2.448141525,
+      "median_candidate_ms": 2.3384286349999996,
+      "speedup": 1.0469173565350223,
+      "paired_rounds": [
+        {
+          "baseline_ms": 2.4393399650000003,
+          "candidate_ms": 2.287717405,
+          "speedup": 1.0662767873639534
+        },
+        {
+          "baseline_ms": 2.515354265,
+          "candidate_ms": 2.413009345,
+          "speedup": 1.042413810046807
+        }
+      ],
+      "round2_over_round1": {
+        "0": 1.031161831106227,
+        "1": 1.054767227685624
+      }
+    },
+    "341": {
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "launches": 157,
+          "elapsed_ms": 1004.34291,
+          "mean_ms": 6.39708861,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1831.65
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "launches": 170,
+          "elapsed_ms": 1000.54598,
+          "mean_ms": 5.88556462,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1806.75
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "launches": 171,
+          "elapsed_ms": 1000.09707,
+          "mean_ms": 5.84852086,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1831.7
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "launches": 161,
+          "elapsed_ms": 1000.03039,
+          "mean_ms": 6.21136885,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1846.6
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "launches": 162,
+          "elapsed_ms": 1005.83659,
+          "mean_ms": 6.20886781,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1857.95
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "launches": 160,
+          "elapsed_ms": 1000.67718,
+          "mean_ms": 6.25423239,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1798.3
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "launches": 171,
+          "elapsed_ms": 1000.35298,
+          "mean_ms": 5.85001745,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1786.6
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "launches": 157,
+          "elapsed_ms": 1002.03747,
+          "mean_ms": 6.38240424,
+          "telemetry_samples": 20,
+          "gfxclk_raw_mean": 1823.9
+        }
+      ],
+      "median_baseline_ms": 6.296886545,
+      "median_candidate_ms": 5.867791035,
+      "speedup": 1.0731272650032262,
+      "paired_rounds": [
+        {
+          "baseline_ms": 6.30422873,
+          "candidate_ms": 5.8670427400000005,
+          "speedup": 1.0745155625029585
+        },
+        {
+          "baseline_ms": 6.295636025,
+          "candidate_ms": 6.052124920000001,
+          "speedup": 1.040235637601479
+        }
+      ],
+      "round2_over_round1": {
+        "0": 0.998636993458199,
+        "1": 1.0315460766525795
+      }
+    }
+  },
+  "arm_labels": {
+    "0": "GLOBAL selector baseline",
+    "1": "GLOBAL selector cachedscale"
+  }
+}
