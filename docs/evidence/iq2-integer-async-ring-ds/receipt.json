@@ -1,0 +1,30 @@
+{
+  "session": 76457,
+  "terminal_exit": 0,
+  "source_change": "remove volatile from shared payload only; atomic/drain/protocol/math cases unchanged",
+  "resources": {
+    "group_segment_fixed_size": 61484,
+    "private_segment_fixed_size": 0,
+    "sgpr_count": 99,
+    "sgpr_spill_count": 0,
+    "vgpr_count": 54,
+    "vgpr_spill_count": 0
+  },
+  "static_counts": {
+    "s_barrier": 1,
+    "flat_load_u16": 0,
+    "flat_store_b16": 0,
+    "ds_load_b128": 5,
+    "ds_store_b128": 1,
+    "ds_add_u32": 1,
+    "ds_add_rtn_u32": 1
+  },
+  "actual_scratch_instructions": 0,
+  "hashes": {
+    "control": "3f95853adf2996e2f414e532a2771873e3d096ad9fada05fb11a165450dcdf6a",
+    "kernel.hsaco": "e578d7e5f7423745b96cd2d34324c81a1ea3c75590ea9dc0a70bb7944997d82f",
+    "isa.txt": "f0a6fda4c7a53df7c8fc75838476b84f0d5df99b52beb114dc1d0b5d2cb1c572",
+    "resources.txt": "f762ed663052cad4f108f3e5419561fb8a4c36ca6bfb636430b704ce806af5da"
+  },
+  "source_sha256": "f0bb0fb68b6d71f8948d0a9246d68e385941403e5f584445ba19bfc129ab9c7e"
+}

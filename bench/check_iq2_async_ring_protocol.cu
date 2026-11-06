@@ -16,7 +16,7 @@ __device__ __forceinline__ bool wait_at_least(unsigned*counter,unsigned target,u
 }
 __device__ __forceinline__ uint16_t value(int block,int packet,int role,int row,int col,int seed){return uint16_t(1+block*17+packet*31+role*5003+row*97+col*13+seed*23);}
 __global__ __launch_bounds__(NT,1) void iq2_integer_async_ring(Status*out,unsigned*final,unsigned*errors,int ncols,int delays,int seed,bool inject_abort){
- __shared__ __align__(16) volatile uint16_t weights[STAGES*2*ROWS*PITCH];
+ __shared__ __align__(16) uint16_t weights[STAGES*2*ROWS*PITCH];
  __shared__ unsigned arrived[STAGES],ready[STAGES],retired[STAGES],abort;
  int tid=threadIdx.x,lane=tid&31;for(int i=tid;i<STAGES*2*ROWS*PITCH;i+=NT)weights[i]=0xBAD;
  if(tid==0){for(int s=0;s<STAGES;s++)arrived[s]=ready[s]=retired[s]=0;abort=0;}
