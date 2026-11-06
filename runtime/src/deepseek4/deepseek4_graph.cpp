@@ -1,5 +1,6 @@
 #include "adaptive_prefill_stager.h"
 #include "selected_id_capture.h"
+#include "raw_ring_tail_graph.h"
 #include "adaptive_prefill_boundary_layout.h"
 #include "mxfp8_hilo_projection.h"
 #include "column_projection.h"
@@ -2916,8 +2917,10 @@ static ggml_tensor * build_mla_attention_lane_core(
         // The attention graph consumes the whole current ubatch directly.
         // Persist only its final SWA tail so every physical ring row is written
         // once, even when the ubatch is much larger than the 128-row ring.
+        const bool span_commit = ds4_env_flag("LUCE_DS41_RAW_RING_TAIL_SPANS") &&
+            ds41_build_raw_ring_tail_spans(ctx,gf,kv,lane.raw_kv,kv_start,n_tokens,w.n_swa);
         const int first_write = std::max(0, n_tokens - w.n_swa);
-        for (int ti = first_write; ti < n_tokens; ti++) {
+        for (int ti = first_write; !span_commit && ti < n_tokens; ti++) {
             const int pos_ti = kv_start + ti;
             ggml_tensor * kv_row = ggml_view_2d(
                 ctx, kv, head_dim, 1, kv->nb[1], (size_t)ti * kv->nb[1]);

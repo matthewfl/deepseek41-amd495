@@ -1,0 +1,58 @@
+{
+  "scope": "Isolated actualGGML snapshot and raw-ring tail commit, not stager/serving qualification",
+  "normal_exit": true,
+  "pass_cases": 128,
+  "replay": [
+    "REPLAY arm0 captures1 replays2 fallbacks0 lastnone",
+    "REPLAY arm1 captures1 replays2 fallbacks0 lastnone"
+  ],
+  "timing": {
+    "0": {
+      "GPU": {
+        "samples_ms": [
+          0.633557916,
+          0.567617297,
+          0.569445729,
+          0.568783104
+        ],
+        "median_ms": 0.5691144164999999
+      },
+      "CPU": {
+        "samples_ms": [
+          0.6357365,
+          0.56796695,
+          0.5697865,
+          0.5691485
+        ],
+        "median_ms": 0.5694675
+      }
+    },
+    "1": {
+      "GPU": {
+        "samples_ms": [
+          0.0176919997,
+          0.0172880497,
+          0.0174800493,
+          0.0172160007
+        ],
+        "median_ms": 0.0173840495
+      },
+      "CPU": {
+        "samples_ms": [
+          0.0180565,
+          0.0176045,
+          0.0178055,
+          0.017528
+        ],
+        "median_ms": 0.017705
+      }
+    }
+  },
+  "artifacts": {
+    "runtime/src/deepseek4/deepseek4_graph.cpp": "156c70547d4d9af95bbfacf1c279f635f07fb62b2fcbbb25c106626919659d66",
+    "runtime/src/deepseek4/raw_ring_tail_graph.h": "94625ea5ef6c897e6eddae9257bf9882ef26d5355c2a43de565feec14262ff29",
+    "bench/check_raw_ring_tail.cpp": "ad47055f15732daa1e04466d0e9f4e017b5d27fdfab075499937c0a8c86e052c"
+  },
+  "graph_syntax_exit_code": 0,
+  "failed_syntax_scope": "mixed main/private includes; corrected command uses private roots"
+}
