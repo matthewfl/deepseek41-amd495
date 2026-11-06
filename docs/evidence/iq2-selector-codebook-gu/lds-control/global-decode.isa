@@ -1,0 +1,339 @@
+00000000BFE0 s_branch 65375
+00000000BFE4 s_and_b32 vcc_lo, exec_lo, s26
+00000000BFE8 s_waitcnt vmcnt(0) lgkmcnt(0)
+00000000BFEC s_barrier
+00000000BFF0 buffer_gl0_inv
+00000000BFF8 s_cbranch_vccz 65136
+00000000BFFC v_bfe_u32 v129, v197, v230, 8
+00000000C004 s_getpc_b64 s[26:27]
+00000000C008 s_add_u32 s26, s26, 0xffffb278
+00000000C010 s_addc_u32 s27, s27, -1
+00000000C018 v_bfe_u32 v134, v199, v230, 8
+00000000C020 v_bfe_u32 v138, v200, v231, 7
+00000000C028 s_getpc_b64 s[34:35]
+00000000C02C s_add_u32 s34, s34, 0xffffc254
+00000000C034 s_addc_u32 s35, s35, -1
+00000000C03C v_lshlrev_b32_e32 v129, 4, v129
+00000000C040 v_cvt_f32_f16_e64 v146, v193.h op_sel:[1,0]
+00000000C048 v_lshlrev_b32_e32 v139, 4, v134
+00000000C04C v_lshrrev_b32_e32 v147, 28, v200
+00000000C050 global_load_b128 v[130:133], v129, s[26:27]
+00000000C058 v_bfe_u32 v129, v198, v231, 7
+00000000C060 s_delay_alu instid0(VALU_DEP_1)
+00000000C064 v_lshlrev_b32_e32 v129, 4, v129
+00000000C068 global_load_b128 v[134:137], v129, s[34:35]
+00000000C070 v_lshlrev_b32_e32 v129, 4, v138
+00000000C074 global_load_b128 v[138:141], v139, s[26:27]
+00000000C07C global_load_b128 v[142:145], v129, s[34:35]
+00000000C084 v_lshrrev_b32_e32 v129, 28, v198
+00000000C088 s_delay_alu instid0(VALU_DEP_1) | instskip(NEXT) | instid1(VALU_DEP_1)
+00000000C08C v_cvt_f32_ubyte0_e32 v129, v129
+00000000C090 v_add_f32_e32 v129, 0.5, v129
+00000000C094 s_delay_alu instid0(VALU_DEP_1) | instskip(SKIP_2) | instid1(VALU_DEP_2)
+00000000C098 v_mul_f32_e32 v129, v129, v146
+00000000C09C v_cvt_f32_ubyte0_e32 v146, v147
+00000000C0A0 v_cvt_f32_f16_e64 v147, v194.l
+00000000C0A8 v_dual_mul_f32 v129, 0x3e800000, v129 :: v_dual_add_f32 v146, 0.5, v146
+00000000C0B4 s_delay_alu instid0(VALU_DEP_1) | instskip(NEXT) | instid1(VALU_DEP_2)
+00000000C0B8 v_mul_f32_e32 v148, 0x41000000, v129
+00000000C0C0 v_dual_mul_f32 v146, v146, v147 :: v_dual_mul_f32 v147, 0x41c80000, v129
+00000000C0CC v_mul_f32_e32 v150, 0x422c0000, v129
+00000000C0D4 v_mov_b16_e64 v129.h, 0 op_sel:[0,1]
+00000000C0DC s_delay_alu instid0(VALU_DEP_4) | instskip(NEXT) | instid1(VALU_DEP_4)
+00000000C0E0 v_bfe_u32 v149, v148, 16, 1
+00000000C0E8 v_mul_f32_e32 v146, 0x3e800000, v146
+00000000C0F0 v_bfe_u32 v151, v147, 16, 1
+00000000C0F8 s_delay_alu instid0(VALU_DEP_3) | instskip(SKIP_1) | instid1(VALU_DEP_4)
+00000000C0FC v_add3_u32 v148, v148, v149, 0x7fff
+00000000C108 v_bfe_u32 v149, v150, 16, 1
+00000000C110 v_mul_f32_e32 v152, 0x41000000, v146
+00000000C118 v_mul_f32_e32 v153, 0x41c80000, v146
+00000000C120 v_add3_u32 v147, v147, v151, 0x7fff
+00000000C12C v_mov_b16_e64 v129.l, v148.h op_sel:[1,0]
+00000000C134 v_add3_u32 v148, v150, v149, 0x7fff
+00000000C140 v_mul_f32_e32 v146, 0x422c0000, v146
+00000000C148 v_bfe_u32 v149, v152, 16, 1
+00000000C150 v_bfe_u32 v150, v153, 16, 1
+00000000C158 v_and_or_b32 v147, 0xffff0000, v147, v129
+00000000C164 v_mov_b16_e64 v129.l, v148.h op_sel:[1,0]
+00000000C16C v_bfe_u32 v148, v146, 16, 1
+00000000C174 v_add3_u32 v149, v152, v149, 0x7fff
+00000000C180 v_add3_u32 v150, v153, v150, 0x7fff
+00000000C18C s_delay_alu instid0(VALU_DEP_3)
+00000000C190 v_add3_u32 v146, v146, v148, 0x7fff
+00000000C19C s_waitcnt vmcnt(3)
+00000000C1A0 v_perm_b32 v130, v129, v147, v130
+00000000C1A8 v_perm_b32 v131, v129, v147, v131
+00000000C1B0 v_perm_b32 v132, v129, v147, v132
+00000000C1B8 v_perm_b32 v133, v129, v147, v133
+00000000C1C0 v_mov_b16_e64 v129.l, v149.h op_sel:[1,0]
+00000000C1C8 s_delay_alu instid0(VALU_DEP_1)
+00000000C1CC v_and_or_b32 v147, 0xffff0000, v150, v129
+00000000C1D8 v_mov_b16_e64 v129.l, v146.h op_sel:[1,0]
+00000000C1E0 s_waitcnt vmcnt(2)
+00000000C1E4 v_xor_b32_e32 v130, v134, v130
+00000000C1E8 v_xor_b32_e32 v131, v135, v131
+00000000C1EC v_xor_b32_e32 v132, v136, v132
+00000000C1F0 v_xor_b32_e32 v133, v137, v133
+00000000C1F4 s_waitcnt vmcnt(1)
+00000000C1F8 v_perm_b32 v134, v129, v147, v138
+00000000C200 v_perm_b32 v135, v129, v147, v139
+00000000C208 v_perm_b32 v136, v129, v147, v140
+00000000C210 v_perm_b32 v138, v129, v147, v141
+00000000C218 s_waitcnt vmcnt(0)
+00000000C21C v_xor_b32_e32 v134, v142, v134
+00000000C220 v_xor_b32_e32 v135, v143, v135
+00000000C224 v_xor_b32_e32 v136, v144, v136
+00000000C228 v_xor_b32_e32 v137, v145, v138
+00000000C22C ds_store_b128 v232, v[130:133]
+00000000C234 ds_store_b128 v233, v[134:137]
+00000000C23C s_and_saveexec_b32 s24, s7
+00000000C240 s_cbranch_execnz 7
+00000000C244 s_or_b32 exec_lo, exec_lo, s24
+00000000C248 s_and_saveexec_b32 s24, s8
+00000000C24C s_cbranch_execnz 138
+00000000C250 s_or_b32 exec_lo, exec_lo, s24
+00000000C254 s_and_saveexec_b32 s24, s9
+00000000C258 s_cbranch_execz 64975
+00000000C25C s_branch 278
+00000000C260 v_lshrrev_b32_e32 v146, 28, v204
+00000000C264 v_bfe_u32 v135, v201, v230, 8
+00000000C26C v_bfe_u32 v130, v203, v230, 8
+00000000C274 v_cvt_f32_f16_e64 v147, v193.l
+00000000C27C v_lshrrev_b32_e32 v148, 28, v202
+00000000C280 v_cvt_f32_ubyte0_e32 v146, v146
+00000000C284 v_lshlrev_b32_e32 v139, 4, v135
+00000000C288 v_bfe_u32 v134, v204, v231, 7
+00000000C290 v_bfe_u32 v138, v202, v231, 7
+00000000C298 s_delay_alu instid0(VALU_DEP_4) | instskip(NEXT) | instid1(VALU_DEP_1)
+00000000C29C v_add_f32_e32 v146, 0.5, v146
+00000000C2A0 v_mul_f32_e32 v146, v146, v147
+00000000C2A4 v_cvt_f32_ubyte0_e32 v147, v148
+00000000C2A8 v_lshlrev_b32_e32 v130, 4, v130
+00000000C2AC v_cvt_f32_f16_e64 v148, v194.h op_sel:[1,0]
+00000000C2B4 s_delay_alu instid0(VALU_DEP_3)
+00000000C2B8 v_dual_mul_f32 v146, 0x3e800000, v146 :: v_dual_add_f32 v147, 0.5, v147
+00000000C2C4 global_load_b128 v[130:133], v130, s[26:27]
+00000000C2CC v_dual_mul_f32 v147, v147, v148 :: v_dual_lshlrev_b32 v134, 4, v134
+00000000C2D4 v_lshlrev_b32_e32 v142, 4, v138
+00000000C2D8 global_load_b128 v[134:137], v134, s[34:35]
+00000000C2E0 v_mul_f32_e32 v147, 0x3e800000, v147
+00000000C2E8 global_load_b128 v[138:141], v139, s[26:27]
+00000000C2F0 global_load_b128 v[142:145], v142, s[34:35]
+00000000C2F8 v_mul_f32_e32 v149, 0x41000000, v146
+00000000C300 v_mul_f32_e32 v148, 0x41c80000, v146
+00000000C308 v_mul_f32_e32 v146, 0x422c0000, v146
+00000000C310 v_mul_f32_e32 v152, 0x41000000, v147
+00000000C318 v_mul_f32_e32 v153, 0x41c80000, v147
+00000000C320 v_bfe_u32 v150, v149, 16, 1
+00000000C328 v_bfe_u32 v151, v148, 16, 1
+00000000C330 v_mul_f32_e32 v147, 0x422c0000, v147
+00000000C338 s_delay_alu instid0(VALU_DEP_3) | instskip(SKIP_1) | instid1(VALU_DEP_4)
+00000000C33C v_add3_u32 v149, v149, v150, 0x7fff
+00000000C348 v_bfe_u32 v150, v146, 16, 1
+00000000C350 v_add3_u32 v148, v148, v151, 0x7fff
+00000000C35C s_delay_alu instid0(VALU_DEP_3) | instskip(NEXT) | instid1(VALU_DEP_3)
+00000000C360 v_mov_b16_e64 v129.l, v149.h op_sel:[1,0]
+00000000C368 v_add3_u32 v146, v146, v150, 0x7fff
+00000000C374 v_bfe_u32 v149, v152, 16, 1
+00000000C37C v_bfe_u32 v150, v153, 16, 1
+00000000C384 s_delay_alu instid0(VALU_DEP_4) | instskip(NEXT) | instid1(VALU_DEP_4)
+00000000C388 v_and_or_b32 v148, 0xffff0000, v148, v129
+00000000C394 v_mov_b16_e64 v129.l, v146.h op_sel:[1,0]
+00000000C39C v_bfe_u32 v146, v147, 16, 1
+00000000C3A4 v_add3_u32 v149, v152, v149, 0x7fff
+00000000C3B0 v_add3_u32 v150, v153, v150, 0x7fff
+00000000C3BC s_delay_alu instid0(VALU_DEP_3)
+00000000C3C0 v_add3_u32 v146, v147, v146, 0x7fff
+00000000C3CC s_waitcnt vmcnt(3)
+00000000C3D0 v_perm_b32 v130, v129, v148, v130
+00000000C3D8 v_perm_b32 v131, v129, v148, v131
+00000000C3E0 v_perm_b32 v132, v129, v148, v132
+00000000C3E8 v_perm_b32 v133, v129, v148, v133
+00000000C3F0 v_mov_b16_e64 v129.l, v149.h op_sel:[1,0]
+00000000C3F8 s_waitcnt vmcnt(2)
+00000000C3FC v_xor_b32_e32 v130, v134, v130
+00000000C400 v_xor_b32_e32 v131, v135, v131
+00000000C404 v_xor_b32_e32 v132, v136, v132
+00000000C408 v_and_or_b32 v147, 0xffff0000, v150, v129
+00000000C414 v_mov_b16_e64 v129.l, v146.h op_sel:[1,0]
+00000000C41C v_xor_b32_e32 v133, v137, v133
+00000000C420 s_waitcnt vmcnt(1)
+00000000C424 s_delay_alu instid0(VALU_DEP_2)
+00000000C428 v_perm_b32 v134, v129, v147, v138
+00000000C430 v_perm_b32 v135, v129, v147, v139
+00000000C438 v_perm_b32 v136, v129, v147, v140
+00000000C440 v_perm_b32 v129, v129, v147, v141
+00000000C448 s_waitcnt vmcnt(0)
+00000000C44C v_xor_b32_e32 v134, v142, v134
+00000000C450 v_xor_b32_e32 v135, v143, v135
+00000000C454 v_xor_b32_e32 v136, v144, v136
+00000000C458 v_xor_b32_e32 v137, v145, v129
+00000000C45C ds_store_b128 v232, v[130:133] offset:4608
+00000000C464 ds_store_b128 v233, v[134:137] offset:4608
+00000000C46C s_or_b32 exec_lo, exec_lo, s24
+00000000C470 s_and_saveexec_b32 s24, s8
+00000000C474 s_cbranch_execz 65398
+00000000C478 v_lshrrev_b32_e32 v145, 28, v210
+00000000C47C v_bfe_u32 v134, v207, v230, 8
+00000000C484 v_bfe_u32 v129, v209, v230, 8
+00000000C48C v_cvt_f32_f16_e64 v146, v195.h op_sel:[1,0]
+00000000C494 v_lshrrev_b32_e32 v147, 28, v208
+00000000C498 v_cvt_f32_ubyte0_e32 v145, v145
+00000000C49C v_lshlrev_b32_e32 v138, 4, v134
+00000000C4A0 s_getpc_b64 s[26:27]
+00000000C4A4 s_add_u32 s26, s26, 0xffffaddc
+00000000C4AC s_addc_u32 s27, s27, -1
+00000000C4B4 v_bfe_u32 v133, v210, v231, 7
+00000000C4BC v_bfe_u32 v137, v208, v231, 7
+00000000C4C4 v_add_f32_e32 v145, 0.5, v145
+00000000C4C8 s_getpc_b64 s[34:35]
+00000000C4CC s_add_u32 s34, s34, 0xffffbdb4
+00000000C4D4 s_addc_u32 s35, s35, -1
+00000000C4DC v_mov_b16_e64 v150.h, 0 op_sel:[0,1]
+00000000C4E4 v_mul_f32_e32 v145, v145, v146
+00000000C4E8 v_cvt_f32_ubyte0_e32 v146, v147
+00000000C4EC v_lshlrev_b32_e32 v129, 4, v129
+00000000C4F0 v_cvt_f32_f16_e64 v147, v196.l
+00000000C4F8 s_delay_alu instid0(VALU_DEP_3)
+00000000C4FC v_dual_mul_f32 v145, 0x3e800000, v145 :: v_dual_add_f32 v146, 0.5, v146
+00000000C508 global_load_b128 v[129:132], v129, s[26:27]
+00000000C510 v_lshlrev_b32_e32 v133, 4, v133
+00000000C514 v_mul_f32_e32 v148, 0x41000000, v145
+00000000C51C v_dual_mul_f32 v146, v146, v147 :: v_dual_lshlrev_b32 v141, 4, v137
+00000000C524 global_load_b128 v[133:136], v133, s[34:35]
+00000000C52C v_mul_f32_e32 v147, 0x41c80000, v145
+00000000C534 v_bfe_u32 v149, v148, 16, 1
+00000000C53C v_mul_f32_e32 v146, 0x3e800000, v146
+00000000C544 global_load_b128 v[137:140], v138, s[26:27]
+00000000C54C global_load_b128 v[141:144], v141, s[34:35]
+00000000C554 v_mul_f32_e32 v145, 0x422c0000, v145
+00000000C55C v_bfe_u32 v151, v147, 16, 1
+00000000C564 v_add3_u32 v148, v148, v149, 0x7fff
+00000000C570 v_mul_f32_e32 v152, 0x41000000, v146
+00000000C578 v_mul_f32_e32 v153, 0x41c80000, v146
+00000000C580 v_mul_f32_e32 v146, 0x422c0000, v146
+00000000C588 v_bfe_u32 v149, v145, 16, 1
+00000000C590 v_add3_u32 v147, v147, v151, 0x7fff
+00000000C59C v_mov_b16_e64 v150.l, v148.h op_sel:[1,0]
+00000000C5A4 v_bfe_u32 v148, v152, 16, 1
+00000000C5AC s_delay_alu instid0(VALU_DEP_4) | instskip(SKIP_1) | instid1(VALU_DEP_4)
+00000000C5B0 v_add3_u32 v145, v145, v149, 0x7fff
+00000000C5BC v_bfe_u32 v149, v153, 16, 1
+00000000C5C4 v_and_or_b32 v147, 0xffff0000, v147, v150
+00000000C5D0 s_delay_alu instid0(VALU_DEP_4) | instskip(NEXT) | instid1(VALU_DEP_4)
+00000000C5D4 v_add3_u32 v148, v152, v148, 0x7fff
+00000000C5E0 v_mov_b16_e64 v150.l, v145.h op_sel:[1,0]
+00000000C5E8 v_bfe_u32 v145, v146, 16, 1
+00000000C5F0 v_add3_u32 v149, v153, v149, 0x7fff
+00000000C5FC s_delay_alu instid0(VALU_DEP_2)
+00000000C600 v_add3_u32 v145, v146, v145, 0x7fff
+00000000C60C s_waitcnt vmcnt(3)
+00000000C610 v_perm_b32 v129, v150, v147, v129
+00000000C618 v_perm_b32 v130, v150, v147, v130
+00000000C620 v_perm_b32 v131, v150, v147, v131
+00000000C628 v_perm_b32 v132, v150, v147, v132
+00000000C630 v_mov_b16_e64 v150.l, v148.h op_sel:[1,0]
+00000000C638 s_waitcnt vmcnt(2)
+00000000C63C v_xor_b32_e32 v129, v133, v129
+00000000C640 v_xor_b32_e32 v130, v134, v130
+00000000C644 v_xor_b32_e32 v131, v135, v131
+00000000C648 v_and_or_b32 v146, 0xffff0000, v149, v150
+00000000C654 v_mov_b16_e64 v150.l, v145.h op_sel:[1,0]
+00000000C65C v_xor_b32_e32 v132, v136, v132
+00000000C660 s_waitcnt vmcnt(1)
+00000000C664 s_delay_alu instid0(VALU_DEP_2)
+00000000C668 v_perm_b32 v133, v150, v146, v137
+00000000C670 v_perm_b32 v134, v150, v146, v138
+00000000C678 v_perm_b32 v135, v150, v146, v139
+00000000C680 v_perm_b32 v137, v150, v146, v140
+00000000C688 s_waitcnt vmcnt(0)
+00000000C68C v_xor_b32_e32 v133, v141, v133
+00000000C690 v_xor_b32_e32 v134, v142, v134
+00000000C694 v_xor_b32_e32 v135, v143, v135
+00000000C698 v_xor_b32_e32 v136, v144, v137
+00000000C69C ds_store_b128 v232, v[129:132] offset:9216
+00000000C6A4 ds_store_b128 v233, v[133:136] offset:9216
+00000000C6AC s_or_b32 exec_lo, exec_lo, s24
+00000000C6B0 s_and_saveexec_b32 s24, s9
+00000000C6B4 s_cbranch_execz 64696
+00000000C6B8 v_lshrrev_b32_e32 v145, 28, v212
+00000000C6BC v_bfe_u32 v134, v205, v230, 8
+00000000C6C4 v_bfe_u32 v129, v211, v230, 8
+00000000C6CC v_cvt_f32_f16_e64 v146, v196.h op_sel:[1,0]
+00000000C6D4 v_lshrrev_b32_e32 v147, 28, v206
+00000000C6D8 v_cvt_f32_ubyte0_e32 v145, v145
+00000000C6DC v_lshlrev_b32_e32 v138, 4, v134
+00000000C6E0 s_getpc_b64 s[26:27]
+00000000C6E4 s_add_u32 s26, s26, 0xffffab9c
+00000000C6EC s_addc_u32 s27, s27, -1
+00000000C6F4 v_bfe_u32 v133, v212, v231, 7
+00000000C6FC v_bfe_u32 v137, v206, v231, 7
+00000000C704 v_add_f32_e32 v145, 0.5, v145
+00000000C708 s_getpc_b64 s[34:35]
+00000000C70C s_add_u32 s34, s34, 0xffffbb74
+00000000C714 s_addc_u32 s35, s35, -1
+00000000C71C v_mov_b16_e64 v150.h, 0 op_sel:[0,1]
+00000000C724 v_mul_f32_e32 v145, v145, v146
+00000000C728 v_cvt_f32_ubyte0_e32 v146, v147
+00000000C72C v_lshlrev_b32_e32 v129, 4, v129
+00000000C730 v_cvt_f32_f16_e64 v147, v195.l
+00000000C738 s_delay_alu instid0(VALU_DEP_3)
+00000000C73C v_dual_mul_f32 v145, 0x3e800000, v145 :: v_dual_add_f32 v146, 0.5, v146
+00000000C748 global_load_b128 v[129:132], v129, s[26:27]
+00000000C750 v_lshlrev_b32_e32 v133, 4, v133
+00000000C754 v_mul_f32_e32 v148, 0x41000000, v145
+00000000C75C v_dual_mul_f32 v146, v146, v147 :: v_dual_lshlrev_b32 v141, 4, v137
+00000000C764 global_load_b128 v[133:136], v133, s[34:35]
+00000000C76C v_mul_f32_e32 v147, 0x41c80000, v145
+00000000C774 v_bfe_u32 v149, v148, 16, 1
+00000000C77C v_mul_f32_e32 v146, 0x3e800000, v146
+00000000C784 global_load_b128 v[137:140], v138, s[26:27]
+00000000C78C global_load_b128 v[141:144], v141, s[34:35]
+00000000C794 v_mul_f32_e32 v145, 0x422c0000, v145
+00000000C79C v_bfe_u32 v151, v147, 16, 1
+00000000C7A4 v_add3_u32 v148, v148, v149, 0x7fff
+00000000C7B0 v_mul_f32_e32 v152, 0x41000000, v146
+00000000C7B8 v_mul_f32_e32 v153, 0x41c80000, v146
+00000000C7C0 v_mul_f32_e32 v146, 0x422c0000, v146
+00000000C7C8 v_bfe_u32 v149, v145, 16, 1
+00000000C7D0 v_add3_u32 v147, v147, v151, 0x7fff
+00000000C7DC v_mov_b16_e64 v150.l, v148.h op_sel:[1,0]
+00000000C7E4 v_bfe_u32 v148, v152, 16, 1
+00000000C7EC s_delay_alu instid0(VALU_DEP_4) | instskip(SKIP_1) | instid1(VALU_DEP_4)
+00000000C7F0 v_add3_u32 v145, v145, v149, 0x7fff
+00000000C7FC v_bfe_u32 v149, v153, 16, 1
+00000000C804 v_and_or_b32 v147, 0xffff0000, v147, v150
+00000000C810 s_delay_alu instid0(VALU_DEP_4) | instskip(NEXT) | instid1(VALU_DEP_4)
+00000000C814 v_add3_u32 v148, v152, v148, 0x7fff
+00000000C820 v_mov_b16_e64 v150.l, v145.h op_sel:[1,0]
+00000000C828 v_bfe_u32 v145, v146, 16, 1
+00000000C830 v_add3_u32 v149, v153, v149, 0x7fff
+00000000C83C s_delay_alu instid0(VALU_DEP_2)
+00000000C840 v_add3_u32 v145, v146, v145, 0x7fff
+00000000C84C s_waitcnt vmcnt(3)
+00000000C850 v_perm_b32 v129, v150, v147, v129
+00000000C858 v_perm_b32 v130, v150, v147, v130
+00000000C860 v_perm_b32 v131, v150, v147, v131
+00000000C868 v_perm_b32 v132, v150, v147, v132
+00000000C870 v_mov_b16_e64 v150.l, v148.h op_sel:[1,0]
+00000000C878 s_waitcnt vmcnt(2)
+00000000C87C v_xor_b32_e32 v129, v133, v129
+00000000C880 v_xor_b32_e32 v130, v134, v130
+00000000C884 v_xor_b32_e32 v131, v135, v131
+00000000C888 v_and_or_b32 v146, 0xffff0000, v149, v150
+00000000C894 v_mov_b16_e64 v150.l, v145.h op_sel:[1,0]
+00000000C89C v_xor_b32_e32 v132, v136, v132
+00000000C8A0 s_waitcnt vmcnt(1)
+00000000C8A4 s_delay_alu instid0(VALU_DEP_2)
+00000000C8A8 v_perm_b32 v133, v150, v146, v137
+00000000C8B0 v_perm_b32 v134, v150, v146, v138
+00000000C8B8 v_perm_b32 v135, v150, v146, v139
+00000000C8C0 v_perm_b32 v137, v150, v146, v140
+00000000C8C8 s_waitcnt vmcnt(0)
+00000000C8CC v_xor_b32_e32 v133, v141, v133
+00000000C8D0 v_xor_b32_e32 v134, v142, v134
+00000000C8D4 v_xor_b32_e32 v135, v143, v135
+00000000C8D8 v_xor_b32_e32 v136, v144, v137
+00000000C8DC ds_store_b128 v232, v[129:132] offset:13824
+00000000C8E4 ds_store_b128 v233, v[133:136] offset:13824
