@@ -1,5 +1,19 @@
 # Four-stream128K prefill: current stage ledger
 
+## Current PREP diagnostic qualification
+
+The standalone end-of-128K PREP v3 fixture passed four-call numerical/state
+repeatability checks and a short kernel/API trace, but **does not qualify as
+production dispatch coverage**. Its synthetic metadata omitted the loader-derived
+`shared_comp_cache` flag. This forced the layer9 consumer through a dense causal
+mask fallback: approximately 51ms of host gaps plus a 554.7MB F32 mask and its
+277.3MB F16 representation. Production derives this flag from the KV source map;
+shared-cache consumers derive visibility from query positions instead of the
+source's already-published frontier. These diagnostic timings cannot establish
+a production saving or change the server TPS reported below. The frozen evidence
+is in `~/.cache/ds41-runs/current-prep-packet-v3`; corrected derived metadata must
+be qualified before choosing an optimization from this fixture.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
