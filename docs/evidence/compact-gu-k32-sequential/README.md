@@ -1,0 +1,9 @@
+# Fixed BK32 sequential compact GU: predeclared proof/resource gate
+
+ONE CPU decode proof, isolated device TU compile and module occupancy query only. No GPU math/timing/full model. Baseline must be exact current cached-selector module c382e331… / DSO d42af260…, not old canonical704VALU. Original mmb.cu is unmodified; private generated TU appends the bench header. All original function instruction bodies must remain unchanged (explicit relocation normalization only if necessary and reported).
+
+Candidate retains BM128/BN128/WTM32/WTN64/NT256, ascendingK16 F32 arithmetic, BF16 activation/hidden edges. Dedicated32-element IQ2 cached-selector decode uses four lanes/row, two rows/thread, half-scale cache across8slices/K256. GATE writes rawF32; UP applies original DS4 clamp/SwiGLU with G and rounds only final hidden. Two BF16[128,40] LDS planes=20480B. No ring, producer role, expanded weight, register clamp or coexecution.
+
+CPU gate: compare every BF16 weight word at fullK5120 over eight experts/two projections (188743680words), varied finite base-scale bits including signedzero/subnormal, all8K32 starts including bit32, canonical CPU dequantizer and selector tables, stage ownership/16B-address bounds. No arithmetic approximation or64-element slice reuse.
+
+Predeclared device gate before timing: gate/up both block256/wave32/20480B LDS/private0/spills0 and actual module occupancy predicted>=2blocks at256threads/dynamicshared0 versus current fused baseline1. Stop on failed proof/compiler/resource/occupancy advantage; no variants. Raw HIP MP units are not physical residency. Root must review results before any GPU math/timing. Later followup, if separately authorized, requires>=1.20x COMPLETE GU (both passes and F32Gowner charged) at BOTH q128/q341. Both shared GPU/build locks and <=32threads.
