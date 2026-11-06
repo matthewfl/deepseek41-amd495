@@ -1,0 +1,10 @@
+In file included from /home/llm-server/.cache/ds41-runs/ds41-fused-union-numeric/control.cu:202:
+/home/llm-server/ds41-output-a-strided/bench/ds41_fused_union_numeric_host.inc:13:81: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | struct Buf{void*p;size_t n;Buf(size_t z):n(z){CHECKHIP(hipMalloc(&p,n));}~Buf(){hipFree(p);}void put(const void*x){CHECKHIP(hipMemcpy(p,x,n,hipMemcpyHostToDevice));}};
+      |                                                                                 ^~~~~~~~~~
+1 warning generated when compiling for gfx1151.
+In file included from /home/llm-server/.cache/ds41-runs/ds41-fused-union-numeric/control.cu:202:
+/home/llm-server/ds41-output-a-strided/bench/ds41_fused_union_numeric_host.inc:13:81: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | struct Buf{void*p;size_t n;Buf(size_t z):n(z){CHECKHIP(hipMalloc(&p,n));}~Buf(){hipFree(p);}void put(const void*x){CHECKHIP(hipMemcpy(p,x,n,hipMemcpyHostToDevice));}};
+      |                                                                                 ^~~~~~~~~~
+1 warning generated when compiling for host.

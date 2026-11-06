@@ -1,0 +1,23 @@
+{
+  "artifact": "/home/llm-server/.cache/ds41-runs/ds41-fused-union-numeric",
+  "sessions": {
+    "compile": 73877,
+    "gdb": 66434
+  },
+  "normal_exit": true,
+  "GPU_cases": [
+    "CASE actualpair rows2 selected512 union0921 magnitude0.08 sink-4 output_words65536 globalF16P_NMSE1.87852780047e-08 maxabs1.47800892591e-06 FP64full_NMSE2.07756674401e-08 maxabs1.20671013362e-06 finite1 owner_bytes34087300",
+    "CASE singlequery rows1 selected512 union0640 magnitude0.08 sink-4 output_words32768 globalF16P_NMSE1.99735780014e-08 maxabs1.42298085848e-06 FP64full_NMSE2.02092177616e-08 maxabs1.11772195126e-06 finite1 owner_bytes33889668",
+    "CASE oddtail rows3 selected512 union0921 magnitude0.08 sink-4 output_words98304 globalF16P_NMSE2.10347547773e-08 maxabs1.61188654602e-06 FP64full_NMSE2.00970841235e-08 maxabs1.24459586879e-06 finite1 owner_bytes34292232",
+    "CASE partialcompressed rows2 selected7 union0139 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.75416557309e-08 maxabs4.16114926338e-06 FP64full_NMSE2.11636165443e-08 maxabs2.74797724153e-06 finite1 owner_bytes34087300",
+    "CASE rawonly rows2 selected0 union0129 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.57746976166e-08 maxabs4.68941289e-06 FP64full_NMSE1.78503712435e-08 maxabs3.15680653998e-06 finite1 owner_bytes34087300",
+    "CASE logitstress rows2 selected512 union0921 magnitude0.8 sink-1e+03 output_words65536 globalF16P_NMSE3.8171944935e-08 maxabs2.32085585594e-05 FP64full_NMSE4.26819605807e-08 maxabs1.6409334517e-05 finite1 owner_bytes34087300",
+    "CASE sinkdominated rows2 selected512 union0921 magnitude0.8 sink1e+03 output_words65536 globalF16P_NMSE0 maxabs0 FP64full_NMSE0 maxabs0 finite1 owner_bytes34087300"
+  ],
+  "full_device_text_identity": true,
+  "device_text_sha256": "696c546b48919f9f2dcebd0b08b06fe52a0a9030749db68f25d772f3fac752ba",
+  "binary_sha256": "efab293015e823049efc9e680c406ee88480a55297029f6d14abb5bcdeae58d1",
+  "host_sha256": "a29493e1175dac532dd37c5aeb3712e6e99b9fd63ab0178635481afc63b8db55",
+  "selection_path": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-2-frontier-65536.i32",
+  "selection_sha256": "4c70b5b892c5ac5260626bdc2090e77b9b031bb669d81c6c6a8b706767ce0294"
+}
