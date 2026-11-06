@@ -232,6 +232,41 @@ this serving result. Failed controls remain documented rather than enabled.
 
 ## Architectural decisions
 
+### Trace-backed expert staging diagnosis
+
+The [actual-operand raw-WMMA comparison](evidence/raw-wmma-actual-repeatability/README.md)
+measures 34.37TFLOP/s versus 37.13TFLOP/s for the synthetic dyadic operands,
+with identical device instructions. This is a register-only diagnostic, not a
+deployable GEMM roof or model-accuracy qualification. Its captured output is
+checked for repeatability; the original strict CPU recurrence check remains
+failed and explicitly retained.
+
+[Raw versus expert instruction traces](evidence/raw-wmma-actual-att/README.md)
+show the same median pooled successful-WMMA issue interval of 17 raw ticks.
+The expert kernel has much longer intervening gaps. Many occur with all four
+recorded resident waves waiting to reach their next K64 matrix stage, rather
+than only at cohort turnover. The independent
+[K traversal census](evidence/iq2-weight-only-runtime-arm/timeline/frontier-by-k.json)
+shows these gaps persist throughout the first invocation.
+
+A [later-call capture](evidence/iq2-weight-reuse-warm-att/README.md) then selects
+exactly full call92 and weight-reuse call98 from the frozen fixture. Its
+per-wave K64-frontier median is 6019 ticks full versus 1470 with weight reuse,
+close to the first-call 6051.5 versus 1420. Thus the typical gap is not confined
+to the first invocation; some extreme cold tails do shrink. Numerical and
+immutable-input checks, captured-code identity and all observed complete-wave
+checks pass. This later context follows about 250ms of fixture GPU work, not
+seconds of steady-state operation.
+
+The next architectural candidate must address **combined weight delivery,
+decode and publication between compute bursts**, while retaining sufficient
+compute waves and operand reuse. Existing early-load, expanded-table and
+producer/consumer-ring negatives still apply. The trace alone does not justify
+random delays, another tile sweep, or multiplying a sampled gap ratio into a
+serving-throughput forecast. Tick frequency is uncalibrated; only one WGP/SIMD
+is observed, with differing wave populations and register allocations across
+raw and expert controls. No production change or TPS gain follows yet.
+
 Doubling FFN and dense alone would reach only724.6TPS.
 Reaching1000 through those two buckets alone would require5.03× their
 combined throughput if every other duration stayed fixed. Eliminating all
