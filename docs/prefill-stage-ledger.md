@@ -47,6 +47,23 @@ separate top-k selection.
 |Other RoPE|3.550|0.34%|
 |Unclassified|5.065|0.48%|
 
+The conversion population is dominated by four named kernels:
+
+|Conversion|Calls|Seconds|Full-wall fraction|
+|---|---:|---:|---:|
+|MXFP8 weights to BF16|68,111|17.646|1.67%|
+|BF16 results to F32 storage|76,147|14.878|1.41%|
+|F32 to BF16, generic|40,352|13.984|1.33%|
+|F32 to BF16, vector|36,591|12.910|1.22%|
+|Remaining conversion kernels|14,937|3.927|0.37%|
+
+[Machine-readable current conversion census](evidence/four128k-prefetch-copies-profile/conversion-breakdown.json).
+The first row includes repeated decoding of immutable dense weights, but even
+removing its entire cost saves only 17.646s. The other rows include required
+rounding and graph storage boundaries; they are not automatically removable.
+The [existing rematerialization audit](evidence/dense-constant-rematerialization/README.md)
+explains ownership and capacity requirements. It is not a new large-gain strategy.
+
 These subsets sum182.974s and must not be added to Other GPU a second time.
 CONCAT now has14939 visible GPU dispatches/5.723s, classified as copy work.
 The total kernel count rises660704→663363 even while wall improves; replacing
