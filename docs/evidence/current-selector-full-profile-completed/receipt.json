@@ -79,6 +79,7 @@
   "fresh_tokens": 524288,
   "cached_tokens": 0,
   "HTTP_profile_wall_s": 1070.785126037983,
+  "HTTP_profile_fresh_tokens_per_s": 489.6295131964715,
   "request_monotonic_start_s": 230961.366935291,
   "request_monotonic_end_s": 232032.152221629,
   "telemetry_samples": 1069,
@@ -775,7 +776,7 @@
     },
     "CPU_core_power": "not captured; no14W assertion"
   },
-  "artifact_bytes": 969671233,
+  "artifact_bytes": 1746500630,
   "input_sha256": {
     "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/pins.json": "649898b2c5b7e8be96df169dcf481101a67795cce9d4624af10554457a603689",
     "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/launcher-result.json": "6f59f11f3cded527dffc3d0d3c1eba49433b53219e64472c1c9318fd778c7670",
