@@ -23,7 +23,7 @@ for path in sorted(a.ui.glob('se*wv*.json')):
  if ops[-1]!='s_endpgm':reasons.append('missing_endpgm')
  if any(x[4]!=obj for x in decoded):reasons.append('different_codeobject')
  if any(not(entry_pc<=x[5]<a.pc_end) for x in decoded):reasons.append('PC_outside_target_function')
- if d.get('num_insts')!=d.get('num_stitched'):reasons.append('stitch_count_mismatch')
+ if d.get('num_insts')!=d.get('num_stitched') or d.get('num_insts')!=len(inst):reasons.append('metadata_instruction_count_mismatch')
  if n!=a.expected_wmma:reasons.append('unexpected_WMMA_count')
  if reasons:
   for reason in reasons:excluded[reason]+=1
@@ -31,4 +31,4 @@ for path in sorted(a.ui.glob('se*wv*.json')):
  accepted+=1
  for op in ops:counts[cat(op)]+=1;dual+=op.startswith('v_dual')
 assert accepted and counts['WMMA']==accepted*a.expected_wmma
-out={'UI':str(a.ui),'complete_waves':accepted,'observed_wave_files':total,'excluded_reasons':dict(excluded),'WMMA_per_observed_wave_histogram':dict(wavewmma),'entry_PC':hex(entry_pc),'codeobject':obj,'target_PC_end_exclusive':hex(a.pc_end),'dynamic_instruction_hits':dict(counts),'per_WMMA':{k:v/counts['WMMA'] for k,v in counts.items()},'dual_VALU_entries':dual,'code_json_sha256':hashlib.sha256((a.ui/'code.json').read_bytes()).hexdigest(),'scope':'One decoded entry counts1, including dualVALU; neither issue cycles nor wholedevice utilization. Entry/end/codeobject/stitch+expectedWMMA criteria. No latency/stall totals used.'};a.output.write_text(json.dumps(out,indent=2)+'\n');print(a.output)
+out={'UI':str(a.ui),'complete_waves':accepted,'observed_wave_files':total,'excluded_reasons':dict(excluded),'WMMA_per_observed_wave_histogram':dict(wavewmma),'entry_PC':hex(entry_pc),'codeobject':obj,'target_PC_end_exclusive':hex(a.pc_end),'dynamic_instruction_hits':dict(counts),'per_WMMA':{k:v/counts['WMMA'] for k,v in counts.items()},'dual_VALU_entries':dual,'code_json_sha256':hashlib.sha256((a.ui/'code.json').read_bytes()).hexdigest(),'stitch_metadata_caveat':'Cached AMD wave.cpp writer assigns num_insts and num_stitched from the same instructions_size. Equality is metadata sanity only, not independent stitch-completeness proof. Entry/end/codeobject/PC/expectedWMMA checks remain separate.', 'scope':'One decoded entry counts1, including dualVALU; neither issue cycles nor wholedevice utilization. Entry/end/codeobject/PC/expectedWMMA and metadata-count sanity criteria. No latency/stall totals used.'};a.output.write_text(json.dumps(out,indent=2)+'\n');print(a.output)

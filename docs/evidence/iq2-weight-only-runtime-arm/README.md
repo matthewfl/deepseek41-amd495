@@ -167,3 +167,75 @@ verified that cause and explicitly authorized one fresh-directory retry adding
 only that path. The failed process exited134 and was confirmed absent; no trace
 was produced. Its [receipt](att/failed-startup/analysis.json), command and log are
 preserved. The successful plan records the resolved AQL library path andSHA256.
+
+## Offline timeline: sampled issue gaps, not global hardware idle
+
+The [reproducible offline analyzer](../../../bench/analyze_iq2_weight_reuse_timeline.py)
+now constructs a common shader-clock timeline for all observed waves of each
+captured WGP1/SIMD0. [Figure](timeline/sampled-timeline.png) shows resident-wave
+counts and concurrent LGKM/WMMA preissue stalls, plus exact per-slot states and
+successful-issue marks around each arm's longest issue-free interval.
+[Timeline receipt](timeline/analysis.json) retains predicates, interval unions,
+longest gaps, PC context, occupancy checks and source hashes. No GPU/build was
+performed for this analysis.
+
+The API header and JSON writer were recovered offline from cached sparsegit
+objects at `rocm-systems` commit`7da43026e4f2ef7600433c38c820732f7a205d22`.
+Their format matches the emitted JSON and installed tool symbols; the exact
+installed SDK source commit is **not** established. This qualified schema
+correspondence supplies these definitions:
+
+- Instruction tuples are `[first_attempt_time,category,stall,duration,code_index]`.
+  Successful issue is **time+stall**, not the tuple's first timestamp. For gfx11,
+  execution completion is time+duration. Units are shader-clock ticks.
+- Wave timeline pairs encode run lengths:0EMPTY,1IDLE,2EXEC,3WAIT,4STALL.
+  Each sequence starts at wave.begin and sums exactly to wave.end.
+- On gfx11 the field named`cu` denotes a **WGP**, not a hardware CU. Target1 is
+  WGP1. Detailed instruction/wave records cover SIMD0 only; other-SIMD files
+  contain memory events, not complete arithmetic/control traces.
+- Both realtime metadata frequencies are0. Raw shader ticks are preserved;
+  no nanosecond/microsecond conversion or Perfetto time scale is invented.
+
+The cached writer sets **both num_insts and num_stitched from instructions_size**.
+Their equality is metadata sanity, not independent stitch-completeness evidence.
+The current counting script now says this explicitly while retaining separate
+entry/endpgm/codeobject/PC/full5120WMMA checks. Historical receipts are unchanged.
+For these timelines, all32 recorded target occupancy start/end events exactly
+match the16 observed wave lifetimes per arm. All four slots are represented;
+there are no unmatched recorded target lifetimes. That crosscheck strengthens
+sampled coverage but cannot independently prove hardware emitted no missing
+trace events.
+
+A concrete issue-starvation interval appears in full arm0:
+**absolute shader ticks2890471–2937391**,46,920ticks, four recorded resident waves
+and no decoded successful issue. Slots0/1 next issue at `0xb3d4 vmcnt(0)` after
+raw-weight packet loads; slots2/3 next issue at `0xbfbc vmcnt(3)` inside codebook
+decode. Their preissue stalls cover the entire interval. The observed event
+stream has no packet-loss or thread-trace-stall marker. An other-SIMD VMEM issue
+is recorded at2937390, inside that interval: sampled issue starvation plainly
+does not establish whole-WGP inactivity. Pending memory work can also continue.
+
+Weight-reuse arm1's longest sampled issue-free gap is3319ticks at642906–646225;
+all four waves next issue at epilogue `0xd8f8 s_waitcnt_vscnt`, a store wait.
+This comparison locates particular observed gaps; it does not transfer their
+lengths into unprofiled production budgets or establish a physical memory cause.
+
+|Union of simultaneous observed conditions, shader ticks|Full arm0|Reuse arm1|
+|---|---:|---:|
+|All currently resident waves in explicit VMEM preissue wait|341,816|30,872|
+|All currently resident waves in explicit LGKM/WMMA preissue stall|39,268|83,583|
+
+These predicates require at least one recorded resident wave, then require
+**every currently resident wave** to satisfy the condition. Residency is four
+almost everywhere, but may be1–3 at wave transitions; the aggregates do not
+silently impose strict-four residency. Intervals are combined on the common
+clock, never obtained by adding wave stall durations. The reuse arm exposes
+more simultaneous residual LGKM/WMMA stalls while removing most simultaneous
+VMEM waits; this is consistent with the earlier same-PC observations, without
+identifying a new deployable schedule.
+
+A tick without a decoded successful issue can still contain execution from
+previously issued instructions, outstanding memory service, work on other
+SIMDs/WGPs, or decoder-unobserved behavior. Consequently neither issue-free
+sampled ticks nor the decoder's IDLE/WAIT/STALL labels are GPU utilization or
+whole-device idle fractions. The figure deliberately keeps that boundary.

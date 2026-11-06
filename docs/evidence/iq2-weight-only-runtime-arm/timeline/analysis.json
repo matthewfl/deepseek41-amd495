@@ -1,0 +1,2601 @@
+{
+  "schema_sources": {
+    "source/include/rocprofiler-sdk/experimental/thread-trace/trace_decoder_types.h": {
+      "sha256": "ef3cfbbfe2a4e7e6a373fe9a481f3d3b39effb4f8953685b45dfa67f7b4ef2ef",
+      "git_commit": "7da43026e4f2ef7600433c38c820732f7a205d22"
+    },
+    "source/lib/att-tool/wave.cpp": {
+      "sha256": "fa2f0cc335d78d910cf49cec5c9667c33cf999e8edec216d219025528e677826",
+      "git_commit": "7da43026e4f2ef7600433c38c820732f7a205d22"
+    },
+    "source/lib/att-tool/wstates.cpp": {
+      "sha256": "88a01009e891cbc40554df7486b40a2f4dcb4e4383352f78c57fa84849194417",
+      "git_commit": "7da43026e4f2ef7600433c38c820732f7a205d22"
+    },
+    "source/lib/att-tool/perfcounter.cpp": {
+      "sha256": "b04624063b9e783d05bec17150c268ab9194eadc3f401e5feafedcded43f8f98",
+      "git_commit": "7da43026e4f2ef7600433c38c820732f7a205d22"
+    }
+  },
+  "source_version_caveat": "Cached sparsegit source layout matches emitted JSON and installed tool symbol names. Exact installed SDK source commit is not established. Definitions used are qualified schema correspondence, not proven binary source identity.",
+  "clock": "Raw shader clock ticks; realtime metadata frequency0 prevents a defensible physical-time conversion. Arms have separate origins.",
+  "instruction_schema": [
+    "first_attempt_time",
+    "category",
+    "stall",
+    "duration",
+    "code_index"
+  ],
+  "successful_issue": "time+stall; gfx11 execution completion=time+duration. Tick [t,t+1) marked if any decoded successful issue occurs at integer t.",
+  "state_schema": {
+    "0": "EMPTY",
+    "1": "IDLE",
+    "2": "EXEC",
+    "3": "WAIT",
+    "4": "STALL"
+  },
+  "arms": {
+    "0": {
+      "dispatch": 8,
+      "absolute_tick_origin": 18226,
+      "last_tick_exclusive": 4090106,
+      "span_ticks": 4071880,
+      "recorded_target_occupancy_events": 32,
+      "observed_waves": 16,
+      "occupancy_lifetimes_match_all_recorded_target_events": true,
+      "resident_count_tick_histogram": {
+        "1": 6,
+        "2": 733,
+        "3": 50,
+        "4": 4071091
+      },
+      "decoded_successful_issue_events": 1726464,
+      "ticks_with_successful_issue": 1545587,
+      "resident_without_decoded_successful_issue": {
+        "ticks": 2526293,
+        "intervals": 353812,
+        "longest32": [
+          {
+            "begin_tick": 2890471,
+            "end_tick_exclusive": 2937391,
+            "ticks": 46920
+          },
+          {
+            "begin_tick": 410884,
+            "end_tick_exclusive": 453606,
+            "ticks": 42722
+          },
+          {
+            "begin_tick": 2941979,
+            "end_tick_exclusive": 2962051,
+            "ticks": 20072
+          },
+          {
+            "begin_tick": 398844,
+            "end_tick_exclusive": 406783,
+            "ticks": 7939
+          },
+          {
+            "begin_tick": 461685,
+            "end_tick_exclusive": 468602,
+            "ticks": 6917
+          },
+          {
+            "begin_tick": 37828,
+            "end_tick_exclusive": 44494,
+            "ticks": 6666
+          },
+          {
+            "begin_tick": 3130303,
+            "end_tick_exclusive": 3136172,
+            "ticks": 5869
+          },
+          {
+            "begin_tick": 1120691,
+            "end_tick_exclusive": 1126006,
+            "ticks": 5315
+          },
+          {
+            "begin_tick": 1085284,
+            "end_tick_exclusive": 1089621,
+            "ticks": 4337
+          },
+          {
+            "begin_tick": 33665,
+            "end_tick_exclusive": 37724,
+            "ticks": 4059
+          },
+          {
+            "begin_tick": 457828,
+            "end_tick_exclusive": 461246,
+            "ticks": 3418
+          },
+          {
+            "begin_tick": 1076119,
+            "end_tick_exclusive": 1079368,
+            "ticks": 3249
+          },
+          {
+            "begin_tick": 1109311,
+            "end_tick_exclusive": 1112194,
+            "ticks": 2883
+          },
+          {
+            "begin_tick": 2100602,
+            "end_tick_exclusive": 2103197,
+            "ticks": 2595
+          },
+          {
+            "begin_tick": 24618,
+            "end_tick_exclusive": 26968,
+            "ticks": 2350
+          },
+          {
+            "begin_tick": 3142485,
+            "end_tick_exclusive": 3144755,
+            "ticks": 2270
+          },
+          {
+            "begin_tick": 18226,
+            "end_tick_exclusive": 20187,
+            "ticks": 1961
+          },
+          {
+            "begin_tick": 3144791,
+            "end_tick_exclusive": 3146721,
+            "ticks": 1930
+          },
+          {
+            "begin_tick": 1114521,
+            "end_tick_exclusive": 1116381,
+            "ticks": 1860
+          },
+          {
+            "begin_tick": 4073912,
+            "end_tick_exclusive": 4075755,
+            "ticks": 1843
+          },
+          {
+            "begin_tick": 2082978,
+            "end_tick_exclusive": 2084811,
+            "ticks": 1833
+          },
+          {
+            "begin_tick": 2096642,
+            "end_tick_exclusive": 2098426,
+            "ticks": 1784
+          },
+          {
+            "begin_tick": 2071556,
+            "end_tick_exclusive": 2073287,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 1100329,
+            "end_tick_exclusive": 1101949,
+            "ticks": 1620
+          },
+          {
+            "begin_tick": 243826,
+            "end_tick_exclusive": 245305,
+            "ticks": 1479
+          },
+          {
+            "begin_tick": 1180945,
+            "end_tick_exclusive": 1182405,
+            "ticks": 1460
+          },
+          {
+            "begin_tick": 87676,
+            "end_tick_exclusive": 89097,
+            "ticks": 1421
+          },
+          {
+            "begin_tick": 256361,
+            "end_tick_exclusive": 257768,
+            "ticks": 1407
+          },
+          {
+            "begin_tick": 82800,
+            "end_tick_exclusive": 84183,
+            "ticks": 1383
+          },
+          {
+            "begin_tick": 928619,
+            "end_tick_exclusive": 929986,
+            "ticks": 1367
+          },
+          {
+            "begin_tick": 496004,
+            "end_tick_exclusive": 497352,
+            "ticks": 1348
+          },
+          {
+            "begin_tick": 1886903,
+            "end_tick_exclusive": 1888238,
+            "ticks": 1335
+          }
+        ]
+      },
+      "resident_without_issue_and_without_any_decoder_execution_interval": {
+        "ticks": 2111749,
+        "intervals": 291771,
+        "longest32": [
+          {
+            "begin_tick": 2890471,
+            "end_tick_exclusive": 2937391,
+            "ticks": 46920
+          },
+          {
+            "begin_tick": 410884,
+            "end_tick_exclusive": 453606,
+            "ticks": 42722
+          },
+          {
+            "begin_tick": 2941979,
+            "end_tick_exclusive": 2962051,
+            "ticks": 20072
+          },
+          {
+            "begin_tick": 398844,
+            "end_tick_exclusive": 406783,
+            "ticks": 7939
+          },
+          {
+            "begin_tick": 461685,
+            "end_tick_exclusive": 468602,
+            "ticks": 6917
+          },
+          {
+            "begin_tick": 37828,
+            "end_tick_exclusive": 44494,
+            "ticks": 6666
+          },
+          {
+            "begin_tick": 3130303,
+            "end_tick_exclusive": 3136172,
+            "ticks": 5869
+          },
+          {
+            "begin_tick": 1120691,
+            "end_tick_exclusive": 1126006,
+            "ticks": 5315
+          },
+          {
+            "begin_tick": 1085284,
+            "end_tick_exclusive": 1089621,
+            "ticks": 4337
+          },
+          {
+            "begin_tick": 33665,
+            "end_tick_exclusive": 37724,
+            "ticks": 4059
+          },
+          {
+            "begin_tick": 1076119,
+            "end_tick_exclusive": 1079368,
+            "ticks": 3249
+          },
+          {
+            "begin_tick": 1109311,
+            "end_tick_exclusive": 1112194,
+            "ticks": 2883
+          },
+          {
+            "begin_tick": 2100602,
+            "end_tick_exclusive": 2103197,
+            "ticks": 2595
+          },
+          {
+            "begin_tick": 24618,
+            "end_tick_exclusive": 26968,
+            "ticks": 2350
+          },
+          {
+            "begin_tick": 3142485,
+            "end_tick_exclusive": 3144755,
+            "ticks": 2270
+          },
+          {
+            "begin_tick": 18226,
+            "end_tick_exclusive": 20187,
+            "ticks": 1961
+          },
+          {
+            "begin_tick": 3144791,
+            "end_tick_exclusive": 3146721,
+            "ticks": 1930
+          },
+          {
+            "begin_tick": 1114521,
+            "end_tick_exclusive": 1116381,
+            "ticks": 1860
+          },
+          {
+            "begin_tick": 4073912,
+            "end_tick_exclusive": 4075755,
+            "ticks": 1843
+          },
+          {
+            "begin_tick": 2082978,
+            "end_tick_exclusive": 2084811,
+            "ticks": 1833
+          },
+          {
+            "begin_tick": 2096642,
+            "end_tick_exclusive": 2098426,
+            "ticks": 1784
+          },
+          {
+            "begin_tick": 2071556,
+            "end_tick_exclusive": 2073287,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 1100329,
+            "end_tick_exclusive": 1101949,
+            "ticks": 1620
+          },
+          {
+            "begin_tick": 243826,
+            "end_tick_exclusive": 245305,
+            "ticks": 1479
+          },
+          {
+            "begin_tick": 1180945,
+            "end_tick_exclusive": 1182405,
+            "ticks": 1460
+          },
+          {
+            "begin_tick": 87676,
+            "end_tick_exclusive": 89097,
+            "ticks": 1421
+          },
+          {
+            "begin_tick": 256361,
+            "end_tick_exclusive": 257768,
+            "ticks": 1407
+          },
+          {
+            "begin_tick": 928619,
+            "end_tick_exclusive": 929986,
+            "ticks": 1367
+          },
+          {
+            "begin_tick": 496004,
+            "end_tick_exclusive": 497352,
+            "ticks": 1348
+          },
+          {
+            "begin_tick": 1886903,
+            "end_tick_exclusive": 1888238,
+            "ticks": 1335
+          },
+          {
+            "begin_tick": 1093685,
+            "end_tick_exclusive": 1095009,
+            "ticks": 1324
+          },
+          {
+            "begin_tick": 3325107,
+            "end_tick_exclusive": 3326412,
+            "ticks": 1305
+          }
+        ]
+      },
+      "longest_issue_free_gap_wave_context": [
+        {
+          "slot": 0,
+          "wave_id": 2,
+          "last_issue_before_gap": {
+            "first_attempt": 2890149,
+            "successful_issue": 2890149,
+            "pc": "0xb3d0",
+            "instruction": "v_mov_b32_e32 v204, 0"
+          },
+          "next_successful_issue": {
+            "first_attempt": 2890150,
+            "successful_issue": 2937391,
+            "stall": 47241,
+            "pc": "0xb3d4",
+            "instruction": "s_waitcnt vmcnt(0)"
+          }
+        },
+        {
+          "slot": 1,
+          "wave_id": 2,
+          "last_issue_before_gap": {
+            "first_attempt": 2890153,
+            "successful_issue": 2890153,
+            "pc": "0xb3d0",
+            "instruction": "v_mov_b32_e32 v204, 0"
+          },
+          "next_successful_issue": {
+            "first_attempt": 2890154,
+            "successful_issue": 2937404,
+            "stall": 47250,
+            "pc": "0xb3d4",
+            "instruction": "s_waitcnt vmcnt(0)"
+          }
+        },
+        {
+          "slot": 2,
+          "wave_id": 2,
+          "last_issue_before_gap": {
+            "first_attempt": 2890435,
+            "successful_issue": 2890435,
+            "pc": "0xbfb8",
+            "instruction": "v_cvt_f32_ubyte0_e32 v130, v130"
+          },
+          "next_successful_issue": {
+            "first_attempt": 2890436,
+            "successful_issue": 2937419,
+            "stall": 46983,
+            "pc": "0xbfbc",
+            "instruction": "s_waitcnt vmcnt(3)"
+          }
+        },
+        {
+          "slot": 3,
+          "wave_id": 2,
+          "last_issue_before_gap": {
+            "first_attempt": 2890470,
+            "successful_issue": 2890470,
+            "pc": "0xbfb8",
+            "instruction": "v_cvt_f32_ubyte0_e32 v130, v130"
+          },
+          "next_successful_issue": {
+            "first_attempt": 2890471,
+            "successful_issue": 2937447,
+            "stall": 46976,
+            "pc": "0xbfbc",
+            "instruction": "s_waitcnt vmcnt(3)"
+          }
+        }
+      ],
+      "other_SIMD_memory_issues_in_longest_gap": [
+        [
+          2937390,
+          2,
+          3
+        ]
+      ],
+      "all_resident_explicit_VMEM_preissue_stall": {
+        "ticks": 341816,
+        "intervals": 648,
+        "longest32": [
+          {
+            "begin_tick": 2890471,
+            "end_tick_exclusive": 2937391,
+            "ticks": 46920
+          },
+          {
+            "begin_tick": 410884,
+            "end_tick_exclusive": 453606,
+            "ticks": 42722
+          },
+          {
+            "begin_tick": 2941979,
+            "end_tick_exclusive": 2962051,
+            "ticks": 20072
+          },
+          {
+            "begin_tick": 398844,
+            "end_tick_exclusive": 406783,
+            "ticks": 7939
+          },
+          {
+            "begin_tick": 461685,
+            "end_tick_exclusive": 468602,
+            "ticks": 6917
+          },
+          {
+            "begin_tick": 37828,
+            "end_tick_exclusive": 44494,
+            "ticks": 6666
+          },
+          {
+            "begin_tick": 1120691,
+            "end_tick_exclusive": 1126006,
+            "ticks": 5315
+          },
+          {
+            "begin_tick": 33665,
+            "end_tick_exclusive": 37724,
+            "ticks": 4059
+          },
+          {
+            "begin_tick": 24618,
+            "end_tick_exclusive": 26968,
+            "ticks": 2350
+          },
+          {
+            "begin_tick": 3142485,
+            "end_tick_exclusive": 3144755,
+            "ticks": 2270
+          },
+          {
+            "begin_tick": 3144791,
+            "end_tick_exclusive": 3146721,
+            "ticks": 1930
+          },
+          {
+            "begin_tick": 1114521,
+            "end_tick_exclusive": 1116381,
+            "ticks": 1860
+          },
+          {
+            "begin_tick": 2096642,
+            "end_tick_exclusive": 2098426,
+            "ticks": 1784
+          },
+          {
+            "begin_tick": 243826,
+            "end_tick_exclusive": 245305,
+            "ticks": 1479
+          },
+          {
+            "begin_tick": 1180945,
+            "end_tick_exclusive": 1182405,
+            "ticks": 1460
+          },
+          {
+            "begin_tick": 87676,
+            "end_tick_exclusive": 89097,
+            "ticks": 1421
+          },
+          {
+            "begin_tick": 256361,
+            "end_tick_exclusive": 257768,
+            "ticks": 1407
+          },
+          {
+            "begin_tick": 928619,
+            "end_tick_exclusive": 929986,
+            "ticks": 1367
+          },
+          {
+            "begin_tick": 496004,
+            "end_tick_exclusive": 497352,
+            "ticks": 1348
+          },
+          {
+            "begin_tick": 1886903,
+            "end_tick_exclusive": 1888238,
+            "ticks": 1335
+          },
+          {
+            "begin_tick": 3325107,
+            "end_tick_exclusive": 3326412,
+            "ticks": 1305
+          },
+          {
+            "begin_tick": 363659,
+            "end_tick_exclusive": 364960,
+            "ticks": 1301
+          },
+          {
+            "begin_tick": 1287569,
+            "end_tick_exclusive": 1288816,
+            "ticks": 1247
+          },
+          {
+            "begin_tick": 268799,
+            "end_tick_exclusive": 269999,
+            "ticks": 1200
+          },
+          {
+            "begin_tick": 695095,
+            "end_tick_exclusive": 696245,
+            "ticks": 1150
+          },
+          {
+            "begin_tick": 1641697,
+            "end_tick_exclusive": 1642836,
+            "ticks": 1139
+          },
+          {
+            "begin_tick": 1513790,
+            "end_tick_exclusive": 1514909,
+            "ticks": 1119
+          },
+          {
+            "begin_tick": 49345,
+            "end_tick_exclusive": 50441,
+            "ticks": 1096
+          },
+          {
+            "begin_tick": 27609,
+            "end_tick_exclusive": 28699,
+            "ticks": 1090
+          },
+          {
+            "begin_tick": 659471,
+            "end_tick_exclusive": 660561,
+            "ticks": 1090
+          },
+          {
+            "begin_tick": 1092270,
+            "end_tick_exclusive": 1093344,
+            "ticks": 1074
+          },
+          {
+            "begin_tick": 29336,
+            "end_tick_exclusive": 30405,
+            "ticks": 1069
+          }
+        ]
+      },
+      "all_resident_explicit_memory_or_WMMA_preissue_stall": {
+        "ticks": 396062,
+        "intervals": 8164,
+        "longest32": [
+          {
+            "begin_tick": 2890471,
+            "end_tick_exclusive": 2937391,
+            "ticks": 46920
+          },
+          {
+            "begin_tick": 410884,
+            "end_tick_exclusive": 453606,
+            "ticks": 42722
+          },
+          {
+            "begin_tick": 2941979,
+            "end_tick_exclusive": 2962051,
+            "ticks": 20072
+          },
+          {
+            "begin_tick": 398844,
+            "end_tick_exclusive": 406783,
+            "ticks": 7939
+          },
+          {
+            "begin_tick": 461685,
+            "end_tick_exclusive": 468602,
+            "ticks": 6917
+          },
+          {
+            "begin_tick": 37828,
+            "end_tick_exclusive": 44494,
+            "ticks": 6666
+          },
+          {
+            "begin_tick": 1120691,
+            "end_tick_exclusive": 1126006,
+            "ticks": 5315
+          },
+          {
+            "begin_tick": 33665,
+            "end_tick_exclusive": 37724,
+            "ticks": 4059
+          },
+          {
+            "begin_tick": 24618,
+            "end_tick_exclusive": 26968,
+            "ticks": 2350
+          },
+          {
+            "begin_tick": 3142485,
+            "end_tick_exclusive": 3144755,
+            "ticks": 2270
+          },
+          {
+            "begin_tick": 3144791,
+            "end_tick_exclusive": 3146721,
+            "ticks": 1930
+          },
+          {
+            "begin_tick": 1114521,
+            "end_tick_exclusive": 1116381,
+            "ticks": 1860
+          },
+          {
+            "begin_tick": 2096642,
+            "end_tick_exclusive": 2098426,
+            "ticks": 1784
+          },
+          {
+            "begin_tick": 243826,
+            "end_tick_exclusive": 245305,
+            "ticks": 1479
+          },
+          {
+            "begin_tick": 1180945,
+            "end_tick_exclusive": 1182405,
+            "ticks": 1460
+          },
+          {
+            "begin_tick": 87676,
+            "end_tick_exclusive": 89097,
+            "ticks": 1421
+          },
+          {
+            "begin_tick": 256361,
+            "end_tick_exclusive": 257768,
+            "ticks": 1407
+          },
+          {
+            "begin_tick": 928619,
+            "end_tick_exclusive": 929986,
+            "ticks": 1367
+          },
+          {
+            "begin_tick": 496004,
+            "end_tick_exclusive": 497352,
+            "ticks": 1348
+          },
+          {
+            "begin_tick": 1886903,
+            "end_tick_exclusive": 1888238,
+            "ticks": 1335
+          },
+          {
+            "begin_tick": 3325107,
+            "end_tick_exclusive": 3326412,
+            "ticks": 1305
+          },
+          {
+            "begin_tick": 363659,
+            "end_tick_exclusive": 364960,
+            "ticks": 1301
+          },
+          {
+            "begin_tick": 21469,
+            "end_tick_exclusive": 22736,
+            "ticks": 1267
+          },
+          {
+            "begin_tick": 1287569,
+            "end_tick_exclusive": 1288816,
+            "ticks": 1247
+          },
+          {
+            "begin_tick": 22791,
+            "end_tick_exclusive": 24036,
+            "ticks": 1245
+          },
+          {
+            "begin_tick": 20205,
+            "end_tick_exclusive": 21446,
+            "ticks": 1241
+          },
+          {
+            "begin_tick": 268799,
+            "end_tick_exclusive": 269999,
+            "ticks": 1200
+          },
+          {
+            "begin_tick": 695095,
+            "end_tick_exclusive": 696245,
+            "ticks": 1150
+          },
+          {
+            "begin_tick": 1641697,
+            "end_tick_exclusive": 1642836,
+            "ticks": 1139
+          },
+          {
+            "begin_tick": 1513790,
+            "end_tick_exclusive": 1514909,
+            "ticks": 1119
+          },
+          {
+            "begin_tick": 49345,
+            "end_tick_exclusive": 50441,
+            "ticks": 1096
+          },
+          {
+            "begin_tick": 27609,
+            "end_tick_exclusive": 28699,
+            "ticks": 1090
+          }
+        ]
+      },
+      "all_resident_decoder_WAIT_or_STALL": {
+        "ticks": 687833,
+        "intervals": 31586,
+        "longest32": [
+          {
+            "begin_tick": 2890471,
+            "end_tick_exclusive": 2937392,
+            "ticks": 46921
+          },
+          {
+            "begin_tick": 410884,
+            "end_tick_exclusive": 453607,
+            "ticks": 42723
+          },
+          {
+            "begin_tick": 2941979,
+            "end_tick_exclusive": 2962052,
+            "ticks": 20073
+          },
+          {
+            "begin_tick": 398844,
+            "end_tick_exclusive": 406784,
+            "ticks": 7940
+          },
+          {
+            "begin_tick": 461685,
+            "end_tick_exclusive": 468603,
+            "ticks": 6918
+          },
+          {
+            "begin_tick": 37828,
+            "end_tick_exclusive": 44495,
+            "ticks": 6667
+          },
+          {
+            "begin_tick": 3130303,
+            "end_tick_exclusive": 3136367,
+            "ticks": 6064
+          },
+          {
+            "begin_tick": 1120691,
+            "end_tick_exclusive": 1126007,
+            "ticks": 5316
+          },
+          {
+            "begin_tick": 1085281,
+            "end_tick_exclusive": 1090466,
+            "ticks": 5185
+          },
+          {
+            "begin_tick": 33665,
+            "end_tick_exclusive": 37725,
+            "ticks": 4060
+          },
+          {
+            "begin_tick": 1076116,
+            "end_tick_exclusive": 1079638,
+            "ticks": 3522
+          },
+          {
+            "begin_tick": 457824,
+            "end_tick_exclusive": 461247,
+            "ticks": 3423
+          },
+          {
+            "begin_tick": 1093682,
+            "end_tick_exclusive": 1097034,
+            "ticks": 3352
+          },
+          {
+            "begin_tick": 1109308,
+            "end_tick_exclusive": 1112606,
+            "ticks": 3298
+          },
+          {
+            "begin_tick": 1100326,
+            "end_tick_exclusive": 1102862,
+            "ticks": 2536
+          },
+          {
+            "begin_tick": 2071553,
+            "end_tick_exclusive": 2073920,
+            "ticks": 2367
+          },
+          {
+            "begin_tick": 24618,
+            "end_tick_exclusive": 26969,
+            "ticks": 2351
+          },
+          {
+            "begin_tick": 3142485,
+            "end_tick_exclusive": 3144756,
+            "ticks": 2271
+          },
+          {
+            "begin_tick": 2082975,
+            "end_tick_exclusive": 2085083,
+            "ticks": 2108
+          },
+          {
+            "begin_tick": 4073912,
+            "end_tick_exclusive": 4075933,
+            "ticks": 2021
+          },
+          {
+            "begin_tick": 3144791,
+            "end_tick_exclusive": 3146722,
+            "ticks": 1931
+          },
+          {
+            "begin_tick": 1114521,
+            "end_tick_exclusive": 1116382,
+            "ticks": 1861
+          },
+          {
+            "begin_tick": 2096642,
+            "end_tick_exclusive": 2098427,
+            "ticks": 1785
+          },
+          {
+            "begin_tick": 4088260,
+            "end_tick_exclusive": 4089974,
+            "ticks": 1714
+          },
+          {
+            "begin_tick": 4084795,
+            "end_tick_exclusive": 4086469,
+            "ticks": 1674
+          },
+          {
+            "begin_tick": 4081075,
+            "end_tick_exclusive": 4082666,
+            "ticks": 1591
+          },
+          {
+            "begin_tick": 4070688,
+            "end_tick_exclusive": 4072278,
+            "ticks": 1590
+          },
+          {
+            "begin_tick": 4063871,
+            "end_tick_exclusive": 4065418,
+            "ticks": 1547
+          },
+          {
+            "begin_tick": 4067509,
+            "end_tick_exclusive": 4069013,
+            "ticks": 1504
+          },
+          {
+            "begin_tick": 243826,
+            "end_tick_exclusive": 245306,
+            "ticks": 1480
+          },
+          {
+            "begin_tick": 1180945,
+            "end_tick_exclusive": 1182406,
+            "ticks": 1461
+          },
+          {
+            "begin_tick": 87676,
+            "end_tick_exclusive": 89098,
+            "ticks": 1422
+          }
+        ]
+      },
+      "all_resident_at_explicit_LGKM_or_WMMA_preissue_stall": {
+        "ticks": 39268,
+        "intervals": 5879,
+        "longest32": [
+          {
+            "begin_tick": 21469,
+            "end_tick_exclusive": 22736,
+            "ticks": 1267
+          },
+          {
+            "begin_tick": 22791,
+            "end_tick_exclusive": 24036,
+            "ticks": 1245
+          },
+          {
+            "begin_tick": 20205,
+            "end_tick_exclusive": 21446,
+            "ticks": 1241
+          },
+          {
+            "begin_tick": 666576,
+            "end_tick_exclusive": 666647,
+            "ticks": 71
+          },
+          {
+            "begin_tick": 1655446,
+            "end_tick_exclusive": 1655511,
+            "ticks": 65
+          },
+          {
+            "begin_tick": 3417321,
+            "end_tick_exclusive": 3417383,
+            "ticks": 62
+          },
+          {
+            "begin_tick": 1982681,
+            "end_tick_exclusive": 1982740,
+            "ticks": 59
+          },
+          {
+            "begin_tick": 3316355,
+            "end_tick_exclusive": 3316412,
+            "ticks": 57
+          },
+          {
+            "begin_tick": 1561761,
+            "end_tick_exclusive": 1561817,
+            "ticks": 56
+          },
+          {
+            "begin_tick": 3238717,
+            "end_tick_exclusive": 3238772,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 3613152,
+            "end_tick_exclusive": 3613207,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 1230242,
+            "end_tick_exclusive": 1230296,
+            "ticks": 54
+          },
+          {
+            "begin_tick": 258849,
+            "end_tick_exclusive": 258902,
+            "ticks": 53
+          },
+          {
+            "begin_tick": 3338322,
+            "end_tick_exclusive": 3338372,
+            "ticks": 50
+          },
+          {
+            "begin_tick": 1772354,
+            "end_tick_exclusive": 1772403,
+            "ticks": 49
+          },
+          {
+            "begin_tick": 3751573,
+            "end_tick_exclusive": 3751622,
+            "ticks": 49
+          },
+          {
+            "begin_tick": 1455952,
+            "end_tick_exclusive": 1456000,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 4021694,
+            "end_tick_exclusive": 4021742,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 3235358,
+            "end_tick_exclusive": 3235405,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 663033,
+            "end_tick_exclusive": 663079,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 1034070,
+            "end_tick_exclusive": 1034116,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 3530873,
+            "end_tick_exclusive": 3530919,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 4035140,
+            "end_tick_exclusive": 4035186,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 849916,
+            "end_tick_exclusive": 849961,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 3885692,
+            "end_tick_exclusive": 3885735,
+            "ticks": 43
+          },
+          {
+            "begin_tick": 1000217,
+            "end_tick_exclusive": 1000259,
+            "ticks": 42
+          },
+          {
+            "begin_tick": 1666802,
+            "end_tick_exclusive": 1666844,
+            "ticks": 42
+          },
+          {
+            "begin_tick": 1206265,
+            "end_tick_exclusive": 1206306,
+            "ticks": 41
+          },
+          {
+            "begin_tick": 4088080,
+            "end_tick_exclusive": 4088121,
+            "ticks": 41
+          },
+          {
+            "begin_tick": 53130,
+            "end_tick_exclusive": 53169,
+            "ticks": 39
+          },
+          {
+            "begin_tick": 3212483,
+            "end_tick_exclusive": 3212522,
+            "ticks": 39
+          },
+          {
+            "begin_tick": 4021893,
+            "end_tick_exclusive": 4021932,
+            "ticks": 39
+          }
+        ]
+      },
+      "no_issue_and_all_resident_explicit_stall": {
+        "ticks": 39268,
+        "intervals": 5879,
+        "longest32": [
+          {
+            "begin_tick": 21469,
+            "end_tick_exclusive": 22736,
+            "ticks": 1267
+          },
+          {
+            "begin_tick": 22791,
+            "end_tick_exclusive": 24036,
+            "ticks": 1245
+          },
+          {
+            "begin_tick": 20205,
+            "end_tick_exclusive": 21446,
+            "ticks": 1241
+          },
+          {
+            "begin_tick": 666576,
+            "end_tick_exclusive": 666647,
+            "ticks": 71
+          },
+          {
+            "begin_tick": 1655446,
+            "end_tick_exclusive": 1655511,
+            "ticks": 65
+          },
+          {
+            "begin_tick": 3417321,
+            "end_tick_exclusive": 3417383,
+            "ticks": 62
+          },
+          {
+            "begin_tick": 1982681,
+            "end_tick_exclusive": 1982740,
+            "ticks": 59
+          },
+          {
+            "begin_tick": 3316355,
+            "end_tick_exclusive": 3316412,
+            "ticks": 57
+          },
+          {
+            "begin_tick": 1561761,
+            "end_tick_exclusive": 1561817,
+            "ticks": 56
+          },
+          {
+            "begin_tick": 3238717,
+            "end_tick_exclusive": 3238772,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 3613152,
+            "end_tick_exclusive": 3613207,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 1230242,
+            "end_tick_exclusive": 1230296,
+            "ticks": 54
+          },
+          {
+            "begin_tick": 258849,
+            "end_tick_exclusive": 258902,
+            "ticks": 53
+          },
+          {
+            "begin_tick": 3338322,
+            "end_tick_exclusive": 3338372,
+            "ticks": 50
+          },
+          {
+            "begin_tick": 1772354,
+            "end_tick_exclusive": 1772403,
+            "ticks": 49
+          },
+          {
+            "begin_tick": 3751573,
+            "end_tick_exclusive": 3751622,
+            "ticks": 49
+          },
+          {
+            "begin_tick": 1455952,
+            "end_tick_exclusive": 1456000,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 4021694,
+            "end_tick_exclusive": 4021742,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 3235358,
+            "end_tick_exclusive": 3235405,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 663033,
+            "end_tick_exclusive": 663079,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 1034070,
+            "end_tick_exclusive": 1034116,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 3530873,
+            "end_tick_exclusive": 3530919,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 4035140,
+            "end_tick_exclusive": 4035186,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 849916,
+            "end_tick_exclusive": 849961,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 3885692,
+            "end_tick_exclusive": 3885735,
+            "ticks": 43
+          },
+          {
+            "begin_tick": 1000217,
+            "end_tick_exclusive": 1000259,
+            "ticks": 42
+          },
+          {
+            "begin_tick": 1666802,
+            "end_tick_exclusive": 1666844,
+            "ticks": 42
+          },
+          {
+            "begin_tick": 1206265,
+            "end_tick_exclusive": 1206306,
+            "ticks": 41
+          },
+          {
+            "begin_tick": 4088080,
+            "end_tick_exclusive": 4088121,
+            "ticks": 41
+          },
+          {
+            "begin_tick": 53130,
+            "end_tick_exclusive": 53169,
+            "ticks": 39
+          },
+          {
+            "begin_tick": 3212483,
+            "end_tick_exclusive": 3212522,
+            "ticks": 39
+          },
+          {
+            "begin_tick": 4021893,
+            "end_tick_exclusive": 4021932,
+            "ticks": 39
+          }
+        ]
+      },
+      "realtime_frequency": 0,
+      "zoom_relative_ticks": [
+        2870245,
+        2921165
+      ],
+      "wave_json_sha256": {
+        "se0_sm0_sl0_wv2.json": "2df25ca32c066c082a637f721da11b5c361450fb7e56efa53da2149727e936df",
+        "se0_sm0_sl0_wv0.json": "4f05ec9f64d97198c1b35a98377da69bc5ba36fccaa74a5ef7c3c7c32665a40c",
+        "se0_sm0_sl2_wv2.json": "437750c8763d1344d713bebeb7a6116796950c3a96684189a97b5fa316208ac6",
+        "se0_sm0_sl3_wv1.json": "218ac114ef9cfaa584ab976b6c94393eefb0b67eb813a0aada20787f09e3b63c",
+        "se0_sm0_sl3_wv0.json": "49a9a10d110e157e7c022dd593ca5ad27b2c5492139f00c4375ffd9879b90010",
+        "se0_sm0_sl1_wv0.json": "de098a804387c726f6a5be7dc6cf1eb9ff98be39088f00e616525208720e637e",
+        "se0_sm0_sl1_wv1.json": "e669061356c2c0472e9791d9631c220216bf367fbff97e4173ef7fbbd1055ad5",
+        "se0_sm0_sl3_wv2.json": "61a34b736ea7ecc41314a2893b2bbcfca0a4b668e9409b14d4a2c3280ffb3d34",
+        "se0_sm0_sl0_wv1.json": "ac887538d150d8cbb6bfba773df7125af1e07e85e30338e136ea2aa41026c2c0",
+        "se0_sm0_sl3_wv3.json": "094f130c0207f6e86bb733bf0ac1f2379e6116e4d4adfcfca9ca4b3a257774ca",
+        "se0_sm0_sl2_wv1.json": "b1c364cb6044985219246d277860fa8e2fe747a1f5a389893063ac4792c3e77b",
+        "se0_sm0_sl2_wv0.json": "44ea9eae6f8db1adfae42edde2a6ed613272f09d110c69cb28de23248d5af4a8",
+        "se0_sm0_sl1_wv3.json": "97cec7e9059521303b777d2bd6ced9f7237c7d6c7663ec44ccf651391006d5c3",
+        "se0_sm0_sl1_wv2.json": "1798d8bd81ace2ef31a51118ed4c7d98ab858fccee9a99a20855f551d578cb8f",
+        "se0_sm0_sl2_wv3.json": "95edab52cc69d185e6b1a596a3236d20c3757003b2613d2d225c02e87acae3ef",
+        "se0_sm0_sl0_wv3.json": "369963ed159cd755a148c79a90675485ae5324515e46872871073ea9c609d921"
+      }
+    },
+    "1": {
+      "dispatch": 10,
+      "absolute_tick_origin": 14445,
+      "last_tick_exclusive": 2584534,
+      "span_ticks": 2570089,
+      "recorded_target_occupancy_events": 32,
+      "observed_waves": 16,
+      "occupancy_lifetimes_match_all_recorded_target_events": true,
+      "resident_count_tick_histogram": {
+        "0": 52,
+        "1": 19,
+        "2": 1095,
+        "3": 43,
+        "4": 2568880
+      },
+      "decoded_successful_issue_events": 647008,
+      "ticks_with_successful_issue": 564763,
+      "resident_without_decoded_successful_issue": {
+        "ticks": 2005274,
+        "intervals": 295388,
+        "longest32": [
+          {
+            "begin_tick": 642906,
+            "end_tick_exclusive": 646225,
+            "ticks": 3319
+          },
+          {
+            "begin_tick": 1957668,
+            "end_tick_exclusive": 1960957,
+            "ticks": 3289
+          },
+          {
+            "begin_tick": 1294073,
+            "end_tick_exclusive": 1297238,
+            "ticks": 3165
+          },
+          {
+            "begin_tick": 22023,
+            "end_tick_exclusive": 24969,
+            "ticks": 2946
+          },
+          {
+            "begin_tick": 1320101,
+            "end_tick_exclusive": 1322312,
+            "ticks": 2211
+          },
+          {
+            "begin_tick": 662634,
+            "end_tick_exclusive": 664840,
+            "ticks": 2206
+          },
+          {
+            "begin_tick": 14445,
+            "end_tick_exclusive": 16626,
+            "ticks": 2181
+          },
+          {
+            "begin_tick": 27771,
+            "end_tick_exclusive": 29752,
+            "ticks": 1981
+          },
+          {
+            "begin_tick": 1941072,
+            "end_tick_exclusive": 1942913,
+            "ticks": 1841
+          },
+          {
+            "begin_tick": 650066,
+            "end_tick_exclusive": 651892,
+            "ticks": 1826
+          },
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18465,
+            "ticks": 1821
+          },
+          {
+            "begin_tick": 656629,
+            "end_tick_exclusive": 658439,
+            "ticks": 1810
+          },
+          {
+            "begin_tick": 36711,
+            "end_tick_exclusive": 38442,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 33732,
+            "end_tick_exclusive": 35429,
+            "ticks": 1697
+          },
+          {
+            "begin_tick": 41285,
+            "end_tick_exclusive": 42970,
+            "ticks": 1685
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20154,
+            "ticks": 1664
+          },
+          {
+            "begin_tick": 658441,
+            "end_tick_exclusive": 660025,
+            "ticks": 1584
+          },
+          {
+            "begin_tick": 690596,
+            "end_tick_exclusive": 692150,
+            "ticks": 1554
+          },
+          {
+            "begin_tick": 1299669,
+            "end_tick_exclusive": 1301155,
+            "ticks": 1486
+          },
+          {
+            "begin_tick": 38520,
+            "end_tick_exclusive": 39996,
+            "ticks": 1476
+          },
+          {
+            "begin_tick": 1952996,
+            "end_tick_exclusive": 1954454,
+            "ticks": 1458
+          },
+          {
+            "begin_tick": 665308,
+            "end_tick_exclusive": 666731,
+            "ticks": 1423
+          },
+          {
+            "begin_tick": 1290335,
+            "end_tick_exclusive": 1291745,
+            "ticks": 1410
+          },
+          {
+            "begin_tick": 1965930,
+            "end_tick_exclusive": 1967259,
+            "ticks": 1329
+          },
+          {
+            "begin_tick": 1315708,
+            "end_tick_exclusive": 1317035,
+            "ticks": 1327
+          },
+          {
+            "begin_tick": 681311,
+            "end_tick_exclusive": 682609,
+            "ticks": 1298
+          },
+          {
+            "begin_tick": 30675,
+            "end_tick_exclusive": 31911,
+            "ticks": 1236
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21443,
+            "ticks": 1224
+          },
+          {
+            "begin_tick": 1924866,
+            "end_tick_exclusive": 1926041,
+            "ticks": 1175
+          },
+          {
+            "begin_tick": 651894,
+            "end_tick_exclusive": 652995,
+            "ticks": 1101
+          },
+          {
+            "begin_tick": 678136,
+            "end_tick_exclusive": 679225,
+            "ticks": 1089
+          },
+          {
+            "begin_tick": 46658,
+            "end_tick_exclusive": 47740,
+            "ticks": 1082
+          }
+        ]
+      },
+      "resident_without_issue_and_without_any_decoder_execution_interval": {
+        "ticks": 1738721,
+        "intervals": 258579,
+        "longest32": [
+          {
+            "begin_tick": 642906,
+            "end_tick_exclusive": 646225,
+            "ticks": 3319
+          },
+          {
+            "begin_tick": 1957668,
+            "end_tick_exclusive": 1960957,
+            "ticks": 3289
+          },
+          {
+            "begin_tick": 1294073,
+            "end_tick_exclusive": 1297238,
+            "ticks": 3165
+          },
+          {
+            "begin_tick": 22023,
+            "end_tick_exclusive": 24969,
+            "ticks": 2946
+          },
+          {
+            "begin_tick": 1320101,
+            "end_tick_exclusive": 1322312,
+            "ticks": 2211
+          },
+          {
+            "begin_tick": 662634,
+            "end_tick_exclusive": 664840,
+            "ticks": 2206
+          },
+          {
+            "begin_tick": 14445,
+            "end_tick_exclusive": 16626,
+            "ticks": 2181
+          },
+          {
+            "begin_tick": 27771,
+            "end_tick_exclusive": 29752,
+            "ticks": 1981
+          },
+          {
+            "begin_tick": 1941072,
+            "end_tick_exclusive": 1942913,
+            "ticks": 1841
+          },
+          {
+            "begin_tick": 650066,
+            "end_tick_exclusive": 651892,
+            "ticks": 1826
+          },
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18465,
+            "ticks": 1821
+          },
+          {
+            "begin_tick": 656629,
+            "end_tick_exclusive": 658439,
+            "ticks": 1810
+          },
+          {
+            "begin_tick": 36711,
+            "end_tick_exclusive": 38442,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 33732,
+            "end_tick_exclusive": 35429,
+            "ticks": 1697
+          },
+          {
+            "begin_tick": 41285,
+            "end_tick_exclusive": 42970,
+            "ticks": 1685
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20154,
+            "ticks": 1664
+          },
+          {
+            "begin_tick": 690596,
+            "end_tick_exclusive": 692150,
+            "ticks": 1554
+          },
+          {
+            "begin_tick": 1299669,
+            "end_tick_exclusive": 1301155,
+            "ticks": 1486
+          },
+          {
+            "begin_tick": 38520,
+            "end_tick_exclusive": 39996,
+            "ticks": 1476
+          },
+          {
+            "begin_tick": 1952996,
+            "end_tick_exclusive": 1954454,
+            "ticks": 1458
+          },
+          {
+            "begin_tick": 1290335,
+            "end_tick_exclusive": 1291745,
+            "ticks": 1410
+          },
+          {
+            "begin_tick": 1965930,
+            "end_tick_exclusive": 1967259,
+            "ticks": 1329
+          },
+          {
+            "begin_tick": 1315708,
+            "end_tick_exclusive": 1317035,
+            "ticks": 1327
+          },
+          {
+            "begin_tick": 681311,
+            "end_tick_exclusive": 682609,
+            "ticks": 1298
+          },
+          {
+            "begin_tick": 30675,
+            "end_tick_exclusive": 31911,
+            "ticks": 1236
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21443,
+            "ticks": 1224
+          },
+          {
+            "begin_tick": 1924866,
+            "end_tick_exclusive": 1926041,
+            "ticks": 1175
+          },
+          {
+            "begin_tick": 46658,
+            "end_tick_exclusive": 47740,
+            "ticks": 1082
+          },
+          {
+            "begin_tick": 1928249,
+            "end_tick_exclusive": 1929294,
+            "ticks": 1045
+          },
+          {
+            "begin_tick": 641830,
+            "end_tick_exclusive": 642849,
+            "ticks": 1019
+          },
+          {
+            "begin_tick": 40100,
+            "end_tick_exclusive": 41110,
+            "ticks": 1010
+          },
+          {
+            "begin_tick": 1323092,
+            "end_tick_exclusive": 1324087,
+            "ticks": 995
+          }
+        ]
+      },
+      "longest_issue_free_gap_wave_context": [
+        {
+          "slot": 0,
+          "wave_id": 0,
+          "last_issue_before_gap": {
+            "first_attempt": 642891,
+            "successful_issue": 642893,
+            "pc": "0xd8f4",
+            "instruction": "s_waitcnt lgkmcnt(0)"
+          },
+          "next_successful_issue": {
+            "first_attempt": 642894,
+            "successful_issue": 646225,
+            "stall": 3331,
+            "pc": "0xd8f8",
+            "instruction": "s_waitcnt_vscnt null, 0x0"
+          }
+        },
+        {
+          "slot": 1,
+          "wave_id": 0,
+          "last_issue_before_gap": {
+            "first_attempt": 642903,
+            "successful_issue": 642905,
+            "pc": "0xd8f4",
+            "instruction": "s_waitcnt lgkmcnt(0)"
+          },
+          "next_successful_issue": {
+            "first_attempt": 642906,
+            "successful_issue": 646789,
+            "stall": 3883,
+            "pc": "0xd8f8",
+            "instruction": "s_waitcnt_vscnt null, 0x0"
+          }
+        },
+        {
+          "slot": 2,
+          "wave_id": 0,
+          "last_issue_before_gap": {
+            "first_attempt": 642893,
+            "successful_issue": 642895,
+            "pc": "0xd8f4",
+            "instruction": "s_waitcnt lgkmcnt(0)"
+          },
+          "next_successful_issue": {
+            "first_attempt": 642896,
+            "successful_issue": 646346,
+            "stall": 3450,
+            "pc": "0xd8f8",
+            "instruction": "s_waitcnt_vscnt null, 0x0"
+          }
+        },
+        {
+          "slot": 3,
+          "wave_id": 0,
+          "last_issue_before_gap": {
+            "first_attempt": 642895,
+            "successful_issue": 642897,
+            "pc": "0xd8f4",
+            "instruction": "s_waitcnt lgkmcnt(0)"
+          },
+          "next_successful_issue": {
+            "first_attempt": 642898,
+            "successful_issue": 646647,
+            "stall": 3749,
+            "pc": "0xd8f8",
+            "instruction": "s_waitcnt_vscnt null, 0x0"
+          }
+        }
+      ],
+      "other_SIMD_memory_issues_in_longest_gap": [],
+      "all_resident_explicit_VMEM_preissue_stall": {
+        "ticks": 30872,
+        "intervals": 62,
+        "longest32": [
+          {
+            "begin_tick": 1957668,
+            "end_tick_exclusive": 1960957,
+            "ticks": 3289
+          },
+          {
+            "begin_tick": 22023,
+            "end_tick_exclusive": 24969,
+            "ticks": 2946
+          },
+          {
+            "begin_tick": 1320101,
+            "end_tick_exclusive": 1322312,
+            "ticks": 2211
+          },
+          {
+            "begin_tick": 36711,
+            "end_tick_exclusive": 38442,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 33732,
+            "end_tick_exclusive": 35429,
+            "ticks": 1697
+          },
+          {
+            "begin_tick": 41285,
+            "end_tick_exclusive": 42970,
+            "ticks": 1685
+          },
+          {
+            "begin_tick": 690596,
+            "end_tick_exclusive": 692150,
+            "ticks": 1554
+          },
+          {
+            "begin_tick": 38520,
+            "end_tick_exclusive": 39996,
+            "ticks": 1476
+          },
+          {
+            "begin_tick": 1952996,
+            "end_tick_exclusive": 1954454,
+            "ticks": 1458
+          },
+          {
+            "begin_tick": 1315708,
+            "end_tick_exclusive": 1317035,
+            "ticks": 1327
+          },
+          {
+            "begin_tick": 40100,
+            "end_tick_exclusive": 41110,
+            "ticks": 1010
+          },
+          {
+            "begin_tick": 1323092,
+            "end_tick_exclusive": 1324087,
+            "ticks": 995
+          },
+          {
+            "begin_tick": 1319210,
+            "end_tick_exclusive": 1320073,
+            "ticks": 863
+          },
+          {
+            "begin_tick": 685324,
+            "end_tick_exclusive": 686150,
+            "ticks": 826
+          },
+          {
+            "begin_tick": 26808,
+            "end_tick_exclusive": 27501,
+            "ticks": 693
+          },
+          {
+            "begin_tick": 641017,
+            "end_tick_exclusive": 641680,
+            "ticks": 663
+          },
+          {
+            "begin_tick": 1322411,
+            "end_tick_exclusive": 1323068,
+            "ticks": 657
+          },
+          {
+            "begin_tick": 36146,
+            "end_tick_exclusive": 36687,
+            "ticks": 541
+          },
+          {
+            "begin_tick": 1957192,
+            "end_tick_exclusive": 1957644,
+            "ticks": 452
+          },
+          {
+            "begin_tick": 1961068,
+            "end_tick_exclusive": 1961509,
+            "ticks": 441
+          },
+          {
+            "begin_tick": 1924130,
+            "end_tick_exclusive": 1924508,
+            "ticks": 378
+          },
+          {
+            "begin_tick": 1961587,
+            "end_tick_exclusive": 1961920,
+            "ticks": 333
+          },
+          {
+            "begin_tick": 1293424,
+            "end_tick_exclusive": 1293695,
+            "ticks": 271
+          },
+          {
+            "begin_tick": 690293,
+            "end_tick_exclusive": 690518,
+            "ticks": 225
+          },
+          {
+            "begin_tick": 1286741,
+            "end_tick_exclusive": 1286961,
+            "ticks": 220
+          },
+          {
+            "begin_tick": 2561751,
+            "end_tick_exclusive": 2561967,
+            "ticks": 216
+          },
+          {
+            "begin_tick": 2579871,
+            "end_tick_exclusive": 2580036,
+            "ticks": 165
+          },
+          {
+            "begin_tick": 1961998,
+            "end_tick_exclusive": 1962151,
+            "ticks": 153
+          },
+          {
+            "begin_tick": 1930793,
+            "end_tick_exclusive": 1930940,
+            "ticks": 147
+          },
+          {
+            "begin_tick": 1933945,
+            "end_tick_exclusive": 1934066,
+            "ticks": 121
+          },
+          {
+            "begin_tick": 1289872,
+            "end_tick_exclusive": 1289990,
+            "ticks": 118
+          },
+          {
+            "begin_tick": 1945356,
+            "end_tick_exclusive": 1945474,
+            "ticks": 118
+          }
+        ]
+      },
+      "all_resident_explicit_memory_or_WMMA_preissue_stall": {
+        "ticks": 114512,
+        "intervals": 9837,
+        "longest32": [
+          {
+            "begin_tick": 1957668,
+            "end_tick_exclusive": 1960957,
+            "ticks": 3289
+          },
+          {
+            "begin_tick": 22023,
+            "end_tick_exclusive": 24969,
+            "ticks": 2946
+          },
+          {
+            "begin_tick": 1320101,
+            "end_tick_exclusive": 1322312,
+            "ticks": 2211
+          },
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18465,
+            "ticks": 1821
+          },
+          {
+            "begin_tick": 36711,
+            "end_tick_exclusive": 38442,
+            "ticks": 1731
+          },
+          {
+            "begin_tick": 33732,
+            "end_tick_exclusive": 35429,
+            "ticks": 1697
+          },
+          {
+            "begin_tick": 41285,
+            "end_tick_exclusive": 42970,
+            "ticks": 1685
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20154,
+            "ticks": 1664
+          },
+          {
+            "begin_tick": 690596,
+            "end_tick_exclusive": 692150,
+            "ticks": 1554
+          },
+          {
+            "begin_tick": 38520,
+            "end_tick_exclusive": 39996,
+            "ticks": 1476
+          },
+          {
+            "begin_tick": 1952996,
+            "end_tick_exclusive": 1954454,
+            "ticks": 1458
+          },
+          {
+            "begin_tick": 1315708,
+            "end_tick_exclusive": 1317035,
+            "ticks": 1327
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21443,
+            "ticks": 1224
+          },
+          {
+            "begin_tick": 40100,
+            "end_tick_exclusive": 41110,
+            "ticks": 1010
+          },
+          {
+            "begin_tick": 1323092,
+            "end_tick_exclusive": 1324087,
+            "ticks": 995
+          },
+          {
+            "begin_tick": 1319210,
+            "end_tick_exclusive": 1320073,
+            "ticks": 863
+          },
+          {
+            "begin_tick": 685324,
+            "end_tick_exclusive": 686150,
+            "ticks": 826
+          },
+          {
+            "begin_tick": 26808,
+            "end_tick_exclusive": 27501,
+            "ticks": 693
+          },
+          {
+            "begin_tick": 641017,
+            "end_tick_exclusive": 641680,
+            "ticks": 663
+          },
+          {
+            "begin_tick": 1322411,
+            "end_tick_exclusive": 1323068,
+            "ticks": 657
+          },
+          {
+            "begin_tick": 36146,
+            "end_tick_exclusive": 36687,
+            "ticks": 541
+          },
+          {
+            "begin_tick": 1957192,
+            "end_tick_exclusive": 1957644,
+            "ticks": 452
+          },
+          {
+            "begin_tick": 1961068,
+            "end_tick_exclusive": 1961509,
+            "ticks": 441
+          },
+          {
+            "begin_tick": 1924130,
+            "end_tick_exclusive": 1924508,
+            "ticks": 378
+          },
+          {
+            "begin_tick": 1961587,
+            "end_tick_exclusive": 1961920,
+            "ticks": 333
+          },
+          {
+            "begin_tick": 1293424,
+            "end_tick_exclusive": 1293695,
+            "ticks": 271
+          },
+          {
+            "begin_tick": 690293,
+            "end_tick_exclusive": 690518,
+            "ticks": 225
+          },
+          {
+            "begin_tick": 1286741,
+            "end_tick_exclusive": 1286961,
+            "ticks": 220
+          },
+          {
+            "begin_tick": 2561751,
+            "end_tick_exclusive": 2561967,
+            "ticks": 216
+          },
+          {
+            "begin_tick": 2579871,
+            "end_tick_exclusive": 2580036,
+            "ticks": 165
+          },
+          {
+            "begin_tick": 1961998,
+            "end_tick_exclusive": 1962151,
+            "ticks": 153
+          },
+          {
+            "begin_tick": 1930793,
+            "end_tick_exclusive": 1930940,
+            "ticks": 147
+          }
+        ]
+      },
+      "all_resident_decoder_WAIT_or_STALL": {
+        "ticks": 342350,
+        "intervals": 23738,
+        "longest32": [
+          {
+            "begin_tick": 650063,
+            "end_tick_exclusive": 654557,
+            "ticks": 4494
+          },
+          {
+            "begin_tick": 662631,
+            "end_tick_exclusive": 667041,
+            "ticks": 4410
+          },
+          {
+            "begin_tick": 1294070,
+            "end_tick_exclusive": 1297865,
+            "ticks": 3795
+          },
+          {
+            "begin_tick": 642903,
+            "end_tick_exclusive": 646661,
+            "ticks": 3758
+          },
+          {
+            "begin_tick": 656626,
+            "end_tick_exclusive": 660039,
+            "ticks": 3413
+          },
+          {
+            "begin_tick": 1957668,
+            "end_tick_exclusive": 1960958,
+            "ticks": 3290
+          },
+          {
+            "begin_tick": 22023,
+            "end_tick_exclusive": 24970,
+            "ticks": 2947
+          },
+          {
+            "begin_tick": 681308,
+            "end_tick_exclusive": 683705,
+            "ticks": 2397
+          },
+          {
+            "begin_tick": 1941069,
+            "end_tick_exclusive": 1943315,
+            "ticks": 2246
+          },
+          {
+            "begin_tick": 1320101,
+            "end_tick_exclusive": 1322313,
+            "ticks": 2212
+          },
+          {
+            "begin_tick": 669348,
+            "end_tick_exclusive": 671471,
+            "ticks": 2123
+          },
+          {
+            "begin_tick": 1290332,
+            "end_tick_exclusive": 1292201,
+            "ticks": 1869
+          },
+          {
+            "begin_tick": 677395,
+            "end_tick_exclusive": 679239,
+            "ticks": 1844
+          },
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18466,
+            "ticks": 1822
+          },
+          {
+            "begin_tick": 1945838,
+            "end_tick_exclusive": 1947617,
+            "ticks": 1779
+          },
+          {
+            "begin_tick": 36711,
+            "end_tick_exclusive": 38443,
+            "ticks": 1732
+          },
+          {
+            "begin_tick": 33732,
+            "end_tick_exclusive": 35430,
+            "ticks": 1698
+          },
+          {
+            "begin_tick": 41285,
+            "end_tick_exclusive": 42971,
+            "ticks": 1686
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20155,
+            "ticks": 1665
+          },
+          {
+            "begin_tick": 690596,
+            "end_tick_exclusive": 692151,
+            "ticks": 1555
+          },
+          {
+            "begin_tick": 1299669,
+            "end_tick_exclusive": 1301219,
+            "ticks": 1550
+          },
+          {
+            "begin_tick": 673680,
+            "end_tick_exclusive": 675192,
+            "ticks": 1512
+          },
+          {
+            "begin_tick": 38520,
+            "end_tick_exclusive": 39997,
+            "ticks": 1477
+          },
+          {
+            "begin_tick": 1952996,
+            "end_tick_exclusive": 1954455,
+            "ticks": 1459
+          },
+          {
+            "begin_tick": 1924863,
+            "end_tick_exclusive": 1926214,
+            "ticks": 1351
+          },
+          {
+            "begin_tick": 1315708,
+            "end_tick_exclusive": 1317036,
+            "ticks": 1328
+          },
+          {
+            "begin_tick": 1287291,
+            "end_tick_exclusive": 1288569,
+            "ticks": 1278
+          },
+          {
+            "begin_tick": 2573272,
+            "end_tick_exclusive": 2574534,
+            "ticks": 1262
+          },
+          {
+            "begin_tick": 1928246,
+            "end_tick_exclusive": 1929502,
+            "ticks": 1256
+          },
+          {
+            "begin_tick": 2576935,
+            "end_tick_exclusive": 2578191,
+            "ticks": 1256
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21444,
+            "ticks": 1225
+          },
+          {
+            "begin_tick": 1931315,
+            "end_tick_exclusive": 1932452,
+            "ticks": 1137
+          }
+        ]
+      },
+      "all_resident_at_explicit_LGKM_or_WMMA_preissue_stall": {
+        "ticks": 83583,
+        "intervals": 9746,
+        "longest32": [
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18465,
+            "ticks": 1821
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20154,
+            "ticks": 1664
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21443,
+            "ticks": 1224
+          },
+          {
+            "begin_tick": 1155767,
+            "end_tick_exclusive": 1155841,
+            "ticks": 74
+          },
+          {
+            "begin_tick": 1580358,
+            "end_tick_exclusive": 1580428,
+            "ticks": 70
+          },
+          {
+            "begin_tick": 1665352,
+            "end_tick_exclusive": 1665420,
+            "ticks": 68
+          },
+          {
+            "begin_tick": 285184,
+            "end_tick_exclusive": 285250,
+            "ticks": 66
+          },
+          {
+            "begin_tick": 2377288,
+            "end_tick_exclusive": 2377351,
+            "ticks": 63
+          },
+          {
+            "begin_tick": 1540036,
+            "end_tick_exclusive": 1540098,
+            "ticks": 62
+          },
+          {
+            "begin_tick": 1362234,
+            "end_tick_exclusive": 1362294,
+            "ticks": 60
+          },
+          {
+            "begin_tick": 1680513,
+            "end_tick_exclusive": 1680569,
+            "ticks": 56
+          },
+          {
+            "begin_tick": 924684,
+            "end_tick_exclusive": 924739,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 1198133,
+            "end_tick_exclusive": 1198186,
+            "ticks": 53
+          },
+          {
+            "begin_tick": 609184,
+            "end_tick_exclusive": 609234,
+            "ticks": 50
+          },
+          {
+            "begin_tick": 478129,
+            "end_tick_exclusive": 478177,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 1606562,
+            "end_tick_exclusive": 1606610,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 2044071,
+            "end_tick_exclusive": 2044119,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 2289643,
+            "end_tick_exclusive": 2289691,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 764049,
+            "end_tick_exclusive": 764096,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 786263,
+            "end_tick_exclusive": 786310,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 1726674,
+            "end_tick_exclusive": 1726721,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 417703,
+            "end_tick_exclusive": 417749,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 1564303,
+            "end_tick_exclusive": 1564349,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 2316970,
+            "end_tick_exclusive": 2317016,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 395915,
+            "end_tick_exclusive": 395960,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 852858,
+            "end_tick_exclusive": 852903,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 984148,
+            "end_tick_exclusive": 984193,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 1547524,
+            "end_tick_exclusive": 1547569,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 1592108,
+            "end_tick_exclusive": 1592153,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2267120,
+            "end_tick_exclusive": 2267165,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2319044,
+            "end_tick_exclusive": 2319089,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2458545,
+            "end_tick_exclusive": 2458590,
+            "ticks": 45
+          }
+        ]
+      },
+      "no_issue_and_all_resident_explicit_stall": {
+        "ticks": 83583,
+        "intervals": 9746,
+        "longest32": [
+          {
+            "begin_tick": 16644,
+            "end_tick_exclusive": 18465,
+            "ticks": 1821
+          },
+          {
+            "begin_tick": 18490,
+            "end_tick_exclusive": 20154,
+            "ticks": 1664
+          },
+          {
+            "begin_tick": 20219,
+            "end_tick_exclusive": 21443,
+            "ticks": 1224
+          },
+          {
+            "begin_tick": 1155767,
+            "end_tick_exclusive": 1155841,
+            "ticks": 74
+          },
+          {
+            "begin_tick": 1580358,
+            "end_tick_exclusive": 1580428,
+            "ticks": 70
+          },
+          {
+            "begin_tick": 1665352,
+            "end_tick_exclusive": 1665420,
+            "ticks": 68
+          },
+          {
+            "begin_tick": 285184,
+            "end_tick_exclusive": 285250,
+            "ticks": 66
+          },
+          {
+            "begin_tick": 2377288,
+            "end_tick_exclusive": 2377351,
+            "ticks": 63
+          },
+          {
+            "begin_tick": 1540036,
+            "end_tick_exclusive": 1540098,
+            "ticks": 62
+          },
+          {
+            "begin_tick": 1362234,
+            "end_tick_exclusive": 1362294,
+            "ticks": 60
+          },
+          {
+            "begin_tick": 1680513,
+            "end_tick_exclusive": 1680569,
+            "ticks": 56
+          },
+          {
+            "begin_tick": 924684,
+            "end_tick_exclusive": 924739,
+            "ticks": 55
+          },
+          {
+            "begin_tick": 1198133,
+            "end_tick_exclusive": 1198186,
+            "ticks": 53
+          },
+          {
+            "begin_tick": 609184,
+            "end_tick_exclusive": 609234,
+            "ticks": 50
+          },
+          {
+            "begin_tick": 478129,
+            "end_tick_exclusive": 478177,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 1606562,
+            "end_tick_exclusive": 1606610,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 2044071,
+            "end_tick_exclusive": 2044119,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 2289643,
+            "end_tick_exclusive": 2289691,
+            "ticks": 48
+          },
+          {
+            "begin_tick": 764049,
+            "end_tick_exclusive": 764096,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 786263,
+            "end_tick_exclusive": 786310,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 1726674,
+            "end_tick_exclusive": 1726721,
+            "ticks": 47
+          },
+          {
+            "begin_tick": 417703,
+            "end_tick_exclusive": 417749,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 1564303,
+            "end_tick_exclusive": 1564349,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 2316970,
+            "end_tick_exclusive": 2317016,
+            "ticks": 46
+          },
+          {
+            "begin_tick": 395915,
+            "end_tick_exclusive": 395960,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 852858,
+            "end_tick_exclusive": 852903,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 984148,
+            "end_tick_exclusive": 984193,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 1547524,
+            "end_tick_exclusive": 1547569,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 1592108,
+            "end_tick_exclusive": 1592153,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2267120,
+            "end_tick_exclusive": 2267165,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2319044,
+            "end_tick_exclusive": 2319089,
+            "ticks": 45
+          },
+          {
+            "begin_tick": 2458545,
+            "end_tick_exclusive": 2458590,
+            "ticks": 45
+          }
+        ]
+      },
+      "realtime_frequency": 0,
+      "zoom_relative_ticks": [
+        626461,
+        636461
+      ],
+      "wave_json_sha256": {
+        "se0_sm0_sl0_wv2.json": "e1dd1de2ee56ad8c5660dd945cb18d7a88c4b6f40e9222dc6d288869248a934f",
+        "se0_sm0_sl0_wv0.json": "d0b9e899f30094cb70f9eb7a1325d5fde48691aca9ab5b8abc3c34be1432d39f",
+        "se0_sm0_sl2_wv2.json": "0812d3b5b0c5747a200f4e3f6f5ee561cdf6b91b29c2ae4600721ed8b6dc3fc8",
+        "se0_sm0_sl3_wv1.json": "bc95143107ee8f0040beaaa722fbde801d99e6be3b530a13af8ae9e409a558f0",
+        "se0_sm0_sl3_wv0.json": "437213cf805dddf6f5ded5ecf1ade4f18eee6344edd3ba3230f3824c4d508bbf",
+        "se0_sm0_sl1_wv0.json": "fc97c1a1144725816a8057feb6076b122a4989e0fe92745d0e5dcb818522a53e",
+        "se0_sm0_sl1_wv1.json": "cef0f049489c7e6168252427cfcc1ac9dfc90d554353084fd65eb7e9b60bcc93",
+        "se0_sm0_sl3_wv2.json": "625671aaec8b50bb08151bcb3d42888ab3946b3dae698484818c7fa2aa56ce94",
+        "se0_sm0_sl0_wv1.json": "1ab3982bf866fa8d8420eb235a87da4568aea923ffd04b728b74f95fb297ef4b",
+        "se0_sm0_sl3_wv3.json": "7fc13914aafc84f14848fd1d73e34027f67ae1835e54b196b9a0084e1b4870ab",
+        "se0_sm0_sl2_wv1.json": "d7df6fb258ba0a46a05eb63a496f8f91a8cf7c80a92bdafe4e63f726b278cc05",
+        "se0_sm0_sl2_wv0.json": "80ec49e3229a4e7a8779f5a4587a0e0dc10c30e266d18b4e5cbd24359d231658",
+        "se0_sm0_sl1_wv3.json": "d4e4013a1838f327094be70a79b89f2e61042dbe2eb6b8a599fe89b9ad44017a",
+        "se0_sm0_sl1_wv2.json": "0530e07d5080c34f63dd1a148a3557b2659cc30f9e43d4fbb990be8579633a34",
+        "se0_sm0_sl2_wv3.json": "2909c2b84f3ce5b9525e6b06ac63e1b4262c0db545d8ae3fcafb2f220b624ded",
+        "se0_sm0_sl0_wv3.json": "a2a30a953bed24a7fed3a7b96f6111318e57ac4b4c690ea80bfc5af64138c1f7"
+      }
+    }
+  },
+  "limits": [
+    "Selected target ID1 is WGP1 on gfx11; one SIMD0 only.",
+    "Occupancy crosscheck establishes coverage of RECORDED target wave lifetimes, not independent proof no missing hardware events.",
+    "Metadata num_insts and num_stitched are copied from same field in cached writer; equality is sanity only.",
+    "No decoded successful issue does not imply inactive pipelines: previously issued instructions/memory may still execute.",
+    "OtherSIMD VMEM/LDS records do not include all arithmetic/control activity, so no WGP-wide or globalGPU idle conclusion.",
+    "WAIT/STALL enums alone do not establish a unique causal resource.",
+    "No wave stall durations are summed into device utilization or walltime."
+  ]
+}
