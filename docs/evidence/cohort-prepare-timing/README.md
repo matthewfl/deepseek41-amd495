@@ -49,3 +49,22 @@ qualification establishes numerical transparency and reporting closure; its
 8-second process wall differences are not a performance benchmark. It does
 not authorize a full128K run. The isolated server and current source remain
 available for the parent's next explicitly selected run.
+
+## Completed-run analyzer
+
+`bench/analyze_cohort_prepare_timing.py` consumes completed server logs and
+HTTP wall seconds, using the same CLI as the existing macro wall analyzer.
+It requires exactly one complete four-member cohort; empty reset records may
+remain, while nonempty partial cohorts are rejected by the reporting CLI.
+Every wall record must have three matching group records, calls and statuses
+must match, engine accounting must close, and the existing complete phase
+partition must close to HTTP wall. No live output is read or modified.
+
+The prepare partition uses top-level engine fields plus engine-unclassified
+and macro-prepare-minus-engine-total wall. Fractions are supplied for preparation
+and whole HTTP wall. Nested HC and diagnostic Engram fields are separate and
+nonadditive. Outer group wall is a coverage cross-check, not an extra row.
+Attention graph execution is explicitly labelled as including projections,
+indexer, KV and attention; it is not an isolated attention-kernel measurement.
+Five fast tests use the retained real qualification records to verify closure
+and rejection of missing groups, corrupt calls/accounting and partial work.
