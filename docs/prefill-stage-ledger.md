@@ -455,3 +455,22 @@ per hit:316 inter-stage hits/632 units, or320/640 including final retirement.
 Therefore the large frontier gap cannot be attributed to an unnecessary
 VMEM drain from that instruction alone. Rendezvous, decoder and LDS operand
 delivery remain mixed. No deployable speedup or new TPS result follows.
+
+### Canonical GU local-only barriers: measured and closed
+
+A scoped control changed only the bootstrap and two K-loop barriers to HIP's
+local-memory release/barrier/acquire; output/epilogue barriers stayed original.
+The exact routed-wrapper baseline preserves all259 existing instruction bodies;
+both arms retain253VGPR,55296B LDS, zero scratch/spills and identical WMMA
+order/FLAT loads. Three static global cache invalidations disappear, while
+local drains and real data dependencies remain.
+
+Matched ABBA×2 whole-GU median window means: q1282.292879→2.283611ms
+(1.00406×); q3415.906935→6.020864ms (0.98108×). Both cases exited normally
+and passed full poisoned F32/BF16, independent CPU-decoded reference, FP64
+spots, changed-block-scale and immutable-input checks before/after timing.
+The predeclared1.2×-both-cases followup gate fails. No integration, full-model
+run, extra profile or fence variants follow. Removing these unnecessary global
+fence obligations does not deliver a material runtime gain in this control.
+Original runner76087 is terminal; frozen receipts are in
+`~/.cache/ds41-runs/iq2-routed-local-barrier-host-v2`. Production is unchanged.
