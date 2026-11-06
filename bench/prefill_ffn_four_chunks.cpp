@@ -46,6 +46,10 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Explicit --run and authorized GPU window required\n");
         return 2;
     }
+    // Host-only diagnostic routing; no backend/kernel/precision change.
+    const char *hot_capture_text=std::getenv("DS41_FFN_NATIVE_ATT_Q1024");
+    const bool hot_capture=hot_capture_text && !std::strcmp(hot_capture_text,"1");
+    if(hot_capture)assert(N==8192 && Native==1);
     using Control = int (*)(uint64_t);
     using Push = int (*)(const char *);
     using Pop = int (*)();
@@ -201,6 +205,10 @@ int main(int argc, char **argv) {
                                                ? (r < 4 ? (t * 4 + r + s * 17) % 96
                                                         : 96 + (t * 2 + r - 4 + s * 41) % 288)
                                                : s * 96 + i % 96;
+                    if(hot_capture && scenario==0) {
+                        const int global_token=s*T+t;
+                        e=(r==0 && global_token%8==0) ? 0 : 1+(global_token*R+r)%(E-1);
+                    }
                     selected[i] = e;
                     ++counts[e];
                     ++separate[s * E + e];
@@ -222,6 +230,10 @@ int main(int argc, char **argv) {
             active_split += c > 0;
         int native_routes=0;for(int expert=0;expert<Native;++expert)native_routes+=counts[expert];
         printf("ROUTING scenario=%d native_routes=%d total_routes=%d\n",scenario,native_routes,N*R);
+        if(hot_capture && scenario==0) {
+            assert(counts[0]==1024 && native_routes==1024);
+            printf("NATIVE_ATT_SHAPE expert0_routes=%d native_experts=%d total_tokens=%d unique_routes_checked=1\n",counts[0],Native,N);
+        }
         // Warm actual operator/pool paths before capture. Packing and scatter are graph nodes.
         for (int n = 0; n < 2; ++n) {
             enqueue(false);
