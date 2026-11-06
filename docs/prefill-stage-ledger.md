@@ -492,3 +492,20 @@ differ from serving; this does not replace the detailed server dense row or
 prove total-memory bandwidth utilization. It does undermine a strategy based
 solely on treating that logical-read census as saturated physical DDR.
 Frozen raw samples/receipts: `~/.cache/ds41-runs/qb-sensor-integral-v1`.
+
+### Routed GU GLOBAL versus FLAT raw loads: measured and closed
+
+The [address-space control](evidence/iq2-routed-global-raw/README.md) changes
+only guaranteed-global IQ2 raw pointers. All32 static raw FLAT loads become
+same-width GLOBAL loads, three waits disappear, and every original barrier,
+cache invalidate, matrix instruction and resource allocation remains unchanged.
+All259 existing baseline bodies match; both arms use253VGPR/55296B LDS,
+zero scratch/spills.
+
+Whole-GU ABBA×2 median window means: q1282.303307→2.288231ms (1.00659×),
+q3415.905245→5.861044ms (1.00754×). Paired round signs disagree. Full
+pre/post poisoned F32/BF16, CPU decode/reference, FP64 spots, scale variation
+and immutable-input/module checks pass; original91507 exited normally.
+The1.2×-both-cases followup gate fails. No integration, full-model rerun or
+extra profile follows. Generic-address participation in LGKM counters is not
+a demonstrated material runtime bottleneck for this matched fixture.
