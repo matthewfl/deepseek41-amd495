@@ -1,0 +1,10 @@
+In file included from /home/llm-server/.cache/ds41-runs/iq2-async-ring-control-v2/control.cu:1872:
+/home/llm-server/.cache/ds41-runs/iq2-async-ring-control-v2/host.inc:10:89: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   10 | struct ProbeBuffer{void*p;ProbeBuffer(size_t n){PCHECK(hipMalloc(&p,n));}~ProbeBuffer(){hipFree(p);}};
+      |                                                                                         ^~~~~~~~~~
+1 warning generated when compiling for gfx1151.
+In file included from /home/llm-server/.cache/ds41-runs/iq2-async-ring-control-v2/control.cu:1872:
+/home/llm-server/.cache/ds41-runs/iq2-async-ring-control-v2/host.inc:10:89: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   10 | struct ProbeBuffer{void*p;ProbeBuffer(size_t n){PCHECK(hipMalloc(&p,n));}~ProbeBuffer(){hipFree(p);}};
+      |                                                                                         ^~~~~~~~~~
+1 warning generated when compiling for host.

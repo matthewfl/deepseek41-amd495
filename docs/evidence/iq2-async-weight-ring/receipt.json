@@ -1,0 +1,54 @@
+{
+  "compile_session": 42449,
+  "GDB_session": 97616,
+  "GDB_terminal_exit": 0,
+  "resources": {
+    "compact_gu_async_weight_ring_probe": {
+      "group_segment_fixed_size": 61484,
+      "private_segment_fixed_size": 0,
+      "sgpr_count": 54,
+      "sgpr_spill_count": 0,
+      "vgpr_count": 191,
+      "vgpr_spill_count": 0,
+      "wavefront_size": 32,
+      "workgroup_processor_mode": 1,
+      "physical_VGPR_class": 192
+    },
+    "_Z15baseline_gu_rawPKhS0_PKtPKiPfS5_ii": {
+      "group_segment_fixed_size": 55296,
+      "private_segment_fixed_size": 0,
+      "sgpr_count": 43,
+      "sgpr_spill_count": 0,
+      "vgpr_count": 252,
+      "vgpr_spill_count": 0,
+      "wavefront_size": 32,
+      "workgroup_processor_mode": 1,
+      "physical_VGPR_class": 264
+    }
+  },
+  "static_counts": {
+    "s_barrier": 1,
+    "v_wmma_f32_16x16x16_bf16": 16,
+    "global_load_b128": 8,
+    "ds_load_b128": 8,
+    "ds_store_b128": 13,
+    "ds_add_u32": 2,
+    "buffer_gl0_inv": 59
+  },
+  "actual_scratch_instructions": 0,
+  "hashes": {
+    "control": "1f8db4343cb1480ce46de66902c60356d6641bc3134d41a44f5930cecd4a6987",
+    "control.o": "df722535d4a9863a2f0dd0f96af79d2c5eee93b9076baeb3cbbc21f1233f4ddf",
+    "control.cu": "120b27389b8c4c25ea4269fe81bb60d24fc99770f61018aca4b064edd8880d3c",
+    "host.inc": "562026ca5f84c2344a5aa5831563683469dc84aedfb8f47147dcf74586672466",
+    "kernel.hsaco": "4e40c2b5d8ed488ffce94638f5bfebd15f53b3d00753831903f47bf358424cea",
+    "candidate.s": "76e494a91eb61d6ee1aad6476ba9fa279648fbc4fe3c5202554bb7353e52926c",
+    "resources.txt": "c285422f5c64806dd15610643d3c97a5f42b26b38ea318492552221b2cc421bd"
+  },
+  "source_current_sha256": "4752315d157720aea8b43db0ace5f81d5b71dafa99183ac6664f378348705a3d",
+  "notes": [
+    "v1 was compiled but NEVERrun: corrected persistent abortstatus and tail-oracle-before-timing host sequencing in v2",
+    "initial resourceparser searched LDSafter.name; corrected towholekernelblock, actualcandidateLDS61484B/private0/resourcegatepass",
+    "HIPworkgroup atomics carry conservative VMEMfences/L0invalidations; no ordering relaxation"
+  ]
+}
