@@ -39,3 +39,20 @@ There is existing native-down **ISA and four-stage counter evidence**, but no id
 Do not request a generic full-FFN recapture or another scale-prefetch control. If the next completed macroprofile still makes native down consequential, the minimum new measurement is one filtered **native_project<2,128,32,32>** dispatch in the existing frozen complete-FFN fixture, with known real native q, exact hidden/final oracle and captured function-text/metadata identity. Preserve complete-wave/exit counts, native active/sentinel distinction and K2304 expected576WMMA/full wave (TM2×TN2×144). Classify packet/scale/level-table VMEM, operand LDS, WMMA and epilogue waits without summing them as wall fractions. SMALL/native-mix/full-run extrapolation stays out of scope. For compact down, use existing complete-wave Q2 evidence first; only a demonstrated current-wrapper-specific dependency gap would justify another capture.
 
 No new structural down prototype is supported by this audit. Any later candidate needs an actual removed complete-operation cost and resource/lifetime budget; the137.5s historical down family cannot by itself explain the393s remaining whole-engine gap or be assigned unchanged to the new run.
+
+## The proposed current-kernel capture is now complete
+
+The [production Q2 BIG capture](../evidence/current-q2-big-production-att/README.md)
+passed full output/restoration and frozen-code identity checks. Root independently
+reproduced its entire integrity JSON: exact dispatch732/ordinal8, six complete
+working waves ×1152WMMA, and complete sentinel waves. This closes the missing
+current-generic-wrapper trace; do not schedule that capture again. Its dominant
+scale-byte assembly waits match the dependency class already tested by the
+scale-word control, without a new wall-time saving argument. Native DOWN remains
+a different kernel and was not captured by this experiment.
+
+Logical169VGPR and hardware-encoded224VGPR are distinct quantities. The next
+CPU-only audit is the compiler's allocation rule and any relation to the
+LDS occupancy limit; no register-descriptor patch or layout variant is authorized
+by this trace. Wave stall fields remain overlapping raw units, not component
+runtime or measured DDR saturation.
