@@ -1,0 +1,13 @@
+{
+  "pass": true,
+  "counts": {
+    "cases": 4096,
+    "canonical_fallback_cases": 80,
+    "f32_subnormal": 8,
+    "negative_zero": 255,
+    "nan": 16,
+    "infinity": 12,
+    "direct_cases": 4016
+  },
+  "scope": "CPU IEEE F32 multiply plus exact q4x_f2bf unsigned rounding formula; exceptional exponents use canonical arithmetic, not a new NaN rule; no GPU/compiler equivalence claim"
+}
