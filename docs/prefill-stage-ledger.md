@@ -165,6 +165,16 @@ and the prepared integrated benchmark remains pending; no throughput gain has
 been qualified. Further HC quality work must be weighed against its limited
 whole-server saving, while larger profile-driven mechanisms remain necessary.
 
+Decision: stop further HC qualification for now. The
+[eligible-operation cost audit](evidence/hc-model-quality-screen/next-decision.md)
+joins actual HIP correlations to the eligible science prefill scope: RMS/dot
+205.191→52.615ms saves152.576ms, only1.20% of that case's OFF prefill marker.
+This is a small profiled diagnostic, not a128K saving forecast. The2049 case
+has no eligible band because the planner merges its final one-row tail into
+one2049-row band, outside the exact2048 matcher. No more full-model/FP64 HC
+tests or integrated timing are justified by the present benefit evidence.
+The opt-in code and failed screen remain available; defaults stay OFF.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
