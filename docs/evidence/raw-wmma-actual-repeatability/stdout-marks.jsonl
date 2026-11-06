@@ -1,0 +1,95 @@
+{"mono_ns": 199759737224082, "line": ""}
+{"mono_ns": 199759737298832, "line": "This GDB supports auto-downloading debuginfo from the following URLs:"}
+{"mono_ns": 199759737308342, "line": "  <https://debuginfod.archlinux.org>"}
+{"mono_ns": 199759737313782, "line": "Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]"}
+{"mono_ns": 199759737318212, "line": "Debuginfod has been disabled."}
+{"mono_ns": 199759737321882, "line": "To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit."}
+{"mono_ns": 199759748461471, "line": "[Thread debugging using libthread_db enabled]"}
+{"mono_ns": 199759748467881, "line": "Using host libthread_db library \"/usr/lib/libthread_db.so.1\"."}
+{"mono_ns": 199759759865481, "line": "DIAGNOSTIC actual_CPU_NMSE_still_failed1 repeatability_only1"}
+{"mono_ns": 199759910481677, "line": "WARMUP_BEGIN"}
+{"mono_ns": 199759924319646, "line": "MAP mode0 checked_words1024 maxabs5.96046447754e-08 threshold1e-5"}
+{"mono_ns": 199759924380236, "line": "RESOURCE mode0 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199759927628436, "line": "BEGIN mode0"}
+{"mono_ns": 199762944872816, "line": "END mode0 event_ms3004.86314"}
+{"mono_ns": 199762955974746, "line": "NUMERIC mode0 scopeall words2621440 maxabs3.0517578125e-05 NMSE3.81399737947e-18 nonexact51200 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199762956041366, "line": "NUMERIC mode0 scopeacc0 words163840 maxabs7.62939453125e-06 NMSE7.01045603038e-18 nonexact7680 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199762956050836, "line": "RESULT mode0 mean_ms4.70981683 TFps36.4767247 repeats638 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199762957723306, "line": "MAP mode1 checked_words1024 maxabs3.72529029846e-09 threshold1e-5"}
+{"mono_ns": 199762957740736, "line": "RESOURCE mode1 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199762963027476, "line": "REPEATABILITY phasebefore_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199762963046296, "line": "BEGIN mode1"}
+{"mono_ns": 199765976469166, "line": "END mode1 event_ms3002.24077"}
+{"mono_ns": 199765981950006, "line": "REPEATABILITY phaseafter_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199765987216425, "line": "NUMERIC mode1 scopeall words2621440 maxabs0.00812530517578 NMSE1.06153346198e-08 nonexact2616320 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199765987235245, "line": "NUMERIC mode1 scopeacc0 words163840 maxabs0.00641632080078 NMSE6.71800147733e-09 nonexact163840 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199765987243475, "line": "RESULT mode1 mean_ms5.15848929 TFps33.3040707 repeats582 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199765987251955, "line": "WARMUP_END"}
+{"mono_ns": 199765988128405, "line": "MAP mode0 checked_words1024 maxabs5.96046447754e-08 threshold1e-5"}
+{"mono_ns": 199765988144845, "line": "RESOURCE mode0 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199765991738705, "line": "BEGIN mode0"}
+{"mono_ns": 199766999206915, "line": "END mode0 event_ms1003.07596"}
+{"mono_ns": 199767008638945, "line": "NUMERIC mode0 scopeall words2621440 maxabs3.0517578125e-05 NMSE3.81399737947e-18 nonexact51200 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199767008662745, "line": "NUMERIC mode0 scopeacc0 words163840 maxabs7.62939453125e-06 NMSE7.01045603038e-18 nonexact7680 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199767008670635, "line": "RESULT mode0 mean_ms4.64387018 TFps36.9947232 repeats216 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199767009547225, "line": "MAP mode1 checked_words1024 maxabs3.72529029846e-09 threshold1e-5"}
+{"mono_ns": 199767009563755, "line": "RESOURCE mode1 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199767014451065, "line": "REPEATABILITY phasebefore_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199767014487175, "line": "BEGIN mode1"}
+{"mono_ns": 199768021353105, "line": "END mode1 event_ms1002.83919"}
+{"mono_ns": 199768026846475, "line": "REPEATABILITY phaseafter_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199768032115315, "line": "NUMERIC mode1 scopeall words2621440 maxabs0.00812530517578 NMSE1.06153346198e-08 nonexact2616320 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199768032138425, "line": "NUMERIC mode1 scopeacc0 words163840 maxabs0.00641632080078 NMSE6.71800147733e-09 nonexact163840 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199768032146465, "line": "RESULT mode1 mean_ms5.09055425 TFps33.7485239 repeats197 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199768032593495, "line": "MAP mode1 checked_words1024 maxabs3.72529029846e-09 threshold1e-5"}
+{"mono_ns": 199768032609155, "line": "RESOURCE mode1 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199768037941434, "line": "REPEATABILITY phasebefore_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199768037958624, "line": "BEGIN mode1"}
+{"mono_ns": 199769046702324, "line": "END mode1 event_ms1004.62295"}
+{"mono_ns": 199769052164724, "line": "REPEATABILITY phaseafter_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199769057433954, "line": "NUMERIC mode1 scopeall words2621440 maxabs0.00812530517578 NMSE1.06153346198e-08 nonexact2616320 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199769057451714, "line": "NUMERIC mode1 scopeacc0 words163840 maxabs0.00641632080078 NMSE6.71800147733e-09 nonexact163840 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199769057459624, "line": "RESULT mode1 mean_ms4.99812411 TFps34.3726342 repeats201 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199769058316314, "line": "MAP mode0 checked_words1024 maxabs5.96046447754e-08 threshold1e-5"}
+{"mono_ns": 199769058333014, "line": "RESOURCE mode0 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199769061876954, "line": "BEGIN mode0"}
+{"mono_ns": 199770067812624, "line": "END mode0 event_ms1001.656"}
+{"mono_ns": 199770077403264, "line": "NUMERIC mode0 scopeall words2621440 maxabs3.0517578125e-05 NMSE3.81399737947e-18 nonexact51200 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199770077423034, "line": "NUMERIC mode0 scopeacc0 words163840 maxabs7.62939453125e-06 NMSE7.01045603038e-18 nonexact7680 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199770077432124, "line": "RESULT mode0 mean_ms4.70261032 TFps36.5326234 repeats213 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199770078440704, "line": "MAP mode0 checked_words1024 maxabs5.96046447754e-08 threshold1e-5"}
+{"mono_ns": 199770078457534, "line": "RESOURCE mode0 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199770081863683, "line": "BEGIN mode0"}
+{"mono_ns": 199771086943654, "line": "END mode0 event_ms1000.38959"}
+{"mono_ns": 199771096426483, "line": "NUMERIC mode0 scopeall words2621440 maxabs3.0517578125e-05 NMSE3.81399737947e-18 nonexact51200 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199771096443233, "line": "NUMERIC mode0 scopeacc0 words163840 maxabs7.62939453125e-06 NMSE7.01045603038e-18 nonexact7680 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199771096451043, "line": "RESULT mode0 mean_ms4.61009025 TFps37.2657979 repeats217 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199771097412703, "line": "MAP mode1 checked_words1024 maxabs3.72529029846e-09 threshold1e-5"}
+{"mono_ns": 199771097429193, "line": "RESOURCE mode1 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199771102469283, "line": "REPEATABILITY phasebefore_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199771102486083, "line": "BEGIN mode1"}
+{"mono_ns": 199772107396913, "line": "END mode1 event_ms1000.66537"}
+{"mono_ns": 199772112656903, "line": "REPEATABILITY phaseafter_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199772117929663, "line": "NUMERIC mode1 scopeall words2621440 maxabs0.00812530517578 NMSE1.06153346198e-08 nonexact2616320 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199772117946993, "line": "NUMERIC mode1 scopeacc0 words163840 maxabs0.00641632080078 NMSE6.71800147733e-09 nonexact163840 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199772117954893, "line": "RESULT mode1 mean_ms4.97843467 TFps34.5085761 repeats201 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199772118775203, "line": "MAP mode1 checked_words1024 maxabs3.72529029846e-09 threshold1e-5"}
+{"mono_ns": 199772118791643, "line": "RESOURCE mode1 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199772123553953, "line": "REPEATABILITY phasebefore_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199772123570733, "line": "BEGIN mode1"}
+{"mono_ns": 199773132583643, "line": "END mode1 event_ms1004.61053"}
+{"mono_ns": 199773138015402, "line": "REPEATABILITY phaseafter_timing full_words2621440 bitexact1 arithmetic_qualification0"}
+{"mono_ns": 199773143276112, "line": "NUMERIC mode1 scopeall words2621440 maxabs0.00812530517578 NMSE1.06153346198e-08 nonexact2616320 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199773143293432, "line": "NUMERIC mode1 scopeacc0 words163840 maxabs0.00641632080078 NMSE6.71800147733e-09 nonexact163840 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199773143301262, "line": "RESULT mode1 mean_ms4.99806236 TFps34.3730589 repeats201 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199773144584472, "line": "MAP mode0 checked_words1024 maxabs5.96046447754e-08 threshold1e-5"}
+{"mono_ns": 199773144600502, "line": "RESOURCE mode0 VGPR207 private0 staticLDS0 dynamicLDS55296 blocks80 threads256 native_WMMA_perwave32768"}
+{"mono_ns": 199773148144352, "line": "BEGIN mode0"}
+{"mono_ns": 199774153349232, "line": "END mode0 event_ms1000.61003"}
+{"mono_ns": 199774162739112, "line": "NUMERIC mode0 scopeall words2621440 maxabs3.0517578125e-05 NMSE3.81399737947e-18 nonexact51200 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199774162757612, "line": "NUMERIC mode0 scopeacc0 words163840 maxabs7.62939453125e-06 NMSE7.01045603038e-18 nonexact7680 threshold_maxabs.01 threshold_NMSE1e-10"}
+{"mono_ns": 199774162765792, "line": "RESULT mode0 mean_ms4.52764719 TFps37.9443637 repeats221 native_wmma20971520 checked_words2621440"}
+{"mono_ns": 199774163803602, "line": "PASS diagnostic_actual_repeatability_frozen_raw_WMMA arithmetic_qualification0"}
+{"mono_ns": 199774184090891, "line": "[Inferior 1 (process 562589) exited normally]"}
+{"mono_ns": 199774184940421, "line": "From                To                  Syms Read   Shared Object Library"}
+{"mono_ns": 199774184944961, "line": "0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2"}

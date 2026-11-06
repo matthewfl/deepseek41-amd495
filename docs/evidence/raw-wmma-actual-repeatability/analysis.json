@@ -1,0 +1,250 @@
+{
+  "scope": "Conditional operand-value-dependent rawWMMA diagnostic; actual CPUoldNMSE gate remainsFAILED; fullGPUrepeatability proves determinism only, not arithmeticcorrectness/modelquality/physicalroof",
+  "mode_names": {
+    "0": "original dyadic varied",
+    "1": "one actualbaseline expert gate tile +captured activation"
+  },
+  "windows": [
+    {
+      "mode": 0,
+      "ms": 4.70981683,
+      "TFps": 36.4767247,
+      "repeats": 638,
+      "warmup": true,
+      "observed_host_begin_ns": 199759927628436,
+      "observed_host_end_ns": 199762944872816,
+      "samples": 60,
+      "event_total_ms": 3004.86314,
+      "sensor_mean": {
+        "gfxclk_MHz": 1553.8333333333333,
+        "socket_mW": 40565.63333333333,
+        "APU_mW": 40565.63333333333,
+        "gfx_mW": 9094.15
+      }
+    },
+    {
+      "mode": 1,
+      "ms": 5.15848929,
+      "TFps": 33.3040707,
+      "repeats": 582,
+      "warmup": true,
+      "observed_host_begin_ns": 199762963046296,
+      "observed_host_end_ns": 199765976469166,
+      "samples": 60,
+      "event_total_ms": 3002.24077,
+      "sensor_mean": {
+        "gfxclk_MHz": 1812.7,
+        "socket_mW": 53320.183333333334,
+        "APU_mW": 53320.183333333334,
+        "gfx_mW": 11043.7
+      }
+    },
+    {
+      "mode": 0,
+      "ms": 4.64387018,
+      "TFps": 36.9947232,
+      "repeats": 216,
+      "warmup": false,
+      "observed_host_begin_ns": 199765991738705,
+      "observed_host_end_ns": 199766999206915,
+      "samples": 20,
+      "event_total_ms": 1003.07596,
+      "sensor_mean": {
+        "gfxclk_MHz": 1862.75,
+        "socket_mW": 53815.15,
+        "APU_mW": 53815.15,
+        "gfx_mW": 11179.25
+      }
+    },
+    {
+      "mode": 1,
+      "ms": 5.09055425,
+      "TFps": 33.7485239,
+      "repeats": 197,
+      "warmup": false,
+      "observed_host_begin_ns": 199767014487175,
+      "observed_host_end_ns": 199768021353105,
+      "samples": 20,
+      "event_total_ms": 1002.83919,
+      "sensor_mean": {
+        "gfxclk_MHz": 1884.3,
+        "socket_mW": 53871.4,
+        "APU_mW": 53871.4,
+        "gfx_mW": 11531.55
+      }
+    },
+    {
+      "mode": 1,
+      "ms": 4.99812411,
+      "TFps": 34.3726342,
+      "repeats": 201,
+      "warmup": false,
+      "observed_host_begin_ns": 199768037958624,
+      "observed_host_end_ns": 199769046702324,
+      "samples": 20,
+      "event_total_ms": 1004.62295,
+      "sensor_mean": {
+        "gfxclk_MHz": 1854.6,
+        "socket_mW": 53853,
+        "APU_mW": 53853,
+        "gfx_mW": 11573.05
+      }
+    },
+    {
+      "mode": 0,
+      "ms": 4.70261032,
+      "TFps": 36.5326234,
+      "repeats": 213,
+      "warmup": false,
+      "observed_host_begin_ns": 199769061876954,
+      "observed_host_end_ns": 199770067812624,
+      "samples": 20,
+      "event_total_ms": 1001.656,
+      "sensor_mean": {
+        "gfxclk_MHz": 1896.25,
+        "socket_mW": 53846.45,
+        "APU_mW": 53846.45,
+        "gfx_mW": 11684.5
+      }
+    },
+    {
+      "mode": 0,
+      "ms": 4.61009025,
+      "TFps": 37.2657979,
+      "repeats": 217,
+      "warmup": false,
+      "observed_host_begin_ns": 199770081863683,
+      "observed_host_end_ns": 199771086943654,
+      "samples": 21,
+      "event_total_ms": 1000.38959,
+      "sensor_mean": {
+        "gfxclk_MHz": 1947.8095238095239,
+        "socket_mW": 53842.57142857143,
+        "APU_mW": 53842.57142857143,
+        "gfx_mW": 11791.666666666666
+      }
+    },
+    {
+      "mode": 1,
+      "ms": 4.97843467,
+      "TFps": 34.5085761,
+      "repeats": 201,
+      "warmup": false,
+      "observed_host_begin_ns": 199771102486083,
+      "observed_host_end_ns": 199772107396913,
+      "samples": 20,
+      "event_total_ms": 1000.66537,
+      "sensor_mean": {
+        "gfxclk_MHz": 1924.95,
+        "socket_mW": 53862.75,
+        "APU_mW": 53862.75,
+        "gfx_mW": 11408.75
+      }
+    },
+    {
+      "mode": 1,
+      "ms": 4.99806236,
+      "TFps": 34.3730589,
+      "repeats": 201,
+      "warmup": false,
+      "observed_host_begin_ns": 199772123570733,
+      "observed_host_end_ns": 199773132583643,
+      "samples": 20,
+      "event_total_ms": 1004.61053,
+      "sensor_mean": {
+        "gfxclk_MHz": 1882.15,
+        "socket_mW": 53855.9,
+        "APU_mW": 53855.9,
+        "gfx_mW": 11494.85
+      }
+    },
+    {
+      "mode": 0,
+      "ms": 4.52764719,
+      "TFps": 37.9443637,
+      "repeats": 221,
+      "warmup": false,
+      "observed_host_begin_ns": 199773148144352,
+      "observed_host_end_ns": 199774153349232,
+      "samples": 20,
+      "event_total_ms": 1000.61003,
+      "sensor_mean": {
+        "gfxclk_MHz": 1935,
+        "socket_mW": 53832.65,
+        "APU_mW": 53832.65,
+        "gfx_mW": 11690.85
+      }
+    }
+  ],
+  "timed_summary": {
+    "0": {
+      "median_ms": 4.626980215,
+      "TFps_at_median_ms": 37.12976582070819,
+      "median_TFps": 37.13026055,
+      "range_ms": [
+        4.52764719,
+        4.70261032
+      ],
+      "first_last_runtime_ratio": 0.9749728167465697,
+      "sensor_mean": {
+        "gfxclk_MHz": 1910.452380952381,
+        "socket_mW": 53834.205357142855,
+        "APU_mW": 53834.205357142855,
+        "gfx_mW": 11586.566666666666
+      }
+    },
+    "1": {
+      "median_ms": 4.998093235,
+      "TFps_at_median_ms": 34.37284655615273,
+      "median_TFps": 34.37284655,
+      "range_ms": [
+        4.97843467,
+        5.09055425
+      ],
+      "first_last_runtime_ratio": 0.9818306837610068,
+      "sensor_mean": {
+        "gfxclk_MHz": 1886.5,
+        "socket_mW": 53860.7625,
+        "APU_mW": 53860.7625,
+        "gfx_mW": 11502.05
+      }
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "dyadic_mean_ms": 4.67324025,
+      "actual_mean_ms": 5.04433918,
+      "actual_over_dyadic_ms": 1.0794093413023222,
+      "actual_rate_over_dyadic": 0.926432597658907
+    },
+    {
+      "round": 1,
+      "dyadic_mean_ms": 4.568868719999999,
+      "actual_mean_ms": 4.988248515,
+      "actual_over_dyadic_ms": 1.0917907299818415,
+      "actual_rate_over_dyadic": 0.9159264431716067
+    }
+  ],
+  "actual_over_dyadic_median_ms": 1.0802063122718584,
+  "actual_median_rate_over_dyadic": 0.9257367452004049,
+  "actual_CPU_old_reference": {
+    "full_NMSE": 1.06153346198e-08,
+    "acc0_NMSE": 6.71800147733e-09,
+    "cutoff": 1e-10,
+    "status": "FAILED_UNCHANGED"
+  },
+  "actual_full_bitwise_repeatability_pre_and_post_windows_including_warmup": 5,
+  "sample_count": 290,
+  "telemetry_caveat": "full264B raw readings at50ms; 1s filter with transitionhistory, stdout-read approximatewindowedges; sensorGFXclk/power association is observational, does not isolate entropy, magnitude, exponent, accumulatortrajectory or DVFScausality",
+  "hashes": {
+    "probe": "289e60e3305a8748bd983894f68b3f7af831a165ce6070c819bc84eade1b5dd9",
+    "probe.cpp": "70b828edc4562c5e590c22172cc83cd2d68d3fda423bc26736abc32c56c7df7e",
+    "gdb.log": "7ffa162e5d048b7748b48432d53065f74c9e59839ecc430161db17d8e32443ac",
+    "metrics.jsonl": "9c91847851f4d9d7baf60a3925c3211f1d1e7f2da9f636a24d695622982b6a29",
+    "stdout-marks.jsonl": "f9516d0fa09e4acad35a94f6dd3d403729ad1b1f3adb0df61ad6ddc82aab9e37",
+    "actual-fragments.bf16": "b36eb7b0ab3c5aa69155c89434e468e580244fd66a7274314080d794c10e6300",
+    "dyadic-fragments.bf16": "dbcb6c2c110ebca5f29f9ddf3090c47245da4f13e303ec68467bbf441304ae11",
+    "actual-repeatability-reference.f32": "5b2dde431f0a149dea9c0cc583f00cd5d123e8b7b8ffc3aa0a4e9b612ccf41fe"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "provenance": "prepared-GGUF baseline-weight control with actual captured roster/input, epoch0 consistent, NOT authenticated captured payloads",
+  "live_weights_authenticated": false,
+  "selection_rule": "largest observed format16 routedcount, lowerexpert tie; first16 routedtokens, gatechannels0..15, ascendingK16 offsets0,16,32,48 ofK64=0; no search",
+  "expert": 29,
+  "routed_count": 2778,
+  "tokens": [
+    3,
+    4,
+    11,
+    13,
+    15,
+    22,
+    30,
+    32,
+    34,
+    40,
+    42,
+    46,
+    49,
+    52,
+    53,
+    54
+  ],
+  "gate_channels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "K16_offsets": [
+    0,
+    16,
+    32,
+    48
+  ],
+  "A": "actual captured compact activation token rows FIRST WMMA operand",
+  "B": "canonical IQ2 baseline gate channel rows SECOND WMMA operand",
+  "shape": [
+    4,
+    16,
+    32
+  ],
+  "payload_sha256": "b36eb7b0ab3c5aa69155c89434e468e580244fd66a7274314080d794c10e6300",
+  "dyadic_payload_sha256": "dbcb6c2c110ebca5f29f9ddf3090c47245da4f13e303ec68467bbf441304ae11",
+  "CPU_manual_vs_canonical_BF16_words": 1024,
+  "CPU_decoder_library_sha256": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+  "input_sha256": "4bf31f4bf427c2f4b1d72ba343850d731e3d4d057b8cbeb3b1b95ff73173d8ab",
+  "gate_sha256": "dc58ad594a21e86235ad9cd4f93f303bc13bbfe0599c28726374e7a8f417a576",
+  "snapshot_files_sha256": {
+    "manifest.json": "30d882fb01e2566506b1dfd61edb5184a7659c83927317f0723e1485e9720cde",
+    "formats.u8": "3d826189601482380acd5c2e285f528ba0be714977122bd65d463dd0731bdc0e",
+    "bounds.i32": "bec5a78b4e532321271bdf94a25f835ffe8375d6e7d78387938fa4d6351f29b0",
+    "ids-src.i32": "235f638c4881c7d148828ee0e8b01c63708f2d628610ffd56279534c7a19b28d"
+  },
+  "statistics": {
+    "actual_A": {
+      "words": 1024,
+      "distinct_values": 683,
+      "zeros": 0,
+      "subnormals": 0,
+      "nonfinite": 0,
+      "abs_min_nonzero": 0.000244140625,
+      "abs_max": 0.62109375,
+      "distinct_mantissas": 128,
+      "mantissa_popcount_histogram": {
+        "0": 9,
+        "1": 57,
+        "2": 190,
+        "3": 306,
+        "4": 278,
+        "5": 130,
+        "6": 48,
+        "7": 6
+      }
+    },
+    "actual_B": {
+      "words": 1024,
+      "distinct_values": 159,
+      "zeros": 0,
+      "subnormals": 0,
+      "nonfinite": 0,
+      "abs_min_nonzero": 0.00531005859375,
+      "abs_max": 0.08984375,
+      "distinct_mantissas": 67,
+      "mantissa_popcount_histogram": {
+        "0": 0,
+        "1": 117,
+        "2": 167,
+        "3": 340,
+        "4": 186,
+        "5": 181,
+        "6": 27,
+        "7": 6
+      }
+    },
+    "dyadic": {
+      "words": 2048,
+      "distinct_values": 17,
+      "zeros": 119,
+      "subnormals": 0,
+      "nonfinite": 0,
+      "abs_min_nonzero": 0.0625,
+      "abs_max": 0.5,
+      "distinct_mantissas": 4,
+      "mantissa_popcount_histogram": {
+        "0": 1085,
+        "1": 718,
+        "2": 245,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0
+      }
+    }
+  }
+}
