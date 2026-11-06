@@ -294,7 +294,20 @@ must not be called a measured staging-latency reduction. Runtime phase and
 population differences affect the matrix-issue distributions even with
 identical vector instruction/register sequences. Complete mixed-FFN timing
 and maintained-serving capture/ownership qualification remain required before
-integration. The latest verified full-model result remains 573.333TPS.
+integration. A [complete mixed-FFN control](evidence/selector-codebook-full-ffn-plan/README.md)
+has now passed all output/intermediate/journal/poison/immutability/refund checks:
+278.193 to 267.867ms, 1.03855x, in four two-second ABBA windows. Only compact
+BIG GU changes. This is a small complete-operator gain with measured drift,
+not an end-to-end serving result or the main route to 1000TPS. Capture/replay
+and maintained stager qualification remain outstanding.
+
+The profile-motivated [6KiB LDS-table control](evidence/iq2-selector-codebook-gu/lds-control/README.md)
+is closed negative: 2.1% slower at q128 and 3.7% slower at q341 than the global
+selector codebooks, with all numerical checks passing. It replaces steady
+global lookups with LDS without spills or increased register allocation, but
+adds LDS traffic and has other small lowering differences. Visible VMEM waits
+were not proof that this substitution would improve the whole kernel. No LDS
+variant is enabled. The latest verified full-model result remains 573.333TPS.
 
 Doubling FFN and dense alone would reach only724.6TPS.
 Reaching1000 through those two buckets alone would require5.03× their
