@@ -105,3 +105,57 @@ this unprofiled result. The model-level wavefront redesign remains deferred.
 Reproduce the CPU summary with `bench/analyze_qb_gu_coexec.py ARTIFACT/run-v1`.
 The run-v2 directory here stores compact logs/receipts; 50ms raw telemetry
 and timestamped stdout remain in `~/.cache/ds41-runs/qb-selector-gu-coexec-v2/run-v1`.
+
+## Short execution-overlap profile
+
+One separate host-only profile derivative compiled successfully (session
+18472). Both device `.text` and `.note` remain byte-identical to the qualified
+selector v2. It links the already installed SDK 7.14 ROCTX library and its
+packaged header. Only the warm/timing loops changed: one serial packet and
+one concurrent packet, each bracketed by a named ROCTX range. All repaired
+pre/post oracles remain. The single authorized SDK kernel+marker+HIP trace
+under GDB120 (session 70446) exited 0, all qualification gates passed, and
+source/binary/library pins remained unchanged. No ATT or additional variant
+was run.
+
+Each named range contains exactly one Q_B kernel on stream2 and four selector
+GU kernels on stream1. The actual full Q_B symbol matches the previously
+frozen rocBLAS dispatch, as do its SDK-reported VGPR256, SGPR128, LDS51200,
+private0, workgroup128 and grid[32768,16,1]. These SDK fields are not the
+same as the selector compiler's logical register metadata. Selector trace
+resources likewise match the expected fixed operation.
+
+| Single profiled packet | Serial | Concurrent |
+|---|---:|---:|
+| Q_B execution | 6.36228 ms | 20.86252 ms |
+| Four GU execution sum | 13.39872 ms | 15.17808 ms |
+| All kernel-duration sum | 19.76100 ms | 36.04060 ms |
+| Execution interval union | 19.76100 ms | 20.86252 ms |
+| First kernel start to last end | 19.79036 ms | 20.86252 ms |
+| Q_B ∩ GU execution intervals | 0 ms | 15.17808 ms |
+| Host ROCTX range | 20.30085 ms | 21.00360 ms |
+
+There is **genuine device execution overlap**. In the concurrent packet,
+Q_B runs from +0.11136 to +20.97388ms relative to marker start; GU runs from
++0.11868 to +15.30756ms. All five launch API calls have returned by
++0.14600ms. The remaining ~5.666ms after the last GU is Q_B still executing,
+not a late host submission or missing launch. The host's event synchronize
+begins at +0.15807ms and waits for the joined completion. In serial mode,
+the extra Q_B-done -> GU-wait dependency intentionally prevents overlap;
+its first GU begins ~18 microseconds after Q_B ends.
+
+Overlap coincides with Q_B taking **3.2791×** as long and the GU sum taking
+**1.1328×** as long in this single instrumented comparison. Individual GU
+ratios are 0.9590, 1.0527, 1.2447 and 1.3011. This is consistent with shared
+GPU-resource interference during overlapping intervals, but interval traces
+do not locate the cause in DDR, cache, LDS, matrix issue, or scheduler policy.
+They do not show CTA co-residency, WGP residency or global device idle time.
+Nor does the trace's single cold packet establish sustained slowdown ratios.
+
+The sustained unprofiled result remains **18.06833 versus 17.76746ms**, not
+these profile times. The profile explains why simply removing the event
+edge does not hide the two operations effectively: they actually overlap,
+but overlapping Q_B duration expands substantially. The pair therefore
+does not justify the much larger production wavefront/owner redesign.
+Reproduce the offline interval census with
+`bench/analyze_qb_gu_coexec_profile.py PROFILE_ARTIFACT/run-v1`.
