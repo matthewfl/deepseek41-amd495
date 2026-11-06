@@ -1,0 +1,155 @@
+--- baseline/launch.py
++++ profile/launch.py
+@@ -1,41 +1,69 @@
+-import sys,os,json,subprocess,resource,hashlib
++import os,json,subprocess,time,signal,hashlib,shutil,resource,fcntl
++from pathlib import Path
++import sys
++sys.path.insert(0,'/home/llm-server/ds41-adaptive-runtime/tools')
++from gpu_lock import exclusive_gpu
+ from profile_clock import calibrate
+-from pathlib import Path
+-sys.path.insert(0,'/home/llm-server/ds41-adaptive-runtime/tools')
+-from server import ServerConfig
+-from gpu_lock import exclusive_gpu
+ out=Path(__file__).resolve().parent
+-soft,hard=resource.getrlimit(resource.RLIMIT_NOFILE)
+-assert hard>=524288
+-resource.setrlimit(resource.RLIMIT_NOFILE,(524288,hard))
+-assert resource.getrlimit(resource.RLIMIT_MEMLOCK)[0]==resource.RLIM_INFINITY
+-receipt=json.loads((out/'snapshot-receipt.json').read_text())
+-assert receipt.get('qualification')=='PASS', 'qualification gates pending'
+-for name,want in receipt['pins'].items():
+- assert hashlib.sha256((out/'runtime'/name).read_bytes()).hexdigest()==want, name
+-for name,want in receipt['source_pins'].items():
+- assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==want, name
+-calibrate(out/'launch-clock.json')
+-config=ServerConfig.read(out/'server.toml')
+-binary=out/'runtime/ds41-server'
+-config.check_inputs(binary)
+-env=config.environment(dict(os.environ),profile=False)
+-env.update(LD_LIBRARY_PATH=str(out/'runtime')+':/opt/rocm/lib',LUCE_DS4_ROCTX='1',LUCE_DS41_PROFILE_DECODE_ONLY='0')
+-env.update(GGML_CUDA_DS41_PREFILL_FUSED64='1', LUCE_DS41_RAW_RING_TAIL_SPANS='1')
+-for key in ['LUCE_DS41_FINAL_SELECTION_CAPTURE_DIR','LUCE_DS41_DIAGNOSTIC_UNTIMED','LUCE_DS41_PREFILL_ROUTE_HIST_DIR']:env.pop(key,None)
+-env.pop('LUCE_DS41_PREFILL_ROSTER_DUMP_DIR',None)  # keep diagnostic readback OFF
+-command=config.command(binary)
+-# Refuse to attach accidentally to an already-live process using this snapshot.
+-for entry in Path('/proc').iterdir():
+- if not entry.name.isdigit():continue
+- try:
+-  if (entry/'exe').resolve()==binary.resolve():raise SystemExit('snapshot already live; wait for terminal')
+- except OSError:pass
+-sdk=Path('/home/llm-server/.cache/ds41-sdk-attach-7.14')
+-command=['gdb','--batch','--return-child-result','-ex','set pagination off','-ex','set print thread-events off','-ex','set auto-solib-add off','-ex','set debuginfod enabled off','-ex','handle SIGPIPE nostop noprint pass','-ex','handle SIGTERM nostop noprint pass','-ex','run','-ex','sharedlibrary','-ex','thread apply all bt','--args']+command
+-(out/'launch-receipt.json').write_text(json.dumps({'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd='/home/llm-server/ds41-adaptive-runtime',text=True).strip(),'command':command,'environment':{k:v for k,v in env.items() if k.startswith(('LUCE_','GGML_','DS41_')) or k=='LD_LIBRARY_PATH'},'scope':'private cached-selector production integration plus qualified prepare subphase timing, fresh4x128K actual2048 without rocprofv3/gprofng; unchanged policy/power; CPU-wall macrospans only'},indent=2)+'\n')
+-with exclusive_gpu(inherit=True):
+- with (out/'server.log').open('w') as log:
+-  result=subprocess.run(command,env=env,stdout=log,stderr=subprocess.STDOUT)
+-  (out/'launcher-result.json').write_text(json.dumps({'returncode':result.returncode})+'\n')
+-  raise SystemExit(result.returncode)
++pins=json.loads((out/'pins.json').read_text())
++def pincheck():
++ for f,h in pins.items():assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==h,f
++def descendants(pid):
++ seen={pid};changed=True
++ while changed:
++  changed=False
++  for p in Path('/proc').iterdir():
++   if not p.name.isdigit():continue
++   try:parent=int((p/'stat').read_text().rsplit(')',1)[1].split()[1])
++   except (OSError,ValueError,IndexError):continue
++   if parent in seen and int(p.name)not in seen:seen.add(int(p.name));changed=True
++ return seen
++try:
++ pincheck();assert not(out/'launcher-result.json').exists(),'one-shot output already terminal'
++ soft,hard=resource.getrlimit(resource.RLIMIT_NOFILE);assert hard>=524288;resource.setrlimit(resource.RLIMIT_NOFILE,(524288,hard));assert resource.getrlimit(resource.RLIMIT_MEMLOCK)[0]==resource.RLIM_INFINITY
++ sdk=Path('/home/llm-server/.cache/ds41-sdk-attach-7.14');env={k:v for k,v in os.environ.items()if not k.startswith(('LUCE_','GGML_','DS41_','ROCP','HSA_TOOLS','ATT_','KOKKOS_TOOLS'))and k not in ['LD_PRELOAD','LD_AUDIT']};env.update(json.loads((out/'baseline-environment.json').read_text()));env.update(LD_LIBRARY_PATH=str(out/'runtime')+':/opt/rocm/lib:'+str(sdk/'lib'),OMP_NUM_THREADS='32',OPENBLAS_NUM_THREADS='32',MKL_NUM_THREADS='32')
++ assert 'LUCE_DS41_HC_F32_RMS_DOT'not in env
++ native=json.loads((out/'native-command.json').read_text());command=['gdb','--batch','--return-child-result','-ex','set pagination off','-ex','set print thread-events off','-ex','set auto-solib-add off','-ex','set debuginfod enabled off','-ex','handle SIGPIPE nostop noprint pass','-ex','handle SIGTERM nostop noprint pass','-ex','run','-ex','sharedlibrary','-ex','thread apply all bt','--args','/usr/bin/python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),'--kernel-trace','--hip-trace','--marker-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(out/'sdk'),'--output-file','cohort-prefill128k4','--']+native
++ with Path('/home/llm-server/llm-lab/run/suite.lock').open('a') as suite, exclusive_gpu(inherit=True):
++  fcntl.flock(suite,fcntl.LOCK_EX|fcntl.LOCK_NB)
++  pincheck();assert not(out/'launch-state.json').exists(),'one-shot already started';assert shutil.disk_usage(out).free>=32*2**30
++  for p in Path('/proc').iterdir():
++   if not p.name.isdigit():continue
++   try:assert (p/'exe').resolve()!=Path(native[0]),'snapshot already live'
++   except OSError:pass
++  calibrate(out/'launch-clock.json');(out/'launch-receipt.json').write_text(json.dumps({'command':command,'environment':{k:v for k,v in env.items()if k.startswith(('LUCE_','GGML_','DS41_'))or k in ['LD_LIBRARY_PATH','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']},'scope':'Instrumented attribution only, not untracedTPS','total_deadline_s':3000,'artifact_cap_bytes':20*2**30,'free_floor_bytes':32*2**30},indent=2)+'\n')
++  start=time.monotonic();reason='normal';known=set()
++  with(out/'server.log').open('w')as log:
++   child=subprocess.Popen(command,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);(out/'launch-state.json').write_text(json.dumps({'pid':child.pid,'start_monotonic':start})+'\n');print('START',child.pid,out,flush=True)
++   try:
++    while child.poll()is None:
++     known|=descendants(child.pid)
++     size=0
++     for f in out.rglob('*'):
++      try:
++       if f.is_file():size+=f.stat().st_size
++      except OSError:pass
++     if time.monotonic()-start>3000:reason='total deadline';break
++     if not(out/'control-clock.json').exists() and time.monotonic()-start>900:reason='startup/readiness deadline';break
++     if (out/'control-result.json').exists() and json.loads((out/'control-result.json').read_text()).get('returncode')!=0:reason='controller failed';break
++     if size>=20*2**30:reason='artifact cap';break
++     if shutil.disk_usage(out).free<32*2**30:reason='disk free floor';break
++     time.sleep(2)
++   finally:
++    if child.poll()is None:
++     known|=descendants(child.pid)
++     for pid in sorted(known,reverse=True):
++      try:os.kill(pid,signal.SIGTERM)
++      except ProcessLookupError:pass
++     try:child.wait(timeout=10)
++     except subprocess.TimeoutExpired:pass
++     for pid in sorted(known,reverse=True):
++      try:os.kill(pid,signal.SIGKILL)
++      except ProcessLookupError:pass
++    code=child.wait()
++  pincheck();(out/'launcher-result.json').write_text(json.dumps({'returncode':code,'reason':reason,'wall_s':time.monotonic()-start,'pins_before_after_equal':True,'known_process_tree':sorted(known)})+'\n');print('TERMINAL',code,reason,flush=True)
++  assert code==0 and reason=='normal'
++except BaseException as exc:
++ if not(out/'launcher-result.json').exists():
++  (out/'launcher-result.json').write_text(json.dumps({'returncode':1,'reason':repr(exc),'known_process_tree':sorted(locals().get('known',set()))})+'\n')
++ raise
+--- baseline/control.py
++++ profile/control.py
+@@ -3,6 +3,13 @@
+ from pathlib import Path
+ out=Path(__file__).resolve().parent
+ native=None
++import atexit
++def cleanup_native():
++ if native is None:return
++ try:
++  if (Path('/proc')/str(native)/'exe').resolve()==(out/'runtime/ds41-server').resolve():os.kill(native,signal.SIGTERM)
++ except (OSError,ProcessLookupError):pass
++atexit.register(cleanup_native)
+ for attempt in range(900):
+  if (out/'launcher-result.json').exists():raise SystemExit('launcher exited before readiness')
+  try:
+@@ -23,7 +30,7 @@
+ for name in ['initial']:
+  with urllib.request.urlopen('http://127.0.0.1:8142/metrics',timeout=5) as r:(out/(name+'-metrics.json')).write_bytes(r.read())
+ with (out/'control-driver.log').open('w') as log:
+- process=subprocess.Popen(['python3',str(out/'diagnostic_driver.py'),'--url','http://127.0.0.1:8142','--streams','4','--context-tokens','131072','--prefill-only','--workload','diverse','--deadline','3600','--output',str(out/'control128k')],cwd='/home/llm-server/ds41-adaptive-runtime',stdout=log,stderr=subprocess.STDOUT)
++ process=subprocess.Popen(['python3',str(out/'diagnostic_driver.py'),'--url','http://127.0.0.1:8142','--streams','4','--context-tokens','131072','--prefill-only','--workload','diverse','--deadline','1800','--output',str(out/'control128k')],cwd='/home/llm-server/ds41-adaptive-runtime',stdout=log,stderr=subprocess.STDOUT)
+  while process.poll() is None:
+   text=(out/'server.log').read_text(errors='replace')
+   if 'fallback=preflight_ordinary512' in text or 'fallback=ordinary512' in text or '[ds41-prefill-cohort] formed=0' in text or any('selected_rows=' in line and 'selected_rows=2048 ' not in line for line in text.splitlines() if '[ds41-prefill-preflight]' in line):
+@@ -32,6 +39,18 @@
+    raise SystemExit('unexpected cohort fallback')
+   time.sleep(2)
+  result=process
++summary=json.loads((out/'control128k/summary.json').read_text());rows=summary.get('results',[])
++assert summary.get('accepted') is True and len(rows)==4
++assert sum(r.get('prefilled_tokens',0) for r in rows)==524288
++assert all(r.get('actual_prompt_tokens')==131072 and r.get('prefilled_tokens')==131072 and r.get('cached_prefix_tokens')==0 and r.get('uncached_prompt') is True for r in rows)
++for i in range(4):assert json.loads((out/f'control128k/prompt-{i}.json').read_text())==json.loads((out/f'expected-prompts/prompt-{i}.json').read_text()), 'prompt differs'
++maps=(out/'native-maps.txt').read_text()
++for lib in ['libamdhip64.so','libhsa-runtime64.so']:
++ paths={line.split()[-1]for line in maps.splitlines()if lib in line}
++ assert paths and all(path.startswith('/opt/rocm')for path in paths),(lib,paths)
++ expected=Path('/opt/rocm/lib')/('libamdhip64.so.7'if lib.startswith('libamdhip64')else'libhsa-runtime64.so.1')
++ assert all(__import__('hashlib').sha256(Path(path).read_bytes()).digest()==__import__('hashlib').sha256(expected.read_bytes()).digest()for path in paths),(lib,'native byte identity')
++(out/'native-runtime-map-pins.json').write_text(json.dumps({path:__import__('hashlib').sha256(Path(path).read_bytes()).hexdigest()for line in maps.splitlines()if any(lib in line for lib in ['libamdhip64.so','libhsa-runtime64.so'])for path in [line.split()[-1]]},indent=2)+'\n')
+ calibrate(out/'query-clock-after.json')
+ text=(out/'server.log').read_text(errors='replace')
+ if 'selected_rows=2048 ' not in text or '[ds41-prefill-cohort] formed=1 members=4' not in text:
