@@ -220,5 +220,26 @@
     "capture/current-q2-big_kernel_trace.csv": "972ba059fe1c12d92c33578465b9f8ab4881320abc5e62a0d5edc25905964bf6",
     "capture/ui_output_agent_20131_dispatch_732/code.json": "c928e7af47db29dd6cc3185116e0a97676776b1dbe9722bcdc721566aa6a7a65",
     "capture/current-q2-big_20131_shader_engine_0_732.att": "929bcb8a1deb5d59002343c3d510fd09afe9de36010888851a51b3dc567a7c0a"
+  },
+  "wait_frontier": {
+    "wait_instruction_hits": {
+      "LDS_scalar_memory_LGKM": 10056,
+      "VMEM": 66,
+      "VMEM_LGKM_combined": 1080,
+      "VMEM_store": 48
+    },
+    "wait_instruction_stall_field_sum": {
+      "LDS_scalar_memory_LGKM": 122453,
+      "VMEM": 58694,
+      "VMEM_LGKM_combined": 266313,
+      "VMEM_store": 96609
+    },
+    "SDK_producer_link_occurrences": {
+      "scalar_load": 78,
+      "VMEM": 4542,
+      "LDS": 12384,
+      "other": 528
+    },
+    "caveat": "outstanding producer links are not independently attributed causal latency; sums overlap among waves"
   }
 }
