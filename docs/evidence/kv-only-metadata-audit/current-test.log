@@ -1,0 +1,63 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+prefill scratch nodes=88 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=1 position=0 rows=6 Engram=0 physical=1 arena=1751424 staging=352
+prefill scratch nodes=574 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=27 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+PASS prefill CPU ratio=1 position=127 rows=129 Engram=1 physical=1 arena=37778496 staging=1032
+prefill scratch nodes=624 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=1 position=8191 rows=8192 Engram=0 physical=0 arena=3196256256 staging=65536
+prefill scratch nodes=126 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=2 position=0 rows=6 Engram=0 physical=1 arena=1751488 staging=356
+prefill scratch nodes=618 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=27 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+PASS prefill CPU ratio=2 position=127 rows=129 Engram=1 physical=1 arena=37779360 staging=1828
+prefill scratch nodes=680 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=2 position=8191 rows=8192 Engram=0 physical=0 arena=3196305440 staging=114704
+prefill scratch nodes=67 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=128 position=0 rows=6 Engram=0 physical=1 arena=1752288 staging=1216
+prefill scratch nodes=608 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=27 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+PASS prefill CPU ratio=128 position=127 rows=129 Engram=1 physical=1 arena=37912736 staging=135208
+prefill scratch nodes=680 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=19 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=16 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=1 complete=0 total=0 retained=0 unsupported=0 first=-1 reason=requires aligned local HIP buffer type
+prefill scratch nodes=0 complete=1 total=0 retained=0 unsupported=0 first=-1 reason=
+PASS prefill CPU ratio=128 position=8191 rows=8192 Engram=0 physical=0 arena=3196258048 staging=67328
+[Inferior 1 (process 548119) exited normally]

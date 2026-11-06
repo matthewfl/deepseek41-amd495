@@ -1,0 +1,11 @@
+{
+  "source_commit": "615c9178e3ac8f84ef58e1f22fd0befa393b2b5d",
+  "exit_code": 0,
+  "cases": 9,
+  "assertions_enabled": "-O3 -DNDEBUG -std=c++17 -UNDEBUG",
+  "sha256": {
+    "build/server/ds41-prefill-metadata-sizing": "6a2a4a48f79ba40aca79c23646d3bd776c77a37e9db4a9074dfdd2bd9decf917",
+    "tests/runtime/check_prefill_metadata_sizing.cpp": "ea5f8db34c66603442c25805251cc271f4403f10e1bc49f482cf9aca0071f255",
+    "tests/runtime/prefill/random_target_fixture.h": "a906b08f14c0c521c0b4ba76d303cb2e207dc886be9d114c1f5875875ec8bb56"
+  }
+}
