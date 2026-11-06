@@ -237,8 +237,10 @@ The [indexer direct-input control](evidence/indexer-direct-topk/README.md)
 passes all score/selection words, source immutability, another consumer and
 capture/replay on the exact serving F32-query cached-B scorer. Removing CONT
 improves complete fixture time108.428→105.272ms native and124.888→105.449ms
-mapped. The production graph edit still needs actual-stager qualification;
-these timings are not a server forecast. The separate [FP32 HC library
+mapped. The production graph edit is now integrated after paired maintained
+stager runs pass unchanged state/cache/journal/cancel checks and byte-identical
+179,138,344-byte state dumps at supported2048-row geometry. These fixture
+timings are not a server forecast. The separate [FP32 HC library
 control](evidence/hc-f32-library-control/README.md) finds1.494× with identical
 test outputs, but its optimistic whole-symbol saving is only11.60s and
 actual-HC qualification remains open. Neither result changes the466.407TPS
