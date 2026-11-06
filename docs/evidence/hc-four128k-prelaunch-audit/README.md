@@ -1,0 +1,9 @@
+# HC four128K prelaunch comparison
+
+Read-only audit: **no material configuration confound found**, no build/launch/GPU. Candidate `four128k-hc-f32-composed-v1` was `PENDING_MODEL_QUALITY_REVIEW` at review; existing launcher asserts qualificationPASS before clock calibration or subprocess creation. The assertion was inspected, not exercised by starting the launcher.
+
+Against latest `four128k-selector-prepare-timing-v1`, server executable and companion GGML CPU/base DSOs are identical. Only HIP DSO changes d42af…→686a… (qualified cached-selector module c382e331… present once, qualified HC module3f1fb452… once, old MMB absent). Existing composition gate pins all234 inputs and preserves231 other objects. Under launch's explicit LD_LIBRARY_PATH, ldd resolves all4GGMLDSOs inside the candidate snapshot.
+
+Server config, controller, workload generator, sampler and clock script are byte-identical. Launch changes only HC opt-in1 and descriptive scope. Same prepared model/hotindex paths,401408 capacity,4slots,2048 chunk,32threads,MTPoff; four fresh131072-token diverse requests with same3600s deadline and actual2048/cohort-formation refusal checks. Recomputed runtime/source pins all match. Current ServerConfig engine environment equals baseline recorded engine environment before adding HCflag; OMP32 remains from unchanged config.
+
+`receipt.json` contains actual hashes and exact diff. Environment/content scope limitations are explicit: arbitrary nonengine inherited variables are not universally sanitized; no listed profiler/preload interposers were present in the review shell. External weight/state contents and future HTTP-generated prompt/token receipts were not newly hashed here. Configuration/script identity is established, not an unrun workload's results. Quality eligibility remains pending and must be reviewed/pinned separately before launch.
