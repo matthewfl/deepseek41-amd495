@@ -1,0 +1,236 @@
+{
+  "scope": "Filtered firmware power and raw throttle-counter observations; not energy integration or causal attribution",
+  "counter_units": "Firmware header says PM_TIMER cycles; no conversion to residency percent",
+  "phases": {
+    "idle": {
+      "samples": 40,
+      "power_mean_W": {
+        "socket": 15.011075,
+        "apu": 15.011075,
+        "gfx": 0.05645,
+        "all_core": 0.15585
+      },
+      "throttle_counters": {
+        "prochot": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "spl": {
+          "first": 19735517,
+          "last": 19735517,
+          "delta_mod32": 0
+        },
+        "fppt": {
+          "first": 33773774,
+          "last": 33773774,
+          "delta_mod32": 0
+        },
+        "sppt": {
+          "first": 21919359,
+          "last": 21919359,
+          "delta_mod32": 0
+        },
+        "thm_core": {
+          "first": 3717961,
+          "last": 3717961,
+          "delta_mod32": 0
+        },
+        "thm_gfx": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "thm_soc": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        }
+      }
+    },
+    "large16": {
+      "samples": 80,
+      "power_mean_W": {
+        "socket": 14.3949,
+        "apu": 14.3949,
+        "gfx": 4.539725000000001,
+        "all_core": 0.3099875
+      },
+      "throttle_counters": {
+        "prochot": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "spl": {
+          "first": 19735517,
+          "last": 19735517,
+          "delta_mod32": 0
+        },
+        "fppt": {
+          "first": 33773909,
+          "last": 33774046,
+          "delta_mod32": 137
+        },
+        "sppt": {
+          "first": 21919359,
+          "last": 21919359,
+          "delta_mod32": 0
+        },
+        "thm_core": {
+          "first": 3717961,
+          "last": 3717961,
+          "delta_mod32": 0
+        },
+        "thm_gfx": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "thm_soc": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        }
+      }
+    },
+    "large40": {
+      "samples": 79,
+      "power_mean_W": {
+        "socket": 19.285886075949364,
+        "apu": 19.285886075949364,
+        "gfx": 12.703974683544304,
+        "all_core": 0.5647721518987341
+      },
+      "throttle_counters": {
+        "prochot": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "spl": {
+          "first": 19735517,
+          "last": 19735517,
+          "delta_mod32": 0
+        },
+        "fppt": {
+          "first": 33774270,
+          "last": 33774718,
+          "delta_mod32": 448
+        },
+        "sppt": {
+          "first": 21919359,
+          "last": 21919359,
+          "delta_mod32": 0
+        },
+        "thm_core": {
+          "first": 3717961,
+          "last": 3717961,
+          "delta_mod32": 0
+        },
+        "thm_gfx": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "thm_soc": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        }
+      }
+    },
+    "large_sat": {
+      "samples": 80,
+      "power_mean_W": {
+        "socket": 52.5012375,
+        "apu": 52.5012375,
+        "gfx": 22.314349999999997,
+        "all_core": 5.058975
+      },
+      "throttle_counters": {
+        "prochot": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "spl": {
+          "first": 19735517,
+          "last": 19735517,
+          "delta_mod32": 0
+        },
+        "fppt": {
+          "first": 33776736,
+          "last": 33780645,
+          "delta_mod32": 3909
+        },
+        "sppt": {
+          "first": 21919359,
+          "last": 21919359,
+          "delta_mod32": 0
+        },
+        "thm_core": {
+          "first": 3717961,
+          "last": 3717961,
+          "delta_mod32": 0
+        },
+        "thm_gfx": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "thm_soc": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        }
+      }
+    },
+    "cache64MiB": {
+      "samples": 80,
+      "power_mean_W": {
+        "socket": 53.640875,
+        "apu": 53.640875,
+        "gfx": 30.3395375,
+        "all_core": 4.619912500000001
+      },
+      "throttle_counters": {
+        "prochot": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "spl": {
+          "first": 19735517,
+          "last": 19735517,
+          "delta_mod32": 0
+        },
+        "fppt": {
+          "first": 33782697,
+          "last": 33786612,
+          "delta_mod32": 3915
+        },
+        "sppt": {
+          "first": 21919427,
+          "last": 21919862,
+          "delta_mod32": 435
+        },
+        "thm_core": {
+          "first": 3717961,
+          "last": 3717961,
+          "delta_mod32": 0
+        },
+        "thm_gfx": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        },
+        "thm_soc": {
+          "first": 0,
+          "last": 0,
+          "delta_mod32": 0
+        }
+      }
+    }
+  }
+}
