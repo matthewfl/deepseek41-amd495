@@ -1,0 +1,27 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+QB_FP64 spots64 maxabs0.000233139144257 fullfinite_nonzero67108864
+QB_FULL phasebefore words67108864 bitexact1
+QB_IDLE_BEFORE_BEGIN mono_ns211619276709950
+QB_INTEGRAL_BEGIN mono_ns211625276806521
+QB_INTEGRAL_CALL index0 begin_ns211625276821211 end_ns211625348579019 gpu_ms70.102417 wall_ms71.757808 GEMMs10
+QB_INTEGRAL_CALL index1 begin_ns211627277259061 end_ns211627348261039 gpu_ms69.0227585 wall_ms71.001978 GEMMs10
+QB_INTEGRAL_CALL index2 begin_ns211629277237502 end_ns211629355444140 gpu_ms76.1631165 wall_ms78.206638 GEMMs10
+QB_INTEGRAL_CALL index3 begin_ns211631277241942 end_ns211631348512760 gpu_ms69.4492722 wall_ms71.270818 GEMMs10
+QB_INTEGRAL_CALL index4 begin_ns211633277242023 end_ns211633354044060 gpu_ms74.9965744 wall_ms76.802037 GEMMs10
+QB_INTEGRAL_CALL index5 begin_ns211635277161863 end_ns211635353214511 gpu_ms74.3968887 wall_ms76.052648 GEMMs10
+QB_INTEGRAL_CALL index6 begin_ns211637276883773 end_ns211637346526351 gpu_ms67.8154831 wall_ms69.642578 GEMMs10
+QB_INTEGRAL_CALL index7 begin_ns211639277254074 end_ns211639350826662 gpu_ms71.742569 wall_ms73.572588 GEMMs10
+QB_IDLE_AFTER_BEGIN mono_ns211639350843272
+QB_IDLE_AFTER_END mono_ns211645350983093
+QB_FULL phaseafter words67108864 bitexact1
+QB_IMMUTABLE weights bytes83886080 exact1
+QB_IMMUTABLE input bytes5242880 exact1
+PASS QB_sensor_integral samequalifiedBF16operation CPU_FP64_full_output_immutable
+[Inferior 1 (process 592951) exited normally]

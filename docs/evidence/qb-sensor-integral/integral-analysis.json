@@ -1,0 +1,79 @@
+{
+  "sample_resolution_sensitivity": {
+    "2": {
+      "trapezoid_MB": 19623.89090626581,
+      "difference_from_full_MB": -40.3862072573138
+    },
+    "4": {
+      "trapezoid_MB": 19713.27116917531,
+      "difference_from_full_MB": 48.994055652186944
+    }
+  },
+  "uncertainty_caveat": "Observed quiet-window extrema and one-sample endpoint edge allowance are sensitivity bounds, not rigorous bounds on unseen background drift, intersample excursions or filter nonlinearity. No unwrap.",
+  "scope": "Integral of firmware filtered rawread assuming documented decimal MB/sec, background bounded by quiet-window extrema; not exact productionDDR bytes",
+  "kind": "spaced_BF16_QB_10call_packets",
+  "pre_background": {
+    "n": 59,
+    "median": 422,
+    "min": 363,
+    "max": 568,
+    "MAD": 31
+  },
+  "post_background": {
+    "n": 40,
+    "median": 376.5,
+    "min": 310,
+    "max": 427
+  },
+  "recovery_gate": "median delta <= max(100MB/s,3preMAD,25%preMedian)",
+  "baseline_recovered": true,
+  "max_rawread_in_integral": 2233,
+  "raw_below60000": true,
+  "integral_seconds": 20.074176572,
+  "raw_trapezoid_MB": 19664.277113523123,
+  "background_midpoint_MBps": 399.25,
+  "max_sample_gap_seconds": 0.053209409,
+  "edge_uncertainty_MB": 118.816610297,
+  "net_MB": 11649.662117152124,
+  "net_MB_bounds_observed_background_and_edge": [
+    8143.3282103301235,
+    13560.098986500125
+  ],
+  "known_bytes": null,
+  "invocations": 8,
+  "firmware_read_bytes_per_invocation": 1456207764.6440156,
+  "per_invocation_bounds": [
+    1017916026.2912655,
+    1695012373.3125155
+  ],
+  "gate_pass": true,
+  "QB_packet_event_ms": [
+    70.102417,
+    69.0227585,
+    76.1631165,
+    69.4492722,
+    74.9965744,
+    74.3968887,
+    67.8154831,
+    71.742569
+  ],
+  "QB_GEMM_event_ms": [
+    7.0102417,
+    6.90227585,
+    7.61631165,
+    6.944927219999999,
+    7.49965744,
+    7.43968887,
+    6.78154831,
+    7.1742569000000005
+  ],
+  "GEMMs": 80,
+  "firmware_read_bytes_per_GEMM": 145620776.46440154,
+  "per_GEMM_bounds": [
+    101791602.62912655,
+    169501237.33125156
+  ],
+  "positive_observed_lower_bound": true,
+  "resolution_sensitivity_fraction_of_net": 0.004205620314090623,
+  "sensitivity_gate": true
+}
