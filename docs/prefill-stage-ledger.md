@@ -356,3 +356,23 @@ serving gain. The split-only HC dead-write optimization remains in a separate
 worktree pending backend/capture/stager qualification. Neither is the main2x
 strategy. Lightweight aggregate phase timing is being prepared so subsequent
 macro-level measurements need no per-kernel tracing workers.
+
+### Q_B / expert stream-overlap discriminator
+
+The [completed paired control](evidence/qb-selector-gu-coexec/README.md)
+measures 18.06833 ms serial versus 17.76746 ms concurrent for identical
+work: one BF16 Q_B GEMM and four compact selector-GU calls. The 1.665%
+elapsed reduction is too small to justify the production wavefront rewrite.
+A separate short kernel/ROCTX/HIP trace proves real execution overlap:
+15.17808 ms of GU intervals intersect Q_B. In that single instrumented
+packet, Q_B expands from 6.36228 to 20.86252 ms; the four GU durations sum
+to 13.39872 versus 15.17808 ms. All five concurrent launches have returned
+within 0.146 ms of range start, so late host dispatch does not explain the
+long completion. The actual Q_B symbol and resources match the frozen
+reference. Numerical, poison, immutable-input and binary identity gates pass.
+
+These observations close simple independent-stream hiding for this pair.
+They do not identify the contested DDR/cache/LDS/issue resource or prove
+that every integrated pipeline must fail. The short trace does not replace
+the sustained unprofiled timing or change the verified 573.333 TPS model
+result. No serving scheduler or kernel has been changed by this experiment.
