@@ -50,10 +50,18 @@ The two paired rounds agree at each size. No integration, source variants or
 new full-model run follow from this result; production remains unchanged.
 Raw evidence is `~/.cache/ds41-runs/q2-xor-module-host-v1`.
 
-One bounded q341 instruction trace is authorized to explain whether the resource
-change alters recorded wave concurrency and stage cadence, and what added work
-absorbs any benefit. This diagnostic cannot replace the failed performance gate
-or establish whole-device residency from sampled waves.
+The [single q341 instruction trace](evidence/q2-xor-q341-att/README.md)
+completed normally with numerical and integrity checks passing. Recorded real-wave
+overlap rose from six to eight on the selected CU/SIMD. In matched full-WMMA
+classes, median stage-frontier intervals shortened but wave lifetimes grew.
+The four selected packet-wait fields remained approximately 56,300 raw ticks per
+full-work wave. These are overlapping diagnostic fields, not exclusive wall-time
+or achievable saving. No substantial additional prefetch campaign is supported.
+The fixed Q2 candidate is closed without integration or further variants.
+
+The next bounded analysis reuses existing production GU instruction traces to
+identify its dominant source/dependency region and bound the opportunity. No
+new GPU capture, tile sweep or full-model run is needed for that analysis.
 
 ## Current PREP diagnostic qualification
 
