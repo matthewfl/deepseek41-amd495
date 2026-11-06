@@ -35,7 +35,7 @@ try:
     try:
      while child.poll()is None:
       known|=descendants(child.pid);text=(out/'gdb.log').read_text(errors='replace');match=re.search(r'BEGIN pid(\d+)',text)
-      if not native_maps_pass and match and 'DEVICE archgfx1151'in text:
+      if not native_maps_pass and match and 'NUMERICAL phasebefore_timing PASS'in text:
        maps=(pathlib.Path('/proc')/match.group(1)/'maps').read_text();(out/'actual-loaded-maps.txt').write_text(maps)
        for name,f in libs.items():
         paths={pathlib.Path(l.split()[-1]).resolve()for l in maps.splitlines()if f.name.split('.so')[0]+'.so'in l};assert f in paths,(name,paths,f)
