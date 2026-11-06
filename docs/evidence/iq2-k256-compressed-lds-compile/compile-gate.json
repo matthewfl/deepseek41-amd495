@@ -1,0 +1,63 @@
+{
+  "status": "PASS compile-only; GPU not run",
+  "unchanged_existing_functions": 21,
+  "unchanged_function_hashes": {
+    "_Z14control_decodePKhPtii": "96c70f2627deceacef2c83d94dc8b06e6fac1e38aaafcd97ecc53895191f794a",
+    "_Z15mmb_w8a8_kernelILi64ELi128ELi4ELi2ELi4EEvPKhPKaPfiii": "aa369d0b3ad9d4c6ef8ba8fbebaab30f6891b0f3aff3a1a8369e9bbefff8e101",
+    "_Z16mmb_q8f16_kernelILi128ELi256ELi2ELi2ELi4ELi0EEvPKhPKvPfPtiii": "4b10e53848cc1c1f3a92e056be30fc98ad563e5fb97174151c36865ecd03d7b1",
+    "_Z16mmb_q8f16_kernelILi128ELi256ELi2ELi2ELi4ELi1EEvPKhPKvPfPtiii": "db23836b0ff919b3b66bf63fec911d28f029768082153517802ba4da6b18bf20",
+    "_Z16mmb_q8f16_kernelILi128ELi256ELi2ELi2ELi4ELi2EEvPKhPKvPfPtiii": "374b9b6a9a1d20fad0d55260d9c83c8e67dbe8f44925a0b3ea7acca45cf33e70",
+    "_Z16mmb_q8f16_kernelILi256ELi128ELi2ELi8ELi1ELi0EEvPKhPKvPfPtiii": "429364bb96c06ad0841f68bf38083b1977eb2a55b1e9b9dd1a43a5b88aa8fe01",
+    "_Z16mmb_q8f16_kernelILi256ELi128ELi2ELi8ELi1ELi1EEvPKhPKvPfPtiii": "76a06848f5d2f65ece49dd4823be6a50c823c43f0f32c1f64785c3d0d8c8a04e",
+    "_Z16mmb_q8f16_kernelILi256ELi128ELi2ELi8ELi1ELi2EEvPKhPKvPfPtiii": "e37094fc5f058182d51d3b35dbc997c1ee347ec08041b560e91b21a35c9d19b2",
+    "_Z18mmb_small_m_kernelILi4ELb0ELb0ELi2EEvPKvS1_Pfiii": "f4b25574f7f56519d0110e840bc9937bd3c13d083164e41d826a3467d8d91924",
+    "_Z18mmb_small_m_kernelILi4ELb0ELb1ELi2EEvPKvS1_Pfiii": "32a1fad828fa2817c0d7d9c0dd911de637a2413a77f4735b44431f660e72e143",
+    "_Z18mmb_small_m_kernelILi4ELb1ELb0ELi2EEvPKvS1_Pfiii": "b5e76620f9f2eb5a1b0e321c1f05c5a0e667662c8cb8d241fd47873cbc7809fc",
+    "_Z18mmb_small_m_kernelILi4ELb1ELb1ELi2EEvPKvS1_Pfiii": "ee4ed60fa7f5403ef7ae3a453914265d46b03566702edf56dc280131f3448936",
+    "_Z18mmb_small_m_kernelILi8ELb0ELb0ELi2EEvPKvS1_Pfiii": "f6db964c925545fab544f55a4d11c1f65769f22d4e68761563158ceeab75e50a",
+    "_Z18mmb_small_m_kernelILi8ELb0ELb1ELi2EEvPKvS1_Pfiii": "f96f7ca2e597adccb07bf39fd121175d2fea0486a10cccfab3439a0a530596c3",
+    "_Z18mmb_small_m_kernelILi8ELb1ELb0ELi2EEvPKvS1_Pfiii": "d96f533f6b446f17b85ff1ce1c2bacb5940eae77047e3811d4b85af33b5e7874",
+    "_Z18mmb_small_m_kernelILi8ELb1ELb1ELi2EEvPKvS1_Pfiii": "be2dd306bb3be582b52919b972bd2566c49296c916a2aaec4a529ce116d98c14",
+    "_Z20selector_codebook_guPKhS0_mPKtPfPtbPKiS6_S6_PKjiif": "a1ee5c5c1f4f3097bdb56590917745668aa13484e7ff41f8aa2d6eae30213b22",
+    "_Z23selector_scale_reuse_guPKhS0_mPKtPfPtbPKiS6_S6_PKjiif": "a5d322efb50f4a57e76fc1096ac7d6b14055789566bfa014feecf04437e8eac6",
+    "_ZN12_GLOBAL__N_116mmb_cvt_f32_bf16EPKfPtm": "e1839b5e79747416804c846dfc545662cf7878c7d360ccceb4979fc17140e056",
+    "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi128ELi128ELi32ELi64ELi2ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_": "1413aec62d0f18b9ece252499dc92bafd3361d63c559d98c5820848bd6f8ad42",
+    "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_": "f6b54227ca9947152ac22d0f4848162dc4f0ed30f9f375ff20b49fc051b29b77"
+  },
+  "candidate": "_Z15iq2_k256_lds_guPKhS0_mPKtPfPtbPKiS6_S6_PKjiif",
+  "resource": {
+    "vgpr_count": 219,
+    "sgpr_count": 46,
+    "private_segment_fixed_size": 0,
+    "vgpr_spill_count": 0,
+    "sgpr_spill_count": 0,
+    "wavefront_size": 32,
+    "workgroup_processor_mode": 1,
+    "LDS": 64512
+  },
+  "exact_16_static_WMMA_register_operands_order_vs_cached_baseline": true,
+  "baseline": "_Z23selector_scale_reuse_guPKhS0_mPKtPfPtbPKiS6_S6_PKjiif",
+  "legal_copy": "frontend eight i16 align2 source loads; machine combines bounded sixteen-byte packet into global_load_b128; no aligned global cast",
+  "main_loop_PC_proof": {
+    "raw_packet": "0x1dd6c",
+    "halfscale": "0x1dd7c",
+    "first_WMMA": "0x1def8",
+    "last_WMMA": "0x1e0bc",
+    "first_vmcnt_drain": "0x1e0cc",
+    "retirement_barrier": "0x1e0d0",
+    "raw_ds_write_b128": "0x1e108"
+  },
+  "staging_barriers_per_CTA": 322,
+  "baseline_staging_barriers_per_CTA": 161,
+  "hashes": {
+    "fixture": "1cb4c4f31385ba6d64ec108b22ccf494e93dd87c8da12335e606d860f98a1233",
+    "selector-gu.cu": "328b2da2656f99231e3417676337f8c14cc37fcc9d58c1314c663c4472008199",
+    "fixture.inc": "22b51efb804480e6ea45fdbb121f445ce03d0c141125075905b51a4ffbbc5ab3",
+    "new-helper.cuh": "79da1dd90b4756f2471585ea53748f68b066df3d79fdc6678cef9396a656b5a7",
+    "selector-codebooks.inc": "8a26ca3843acfc9cd577e1377138bc525d30ca77c91be938fc479e08cfc5d729",
+    "selector-gu-hip-amdgcn-amd-amdhsa-gfx1151.out": "05b31e54c1086da0a98ead9010dae469e6efcb1ca225a08c367f6b921482d4b8",
+    "candidate.isa": "31cc9f74e73e657c907ac5bf4834c685129e86cb39283e1f8ab533773ad0a00d",
+    "device.ll": "3528354ac7b1663516ac975f769e5b40eaf333a213629f47529502f93fb1ec61"
+  },
+  "post_timing_oracle": "all3hiddenarms+CPUexpandedBF16reference freshlyNaNpoisoned andrerunbeforefullcomparison"
+}
