@@ -1,0 +1,3029 @@
+{
+  "scope": "Finalized matched-workload instrumented profiles; multi-change comparison, not isolated causal speedup.",
+  "old": {
+    "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-post-profile-optimizations-v1",
+    "workload": {
+      "streams": 4,
+      "fresh_tokens": 524288,
+      "tokens_per_stream": 131072,
+      "cached_tokens": 0
+    },
+    "wall_s": 1164.114477287,
+    "aggregate_fresh_tps": 450.3749504274463,
+    "gpu_union_s": 1071.17887978,
+    "outside_kernel_union_s": 92.935597507,
+    "stages_union_s": {
+      "copy_fill": 30.018536172,
+      "conversion": 64.610509011,
+      "hyperconnections": 39.565927716,
+      "normalization": 27.869452406,
+      "dense_GEMM": 258.000309065,
+      "rope": 3.641232148,
+      "other_unclassified": 4.504112104,
+      "attention_total": 150.95771744200002,
+      "expert_prep_combine": 26.778289675,
+      "native_FFN": 106.509285711,
+      "expert_down": 108.360443492,
+      "expert_GU": 194.463400899,
+      "indexer": 40.732533605,
+      "selection": 15.167216978
+    },
+    "families_union_s": {
+      "copy_fill": 30.018536172,
+      "conversion": 64.610509011,
+      "hyperconnections": 39.565927716,
+      "normalization": 27.869452406,
+      "dense_GEMM": 258.000309065,
+      "rope": 3.641232148,
+      "other_unclassified": 4.504112104,
+      "attention": 12.74265645,
+      "expert_prep_combine": 26.778289675,
+      "native_FFN": 106.509285711,
+      "expert_down": 108.360443492,
+      "expert_GU": 194.463400899,
+      "indexer": 40.732533605,
+      "selection": 15.167216978,
+      "attention_QK": 54.438488545,
+      "attention_softmax": 20.828813486,
+      "attention_PV": 48.228793973,
+      "attention_Qpack": 14.718964988
+    },
+    "route_committed_delta": {
+      "total": 63654883,
+      "native": 16728468,
+      "native_fraction": 0.2627994461948819,
+      "scope": "committed_journal_snapshot"
+    },
+    "snapshot": {
+      "runtime_production_commit": "16dace9e",
+      "verified_build_session": 91723,
+      "current_source_commit": "4eee00335a38a28173fdb447d7583151373ec7e0",
+      "files": {
+        "ds41-server": "f5287e2170251a60f3add74714044b8a58be4fb02c8c4f5dd4d13a8aa7692e97",
+        "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+        "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+        "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+        "libggml-hip.so.0": "359696d08540223c2e34a25b5a5c39d2fc978a5fb9ea347c755499614b3c6464"
+      }
+    },
+    "environment": {
+      "GGML_CUDA_DS4_HC_POST_VEC4": "1",
+      "GGML_CUDA_F16_LT": "1",
+      "GGML_CUDA_F16_LT_ALGO_INDEX": "4",
+      "GGML_CUDA_MLA_DENSE_HIGH_RATIO": "1",
+      "GGML_CUDA_MLA_DENSE_WMMA": "1",
+      "GGML_CUDA_MLA_STREAM_TOPK": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS": "2",
+      "GGML_CUDA_MLA_STREAM_WMMA_WAVES": "16",
+      "GGML_CUDA_MMB_DENSE_Q8": "1",
+      "GGML_CUDA_MMB_DS41_IQ2_PAIRED": "1",
+      "GGML_CUDA_MMB_DS41_IQ2_UP": "1",
+      "GGML_CUDA_MMB_DS41_Q2K_DOWN": "1",
+      "GGML_CUDA_MMB_F32_SPLIT": "1",
+      "GGML_CUDA_MMQ_MOE_X": "64",
+      "GGML_CUDA_SPILL_BUFFER_MB": "4096",
+      "LUCE_CPU_EMBED_THREADS": "8",
+      "LUCE_DS41_ADAPTIVE_MIXED_FFN": "1",
+      "LUCE_DS41_BASELINE_VMM": "1",
+      "LUCE_DS41_CAPTURE_SAMPLES": "1",
+      "LUCE_DS41_CAUSAL_DECODER_TAIL": "1",
+      "LUCE_DS41_DECODE_CACHE_STATS": "1",
+      "LUCE_DS41_DECODE_REUSE_ARENA": "1",
+      "LUCE_DS41_DECODE_STABLE_F16": "1",
+      "LUCE_DS41_DEVICE_ONLY_BOUNDARY": "1",
+      "LUCE_DS41_DEVICE_ONLY_PREFILL": "1",
+      "LUCE_DS41_ENGRAM_CHUNK": "2048",
+      "LUCE_DS41_ENGRAM_DECODE_READERS": "8",
+      "LUCE_DS41_ENGRAM_F16_LT": "1",
+      "LUCE_DS41_ENGRAM_NO_PREFETCH": "1",
+      "LUCE_DS41_ENGRAM_PREFILL_READERS": "16",
+      "LUCE_DS41_ENGRAM_RELEASE_ARENA": "0",
+      "LUCE_DS41_ENGRAM_SPLIT_BF16": "1",
+      "LUCE_DS41_ENGRAM_TRACE_IO": "1",
+      "LUCE_DS41_ENGRAM_URING": "1",
+      "LUCE_DS41_HC_POST_BORROW_BOUNDARY": "1",
+      "LUCE_DS41_HC_POST_INPLACE": "1",
+      "LUCE_DS41_HC_PRE_BORROW_INPUT": "1",
+      "LUCE_DS41_INDEXER_F32_PREC": "1",
+      "LUCE_DS41_KV_ONLY_SOURCE_PREFIX": "1",
+      "LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS": "1",
+      "LUCE_DS41_MMAP_CPU_EMBEDDINGS": "1",
+      "LUCE_DS41_MONOLITHIC_HOST_SPILL": "1",
+      "LUCE_DS41_MONOLITHIC_LAYER_MAJOR": "1",
+      "LUCE_DS41_MONOLITHIC_MULTI_BAND": "1",
+      "LUCE_DS41_MONOLITHIC_PREFILL_FLASH": "1",
+      "LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC": "1",
+      "LUCE_DS41_PREFILL_ARENA_HANDOFF": "1",
+      "LUCE_DS41_PREFILL_SHARED_ARENA": "1",
+      "LUCE_DS41_RELEASE_ENGRAM_KEYS": "1",
+      "LUCE_DS41_RELEASE_PROMPT_EMBEDDINGS": "1",
+      "LUCE_DS41_VERIFY_GRAPH_DECODE": "1",
+      "LUCE_DS4_DECODE_ATTN_CACHE_MB": "10240",
+      "LUCE_DS4_DIRECT_CONTIGUOUS_CAUSAL": "1",
+      "LUCE_DS4_ENGRAM_DEVICE": "1",
+      "LUCE_DS4_FUSED_VERIFY": "1",
+      "LUCE_DS4_FUSE_COLLAPSE": "1",
+      "LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL": "1",
+      "LUCE_DS4_PREFILL_ARENA_CHUNK_MB": "0",
+      "LUCE_DS4_PREFILL_F16_KV_ALL": "1",
+      "LUCE_DS4_RECLAIM_PREFILL_FFN": "1",
+      "LUCE_DS4_TIMING": "1",
+      "LUCE_HIP_NO_AUTO_UMA": "1",
+      "LUCE_MIX_WMMA_BN": "128",
+      "LUCE_ROCMFP2_WMMA_PREFILL": "1",
+      "LUCE_DS41_SPEC_MIN_PROB_RATIO": "1.0",
+      "LUCE_DS41_VOCAB": "binary",
+      "LUCE_DS41_INDEXER_BINARY_CANDIDATES": "0",
+      "LUCE_DS41_PAGED_MAP_BUCKETS": "1",
+      "LUCE_DS41_SHARE_PAGED_MAP_INPUTS": "1",
+      "LUCE_DS41_INDEXER_DIRECT_PAGED_B": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA_SPLITS": "5",
+      "GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS": "1",
+      "GGML_CUDA_EAGER_POOL_ARENA": "1",
+      "GGML_CUDA_EAGER_REPLAY": "1",
+      "LUCE_DS4_FUSE_ROUTER": "1",
+      "LUCE_DS41_HIP_BLOCKING_WAIT": "1",
+      "LUCE_DS41_STATIC_NORM_MIRRORS": "1",
+      "LUCE_DS41_BATCHED_VOCAB": "1",
+      "LUCE_DS41_EXPERT_SIDECARS": "/home/llm-server/ds41-adaptive-runtime/state/experts",
+      "LUCE_DS41_CHECKPOINT_CATALOG": "/home/llm-server/ds41-adaptive-runtime/state/checkpoint.sqlite",
+      "LUCE_DS41_NATIVE_HOT_INDEX": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/official-experts.json",
+      "LD_LIBRARY_PATH": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-post-profile-optimizations-v1/runtime:/opt/rocm/lib",
+      "LUCE_DS4_ROCTX": "1",
+      "LUCE_DS41_PROFILE_DECODE_ONLY": "0"
+    },
+    "config_sha256": "c0426c3892e06f5933d8ddda4bde8fd1eec44fd616f4b9eebbc885224e2789dd",
+    "clock": {
+      "translation_offset_ns": -3,
+      "boundary_uncertainty_ns": 42
+    },
+    "process_limits": {
+      "nofile": [
+        524288,
+        524288
+      ],
+      "memlock": [
+        -1,
+        -1
+      ]
+    },
+    "backing_log_matches": {
+      "count": 236,
+      "first": [
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[ds41-ar-execution-plan] policy=cohort-generation-exclusive-v1 requested_rows=2048 rows=512 floor=13347409920 pool=541216768 prefill_native=6194716672 prefill_host=668782592 prefill_metadata=467558400 shared_hc=315265024 fallback=3817172992 engram=520192 platform=1073741824 replay=268435456 full_capacity=401408 slots=4",
+        "[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy",
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[model_card] using family fallback for arch='deepseek41'",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill",
+        "[cuda-admitted-arena] graphs=1 transient=0 retained=0 admitted_backing=541216768 physical=0",
+        "ggml_cuda: admitted PoolPhysicalArena 516.14 MiB uses locked host mapping on device 0",
+        "[cuda-admitted-arena] materialized_backing=541216768 cap=541216768 graphs=2",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill"
+      ],
+      "last": [
+        "[cuda-admitted-arena] graphs=27136 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27264 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27392 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27520 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27648 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27776 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27904 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28032 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28160 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28288 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[ds41-paged-execution] rows=4 replay_available=1 captures=0 replays=0 warmups=0 fallbacks=1 last_fallback=host_diagnostic_capture pool_available=1 pool_limit=541216768 pool_physical=541216768",
+        "[cuda-eager-replay-summary] device=0 captures=0 replays=0 warmups=0 evictions=0 key_misses=0 fallbacks=1 scope_eligible=0 graph_nodes=0 last_fallback=host_diagnostic_capture last_eviction=none hip_nodes_last=0 hip_nodes_max=0 hip_nodes_current=0 hip_nodes_peak=0 live_execs_current=0 live_execs_peak=0 signature_bytes_current=0 signature_bytes_peak=0 signature_capacity_current=0 signature_capacity_peak=0 evicted_signatures_lru=0 evicted_execs_lru=0 evicted_signatures_range=0 evicted_execs_range=0 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0"
+      ]
+    },
+    "telemetry": {
+      "process-gpu-samples.jsonl": {
+        "samples": 387,
+        "first_timestamp_ns": 153398758293244,
+        "last_timestamp_ns": 154558103524792,
+        "values": {
+          "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": {
+            "median": 53943000.0,
+            "min": 42295000.0,
+            "max": 54053000.0
+          },
+          "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": {
+            "median": 1480000000.0,
+            "min": 601000000.0,
+            "max": 1665000000.0
+          },
+          "/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input": {
+            "median": 48000.0,
+            "min": 37000.0,
+            "max": 51000.0
+          },
+          "/sys/class/drm/card0/device/gpu_busy_percent": {
+            "median": 96.0,
+            "min": 0.0,
+            "max": 98.0
+          }
+        }
+      }
+    },
+    "requested_bands": {
+      "0": {
+        "scope_begin_ns": 153401240306963,
+        "scope_end_ns": 153418012441493,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 20,
+          "packed_allocate": 20,
+          "packed_compute": 20,
+          "finish_member": 80,
+          "packed_retire": 20,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 20
+          },
+          "packed_allocate": {
+            "2048": 20
+          },
+          "packed_compute": {
+            "2048": 20
+          },
+          "finish_member": {
+            "2048": 80
+          },
+          "packed_retire": {
+            "2048": 20
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 16772134530,
+          "gpu_union_ns": 15182605920,
+          "gpu_summed_ns": 15182605920
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 8220471263,
+            "gpu_union_ns": 7430040641,
+            "gpu_summed_ns": 7430040641
+          },
+          "packed_build": {
+            "host_exclusive_ns": 532710,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 69014148,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 8045318940,
+            "gpu_union_ns": 7499296920,
+            "gpu_summed_ns": 7499296920
+          },
+          "finish_member": {
+            "host_exclusive_ns": 383841880,
+            "gpu_union_ns": 253268359,
+            "gpu_summed_ns": 253268359
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 2703250,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 49672779,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 579560,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 469648186,
+            "gpu_summed_ns": 469648186
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 607958822,
+            "gpu_summed_ns": 607958822
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 431790115,
+            "gpu_summed_ns": 431790115
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3889019101,
+            "gpu_summed_ns": 3889019101
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 986532397,
+            "gpu_summed_ns": 986532397
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 39572959,
+            "gpu_summed_ns": 39572959
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 481567751,
+            "gpu_summed_ns": 481567751
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 92773919,
+            "gpu_summed_ns": 92773919
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3927374320,
+            "gpu_summed_ns": 3927374320
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 68513358,
+            "gpu_summed_ns": 68513358
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 2201105059,
+            "gpu_summed_ns": 2201105059
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 19453920,
+            "gpu_summed_ns": 19453920
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 47779438,
+            "gpu_summed_ns": 47779438
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 237092953,
+            "gpu_summed_ns": 237092953
+          },
+          "attention_QK": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 646286302,
+            "gpu_summed_ns": 646286302
+          },
+          "attention_softmax": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 340035760,
+            "gpu_summed_ns": 340035760
+          },
+          "attention_PV": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 696101560,
+            "gpu_summed_ns": 696101560
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 680337333,
+          "1": 906936283,
+          "2": 770554488,
+          "3": 720543854,
+          "4": 726506335,
+          "5": 722130738,
+          "6": 718633976,
+          "7": 729439338,
+          "8": 776319247,
+          "9": 739828573,
+          "10": 731262412,
+          "11": 727347455,
+          "12": 730938732,
+          "13": 742510255,
+          "14": 1015373555,
+          "15": 742388172,
+          "16": 734582094,
+          "17": 744826094,
+          "18": 740025454,
+          "19": 731678733,
+          "20": 44314519,
+          "21": 16560,
+          "22": 17120,
+          "23": 14800,
+          "24": 15480,
+          "25": 13920,
+          "26": 15080,
+          "27": 13480,
+          "28": 14560,
+          "29": 12920,
+          "30": 13800,
+          "31": 43720,
+          "32": 13680,
+          "33": 28040,
+          "34": 22840,
+          "35": 20920,
+          "36": 13800,
+          "37": 21640,
+          "38": 14000,
+          "39": 5801920
+        }
+      },
+      "65536": {
+        "scope_begin_ns": 153952081528156,
+        "scope_end_ns": 153969873560906,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 20,
+          "packed_allocate": 20,
+          "packed_compute": 20,
+          "finish_member": 80,
+          "packed_retire": 20,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 20
+          },
+          "packed_allocate": {
+            "2048": 20
+          },
+          "packed_compute": {
+            "2048": 20
+          },
+          "finish_member": {
+            "2048": 80
+          },
+          "packed_retire": {
+            "2048": 20
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 17792032750,
+          "gpu_union_ns": 16514109665,
+          "gpu_summed_ns": 16514109665
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 9326077943,
+            "gpu_union_ns": 8600660064,
+            "gpu_summed_ns": 8600660064
+          },
+          "packed_build": {
+            "host_exclusive_ns": 541530,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 461430,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 8013564670,
+            "gpu_union_ns": 7660931041,
+            "gpu_summed_ns": 7660931041
+          },
+          "finish_member": {
+            "host_exclusive_ns": 378539160,
+            "gpu_union_ns": 252518560,
+            "gpu_summed_ns": 252518560
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 1646679,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 70568518,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 632820,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 464275750,
+            "gpu_summed_ns": 464275750
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 611570795,
+            "gpu_summed_ns": 611570795
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 431336956,
+            "gpu_summed_ns": 431336956
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 4001603027,
+            "gpu_summed_ns": 4001603027
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 995883178,
+            "gpu_summed_ns": 995883178
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 56891116,
+            "gpu_summed_ns": 56891116
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 480485715,
+            "gpu_summed_ns": 480485715
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 94433719,
+            "gpu_summed_ns": 94433719
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 2961467070,
+            "gpu_summed_ns": 2961467070
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1724837550,
+            "gpu_summed_ns": 1724837550
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1655453235,
+            "gpu_summed_ns": 1655453235
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 572148468,
+            "gpu_summed_ns": 572148468
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 231259240,
+            "gpu_summed_ns": 231259240
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 233090640,
+            "gpu_summed_ns": 233090640
+          },
+          "attention_QK": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 893474012,
+            "gpu_summed_ns": 893474012
+          },
+          "attention_softmax": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 329107994,
+            "gpu_summed_ns": 329107994
+          },
+          "attention_PV": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 776791200,
+            "gpu_summed_ns": 776791200
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 668277498,
+          "1": 893630328,
+          "2": 1071817206,
+          "3": 752944894,
+          "4": 765052133,
+          "5": 764924492,
+          "6": 753735453,
+          "7": 750418173,
+          "8": 1079298766,
+          "9": 752848693,
+          "10": 761599413,
+          "11": 758333173,
+          "12": 766379533,
+          "13": 767003332,
+          "14": 1333383635,
+          "15": 760495412,
+          "16": 764107614,
+          "17": 773615093,
+          "18": 766175732,
+          "19": 759259615,
+          "20": 44536197,
+          "21": 27960,
+          "22": 18360,
+          "23": 36600,
+          "24": 16640,
+          "25": 25240,
+          "26": 16800,
+          "27": 13360,
+          "28": 23640,
+          "29": 12760,
+          "30": 15480,
+          "31": 12560,
+          "32": 14040,
+          "33": 12600,
+          "34": 15800,
+          "35": 12600,
+          "36": 13400,
+          "37": 20880,
+          "38": 13800,
+          "39": 5950760
+        }
+      },
+      "126976": {
+        "scope_begin_ns": 154497147306482,
+        "scope_end_ns": 154518921425703,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 25,
+          "packed_allocate": 25,
+          "packed_compute": 25,
+          "finish_member": 100,
+          "packed_retire": 25,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 25
+          },
+          "packed_allocate": {
+            "2048": 25
+          },
+          "packed_compute": {
+            "2048": 25
+          },
+          "finish_member": {
+            "2048": 100
+          },
+          "packed_retire": {
+            "2048": 25
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 21774119221,
+          "gpu_union_ns": 19900547085,
+          "gpu_summed_ns": 19900567636
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 12526915509,
+            "gpu_union_ns": 11216826520,
+            "gpu_summed_ns": 11216847071
+          },
+          "packed_build": {
+            "host_exclusive_ns": 680060,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 567980,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 8800030268,
+            "gpu_union_ns": 8412335885,
+            "gpu_summed_ns": 8412335885
+          },
+          "finish_member": {
+            "host_exclusive_ns": 372236927,
+            "gpu_union_ns": 271384680,
+            "gpu_summed_ns": 271384680
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 2465940,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 70654467,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 568070,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 511608168,
+            "gpu_summed_ns": 511608168
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 652725917,
+            "gpu_summed_ns": 652725917
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 454017837,
+            "gpu_summed_ns": 454017837
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 4340685583,
+            "gpu_summed_ns": 4340685583
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1110127184,
+            "gpu_summed_ns": 1110127184
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 68888829,
+            "gpu_summed_ns": 68888829
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 551363024,
+            "gpu_summed_ns": 551363024
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 236435796,
+            "gpu_summed_ns": 236435796
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3399893298,
+            "gpu_summed_ns": 3399893298
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1682417509,
+            "gpu_summed_ns": 1682417509
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1899603709,
+            "gpu_summed_ns": 1899603709
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1924108796,
+            "gpu_summed_ns": 1924108796
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 658090257,
+            "gpu_summed_ns": 658090257
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 244663198,
+            "gpu_summed_ns": 244663198
+          },
+          "attention_QK": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 989448177,
+            "gpu_summed_ns": 989448177
+          },
+          "attention_softmax": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 344906676,
+            "gpu_summed_ns": 344906676
+          },
+          "attention_PV": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 831583678,
+            "gpu_summed_ns": 831583678
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 672516054,
+          "1": 898196806,
+          "2": 1298465933,
+          "3": 763909332,
+          "4": 760141214,
+          "5": 755530893,
+          "6": 774064133,
+          "7": 761331454,
+          "8": 1307283076,
+          "9": 767948373,
+          "10": 761135296,
+          "11": 753541855,
+          "12": 767954774,
+          "13": 766870653,
+          "14": 1550934268,
+          "15": 757197335,
+          "16": 766443853,
+          "17": 769453252,
+          "18": 765843813,
+          "19": 755221055,
+          "20": 1789288023,
+          "21": 240295828,
+          "22": 204553114,
+          "23": 170085152,
+          "24": 316238466,
+          "25": 49640,
+          "26": 17840,
+          "27": 18440,
+          "28": 15280,
+          "29": 13280,
+          "30": 15040,
+          "31": 17360,
+          "32": 13880,
+          "33": 12960,
+          "34": 48920,
+          "35": 20800,
+          "36": 14400,
+          "37": 12840,
+          "38": 13760,
+          "39": 5818640
+        }
+      },
+      "129024": {
+        "scope_begin_ns": 154518921456943,
+        "scope_end_ns": 154559847860933,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 40,
+          "packed_allocate": 40,
+          "packed_compute": 40,
+          "finish_member": 160,
+          "packed_retire": 40,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2047": 160
+          },
+          "packed_build": {
+            "2047": 40
+          },
+          "packed_allocate": {
+            "2047": 40
+          },
+          "packed_compute": {
+            "2047": 40
+          },
+          "finish_member": {
+            "2047": 160
+          },
+          "packed_retire": {
+            "2047": 40
+          },
+          "layer": {
+            "2047": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 40926403990,
+          "gpu_union_ns": 35929981758,
+          "gpu_summed_ns": 35930079759
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 26278207345,
+            "gpu_union_ns": 22132393692,
+            "gpu_summed_ns": 22132451162
+          },
+          "packed_build": {
+            "host_exclusive_ns": 1207220,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 975230,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 13985251373,
+            "gpu_union_ns": 13377474549,
+            "gpu_summed_ns": 13377515080
+          },
+          "finish_member": {
+            "host_exclusive_ns": 568758228,
+            "gpu_union_ns": 419334997,
+            "gpu_summed_ns": 419334997
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 3402540,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 87798794,
+            "gpu_union_ns": 778520,
+            "gpu_summed_ns": 778520
+          },
+          "band_gap": {
+            "host_exclusive_ns": 803260,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 687335028,
+            "gpu_summed_ns": 687353528
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1009168854,
+            "gpu_summed_ns": 1009168854
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 682538787,
+            "gpu_summed_ns": 682538787
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6721169405,
+            "gpu_summed_ns": 6721169405
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1865310266,
+            "gpu_summed_ns": 1865310266
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 108912496,
+            "gpu_summed_ns": 108912496
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 835641701,
+            "gpu_summed_ns": 835641701
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6608931551,
+            "gpu_summed_ns": 6608931551
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6071908860,
+            "gpu_summed_ns": 6071908860
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1683895200,
+            "gpu_summed_ns": 1683913131
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3399482510,
+            "gpu_summed_ns": 3399482510
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 5099755147,
+            "gpu_summed_ns": 5099755147
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1155993523,
+            "gpu_summed_ns": 1155993523
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 693305293,
+          "1": 925569397,
+          "2": 1525558531,
+          "3": 868132612,
+          "4": 878661253,
+          "5": 873253736,
+          "6": 880964453,
+          "7": 880559733,
+          "8": 1506090730,
+          "9": 857626815,
+          "10": 858348293,
+          "11": 858428773,
+          "12": 865642455,
+          "13": 869431295,
+          "14": 1757583645,
+          "15": 862241135,
+          "16": 862695734,
+          "17": 875579574,
+          "18": 873707296,
+          "19": 865987694,
+          "20": 2129918964,
+          "21": 844116775,
+          "22": 850025455,
+          "23": 847479055,
+          "24": 2085063084,
+          "25": 835781454,
+          "26": 778410294,
+          "27": 735112731,
+          "28": 1720985977,
+          "29": 644182896,
+          "30": 607183897,
+          "31": 565352941,
+          "32": 1210974246,
+          "33": 453979348,
+          "34": 413378824,
+          "35": 364939504,
+          "36": 704493534,
+          "37": 275202428,
+          "38": 234366993,
+          "39": 189664911
+        }
+      }
+    },
+    "band_closure": {
+      "host_partition_minus_http_ns": 0,
+      "phase_gpu_minus_whole_ns": 0,
+      "band_gpu_minus_whole_ns": 0,
+      "family_overlap_ns": 86644,
+      "same_rank_leaf_overlap_events": 0,
+      "markers_clipped_to_HTTP": 0,
+      "kernels_split_at_phase_boundaries": 0,
+      "unassigned_gpu_ns": 241271860
+    },
+    "top_kernels": [
+      {
+        "name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 155.399920494
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 85.446957018
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 5672,
+        "sum_s": 70.944097325
+      },
+      {
+        "name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+        "count": 1305,
+        "sum_s": 65.878762973
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 53974,
+        "sum_s": 54.868076101
+      },
+      {
+        "name": "ds4_prefill_two_pass::qk_tiled(float*, __half const*, __half const*, int const*, int const*, int const*, int, int, float)",
+        "count": 4540,
+        "sum_s": 54.438488545
+      },
+      {
+        "name": "ds4_prefill_two_pass::pv_tiled(float*, __half const*, float const*, __half const*, int const*, int const*, int const*, int, float const*, bool)",
+        "count": 4540,
+        "sum_s": 48.228793973
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 5164,
+        "sum_s": 43.252077615
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 39.063480405
+      },
+      {
+        "name": "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+        "count": 10704,
+        "sum_s": 35.068490703
+      },
+      {
+        "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, true, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+        "count": 700,
+        "sum_s": 34.755226106
+      },
+      {
+        "name": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+        "count": 1305,
+        "sum_s": 34.614456861
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+        "count": 2592,
+        "sum_s": 27.067255001
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 22.913486474
+      },
+      {
+        "name": "ds4_prefill_two_pass::softmax(__half*, float*, float const*, float const*)",
+        "count": 4540,
+        "sum_s": 20.828813486
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+        "count": 6477,
+        "sum_s": 19.991764335
+      },
+      {
+        "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+        "count": 11282,
+        "sum_s": 19.863787145
+      },
+      {
+        "name": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+        "count": 68111,
+        "sum_s": 17.927682703
+      },
+      {
+        "name": "ds4_hc_post_vec4_kernel(float const*, float const*, float const*, float*, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+        "count": 10440,
+        "sum_s": 16.923033743
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_combine(float const*, float const*, float const*, int const*, unsigned char const*, float*, int, int, int, int)",
+        "count": 1305,
+        "sum_s": 15.687467784
+      },
+      {
+        "name": "__amd_rocclr_copyBuffer",
+        "count": 801284,
+        "sum_s": 15.683823555
+      },
+      {
+        "name": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+        "count": 76147,
+        "sum_s": 15.136386269
+      },
+      {
+        "name": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+        "count": 4540,
+        "sum_s": 14.718964988
+      },
+      {
+        "name": "void convert_unary<float, __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+        "count": 40352,
+        "sum_s": 14.452064896
+      },
+      {
+        "name": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+        "count": 36591,
+        "sum_s": 13.192504786
+      },
+      {
+        "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+        "count": 16977,
+        "sum_s": 11.791303677
+      },
+      {
+        "name": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+        "count": 10768,
+        "sum_s": 10.523891791
+      },
+      {
+        "name": "void ds4_hc_pre_mix_kernel_t<4>(float const*, float*, int, unsigned long, unsigned long)",
+        "count": 10688,
+        "sum_s": 9.583747492
+      },
+      {
+        "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+        "count": 780,
+        "sum_s": 8.44592245
+      },
+      {
+        "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+        "count": 16543,
+        "sum_s": 7.756467274
+      },
+      {
+        "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, true, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+        "count": 160,
+        "sum_s": 6.583490752
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BSS_BH_MT64x32x8_SE_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS2_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA000_IU1_K1_KLS_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW2_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFSC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT4_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+        "count": 796,
+        "sum_s": 6.217739513
+      },
+      {
+        "name": "void mm_ids_helper<6>(int const*, int*, int*, int*, int, int, int, int, int)",
+        "count": 1305,
+        "sum_s": 6.161396217
+      },
+      {
+        "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, false, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+        "count": 512,
+        "sum_s": 6.06906854
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_native_hidden(unsigned short const*, unsigned short*, int const*, unsigned char const*, int, int, int)",
+        "count": 1305,
+        "sum_s": 5.499236461
+      },
+      {
+        "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, false, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+        "count": 92,
+        "sum_s": 5.249766499
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_input(float const*, unsigned short*, unsigned short*, int)",
+        "count": 1305,
+        "sum_s": 4.913783154
+      },
+      {
+        "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, true, false>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+        "count": 4704,
+        "sum_s": 3.839046607
+      },
+      {
+        "name": "void ds4_hc_pre_split_kernel_t<4>(float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long)",
+        "count": 10688,
+        "sum_s": 2.532633252
+      },
+      {
+        "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+        "count": 8496,
+        "sum_s": 2.459280151
+      },
+      {
+        "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+        "count": 916,
+        "sum_s": 2.276903013
+      },
+      {
+        "name": "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+        "count": 2836,
+        "sum_s": 1.570053402
+      },
+      {
+        "name": "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+        "count": 1345,
+        "sum_s": 1.483195423
+      },
+      {
+        "name": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+        "count": 5770,
+        "sum_s": 1.327897636
+      },
+      {
+        "name": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+        "count": 705788,
+        "sum_s": 1.187713668
+      }
+    ]
+  },
+  "new": {
+    "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1",
+    "workload": {
+      "streams": 4,
+      "fresh_tokens": 524288,
+      "tokens_per_stream": 131072,
+      "cached_tokens": 0
+    },
+    "wall_s": 1128.678228133,
+    "aggregate_fresh_tps": 464.51502911263333,
+    "gpu_union_s": 1035.976857195,
+    "outside_kernel_union_s": 92.701370938,
+    "stages_union_s": {
+      "copy_fill": 30.381578587,
+      "conversion": 64.122223711,
+      "hyperconnections": 39.636137624,
+      "normalization": 27.836813644,
+      "dense_GEMM": 254.019506442,
+      "rope": 3.785195174,
+      "other_unclassified": 4.681931124,
+      "attention_total": 118.60598828500001,
+      "expert_prep_combine": 26.885698005,
+      "expert_GU": 196.119864108,
+      "native_FFN": 104.792612814,
+      "expert_down": 109.077343508,
+      "indexer": 40.833187114,
+      "selection": 15.198790215
+    },
+    "families_union_s": {
+      "copy_fill": 30.381578587,
+      "conversion": 64.122223711,
+      "hyperconnections": 39.636137624,
+      "normalization": 27.836813644,
+      "dense_GEMM": 254.019506442,
+      "rope": 3.785195174,
+      "other_unclassified": 4.681931124,
+      "attention": 12.801106644,
+      "expert_prep_combine": 26.885698005,
+      "expert_GU": 196.119864108,
+      "native_FFN": 104.792612814,
+      "expert_down": 109.077343508,
+      "indexer": 40.833187114,
+      "selection": 15.198790215,
+      "attention_fused": 81.631125498,
+      "attention_Qpack": 14.718548669,
+      "attention_inverseRoPE": 9.455207474
+    },
+    "route_committed_delta": {
+      "total": 63654888,
+      "native": 16406965,
+      "native_fraction": 0.2577487058024515,
+      "scope": "committed_journal_snapshot"
+    },
+    "snapshot": {
+      "runtime_production_commit": "bc393863",
+      "verified_build_session": 44971,
+      "current_source_commit": "91f0f5fea7b9b6cf76bf5dee653d8a3c8fa9fc19",
+      "files": {
+        "ds41-server": "377747f15f329167cf8b96edeabae043b96fe7d36e3bc62444710a3260c95e15",
+        "libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+        "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+        "libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+        "libggml-hip.so.0": "03ddd55c17c48d9d6cd8eb59dafa5e3a239e5b877660b7da4a7896e6acd1eef7"
+      }
+    },
+    "environment": {
+      "GGML_CUDA_DS4_HC_POST_VEC4": "1",
+      "GGML_CUDA_F16_LT": "1",
+      "GGML_CUDA_F16_LT_ALGO_INDEX": "4",
+      "GGML_CUDA_MLA_DENSE_HIGH_RATIO": "1",
+      "GGML_CUDA_MLA_DENSE_WMMA": "1",
+      "GGML_CUDA_MLA_STREAM_TOPK": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS": "2",
+      "GGML_CUDA_MLA_STREAM_WMMA_WAVES": "16",
+      "GGML_CUDA_MMB_DENSE_Q8": "1",
+      "GGML_CUDA_MMB_DS41_IQ2_PAIRED": "1",
+      "GGML_CUDA_MMB_DS41_IQ2_UP": "1",
+      "GGML_CUDA_MMB_DS41_Q2K_DOWN": "1",
+      "GGML_CUDA_MMB_F32_SPLIT": "1",
+      "GGML_CUDA_MMQ_MOE_X": "64",
+      "GGML_CUDA_SPILL_BUFFER_MB": "4096",
+      "LUCE_CPU_EMBED_THREADS": "8",
+      "LUCE_DS41_ADAPTIVE_MIXED_FFN": "1",
+      "LUCE_DS41_BASELINE_VMM": "1",
+      "LUCE_DS41_CAPTURE_SAMPLES": "1",
+      "LUCE_DS41_CAUSAL_DECODER_TAIL": "1",
+      "LUCE_DS41_DECODE_CACHE_STATS": "1",
+      "LUCE_DS41_DECODE_REUSE_ARENA": "1",
+      "LUCE_DS41_DECODE_STABLE_F16": "1",
+      "LUCE_DS41_DEVICE_ONLY_BOUNDARY": "1",
+      "LUCE_DS41_DEVICE_ONLY_PREFILL": "1",
+      "LUCE_DS41_ENGRAM_CHUNK": "2048",
+      "LUCE_DS41_ENGRAM_DECODE_READERS": "8",
+      "LUCE_DS41_ENGRAM_F16_LT": "1",
+      "LUCE_DS41_ENGRAM_NO_PREFETCH": "1",
+      "LUCE_DS41_ENGRAM_PREFILL_READERS": "16",
+      "LUCE_DS41_ENGRAM_RELEASE_ARENA": "0",
+      "LUCE_DS41_ENGRAM_SPLIT_BF16": "1",
+      "LUCE_DS41_ENGRAM_TRACE_IO": "1",
+      "LUCE_DS41_ENGRAM_URING": "1",
+      "LUCE_DS41_HC_POST_BORROW_BOUNDARY": "1",
+      "LUCE_DS41_HC_POST_INPLACE": "1",
+      "LUCE_DS41_HC_PRE_BORROW_INPUT": "1",
+      "LUCE_DS41_INDEXER_F32_PREC": "1",
+      "LUCE_DS41_KV_ONLY_SOURCE_PREFIX": "1",
+      "LUCE_DS41_LAYER_SCOPED_ENGRAM_KEYS": "1",
+      "LUCE_DS41_MMAP_CPU_EMBEDDINGS": "1",
+      "LUCE_DS41_MONOLITHIC_HOST_SPILL": "1",
+      "LUCE_DS41_MONOLITHIC_LAYER_MAJOR": "1",
+      "LUCE_DS41_MONOLITHIC_MULTI_BAND": "1",
+      "LUCE_DS41_MONOLITHIC_PREFILL_FLASH": "1",
+      "LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC": "1",
+      "LUCE_DS41_PREFILL_ARENA_HANDOFF": "1",
+      "LUCE_DS41_PREFILL_SHARED_ARENA": "1",
+      "LUCE_DS41_RELEASE_ENGRAM_KEYS": "1",
+      "LUCE_DS41_RELEASE_PROMPT_EMBEDDINGS": "1",
+      "LUCE_DS41_VERIFY_GRAPH_DECODE": "1",
+      "LUCE_DS4_DECODE_ATTN_CACHE_MB": "10240",
+      "LUCE_DS4_DIRECT_CONTIGUOUS_CAUSAL": "1",
+      "LUCE_DS4_ENGRAM_DEVICE": "1",
+      "LUCE_DS4_FUSED_VERIFY": "1",
+      "LUCE_DS4_FUSE_COLLAPSE": "1",
+      "LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL": "1",
+      "LUCE_DS4_PREFILL_ARENA_CHUNK_MB": "0",
+      "LUCE_DS4_PREFILL_F16_KV_ALL": "1",
+      "LUCE_DS4_RECLAIM_PREFILL_FFN": "1",
+      "LUCE_DS4_TIMING": "1",
+      "LUCE_HIP_NO_AUTO_UMA": "1",
+      "LUCE_MIX_WMMA_BN": "128",
+      "LUCE_ROCMFP2_WMMA_PREFILL": "1",
+      "LUCE_DS41_SPEC_MIN_PROB_RATIO": "1.0",
+      "LUCE_DS41_VOCAB": "binary",
+      "LUCE_DS41_INDEXER_BINARY_CANDIDATES": "0",
+      "LUCE_DS41_PAGED_MAP_BUCKETS": "1",
+      "LUCE_DS41_SHARE_PAGED_MAP_INPUTS": "1",
+      "LUCE_DS41_INDEXER_DIRECT_PAGED_B": "1",
+      "GGML_CUDA_MLA_STREAM_WMMA_SPLITS": "5",
+      "GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS": "1",
+      "GGML_CUDA_EAGER_POOL_ARENA": "1",
+      "GGML_CUDA_EAGER_REPLAY": "1",
+      "LUCE_DS4_FUSE_ROUTER": "1",
+      "LUCE_DS41_HIP_BLOCKING_WAIT": "1",
+      "LUCE_DS41_STATIC_NORM_MIRRORS": "1",
+      "LUCE_DS41_BATCHED_VOCAB": "1",
+      "LUCE_DS41_EXPERT_SIDECARS": "/home/llm-server/ds41-adaptive-runtime/state/experts",
+      "LUCE_DS41_CHECKPOINT_CATALOG": "/home/llm-server/ds41-adaptive-runtime/state/checkpoint.sqlite",
+      "LUCE_DS41_NATIVE_HOT_INDEX": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/official-experts.json",
+      "LD_LIBRARY_PATH": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1/runtime:/opt/rocm/lib",
+      "LUCE_DS4_ROCTX": "1",
+      "LUCE_DS41_PROFILE_DECODE_ONLY": "0",
+      "GGML_CUDA_DS41_PREFILL_FUSED64": "1"
+    },
+    "config_sha256": "c0426c3892e06f5933d8ddda4bde8fd1eec44fd616f4b9eebbc885224e2789dd",
+    "clock": {
+      "translation_offset_ns": 5,
+      "boundary_uncertainty_ns": 75
+    },
+    "process_limits": {
+      "native_pid": 438729,
+      "monotonic_ns": 166385894744780,
+      "raw_limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    0                    bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             769318               769318               processes \nMax open files            524288               524288               files     \nMax locked memory         unlimited            unlimited            bytes     \nMax address space         unlimited            unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       769318               769318               signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n"
+    },
+    "backing_log_matches": {
+      "count": 236,
+      "first": [
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[ds41-ar-execution-plan] policy=cohort-generation-exclusive-v1 requested_rows=2048 rows=512 floor=13347409920 pool=541216768 prefill_native=6194716672 prefill_host=668782592 prefill_metadata=467558400 shared_hc=315265024 fallback=3817172992 engram=520192 platform=1073741824 replay=268435456 full_capacity=401408 slots=4",
+        "[ds41-cpu-embed] read-only mapped 1262.5 MiB; no owned copy",
+        "[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)",
+        "[model_card] using family fallback for arch='deepseek41'",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill",
+        "[cuda-admitted-arena] graphs=1 transient=0 retained=0 admitted_backing=541216768 physical=0",
+        "ggml_cuda: admitted PoolPhysicalArena 516.14 MiB uses locked host mapping on device 0",
+        "[cuda-admitted-arena] materialized_backing=541216768 cap=541216768 graphs=2",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill",
+        "[deepseek4] released prior decode/tail arenas before new layer-major prefill"
+      ],
+      "last": [
+        "[cuda-admitted-arena] graphs=27136 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27264 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27392 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27520 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27648 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27776 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=27904 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28032 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28160 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[cuda-admitted-arena] graphs=28288 transient=0 retained=0 admitted_backing=541216768 physical=541216768",
+        "[ds41-paged-execution] rows=4 replay_available=1 captures=0 replays=0 warmups=0 fallbacks=1 last_fallback=host_diagnostic_capture pool_available=1 pool_limit=541216768 pool_physical=541216768",
+        "[cuda-eager-replay-summary] device=0 captures=0 replays=0 warmups=0 evictions=0 key_misses=0 fallbacks=1 scope_eligible=0 graph_nodes=0 last_fallback=host_diagnostic_capture last_eviction=none hip_nodes_last=0 hip_nodes_max=0 hip_nodes_current=0 hip_nodes_peak=0 live_execs_current=0 live_execs_peak=0 signature_bytes_current=0 signature_bytes_peak=0 signature_capacity_current=0 signature_capacity_peak=0 evicted_signatures_lru=0 evicted_execs_lru=0 evicted_signatures_range=0 evicted_execs_range=0 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0"
+      ]
+    },
+    "telemetry": {
+      "process-gpu-samples.jsonl": {
+        "samples": 75,
+        "first_timestamp_ns": 165613425342246,
+        "last_timestamp_ns": 166723792792875,
+        "values": {}
+      }
+    },
+    "requested_bands": {
+      "0": {
+        "scope_begin_ns": 165606934819725,
+        "scope_end_ns": 165623342687186,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 20,
+          "packed_allocate": 20,
+          "packed_compute": 20,
+          "finish_member": 80,
+          "packed_retire": 20,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 20
+          },
+          "packed_allocate": {
+            "2048": 20
+          },
+          "packed_compute": {
+            "2048": 20
+          },
+          "finish_member": {
+            "2048": 80
+          },
+          "packed_retire": {
+            "2048": 20
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 16407867461,
+          "gpu_union_ns": 14628341319,
+          "gpu_summed_ns": 14628341319
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 7629630323,
+            "gpu_union_ns": 6843018197,
+            "gpu_summed_ns": 6843018197
+          },
+          "packed_build": {
+            "host_exclusive_ns": 537840,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 293985522,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 8089680989,
+            "gpu_union_ns": 7532470482,
+            "gpu_summed_ns": 7532470482
+          },
+          "finish_member": {
+            "host_exclusive_ns": 341164229,
+            "gpu_union_ns": 252852640,
+            "gpu_summed_ns": 252852640
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 1786260,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 50456108,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 626190,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 465916820,
+            "gpu_summed_ns": 465916820
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 606492312,
+            "gpu_summed_ns": 606492312
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 428832274,
+            "gpu_summed_ns": 428832274
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3828797577,
+            "gpu_summed_ns": 3828797577
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 976405945,
+            "gpu_summed_ns": 976405945
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 39670078,
+            "gpu_summed_ns": 39670078
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 485007237,
+            "gpu_summed_ns": 485007237
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 91616159,
+            "gpu_summed_ns": 91616159
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3934525002,
+            "gpu_summed_ns": 3934525002
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 99401407,
+            "gpu_summed_ns": 99401407
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 2200021100,
+            "gpu_summed_ns": 2200021100
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 20637880,
+            "gpu_summed_ns": 20637880
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 46798230,
+            "gpu_summed_ns": 46798230
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 236386745,
+            "gpu_summed_ns": 236386745
+          },
+          "attention_fused": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1015485955,
+            "gpu_summed_ns": 1015485955
+          },
+          "attention_inverseRoPE": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 152346598,
+            "gpu_summed_ns": 152346598
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 706272418,
+          "1": 921843246,
+          "2": 746969692,
+          "3": 696007373,
+          "4": 691587297,
+          "5": 687290216,
+          "6": 689577176,
+          "7": 696241416,
+          "8": 738739815,
+          "9": 704084978,
+          "10": 704930016,
+          "11": 695582175,
+          "12": 694459176,
+          "13": 708889814,
+          "14": 985987081,
+          "15": 699914016,
+          "16": 697562854,
+          "17": 700580215,
+          "18": 706296172,
+          "19": 705002096,
+          "20": 44115877,
+          "21": 21040,
+          "22": 17400,
+          "23": 14480,
+          "24": 15240,
+          "25": 17160,
+          "26": 14680,
+          "27": 13480,
+          "28": 14360,
+          "29": 16440,
+          "30": 13640,
+          "31": 20880,
+          "32": 14120,
+          "33": 30320,
+          "34": 13960,
+          "35": 32440,
+          "36": 13840,
+          "37": 30560,
+          "38": 14240,
+          "39": 6079920
+        }
+      },
+      "65536": {
+        "scope_begin_ns": 166140039568717,
+        "scope_end_ns": 166157182891836,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 20,
+          "packed_allocate": 20,
+          "packed_compute": 20,
+          "finish_member": 80,
+          "packed_retire": 20,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 20
+          },
+          "packed_allocate": {
+            "2048": 20
+          },
+          "packed_compute": {
+            "2048": 20
+          },
+          "finish_member": {
+            "2048": 80
+          },
+          "packed_retire": {
+            "2048": 20
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 17143323119,
+          "gpu_union_ns": 15849150091,
+          "gpu_summed_ns": 15849150091
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 8709078302,
+            "gpu_union_ns": 7977840491,
+            "gpu_summed_ns": 7977840491
+          },
+          "packed_build": {
+            "host_exclusive_ns": 553970,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 452280,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 7975932905,
+            "gpu_union_ns": 7618918520,
+            "gpu_summed_ns": 7618918520
+          },
+          "finish_member": {
+            "host_exclusive_ns": 383621873,
+            "gpu_union_ns": 252391080,
+            "gpu_summed_ns": 252391080
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 1662920,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 71408249,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 612620,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 466713420,
+            "gpu_summed_ns": 466713420
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 611047554,
+            "gpu_summed_ns": 611047554
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 429903474,
+            "gpu_summed_ns": 429903474
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3926738114,
+            "gpu_summed_ns": 3926738114
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 987797337,
+            "gpu_summed_ns": 987797337
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 57238038,
+            "gpu_summed_ns": 57238038
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 483010988,
+            "gpu_summed_ns": 483010988
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 95620439,
+            "gpu_summed_ns": 95620439
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 2975755870,
+            "gpu_summed_ns": 2975755870
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1679988793,
+            "gpu_summed_ns": 1679988793
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1654934991,
+            "gpu_summed_ns": 1654934991
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 568828188,
+            "gpu_summed_ns": 568828188
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 231847356,
+            "gpu_summed_ns": 231847356
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 232845032,
+            "gpu_summed_ns": 232845032
+          },
+          "attention_fused": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1297410057,
+            "gpu_summed_ns": 1297410057
+          },
+          "attention_inverseRoPE": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 149470440,
+            "gpu_summed_ns": 149470440
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 669865134,
+          "1": 904343125,
+          "2": 1033837922,
+          "3": 719376213,
+          "4": 718122053,
+          "5": 721289334,
+          "6": 717591294,
+          "7": 712539613,
+          "8": 1031546202,
+          "9": 726544012,
+          "10": 722466095,
+          "11": 720211575,
+          "12": 720932852,
+          "13": 722890732,
+          "14": 1298304592,
+          "15": 719297694,
+          "16": 723079054,
+          "17": 735234731,
+          "18": 749093413,
+          "19": 732435254,
+          "20": 44126597,
+          "21": 56200,
+          "22": 16280,
+          "23": 13680,
+          "24": 14720,
+          "25": 13640,
+          "26": 14400,
+          "27": 13160,
+          "28": 15680,
+          "29": 12960,
+          "30": 14160,
+          "31": 12480,
+          "32": 13640,
+          "33": 12520,
+          "34": 14280,
+          "35": 12480,
+          "36": 13320,
+          "37": 12720,
+          "38": 13920,
+          "39": 5732360
+        }
+      },
+      "126976": {
+        "scope_begin_ns": 166667865276116,
+        "scope_end_ns": 166688965293748,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 25,
+          "packed_allocate": 25,
+          "packed_compute": 25,
+          "finish_member": 100,
+          "packed_retire": 25,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2048": 160
+          },
+          "packed_build": {
+            "2048": 25
+          },
+          "packed_allocate": {
+            "2048": 25
+          },
+          "packed_compute": {
+            "2048": 25
+          },
+          "finish_member": {
+            "2048": 100
+          },
+          "packed_retire": {
+            "2048": 25
+          },
+          "layer": {
+            "2048": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 21100017632,
+          "gpu_union_ns": 19155411766,
+          "gpu_summed_ns": 19155432676
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 11847578507,
+            "gpu_union_ns": 10471382440,
+            "gpu_summed_ns": 10471403350
+          },
+          "packed_build": {
+            "host_exclusive_ns": 708120,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 598240,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 8804219756,
+            "gpu_union_ns": 8412919926,
+            "gpu_summed_ns": 8412919926
+          },
+          "finish_member": {
+            "host_exclusive_ns": 369992000,
+            "gpu_union_ns": 271109400,
+            "gpu_summed_ns": 271109400
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 2549270,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 73775829,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "band_gap": {
+            "host_exclusive_ns": 595910,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 510611219,
+            "gpu_summed_ns": 510611219
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 651379916,
+            "gpu_summed_ns": 651379916
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 452102993,
+            "gpu_summed_ns": 452102993
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 4264605261,
+            "gpu_summed_ns": 4264605261
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1098409135,
+            "gpu_summed_ns": 1098411455
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 68563516,
+            "gpu_summed_ns": 68563516
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 555705472,
+            "gpu_summed_ns": 555713872
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 236330717,
+            "gpu_summed_ns": 236330717
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3429641177,
+            "gpu_summed_ns": 3429641177
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1646495264,
+            "gpu_summed_ns": 1646495264
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1910300910,
+            "gpu_summed_ns": 1910300910
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1894676635,
+            "gpu_summed_ns": 1894676635
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 656720733,
+            "gpu_summed_ns": 656720733
+          },
+          "attention_Qpack": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 243841190,
+            "gpu_summed_ns": 243841190
+          },
+          "attention_fused": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1377193780,
+            "gpu_summed_ns": 1377193780
+          },
+          "attention_inverseRoPE": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 158844038,
+            "gpu_summed_ns": 158844038
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 675030454,
+          "1": 902152127,
+          "2": 1255230930,
+          "3": 735323813,
+          "4": 729700291,
+          "5": 719497733,
+          "6": 718348694,
+          "7": 713906614,
+          "8": 1238515082,
+          "9": 725159651,
+          "10": 729639334,
+          "11": 715127213,
+          "12": 730370852,
+          "13": 734160451,
+          "14": 1494224839,
+          "15": 722832734,
+          "16": 733923213,
+          "17": 735002811,
+          "18": 743192372,
+          "19": 730328213,
+          "20": 1748025102,
+          "21": 233066911,
+          "22": 205421155,
+          "23": 168686153,
+          "24": 312406944,
+          "25": 17800,
+          "26": 19000,
+          "27": 15960,
+          "28": 15240,
+          "29": 13400,
+          "30": 26600,
+          "31": 14560,
+          "32": 14040,
+          "33": 14320,
+          "34": 13960,
+          "35": 16680,
+          "36": 14120,
+          "37": 13160,
+          "38": 14520,
+          "39": 5914720
+        }
+      },
+      "129024": {
+        "scope_begin_ns": 166688965325048,
+        "scope_end_ns": 166730052231033,
+        "observed_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "observed_prepare_members": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "phase_marker_counts": {
+          "prepare_member": 160,
+          "packed_build": 40,
+          "packed_allocate": 40,
+          "packed_compute": 40,
+          "finish_member": 160,
+          "packed_retire": 40,
+          "layer": 40
+        },
+        "marker_token_histograms": {
+          "prepare_member": {
+            "2047": 160
+          },
+          "packed_build": {
+            "2047": 40
+          },
+          "packed_allocate": {
+            "2047": 40
+          },
+          "packed_compute": {
+            "2047": 40
+          },
+          "finish_member": {
+            "2047": 160
+          },
+          "packed_retire": {
+            "2047": 40
+          },
+          "layer": {
+            "2047": 40
+          }
+        },
+        "metrics": {
+          "host_exclusive_ns": 41086905985,
+          "gpu_union_ns": 36098859061,
+          "gpu_summed_ns": 36098859061
+        },
+        "phases": {
+          "prepare_member": {
+            "host_exclusive_ns": 26424324392,
+            "gpu_union_ns": 22286758897,
+            "gpu_summed_ns": 22286758897
+          },
+          "packed_build": {
+            "host_exclusive_ns": 1197930,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_allocate": {
+            "host_exclusive_ns": 1057420,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "packed_compute": {
+            "host_exclusive_ns": 13996648823,
+            "gpu_union_ns": 13391624045,
+            "gpu_summed_ns": 13391624045
+          },
+          "finish_member": {
+            "host_exclusive_ns": 570518502,
+            "gpu_union_ns": 419712199,
+            "gpu_summed_ns": 419712199
+          },
+          "packed_retire": {
+            "host_exclusive_ns": 3417359,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          },
+          "layer": {
+            "host_exclusive_ns": 88940979,
+            "gpu_union_ns": 763920,
+            "gpu_summed_ns": 763920
+          },
+          "band_gap": {
+            "host_exclusive_ns": 800580,
+            "gpu_union_ns": 0,
+            "gpu_summed_ns": 0
+          }
+        },
+        "families": {
+          "copy_fill": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 692271050,
+            "gpu_summed_ns": 692271050
+          },
+          "hyperconnections": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1013419781,
+            "gpu_summed_ns": 1013419781
+          },
+          "normalization": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 684052830,
+            "gpu_summed_ns": 684052830
+          },
+          "dense_GEMM": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6726406851,
+            "gpu_summed_ns": 6726406851
+          },
+          "conversion": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1880410619,
+            "gpu_summed_ns": 1880410619
+          },
+          "rope": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 110438662,
+            "gpu_summed_ns": 110438662
+          },
+          "other_unclassified": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 840051306,
+            "gpu_summed_ns": 840051306
+          },
+          "attention_other": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6669959867,
+            "gpu_summed_ns": 6669959867
+          },
+          "compact_GU": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 6099008898,
+            "gpu_summed_ns": 6099008898
+          },
+          "native_FFN": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1658837658,
+            "gpu_summed_ns": 1658837658
+          },
+          "compact_down": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 3419116544,
+            "gpu_summed_ns": 3419116544
+          },
+          "indexer": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 5138222870,
+            "gpu_summed_ns": 5138222870
+          },
+          "selection": {
+            "host_exclusive_ns": 0,
+            "gpu_union_ns": 1166662125,
+            "gpu_summed_ns": 1166662125
+          }
+        },
+        "layer_gpu_union_ns": {
+          "0": 702916652,
+          "1": 930832477,
+          "2": 1532164178,
+          "3": 879940535,
+          "4": 880193454,
+          "5": 876632012,
+          "6": 881532133,
+          "7": 886723613,
+          "8": 1517814135,
+          "9": 859793373,
+          "10": 868997294,
+          "11": 863917215,
+          "12": 871979052,
+          "13": 874063293,
+          "14": 1776775594,
+          "15": 865885134,
+          "16": 861406894,
+          "17": 880992693,
+          "18": 887118853,
+          "19": 868623852,
+          "20": 2138050525,
+          "21": 853120016,
+          "22": 848792894,
+          "23": 856178535,
+          "24": 2103229681,
+          "25": 839796896,
+          "26": 782113093,
+          "27": 735159650,
+          "28": 1731378736,
+          "29": 652714533,
+          "30": 603537497,
+          "31": 560619105,
+          "32": 1202818556,
+          "33": 462265430,
+          "34": 415420423,
+          "35": 364144984,
+          "36": 701854456,
+          "37": 266141947,
+          "38": 227896716,
+          "39": 185322952
+        }
+      }
+    },
+    "band_closure": {
+      "host_partition_minus_http_ns": 0,
+      "phase_gpu_minus_whole_ns": 0,
+      "band_gpu_minus_whole_ns": 0,
+      "family_overlap_ns": 13160,
+      "same_rank_leaf_overlap_events": 0,
+      "markers_clipped_to_HTTP": 0,
+      "kernels_split_at_phase_boundaries": 0,
+      "unassigned_gpu_ns": 242415210
+    },
+    "top_kernels": [
+      {
+        "name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 156.948463004
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 86.098871196
+      },
+      {
+        "name": "ds41_prefill_fused64::kernel(float*, unsigned short const*, unsigned short const*, int const*, int const*, int const*, int, int, float, float const*)",
+        "count": 4540,
+        "sum_s": 81.631125498
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 5672,
+        "sum_s": 70.571482236
+      },
+      {
+        "name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+        "count": 1305,
+        "sum_s": 64.813860654
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 53974,
+        "sum_s": 52.58863676
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+        "count": 5164,
+        "sum_s": 43.564889604
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 39.171401104
+      },
+      {
+        "name": "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+        "count": 10704,
+        "sum_s": 34.831763824
+      },
+      {
+        "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, true, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+        "count": 700,
+        "sum_s": 34.82838773
+      },
+      {
+        "name": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+        "count": 1305,
+        "sum_s": 34.019332992
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+        "count": 2592,
+        "sum_s": 26.45387209
+      },
+      {
+        "name": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+        "count": 1305,
+        "sum_s": 22.978472312
+      },
+      {
+        "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+        "count": 11282,
+        "sum_s": 19.833897817
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+        "count": 6477,
+        "sum_s": 19.295166136
+      },
+      {
+        "name": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+        "count": 68111,
+        "sum_s": 17.77756775
+      },
+      {
+        "name": "ds4_hc_post_vec4_kernel(float const*, float const*, float const*, float*, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+        "count": 10440,
+        "sum_s": 16.966149554
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_combine(float const*, float const*, float const*, int const*, unsigned char const*, float*, int, int, int, int)",
+        "count": 1305,
+        "sum_s": 15.79973457
+      },
+      {
+        "name": "__amd_rocclr_copyBuffer",
+        "count": 801258,
+        "sum_s": 15.741608599
+      },
+      {
+        "name": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+        "count": 76147,
+        "sum_s": 15.151153254
+      },
+      {
+        "name": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+        "count": 4540,
+        "sum_s": 14.718548669
+      },
+      {
+        "name": "void convert_unary<float, __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+        "count": 40352,
+        "sum_s": 14.036398338
+      },
+      {
+        "name": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+        "count": 36591,
+        "sum_s": 13.273227976
+      },
+      {
+        "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+        "count": 16977,
+        "sum_s": 12.068045368
+      },
+      {
+        "name": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+        "count": 10768,
+        "sum_s": 10.501383975
+      },
+      {
+        "name": "void ds4_hc_pre_mix_kernel_t<4>(float const*, float*, int, unsigned long, unsigned long)",
+        "count": 10688,
+        "sum_s": 9.606588763
+      },
+      {
+        "name": "ds41_prefill_fused64::inverse_rope(float*, float const*, int)",
+        "count": 4540,
+        "sum_s": 9.455207474
+      },
+      {
+        "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+        "count": 780,
+        "sum_s": 8.443532537
+      },
+      {
+        "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+        "count": 16543,
+        "sum_s": 7.749332906
+      },
+      {
+        "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, true, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+        "count": 160,
+        "sum_s": 6.641185268
+      },
+      {
+        "name": "void mm_ids_helper<6>(int const*, int*, int*, int*, int, int, int, int, int)",
+        "count": 1305,
+        "sum_s": 6.157713595
+      },
+      {
+        "name": "Cijk_Alik_Bljk_BSS_BH_MT64x32x8_SE_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS2_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA000_IU1_K1_KLS_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW2_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFSC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT4_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+        "count": 796,
+        "sum_s": 6.113150443
+      },
+      {
+        "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, false, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+        "count": 512,
+        "sum_s": 6.070036378
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_native_hidden(unsigned short const*, unsigned short*, int const*, unsigned char const*, int, int, int)",
+        "count": 1305,
+        "sum_s": 5.452368235
+      },
+      {
+        "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, false, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+        "count": 92,
+        "sum_s": 5.272675858
+      },
+      {
+        "name": "(anonymous namespace)::ds41_bulk_input(float const*, unsigned short*, unsigned short*, int)",
+        "count": 1305,
+        "sum_s": 4.9126968
+      },
+      {
+        "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, true, false>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+        "count": 4704,
+        "sum_s": 3.85014377
+      },
+      {
+        "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+        "count": 8496,
+        "sum_s": 2.613257009
+      },
+      {
+        "name": "void ds4_hc_pre_split_kernel_t<4>(float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long)",
+        "count": 10688,
+        "sum_s": 2.559380092
+      },
+      {
+        "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+        "count": 916,
+        "sum_s": 2.295508348
+      },
+      {
+        "name": "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+        "count": 1345,
+        "sum_s": 1.70034778
+      },
+      {
+        "name": "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+        "count": 2836,
+        "sum_s": 1.56662112
+      },
+      {
+        "name": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+        "count": 5770,
+        "sum_s": 1.330174755
+      },
+      {
+        "name": "void cpy_scalar_contiguous<float, __half>(char const*, char*, long)",
+        "count": 705788,
+        "sum_s": 1.204535081
+      },
+      {
+        "name": "void k_argsort_f32_i32<(ggml_sort_order)1>(float const*, int*, int, int, int const*, int)",
+        "count": 5232,
+        "sum_s": 1.093585073
+      }
+    ]
+  },
+  "speedup": 1.0313962370060215,
+  "stage_changes": {
+    "attention_total": {
+      "old_s": 150.95771744200002,
+      "new_s": 118.60598828500001,
+      "saved_s": 32.35172915700001
+    },
+    "conversion": {
+      "old_s": 64.610509011,
+      "new_s": 64.122223711,
+      "saved_s": 0.48828530000000114
+    },
+    "copy_fill": {
+      "old_s": 30.018536172,
+      "new_s": 30.381578587,
+      "saved_s": -0.3630424149999989
+    },
+    "dense_GEMM": {
+      "old_s": 258.000309065,
+      "new_s": 254.019506442,
+      "saved_s": 3.9808026230000166
+    },
+    "expert_GU": {
+      "old_s": 194.463400899,
+      "new_s": 196.119864108,
+      "saved_s": -1.6564632090000089
+    },
+    "expert_down": {
+      "old_s": 108.360443492,
+      "new_s": 109.077343508,
+      "saved_s": -0.7169000159999968
+    },
+    "expert_prep_combine": {
+      "old_s": 26.778289675,
+      "new_s": 26.885698005,
+      "saved_s": -0.10740832999999839
+    },
+    "hyperconnections": {
+      "old_s": 39.565927716,
+      "new_s": 39.636137624,
+      "saved_s": -0.07020990800000249
+    },
+    "indexer": {
+      "old_s": 40.732533605,
+      "new_s": 40.833187114,
+      "saved_s": -0.10065350899999714
+    },
+    "native_FFN": {
+      "old_s": 106.509285711,
+      "new_s": 104.792612814,
+      "saved_s": 1.7166728970000094
+    },
+    "normalization": {
+      "old_s": 27.869452406,
+      "new_s": 27.836813644,
+      "saved_s": 0.032638762000001265
+    },
+    "other_unclassified": {
+      "old_s": 4.504112104,
+      "new_s": 4.681931124,
+      "saved_s": -0.17781902000000027
+    },
+    "rope": {
+      "old_s": 3.641232148,
+      "new_s": 3.785195174,
+      "saved_s": -0.14396302600000022
+    },
+    "selection": {
+      "old_s": 15.167216978,
+      "new_s": 15.198790215,
+      "saved_s": -0.03157323699999992
+    }
+  },
+  "environment_changes": {
+    "GGML_CUDA_DS41_PREFILL_FUSED64": [
+      null,
+      "1"
+    ],
+    "LD_LIBRARY_PATH": [
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-post-profile-optimizations-v1/runtime:/opt/rocm/lib",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1/runtime:/opt/rocm/lib"
+    ]
+  },
+  "limitations": [
+    "Family unions can overlap each other: do not add them as global GPU union; summed family savings are attribution descriptors, not causal wall savings.",
+    "Committed journal native fraction is not every routed FFN operation or full forward format mix. Different tokens/routes and active versions may change work.",
+    "Kernel absence includes CPU submission and untraced copies/SDMA, not GPU-global idle.",
+    "Clock and telemetry sample windows/coverage differ; averages or sampled power are not causal corrections.",
+    "Backing/allocator log changes and DSO hashes must be reviewed; same configuration does not prove identical physical memory placement.",
+    "No same-binary repeat or isolated ablation: improvements cannot be assigned uniquely to packet, indexer, or output-A changes."
+  ]
+}

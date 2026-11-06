@@ -9,7 +9,7 @@ for r in csv.DictReader(path.open()):
  s=max(window['begin_ns'],int(r['Start_Timestamp']));e=min(window['end_ns'],int(r['End_Timestamp']))
  if s>=e:continue
  name=r['Kernel_Name']
- if not any(x in name for x in ['m32_prefill_kernel','ds41_bulk_native_','convert_unary<float, __hip_bfloat16>','ds4_prefill_two_pass::']):continue
+ if not any(x in name for x in ['m32_prefill_kernel','ds41_bulk_native_','convert_unary<float, __hip_bfloat16>','ds4_prefill_two_pass::','ds41_prefill_fused64::']):continue
  v=counts.setdefault(name,{'count':0,'duration_ns':0,'grids':collections.Counter()});v['count']+=1;v['duration_ns']+=e-s
  grid=tuple(int(r['Grid_Size_'+k])//int(r['Workgroup_Size_'+k]) for k in 'XYZ')
  assert all(int(r['Grid_Size_'+k])%int(r['Workgroup_Size_'+k])==0 for k in 'XYZ')
