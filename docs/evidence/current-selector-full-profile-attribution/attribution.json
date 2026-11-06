@@ -1,0 +1,1015 @@
+{
+  "scope": "terminal HTTP request window; SDK instrumented attribution, not untraced performance",
+  "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4",
+  "window": {
+    "start_ns": 230961366935293,
+    "end_ns": 232032152061331,
+    "wall_ns": 1070785126038,
+    "offset_ns": 2,
+    "clock_boundary_uncertainty_ns": 47,
+    "definition": "earliest request_started_monotonic to latest request start+TTFT, converted by bracketed CLOCK_BOOTTIME offset"
+  },
+  "workload": {
+    "expected_context_tokens": 131072,
+    "actual_context_tokens": 131072,
+    "streams": 4,
+    "accepted": true,
+    "all_prompts_fresh": true,
+    "prefill_fresh_tokens": 524288,
+    "prefill_cached_tokens": 0,
+    "reported_fresh_TPS": 489.6295131964715,
+    "requests": [
+      {
+        "response_id": "chatcmpl_00000000000000aa",
+        "actual_prompt_tokens": 131072,
+        "prefilled_tokens": 131072,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 230961.366956321,
+        "time_to_first_token_s": 1070.7848792579898
+      },
+      {
+        "response_id": "chatcmpl_00000000000000a9",
+        "actual_prompt_tokens": 131072,
+        "prefilled_tokens": 131072,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 230961.367122731,
+        "time_to_first_token_s": 1070.7849076580023
+      },
+      {
+        "response_id": "chatcmpl_00000000000000a8",
+        "actual_prompt_tokens": 131072,
+        "prefilled_tokens": 131072,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 230961.366940011,
+        "time_to_first_token_s": 1070.784733078006
+      },
+      {
+        "response_id": "chatcmpl_00000000000000a7",
+        "actual_prompt_tokens": 131072,
+        "prefilled_tokens": 131072,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 230961.366935291,
+        "time_to_first_token_s": 1070.785126037983
+      }
+    ]
+  },
+  "native_PID": "623727",
+  "controller_PID_verified": true,
+  "cohort_owner_TID": "624026",
+  "kernel_count": 663569,
+  "kernel_intervals": {
+    "calls": 663569,
+    "summed_ns": 1016447842246,
+    "union_ns": 1016447799034,
+    "summed_fraction_HTTP": 0.9492547267694568,
+    "union_fraction_HTTP": 0.9492546864140213
+  },
+  "outside_recorded_kernel_union_ns": 54337327004,
+  "family": {
+    "copy_fill": {
+      "calls": 146386,
+      "summed_ns": 29365963707,
+      "union_ns": 29365963707,
+      "summed_fraction_HTTP": 0.02742470267182051,
+      "union_fraction_HTTP": 0.02742470267182051
+    },
+    "conversion": {
+      "calls": 236138,
+      "summed_ns": 65991267101,
+      "union_ns": 65991243461,
+      "summed_fraction_HTTP": 0.06162886044670189,
+      "union_fraction_HTTP": 0.06162883836944342
+    },
+    "HC": {
+      "calls": 42744,
+      "summed_ns": 40475408470,
+      "union_ns": 40475408470,
+      "summed_fraction_HTTP": 0.037799748507679226,
+      "union_fraction_HTTP": 0.037799748507679226
+    },
+    "normalization": {
+      "calls": 35413,
+      "summed_ns": 27864534990,
+      "union_ns": 27864534990,
+      "summed_fraction_HTTP": 0.02602252712745577,
+      "union_fraction_HTTP": 0.02602252712745577
+    },
+    "dense_GEMM": {
+      "calls": 87647,
+      "summed_ns": 273941342416,
+      "union_ns": 273941342416,
+      "summed_fraction_HTTP": 0.25583222605043765,
+      "union_fraction_HTTP": 0.25583222605043765
+    },
+    "rope": {
+      "calls": 18936,
+      "summed_ns": 3523564425,
+      "union_ns": 3523564425,
+      "summed_fraction_HTTP": 0.0032906363184530786,
+      "union_fraction_HTTP": 0.0032906363184530786
+    },
+    "UNKNOWN": {
+      "calls": 55350,
+      "summed_ns": 5120917720,
+      "union_ns": 5120917720,
+      "summed_fraction_HTTP": 0.0047823952681784535,
+      "union_fraction_HTTP": 0.0047823952681784535
+    },
+    "attention_other": {
+      "calls": 756,
+      "summed_ns": 13544272372,
+      "union_ns": 13544272372,
+      "summed_fraction_HTTP": 0.012648917175488801,
+      "union_fraction_HTTP": 0.012648917175488801
+    },
+    "routed_FFN_prep": {
+      "calls": 3915,
+      "summed_ns": 10625880465,
+      "union_ns": 10625880465,
+      "summed_fraction_HTTP": 0.009923447951053169,
+      "union_fraction_HTTP": 0.009923447951053169
+    },
+    "compact_GU": {
+      "calls": 2610,
+      "summed_ns": 151214400675,
+      "union_ns": 151214400675,
+      "summed_fraction_HTTP": 0.1412182491126924,
+      "union_fraction_HTTP": 0.1412182491126924
+    },
+    "native_GU": {
+      "calls": 2610,
+      "summed_ns": 69391173656,
+      "union_ns": 69391173656,
+      "summed_fraction_HTTP": 0.06480401339973174,
+      "union_fraction_HTTP": 0.06480401339973174
+    },
+    "native_FFN_prep": {
+      "calls": 1305,
+      "summed_ns": 6358169787,
+      "union_ns": 6358169787,
+      "summed_fraction_HTTP": 0.005937857775934741,
+      "union_fraction_HTTP": 0.005937857775934741
+    },
+    "compact_down": {
+      "calls": 2610,
+      "summed_ns": 97082418261,
+      "union_ns": 97082418261,
+      "summed_fraction_HTTP": 0.09066470564473898,
+      "union_fraction_HTTP": 0.09066470564473898
+    },
+    "native_down": {
+      "calls": 2610,
+      "summed_ns": 41826064409,
+      "union_ns": 41826045638,
+      "summed_fraction_HTTP": 0.03906111823177835,
+      "union_fraction_HTTP": 0.03906110070165065
+    },
+    "routed_FFN_combine": {
+      "calls": 1305,
+      "summed_ns": 15600918711,
+      "union_ns": 15600918711,
+      "summed_fraction_HTTP": 0.014569607227105203,
+      "union_fraction_HTTP": 0.014569607227105203
+    },
+    "indexer": {
+      "calls": 2800,
+      "summed_ns": 43227303142,
+      "union_ns": 43227303142,
+      "summed_fraction_HTTP": 0.04036972693293271,
+      "union_fraction_HTTP": 0.04036972693293271
+    },
+    "selection": {
+      "calls": 6814,
+      "summed_ns": 15952779044,
+      "union_ns": 15952779044,
+      "summed_fraction_HTTP": 0.014898207545174538,
+      "union_fraction_HTTP": 0.014898207545174538
+    },
+    "attention_Qpack": {
+      "calls": 4540,
+      "summed_ns": 14901208845,
+      "union_ns": 14901208845,
+      "summed_fraction_HTTP": 0.013916152253754024,
+      "union_fraction_HTTP": 0.013916152253754024
+    },
+    "attention_fused": {
+      "calls": 4540,
+      "summed_ns": 81004215334,
+      "union_ns": 81004215334,
+      "summed_fraction_HTTP": 0.07564936546487416,
+      "union_fraction_HTTP": 0.07564936546487416
+    },
+    "attention_inverseRoPE": {
+      "calls": 4540,
+      "summed_ns": 9436038716,
+      "union_ns": 9436038716,
+      "summed_fraction_HTTP": 0.008812261663471346,
+      "union_fraction_HTTP": 0.008812261663471346
+    }
+  },
+  "launch_phase": {
+    "unassigned": {
+      "calls": 37668,
+      "summed_ns": 244809112,
+      "union_ns": 244809112,
+      "summed_fraction_HTTP": 0.00022862580553935732,
+      "union_fraction_HTTP": 0.00022862580553935732
+    },
+    "prepare_member": {
+      "calls": 498644,
+      "summed_ns": 545520996737,
+      "union_ns": 545520972296,
+      "summed_fraction_HTTP": 0.5094588853278865,
+      "union_fraction_HTTP": 0.5094588625025789
+    },
+    "packed_compute": {
+      "calls": 110997,
+      "summed_ns": 454006433160,
+      "union_ns": 454006414389,
+      "summed_fraction_HTTP": 0.4239939667819856,
+      "union_fraction_HTTP": 0.42399394925185785
+    },
+    "finish_member": {
+      "calls": 15660,
+      "summed_ns": 16671451157,
+      "union_ns": 16671451157,
+      "summed_fraction_HTTP": 0.01556937125068766,
+      "union_fraction_HTTP": 0.01556937125068766
+    },
+    "layer": {
+      "calls": 600,
+      "summed_ns": 4152080,
+      "union_ns": 4152080,
+      "summed_fraction_HTTP": 3.877603357606455e-06,
+      "union_fraction_HTTP": 3.877603357606455e-06
+    }
+  },
+  "phase_family": [
+    {
+      "phase": "unassigned",
+      "family": "copy_fill",
+      "calls": 34123,
+      "summed_ns": 81824560,
+      "union_ns": 81824560,
+      "summed_fraction_HTTP": 7.641548057616203e-05,
+      "union_fraction_HTTP": 7.641548057616203e-05
+    },
+    {
+      "phase": "unassigned",
+      "family": "conversion",
+      "calls": 365,
+      "summed_ns": 8153359,
+      "union_ns": 8153359,
+      "summed_fraction_HTTP": 7.614374538585675e-06,
+      "union_fraction_HTTP": 7.614374538585675e-06
+    },
+    {
+      "phase": "prepare_member",
+      "family": "copy_fill",
+      "calls": 92016,
+      "summed_ns": 16433754783,
+      "union_ns": 16433754783,
+      "summed_fraction_HTTP": 0.015347387989788719,
+      "union_fraction_HTTP": 0.015347387989788719
+    },
+    {
+      "phase": "prepare_member",
+      "family": "HC",
+      "calls": 37284,
+      "summed_ns": 31793770153,
+      "union_ns": 31793770153,
+      "summed_fraction_HTTP": 0.029692016988169954,
+      "union_fraction_HTTP": 0.029692016988169954
+    },
+    {
+      "phase": "prepare_member",
+      "family": "normalization",
+      "calls": 29916,
+      "summed_ns": 25281232341,
+      "union_ns": 25281232341,
+      "summed_fraction_HTTP": 0.02360999581171136,
+      "union_fraction_HTTP": 0.02360999581171136
+    },
+    {
+      "phase": "prepare_member",
+      "family": "dense_GEMM",
+      "calls": 78496,
+      "summed_ns": 232103134663,
+      "union_ns": 232103134663,
+      "summed_fraction_HTTP": 0.21675976722034065,
+      "union_fraction_HTTP": 0.21675976722034065
+    },
+    {
+      "phase": "prepare_member",
+      "family": "conversion",
+      "calls": 203148,
+      "summed_ns": 56739971072,
+      "union_ns": 56739947432,
+      "summed_fraction_HTTP": 0.05298912890389403,
+      "union_fraction_HTTP": 0.05298910682663555
+    },
+    {
+      "phase": "prepare_member",
+      "family": "rope",
+      "calls": 18752,
+      "summed_ns": 3521982225,
+      "union_ns": 3521982225,
+      "summed_fraction_HTTP": 0.0032891587110774004,
+      "union_fraction_HTTP": 0.0032891587110774004
+    },
+    {
+      "phase": "prepare_member",
+      "family": "UNKNOWN",
+      "calls": 15380,
+      "summed_ns": 1609095685,
+      "union_ns": 1609095685,
+      "summed_fraction_HTTP": 0.0015027250994359596,
+      "union_fraction_HTTP": 0.0015027250994359596
+    },
+    {
+      "phase": "prepare_member",
+      "family": "attention_other",
+      "calls": 680,
+      "summed_ns": 13529513733,
+      "union_ns": 13529513733,
+      "summed_fraction_HTTP": 0.012635134168383905,
+      "union_fraction_HTTP": 0.012635134168383905
+    },
+    {
+      "phase": "packed_compute",
+      "family": "normalization",
+      "calls": 5220,
+      "summed_ns": 2579544009,
+      "union_ns": 2579544009,
+      "summed_fraction_HTTP": 0.0024090211437139976,
+      "union_fraction_HTTP": 0.0024090211437139976
+    },
+    {
+      "phase": "packed_compute",
+      "family": "copy_fill",
+      "calls": 9207,
+      "summed_ns": 4853467606,
+      "union_ns": 4853467606,
+      "summed_fraction_HTTP": 0.004532625162583515,
+      "union_fraction_HTTP": 0.004532625162583515
+    },
+    {
+      "phase": "packed_compute",
+      "family": "conversion",
+      "calls": 32625,
+      "summed_ns": 9243142670,
+      "union_ns": 9243142670,
+      "summed_fraction_HTTP": 0.008632117168269275,
+      "union_fraction_HTTP": 0.008632117168269275
+    },
+    {
+      "phase": "packed_compute",
+      "family": "dense_GEMM",
+      "calls": 9135,
+      "summed_ns": 41837966273,
+      "union_ns": 41837966273,
+      "summed_fraction_HTTP": 0.039072233313329804,
+      "union_fraction_HTTP": 0.039072233313329804
+    },
+    {
+      "phase": "packed_compute",
+      "family": "UNKNOWN",
+      "calls": 37845,
+      "summed_ns": 3393286638,
+      "union_ns": 3393286638,
+      "summed_fraction_HTTP": 0.003168970651054392,
+      "union_fraction_HTTP": 0.003168970651054392
+    },
+    {
+      "phase": "packed_compute",
+      "family": "routed_FFN_prep",
+      "calls": 3915,
+      "summed_ns": 10625880465,
+      "union_ns": 10625880465,
+      "summed_fraction_HTTP": 0.009923447951053169,
+      "union_fraction_HTTP": 0.009923447951053169
+    },
+    {
+      "phase": "packed_compute",
+      "family": "compact_GU",
+      "calls": 2610,
+      "summed_ns": 151214400675,
+      "union_ns": 151214400675,
+      "summed_fraction_HTTP": 0.1412182491126924,
+      "union_fraction_HTTP": 0.1412182491126924
+    },
+    {
+      "phase": "packed_compute",
+      "family": "native_GU",
+      "calls": 2610,
+      "summed_ns": 69391173656,
+      "union_ns": 69391173656,
+      "summed_fraction_HTTP": 0.06480401339973174,
+      "union_fraction_HTTP": 0.06480401339973174
+    },
+    {
+      "phase": "packed_compute",
+      "family": "native_FFN_prep",
+      "calls": 1305,
+      "summed_ns": 6358169787,
+      "union_ns": 6358169787,
+      "summed_fraction_HTTP": 0.005937857775934741,
+      "union_fraction_HTTP": 0.005937857775934741
+    },
+    {
+      "phase": "packed_compute",
+      "family": "compact_down",
+      "calls": 2610,
+      "summed_ns": 97082418261,
+      "union_ns": 97082418261,
+      "summed_fraction_HTTP": 0.09066470564473898,
+      "union_fraction_HTTP": 0.09066470564473898
+    },
+    {
+      "phase": "packed_compute",
+      "family": "native_down",
+      "calls": 2610,
+      "summed_ns": 41826064409,
+      "union_ns": 41826045638,
+      "summed_fraction_HTTP": 0.03906111823177835,
+      "union_fraction_HTTP": 0.03906110070165065
+    },
+    {
+      "phase": "packed_compute",
+      "family": "routed_FFN_combine",
+      "calls": 1305,
+      "summed_ns": 15600918711,
+      "union_ns": 15600918711,
+      "summed_fraction_HTTP": 0.014569607227105203,
+      "union_fraction_HTTP": 0.014569607227105203
+    },
+    {
+      "phase": "finish_member",
+      "family": "copy_fill",
+      "calls": 10440,
+      "summed_ns": 7992764678,
+      "union_ns": 7992764678,
+      "summed_fraction_HTTP": 0.007464396435514508,
+      "union_fraction_HTTP": 0.007464396435514508
+    },
+    {
+      "phase": "finish_member",
+      "family": "HC",
+      "calls": 5220,
+      "summed_ns": 8678686479,
+      "union_ns": 8678686479,
+      "summed_fraction_HTTP": 0.008104974815173152,
+      "union_fraction_HTTP": 0.008104974815173152
+    },
+    {
+      "phase": "prepare_member",
+      "family": "indexer",
+      "calls": 2688,
+      "summed_ns": 43220623062,
+      "union_ns": 43220623062,
+      "summed_fraction_HTTP": 0.040363488445081544,
+      "union_fraction_HTTP": 0.040363488445081544
+    },
+    {
+      "phase": "prepare_member",
+      "family": "selection",
+      "calls": 6664,
+      "summed_ns": 15946456125,
+      "union_ns": 15946456125,
+      "summed_fraction_HTTP": 0.014892302607903514,
+      "union_fraction_HTTP": 0.014892302607903514
+    },
+    {
+      "phase": "prepare_member",
+      "family": "attention_Qpack",
+      "calls": 4540,
+      "summed_ns": 14901208845,
+      "union_ns": 14901208845,
+      "summed_fraction_HTTP": 0.013916152253754024,
+      "union_fraction_HTTP": 0.013916152253754024
+    },
+    {
+      "phase": "prepare_member",
+      "family": "attention_fused",
+      "calls": 4540,
+      "summed_ns": 81004215334,
+      "union_ns": 81004215334,
+      "summed_fraction_HTTP": 0.07564936546487416,
+      "union_fraction_HTTP": 0.07564936546487416
+    },
+    {
+      "phase": "prepare_member",
+      "family": "attention_inverseRoPE",
+      "calls": 4540,
+      "summed_ns": 9436038716,
+      "union_ns": 9436038716,
+      "summed_fraction_HTTP": 0.008812261663471346,
+      "union_fraction_HTTP": 0.008812261663471346
+    },
+    {
+      "phase": "layer",
+      "family": "copy_fill",
+      "calls": 600,
+      "summed_ns": 4152080,
+      "union_ns": 4152080,
+      "summed_fraction_HTTP": 3.877603357606455e-06,
+      "union_fraction_HTTP": 3.877603357606455e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "normalization",
+      "calls": 277,
+      "summed_ns": 3758640,
+      "union_ns": 3758640,
+      "summed_fraction_HTTP": 3.5101720304122093e-06,
+      "union_fraction_HTTP": 3.5101720304122093e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "UNKNOWN",
+      "calls": 2125,
+      "summed_ns": 118535397,
+      "union_ns": 118535397,
+      "summed_fraction_HTTP": 0.00011069951768810189,
+      "union_fraction_HTTP": 0.00011069951768810189
+    },
+    {
+      "phase": "unassigned",
+      "family": "rope",
+      "calls": 184,
+      "summed_ns": 1582200,
+      "union_ns": 1582200,
+      "summed_fraction_HTTP": 1.4776073756779574e-06,
+      "union_fraction_HTTP": 1.4776073756779574e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "dense_GEMM",
+      "calls": 16,
+      "summed_ns": 241480,
+      "union_ns": 241480,
+      "summed_fraction_HTTP": 2.255167672094003e-07,
+      "union_fraction_HTTP": 2.255167672094003e-07
+    },
+    {
+      "phase": "unassigned",
+      "family": "HC",
+      "calls": 240,
+      "summed_ns": 2951838,
+      "union_ns": 2951838,
+      "summed_fraction_HTTP": 2.756704336118361e-06,
+      "union_fraction_HTTP": 2.756704336118361e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "indexer",
+      "calls": 112,
+      "summed_ns": 6680080,
+      "union_ns": 6680080,
+      "summed_fraction_HTTP": 6.238487851168506e-06,
+      "union_fraction_HTTP": 6.238487851168506e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "selection",
+      "calls": 150,
+      "summed_ns": 6322919,
+      "union_ns": 6322919,
+      "summed_fraction_HTTP": 5.904937271024077e-06,
+      "union_fraction_HTTP": 5.904937271024077e-06
+    },
+    {
+      "phase": "unassigned",
+      "family": "attention_other",
+      "calls": 76,
+      "summed_ns": 14758639,
+      "union_ns": 14758639,
+      "summed_fraction_HTTP": 1.3783007104897201e-05,
+      "union_fraction_HTTP": 1.3783007104897201e-05
+    }
+  ],
+  "most_specific_ROCTX_scope": {
+    "NO_DS4_RANGE": {
+      "calls": 33056,
+      "summed_ns": 83224840,
+      "union_ns": 83224840,
+      "summed_fraction_HTTP": 7.772319392214505e-05,
+      "union_fraction_HTTP": 7.772319392214505e-05
+    },
+    "ds4.cohort.prepare_member": {
+      "calls": 21740,
+      "summed_ns": 416185756,
+      "union_ns": 416185756,
+      "summed_fraction_HTTP": 0.0003886734564010281,
+      "union_fraction_HTTP": 0.0003886734564010281
+    },
+    "ds4.layer_range": {
+      "calls": 476904,
+      "summed_ns": 545104810981,
+      "union_ns": 545104786540,
+      "summed_fraction_HTTP": 0.5090702118714855,
+      "union_fraction_HTTP": 0.5090701890461778
+    },
+    "ds4.cohort.packed_compute": {
+      "calls": 110997,
+      "summed_ns": 454006433160,
+      "union_ns": 454006414389,
+      "summed_fraction_HTTP": 0.4239939667819856,
+      "union_fraction_HTTP": 0.42399394925185785
+    },
+    "ds4.cohort.finish_member": {
+      "calls": 15660,
+      "summed_ns": 16671451157,
+      "union_ns": 16671451157,
+      "summed_fraction_HTTP": 0.01556937125068766,
+      "union_fraction_HTTP": 0.01556937125068766
+    },
+    "ds4.expert.publication_attempt": {
+      "calls": 584,
+      "summed_ns": 3391960,
+      "union_ns": 3391960,
+      "summed_fraction_HTTP": 3.1677317115438025e-06,
+      "union_fraction_HTTP": 3.1677317115438025e-06
+    },
+    "ds4.cohort.layer": {
+      "calls": 16,
+      "summed_ns": 760120,
+      "union_ns": 760120,
+      "summed_fraction_HTTP": 7.098716460626526e-07,
+      "union_fraction_HTTP": 7.098716460626526e-07
+    },
+    "ds4.paged_gathered_step": {
+      "calls": 4612,
+      "summed_ns": 161584272,
+      "union_ns": 161584272,
+      "summed_fraction_HTTP": 0.00015090261161721227,
+      "union_fraction_HTTP": 0.00015090261161721227
+    }
+  },
+  "correlation_status": {
+    "unique": 663569
+  },
+  "correlation_status_time": {
+    "unique": {
+      "calls": 663569,
+      "summed_ns": 1016447842246,
+      "union_ns": 1016447799034,
+      "summed_fraction_HTTP": 0.9492547267694568,
+      "union_fraction_HTTP": 0.9492546864140213
+    }
+  },
+  "UNKNOWN_symbols": [
+    {
+      "name": "void k_argsort_f32_i32<(ggml_sort_order)1>(float const*, int*, int, int, int const*, int)",
+      "calls": 5232,
+      "summed_ns": 1607414588
+    },
+    {
+      "name": "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+      "calls": 1345,
+      "summed_ns": 1530755554
+    },
+    {
+      "name": "void reduce_rows_f32<false>(float const*, float*, int)",
+      "calls": 6514,
+      "summed_ns": 812551994
+    },
+    {
+      "name": "void soft_max_f32<true, 0, 0, float>(float const*, float const*, float const*, float*, soft_max_params)",
+      "calls": 788,
+      "summed_ns": 617010106
+    },
+    {
+      "name": "void unary_op_kernel<&(op_softplus(float)), float>(float const*, float*, int)",
+      "calls": 5220,
+      "summed_ns": 90934590
+    },
+    {
+      "name": "void unary_op_kernel<&(op_sqrt(float)), float>(float const*, float*, int)",
+      "calls": 5734,
+      "summed_ns": 79130268
+    },
+    {
+      "name": "void pool2d_nchw_kernel<float, float>(int, int, int, int, int, int, int, int, int, int, int, float const*, float*, ggml_op_pool)",
+      "calls": 12,
+      "summed_ns": 55560800
+    },
+    {
+      "name": "void k_set_rows<float, long, __half>(float const*, long const*, __half*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+      "calls": 1728,
+      "summed_ns": 52774160
+    },
+    {
+      "name": "void k_get_rows_scalar<float, float>(float const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+      "calls": 5220,
+      "summed_ns": 51721177
+    },
+    {
+      "name": "ds4_fa_ratio4_causal_bounds_kernel(int*, int, int, int, int, int, int)",
+      "calls": 4704,
+      "summed_ns": 49693233
+    },
+    {
+      "name": "void mul_mat_vec_mxfp8<4, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+      "calls": 322,
+      "summed_ns": 42244998
+    },
+    {
+      "name": "ds41_mixed::compact_gate_up(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, float)",
+      "calls": 40,
+      "summed_ns": 25352239
+    },
+    {
+      "name": "void ds41_iq1::route_q2_k_four_rows<16>(unsigned long const*, unsigned char const*, int const*, block_q8_1 const*, float*, int, int, int, int, int, long, float const*)",
+      "calls": 40,
+      "summed_ns": 20902920
+    },
+    {
+      "name": "scale_f32(float const*, float*, float, float, long)",
+      "calls": 7408,
+      "summed_ns": 17441711
+    },
+    {
+      "name": "void op_clamp_kernel<float>(float const*, float*, float, float, int)",
+      "calls": 5734,
+      "summed_ns": 11402236
+    },
+    {
+      "name": "void concat_dim0<float>(float const*, float const*, float*, int, int)",
+      "calls": 12,
+      "summed_ns": 10307120
+    },
+    {
+      "name": "void (anonymous namespace)::routed<4, true>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+      "calls": 40,
+      "summed_ns": 7025440
+    },
+    {
+      "name": "void k_set_rows<float, long, float>(float const*, long const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+      "calls": 1600,
+      "summed_ns": 6499239
+    },
+    {
+      "name": "void (anonymous namespace)::routed<4, false>(unsigned long const*, unsigned long const*, unsigned long const*, unsigned long const*, unsigned short const*, float const*, unsigned short*, int, int, int, float)",
+      "calls": 40,
+      "summed_ns": 5670720
+    },
+    {
+      "name": "void concat_dim0<int>(int const*, int const*, int*, int, int)",
+      "calls": 51,
+      "summed_ns": 3806720
+    },
+    {
+      "name": "ds4_fa_contiguous_causal_bounds_kernel(int*, int, int, int, int, int, int)",
+      "calls": 512,
+      "summed_ns": 3386437
+    },
+    {
+      "name": "void (anonymous namespace)::scan_dot<4, 4>(unsigned int const*, float const*, unsigned int const*, float const*, float*, int)",
+      "calls": 4,
+      "summed_ns": 2313360
+    },
+    {
+      "name": "void mul_mat_vec_f<float, float, 4, 256, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+      "calls": 80,
+      "summed_ns": 1739120
+    },
+    {
+      "name": "void mul_mat_vec_f<__hip_bfloat16, float, 4, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+      "calls": 40,
+      "summed_ns": 1544720
+    },
+    {
+      "name": "void unary_op_kernel<&(op_neg(float)), float>(float const*, float*, int)",
+      "calls": 514,
+      "summed_ns": 1351480
+    },
+    {
+      "name": "void unary_op_kernel<&(op_step(float)), float>(float const*, float*, int)",
+      "calls": 546,
+      "summed_ns": 1282400
+    },
+    {
+      "name": "void unary_op_kernel<&(op_sigmoid(float)), float>(float const*, float*, int)",
+      "calls": 514,
+      "summed_ns": 1180158
+    },
+    {
+      "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 256, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, HIP_vector_type<unsigned int, 3u>, int, int, int, int)",
+      "calls": 76,
+      "summed_ns": 1151360
+    },
+    {
+      "name": "void ds4_router_select_kernel<512, true>(float const*, unsigned long, float const*, float const*, int const*, int, int, int*, float, float, float*)",
+      "calls": 40,
+      "summed_ns": 1026640
+    },
+    {
+      "name": "void mul_mat_vec_mxfp8<1, 4>(block_mxfp8 const*, float const*, float*, int, int, long, long, long, int, long, long, long, int, long, long, long)",
+      "calls": 32,
+      "summed_ns": 988720
+    },
+    {
+      "name": "void unary_op_kernel<&(op_abs(float)), float>(float const*, float*, int)",
+      "calls": 514,
+      "summed_ns": 934520
+    },
+    {
+      "name": "void k_get_rows_float<__half, float>(__half const*, int const*, float*, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)",
+      "calls": 40,
+      "summed_ns": 862280
+    },
+    {
+      "name": "ds41_mixed::prepare_native(unsigned long const*, unsigned char const*, int const*, unsigned long*, float const*, unsigned short*, int, int, int)",
+      "calls": 40,
+      "summed_ns": 782000
+    },
+    {
+      "name": "arange_f32(float*, int, float, float)",
+      "calls": 220,
+      "summed_ns": 730600
+    },
+    {
+      "name": "(anonymous namespace)::rerank(unsigned short const*, float const*, int const*, float*, int)",
+      "calls": 4,
+      "summed_ns": 559840
+    },
+    {
+      "name": "void concat_dim1<float>(float const*, float const*, float*, int, int)",
+      "calls": 114,
+      "summed_ns": 554760
+    },
+    {
+      "name": "ds41_capture_paged_rows(unsigned long long*, ds41_sample_tail*, ds41_sample_row const*, float const*, int const*, float const*, unsigned char const*, int, int, int, int, unsigned long*, int, int)",
+      "calls": 40,
+      "summed_ns": 514320
+    },
+    {
+      "name": "ds41_sum_batched_routes(float const*, float const*, float const*, float*, int, int, int)",
+      "calls": 40,
+      "summed_ns": 445840
+    },
+    {
+      "name": "ds41_mixed::initialize_output(float*, unsigned char const*, int const*, int, int, int, long)",
+      "calls": 40,
+      "summed_ns": 410480
+    },
+    {
+      "name": "ds41_expand_token_routes(float const*, float*, int, int, int)",
+      "calls": 40,
+      "summed_ns": 297440
+    },
+    {
+      "name": "void unary_op_kernel<&(op_floor(float)), float>(float const*, float*, int)",
+      "calls": 56,
+      "summed_ns": 202360
+    },
+    {
+      "name": "(anonymous namespace)::threshold(unsigned int*, unsigned int*, int)",
+      "calls": 16,
+      "summed_ns": 142760
+    },
+    {
+      "name": "(anonymous namespace)::histogram(float const*, unsigned int*, unsigned int*, int, int)",
+      "calls": 16,
+      "summed_ns": 89040
+    },
+    {
+      "name": "void k_set_rows<float, int, float>(float const*, int const*, float*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, bool)",
+      "calls": 12,
+      "summed_ns": 86112
+    },
+    {
+      "name": "(anonymous namespace)::quant_query(float const*, unsigned int*, float*)",
+      "calls": 4,
+      "summed_ns": 60200
+    },
+    {
+      "name": "(anonymous namespace)::best_id(float const*, int const*, int, int*)",
+      "calls": 4,
+      "summed_ns": 51400
+    },
+    {
+      "name": "(anonymous namespace)::compact(float const*, int*, unsigned int*, int, int)",
+      "calls": 4,
+      "summed_ns": 17400
+    },
+    {
+      "name": "(anonymous namespace)::init(unsigned int*, unsigned int*, int)",
+      "calls": 4,
+      "summed_ns": 12160
+    }
+  ],
+  "temporal_closure": {
+    "host_partition_minus_http_ns": 0,
+    "phase_gpu_minus_whole_ns": 0,
+    "band_gpu_minus_whole_ns": 0,
+    "family_overlap_ns": 801,
+    "same_rank_leaf_overlap_events": 0,
+    "markers_clipped_to_HTTP": 0,
+    "kernels_split_at_phase_boundaries": 0,
+    "unassigned_gpu_ns": 244809112
+  },
+  "inputs": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/sdk/cohort-prefill128k4_marker_api_trace.csv": {
+      "bytes": 90220642,
+      "sha256": "94ce7e59766a3b2cf79e10b0bea267289aa3e69f1237d13e77f9195290ae4a8b"
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/sdk/cohort-prefill128k4_kernel_trace.csv": {
+      "bytes": 217831232,
+      "sha256": "ecf92892ebc5dd09d108153c9c691f373131bbb125d95d31b3402cc3934e22b3"
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/sdk/cohort-prefill128k4_hip_api_trace.csv": {
+      "bytes": 449879422,
+      "sha256": "954f762689eece3b87f4cda1388c83cb6a88db67d0c576e51febb02b6bdc7e37"
+    }
+  },
+  "metadata_hashes": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control-result.json": "335f98a3160f099eeb7661b0933b04e45033aa3e95dcb2dcae64a04bdcc24e50",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/launcher-result.json": "6f59f11f3cded527dffc3d0d3c1eba49433b53219e64472c1c9318fd778c7670",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control128k/summary.json": "0c88885ecf318d0825ad5c49d105a6c4d872f0ccb7c5eaf01fd37e02d12d893b",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/query-clock-before.json": "49e32859e023474f89031bad09e3c5088044ae95da586cce2ec052b0d13e790a",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/query-clock-after.json": "51e73fb8093f5aa7a9ce75430e857aed6a8e8c249af23da7b2850d878ce02974",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control128k/stream-0.json": "365d1f9e9ca8e6d36457abf5529ea1fc3e53df3af20d43a326c72bb550012060",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control128k/stream-1.json": "20f9442dd916e7f9e26db506e5299455ac7ab712d4f43e222149d0f734f89c46",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control128k/stream-2.json": "d1e3a9df0ff355c764ae7e27a7d35468c239c51b63248fd430281b3414848ec7",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/control128k/stream-3.json": "cb9e56208f0647a6add51862296e53299383261279577c839fbcee029f8066ae"
+  },
+  "parser_sha256": "655e24f3e40a503d439ea2d221fbdf82afee67e26613760c45b73e247b932531",
+  "source_scope": [
+    "Kernel correlation uses native PID from unique cohort markers because kernel CSV lacks Process_Id; HIP correlation must be unique within that PID.",
+    "Launch ownership uses HIP API interval wholly inside one exclusive cohort segment; cross-boundary or ambiguous mappings stay UNASSIGNED.",
+    "most_specific_ROCTX_scope is independent nested leaf attribution, not an additive parent+child budget.",
+    "Each dispatch counted once per report grouping. Family and launch-phase unions can overlap; sums are not global busy or critical path.",
+    "Kernel union includes only traced kernels, not SDMA or physical utilization. Uncovered wall is not automatically CPU or removable time.",
+    "No DDR bandwidth/FLOPs estimates, hardware roof, old-time scaling or serving speedup projection.",
+    "Per-band markers report actual observations; do not assume forty active layers/four members/effective rows."
+  ],
+  "phase_temporal_metrics": {
+    "band_gap": {
+      "host_exclusive_ns": 33405927,
+      "gpu_union_ns": 0,
+      "gpu_summed_ns": 0
+    },
+    "finish_member": {
+      "host_exclusive_ns": 24039818569,
+      "gpu_union_ns": 16671451157,
+      "gpu_summed_ns": 16671451157
+    },
+    "layer": {
+      "host_exclusive_ns": 4479197669,
+      "gpu_union_ns": 4152080,
+      "gpu_summed_ns": 4152080
+    },
+    "packed_allocate": {
+      "host_exclusive_ns": 1270796833,
+      "gpu_union_ns": 0,
+      "gpu_summed_ns": 0
+    },
+    "packed_build": {
+      "host_exclusive_ns": 34888300,
+      "gpu_union_ns": 0,
+      "gpu_summed_ns": 0
+    },
+    "packed_compute": {
+      "host_exclusive_ns": 455177449163,
+      "gpu_union_ns": 454006414389,
+      "gpu_summed_ns": 454006433160
+    },
+    "packed_retire": {
+      "host_exclusive_ns": 124932786,
+      "gpu_union_ns": 0,
+      "gpu_summed_ns": 0
+    },
+    "prepare_member": {
+      "host_exclusive_ns": 579835043254,
+      "gpu_union_ns": 545520972296,
+      "gpu_summed_ns": 545520996737
+    },
+    "unassigned": {
+      "host_exclusive_ns": 5789593537,
+      "gpu_union_ns": 244809112,
+      "gpu_summed_ns": 244809112
+    }
+  },
+  "observed_band_count": 64,
+  "cohort_marker_counts": {
+    "prepare_member": 10240,
+    "packed_build": 1305,
+    "packed_allocate": 1305,
+    "packed_compute": 1305,
+    "finish_member": 5220,
+    "packed_retire": 1305,
+    "layer": 2560
+  },
+  "full_reports": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/correlated-analysis.json": "5ef7fca6ddbad339f4787f056de05f98ddf03ceba759d1586bd25b19c8585794",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4/correlated-analysis.temporal.json": "06428644f12565ce321ef489fd195bbf81aae76a456b051a988b7c57f31d87f5"
+  },
+  "execution_handle": 8071,
+  "status": "terminal0; finalizedfiles only; oneCPUthread nice19; no GPU/build"
+}
