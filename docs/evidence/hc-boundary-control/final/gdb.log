@@ -1,0 +1,29 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffb71ff6c0 (LWP 436638) (id 2)]
+[New Thread 0x7fffb69fe6c0 (LWP 436639) (id 3)]
+[New Thread 0x7fffb5eff6c0 (LWP 436640) (id 4)]
+[Thread 0x7fffb5eff6c0 (LWP 436640) (id 4) exited]
+RESOURCE VGPR=43 LDS=128 private=0
+[New Thread 0x7ffe611ff6c0 (LWP 436641) (id 5)]
+[Thread 0x7ffe611ff6c0 (LWP 436641) (id 5) exited]
+ORACLE canonicalR elements=41943040 mismatches=0 maxabs=0 NMSE=0 rel_p50=0 rel_p99=0 rel_max=0 signal=5812804.01
+ORACLE collapse elements=10485760 mismatches=0 maxabs=0 NMSE=0 rel_p50=0 rel_p99=0 rel_max=0 signal=8263082.96
+ORACLE normalizedR elements=41943040 mismatches=342756 maxabs=4.76837158e-07 NMSE=7.52909029e-17 rel_p50=0 rel_p99=0 rel_max=1.96183024e-07 signal=41942728
+ORACLE F32mix elements=49152 mismatches=418 maxabs=4.47034836e-07 NMSE=4.16017936e-15 rel_p50=0 rel_p99=0 rel_max=0.000124330385 signal=1336.96268
+ORACLE split elements=49152 mismatches=266 maxabs=1.78813934e-07 NMSE=5.77421658e-17 rel_p50=0 rel_p99=0 rel_max=4.74837577e-07 signal=12440.5111
+FP64_NORM rows=4 elements=81920 baseline_NMSE=9.6509495e-16 candidate_NMSE=1.94394396e-15
+TIMING mode=0 whole_boundary_plus_SGEMM_split_ms=7.121465 repeats=11
+TIMING mode=1 whole_boundary_plus_SGEMM_split_ms=5.764749 repeats=11
+TIMING mode=1 whole_boundary_plus_SGEMM_split_ms=5.778337 repeats=11
+TIMING mode=0 whole_boundary_plus_SGEMM_split_ms=7.118767 repeats=11
+PASS exact_R_collapse_numerically_qualified_norm_mix_split_and_canaries
+[Thread 0x7fffb71ff6c0 (LWP 436638) (id 2) exited]
+[Thread 0x7fffb69fe6c0 (LWP 436639) (id 3) exited]
+[Inferior 1 (process 436634) exited normally]
