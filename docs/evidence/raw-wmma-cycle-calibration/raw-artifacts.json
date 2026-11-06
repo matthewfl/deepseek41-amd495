@@ -1,0 +1,14 @@
+{
+  "/home/llm-server/.cache/ds41-runs/raw-wmma-cycle-calibration/capture/cycles_results.json": {
+    "bytes": 477268,
+    "sha256": "9d9303ad372316adab740b41413f59de9e8d8613c3e1e7758a54f426bd96c39e"
+  },
+  "/home/llm-server/.cache/ds41-runs/raw-wmma-cycle-calibration/capture/cycles_kernel_trace.csv": {
+    "bytes": 139020,
+    "sha256": "30544c2db851b5d8365fe60f9b92d6d3c71674877d7f97d25afe5d459d3c2e07"
+  },
+  "/home/llm-server/.cache/ds41-runs/raw-wmma-cycle-calibration/telemetry.jsonl": {
+    "bytes": 11992,
+    "sha256": "d6534fdfee8cfb763da12662f53edcf50a214b21b49c6b72c7abac07eb7c74aa"
+  }
+}
