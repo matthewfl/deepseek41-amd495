@@ -1,0 +1,398 @@
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/concurrency/seq_engine.h:58,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/adaptive_paged_policy.h:2,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:24:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/image_prompt.h:13:25: error: redefinition of ‘constexpr const size_t luce::common::MAX_REQUEST_IMAGES’
+   13 | inline constexpr size_t MAX_REQUEST_IMAGES = 16;
+      |                         ^~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_image_spans.h:4,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_internal.h:42,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/adaptive_prefill_stager.h:3,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:1:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/image_prompt.h:13:25: note: ‘constexpr const size_t luce::common::MAX_REQUEST_IMAGES’ previously defined here
+   13 | inline constexpr size_t MAX_REQUEST_IMAGES = 16;
+      |                         ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/image_prompt.h:18:12: error: multiple definition of ‘enum class luce::common::ImagePrepareStatus’
+   18 | enum class ImagePrepareStatus { ok, invalid, busy };
+      |            ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/image_prompt.h:18:12: note: previous definition here
+   18 | enum class ImagePrepareStatus { ok, invalid, busy };
+      |            ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/image_prompt.h:20:8: error: redefinition of ‘struct luce::common::EncodedImage’
+   20 | struct EncodedImage {
+      |        ^~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/image_prompt.h:20:8: note: previous definition of ‘struct luce::common::EncodedImage’
+   20 | struct EncodedImage {
+      |        ^~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/image_prompt.h:25:7: error: redefinition of ‘class luce::common::ImagePromptPayload’
+   25 | class ImagePromptPayload {
+      |       ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/image_prompt.h:25:7: note: previous definition of ‘class luce::common::ImagePromptPayload’
+   25 | class ImagePromptPayload {
+      |       ^~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:37:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/numeric_upload_layout.h:8:27: error: redefinition of ‘struct luce::common::NumericUploadSpan<T>’
+    8 | template <class T> struct NumericUploadSpan {
+      |                           ^~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/paged_gather_upload.h:3,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:28:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/numeric_upload_layout.h:8:27: note: previous definition of ‘struct luce::common::NumericUploadSpan<T>’
+    8 | template <class T> struct NumericUploadSpan {
+      |                           ^~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/numeric_upload_layout.h:19:8: error: redefinition of ‘struct luce::common::NumericUploadLayout’
+   19 | struct NumericUploadLayout {
+      |        ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/numeric_upload_layout.h:19:8: note: previous definition of ‘struct luce::common::NumericUploadLayout’
+   19 | struct NumericUploadLayout {
+      |        ^~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:4,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/sequence_quality_ggml_allocation.h:2,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:38:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_owner_pool.h:18:7: error: redefinition of ‘class luce::common::PinnedOwnerPool’
+   18 | class PinnedOwnerPool {
+      |       ^~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/mandatory_workspace_bank.h:2,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/adaptive_prefill_storage.h:2,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/adaptive_prefill_stager.h:4:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_owner_pool.h:18:7: note: previous definition of ‘class luce::common::PinnedOwnerPool’
+   18 | class PinnedOwnerPool {
+      |       ^~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_graph_metadata.h:2,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/sequence_quality_ggml_allocation.h:3:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_shared_owner.h:8:26: error: redefinition of ‘class luce::common::PinnedSharedAllocator<T>’
+    8 | template <class T> class PinnedSharedAllocator {
+      |                          ^~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/mandatory_workspace_bank.h:3:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_shared_owner.h:8:26: note: previous definition of ‘class luce::common::PinnedSharedAllocator<T>’
+    8 | template <class T> class PinnedSharedAllocator {
+      |                          ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_shared_owner.h:32:20: error: redefinition of ‘template<class T, class ... Args> std::shared_ptr<_Tp> luce::common::pinned_shared_owner(const std::shared_ptr<PinnedOwnerPool>&, Args&& ...)’
+   32 | std::shared_ptr<T> pinned_shared_owner(const std::shared_ptr<PinnedOwnerPool> &pool,
+      |                    ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_shared_owner.h:32:20: note: ‘template<class T, class ... Args> std::shared_ptr<_Tp> luce::common::pinned_shared_owner(const std::shared_ptr<PinnedOwnerPool>&, Args&& ...)’ previously declared here
+   32 | std::shared_ptr<T> pinned_shared_owner(const std::shared_ptr<PinnedOwnerPool> &pool,
+      |                    ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_graph_metadata.h:15:7: error: redefinition of ‘class luce::common::PinnedGraphMetadata’
+   15 | class PinnedGraphMetadata {
+      |       ^~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/paged_engram_worker.h:3,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:30:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_graph_metadata.h:15:7: note: previous definition of ‘class luce::common::PinnedGraphMetadata’
+   15 | class PinnedGraphMetadata {
+      |       ^~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/reusable_graph_metadata.h:3,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:45:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:9:8: error: redefinition of ‘struct luce::common::PinnedGgmlEnvironment’
+    9 | struct PinnedGgmlEnvironment {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:9:8: note: previous definition of ‘struct luce::common::PinnedGgmlEnvironment’
+    9 | struct PinnedGgmlEnvironment {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:13:44: error: redefinition of ‘luce::common::PinnedGgmlEnvironment* luce::common::pinned_ggml_environment’
+   13 | inline thread_local PinnedGgmlEnvironment *pinned_ggml_environment = nullptr;
+      |                                            ^~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:13:44: note: ‘luce::common::PinnedGgmlEnvironment* luce::common::pinned_ggml_environment’ previously defined here
+   13 | inline thread_local PinnedGgmlEnvironment *pinned_ggml_environment = nullptr;
+      |                                            ^~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:14:7: error: redefinition of ‘class luce::common::ScopedPinnedGgmlEnvironment’
+   14 | class ScopedPinnedGgmlEnvironment {
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:14:7: note: previous definition of ‘class luce::common::ScopedPinnedGgmlEnvironment’
+   14 | class ScopedPinnedGgmlEnvironment {
+      |       ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:29:34: error: redefinition of ‘struct luce::common::detail::PinnedContextHeader’
+   29 | struct alignas(std::max_align_t) PinnedContextHeader {
+      |                                  ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:29:34: note: previous definition of ‘struct luce::common::detail::PinnedContextHeader’
+   29 | struct alignas(std::max_align_t) PinnedContextHeader {
+      |                                  ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:34:13: error: redefinition of ‘void luce::common::detail::release_pinned_context(void*, void*)’
+   34 | inline void release_pinned_context(void *control, void *) {
+      |             ^~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:34:13: note: ‘void luce::common::detail::release_pinned_context(void*, void*)’ previously defined here
+   34 | inline void release_pinned_context(void *control, void *) {
+      |             ^~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/pinned_ggml_context.h:44:22: error: redefinition of ‘ggml_context* luce::common::pinned_ggml_init(ggml_init_params, std::shared_ptr<PinnedOwnerPool>, std::shared_ptr<void>)’
+   44 | inline ggml_context *pinned_ggml_init(ggml_init_params params,
+      |                      ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/pinned_ggml_context.h:44:22: note: ‘ggml_context* luce::common::pinned_ggml_init(ggml_init_params, std::shared_ptr<PinnedOwnerPool>, std::shared_ptr<void>)’ previously defined here
+   44 | inline ggml_context *pinned_ggml_init(ggml_init_params params,
+      |                      ^~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:77:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/borrowed_graph_input.h:11:8: error: redefinition of ‘struct luce::common::BorrowedInputForbiddenSpan’
+   11 | struct BorrowedInputForbiddenSpan { std::uintptr_t address; std::size_t bytes; };
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:62:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/borrowed_graph_input.h:11:8: note: previous definition of ‘struct luce::common::BorrowedInputForbiddenSpan’
+   11 | struct BorrowedInputForbiddenSpan { std::uintptr_t address; std::size_t bytes; };
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/borrowed_graph_input.h:12:8: error: redefinition of ‘struct luce::common::HcInputBindingError’
+   12 | struct HcInputBindingError : std::runtime_error { using std::runtime_error::runtime_error; };
+      |        ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/borrowed_graph_input.h:12:8: note: previous definition of ‘struct luce::common::HcInputBindingError’
+   12 | struct HcInputBindingError : std::runtime_error { using std::runtime_error::runtime_error; };
+      |        ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/borrowed_graph_input.h:19:13: error: redefinition of ‘bool luce::common::bind_hc_borrowed_input(ggml_backend_t, ggml_tensor*, const ggml_tensor*, const std::vector<BorrowedInputForbiddenSpan>&, HcInputBinder)’
+   19 | inline bool bind_hc_borrowed_input(
+      |             ^~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/borrowed_graph_input.h:19:13: note: ‘bool luce::common::bind_hc_borrowed_input(ggml_backend_t, ggml_tensor*, const ggml_tensor*, const std::vector<BorrowedInputForbiddenSpan>&, HcInputBinder)’ previously defined here
+   19 | inline bool bind_hc_borrowed_input(
+      |             ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:5,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_expert_compute.h:6,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:82:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_types.h:22:17: error: redefinition of ‘uint64_t luce::common::expert_budget_bytes_from_env(uint64_t)’
+   22 | inline uint64_t expert_budget_bytes_from_env(uint64_t fallback = 0) {
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_placement.h:5,
+                 from /home/llm-server/ds41-adaptive-runtime/runtime/src/cluster/cluster_expert_placement.h:18,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_cluster.h:37,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:65:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_types.h:22:17: note: ‘uint64_t luce::common::expert_budget_bytes_from_env(uint64_t)’ previously defined here
+   22 | inline uint64_t expert_budget_bytes_from_env(uint64_t fallback = 0) {
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_types.h:33:12: error: multiple definition of ‘enum class luce::common::MoeHybridColdBackend’
+   33 | enum class MoeHybridColdBackend {
+      |            ^~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_types.h:33:12: note: previous definition here
+   33 | enum class MoeHybridColdBackend {
+      |            ^~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_types.h:49:8: error: redefinition of ‘struct luce::common::MoeHybridConfig’
+   49 | struct MoeHybridConfig {
+      |        ^~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_types.h:49:8: note: previous definition of ‘struct luce::common::MoeHybridConfig’
+   49 | struct MoeHybridConfig {
+      |        ^~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_types.h:93:8: error: redefinition of ‘struct luce::common::MoeLayerDesc’
+   93 | struct MoeLayerDesc {
+      |        ^~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_types.h:93:8: note: previous definition of ‘struct luce::common::MoeLayerDesc’
+   93 | struct MoeLayerDesc {
+      |        ^~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:6:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_placement.h:20:8: error: redefinition of ‘struct luce::common::MoeHybridCriticalPathConfig’
+   20 | struct MoeHybridCriticalPathConfig {
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_placement.h:20:8: note: previous definition of ‘struct luce::common::MoeHybridCriticalPathConfig’
+   20 | struct MoeHybridCriticalPathConfig {
+      |        ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_placement.h:28:17: error: redefinition of ‘uint64_t luce::common::moe_hybrid_core_bytes_from_memory(const char*, size_t, size_t)’
+   28 | inline uint64_t moe_hybrid_core_bytes_from_memory(const char * log_prefix,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_placement.h:28:17: note: ‘uint64_t luce::common::moe_hybrid_core_bytes_from_memory(const char*, size_t, size_t)’ previously defined here
+   28 | inline uint64_t moe_hybrid_core_bytes_from_memory(const char * log_prefix,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_placement.h:43:8: error: redefinition of ‘struct luce::common::MoeHybridPlacement’
+   43 | struct MoeHybridPlacement {
+      |        ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_placement.h:43:8: note: previous definition of ‘struct luce::common::MoeHybridPlacement’
+   43 | struct MoeHybridPlacement {
+      |        ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_placement.h:116:8: error: redefinition of ‘struct luce::common::MoeExpertOwnership’
+  116 | struct MoeExpertOwnership {
+      |        ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_placement.h:116:8: note: previous definition of ‘struct luce::common::MoeExpertOwnership’
+  116 | struct MoeExpertOwnership {
+      |        ^~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/tensor_file_reader.h:13,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:7:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/platform_io.h:18:7: error: redefinition of ‘class luce::common::ReadOnlyFile’
+   18 | class ReadOnlyFile {
+      |       ^~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_engram.h:24,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_internal.h:45:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/platform_io.h:18:7: note: previous definition of ‘class luce::common::ReadOnlyFile’
+   18 | class ReadOnlyFile {
+      |       ^~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/platform_io.h:61:7: error: redefinition of ‘class luce::common::BatchReadScratch’
+   61 | class BatchReadScratch {
+      |       ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/platform_io.h:61:7: note: previous definition of ‘class luce::common::BatchReadScratch’
+   61 | class BatchReadScratch {
+      |       ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/tensor_file_reader.h:25:8: error: redefinition of ‘struct luce::common::TensorFileSpan’
+   25 | struct TensorFileSpan {
+      |        ^~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:7,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_cluster.h:40:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/tensor_file_reader.h:25:8: note: previous definition of ‘struct luce::common::TensorFileSpan’
+   25 | struct TensorFileSpan {
+      |        ^~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/tensor_file_reader.h:32:7: error: redefinition of ‘class luce::common::TensorFileReader’
+   32 | class TensorFileReader {
+      |       ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/tensor_file_reader.h:32:7: note: previous definition of ‘class luce::common::TensorFileReader’
+   32 | class TensorFileReader {
+      |       ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/tensor_file_reader.h:68:6: error: default argument given for parameter 5 of ‘bool luce::common::load_tensor_spans(const std::string&, const void*, size_t, const std::vector<TensorFileSpan>&, std::string*)’ [-fpermissive]
+   68 | bool load_tensor_spans(const std::string & path, const void * mapping, size_t mapping_size,
+      |      ^~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/tensor_file_reader.h:68:6: note: previous specification in ‘bool luce::common::load_tensor_spans(const std::string&, const void*, size_t, const std::vector<TensorFileSpan>&, std::string*)’ here
+   68 | bool load_tensor_spans(const std::string & path, const void * mapping, size_t mapping_size,
+      |      ^~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:23:8: error: redefinition of ‘struct luce::common::ExpertFileRegion’
+   23 | struct ExpertFileRegion {
+      |        ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:23:8: note: previous definition of ‘struct luce::common::ExpertFileRegion’
+   23 | struct ExpertFileRegion {
+      |        ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:29:8: error: redefinition of ‘struct luce::common::LayerExpertRegions’
+   29 | struct LayerExpertRegions {
+      |        ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:29:8: note: previous definition of ‘struct luce::common::LayerExpertRegions’
+   29 | struct LayerExpertRegions {
+      |        ^~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:43:8: error: redefinition of ‘struct luce::common::CachedFfnGraph’
+   43 | struct CachedFfnGraph {
+      |        ^~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:43:8: note: previous definition of ‘struct luce::common::CachedFfnGraph’
+   43 | struct CachedFfnGraph {
+      |        ^~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:65:8: error: redefinition of ‘struct luce::common::CachedHotBatchedGraph’
+   65 | struct CachedHotBatchedGraph {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:65:8: note: previous definition of ‘struct luce::common::CachedHotBatchedGraph’
+   65 | struct CachedHotBatchedGraph {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:79:8: error: redefinition of ‘struct luce::common::MoeHybridLayerStorage’
+   79 | struct MoeHybridLayerStorage {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:79:8: note: previous definition of ‘struct luce::common::MoeHybridLayerStorage’
+   79 | struct MoeHybridLayerStorage {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:214:8: error: redefinition of ‘struct luce::common::MoeHybridStorage’
+  214 | struct MoeHybridStorage {
+      |        ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:214:8: note: previous definition of ‘struct luce::common::MoeHybridStorage’
+  214 | struct MoeHybridStorage {
+      |        ^~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:288:8: error: redefinition of ‘struct luce::common::ExpertTensorFileData’
+  288 | struct ExpertTensorFileData {
+      |        ^~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:288:8: note: previous definition of ‘struct luce::common::ExpertTensorFileData’
+  288 | struct ExpertTensorFileData {
+      |        ^~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:294:8: error: redefinition of ‘struct luce::common::LayerExpertFileData’
+  294 | struct LayerExpertFileData {
+      |        ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:294:8: note: previous definition of ‘struct luce::common::LayerExpertFileData’
+  294 | struct LayerExpertFileData {
+      |        ^~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:303:6: error: default argument given for parameter 6 of ‘bool luce::common::build_moe_hybrid_storage(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, MoeHybridStorage&, std::string*, ggml_backend_t)’ [-fpermissive]
+  303 | bool build_moe_hybrid_storage(const MoeHybridConfig & cfg,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:303:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, MoeHybridStorage&, std::string*, ggml_backend_t)’ here
+  303 | bool build_moe_hybrid_storage(const MoeHybridConfig & cfg,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:303:6: error: default argument given for parameter 7 of ‘bool luce::common::build_moe_hybrid_storage(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, MoeHybridStorage&, std::string*, ggml_backend_t)’ [-fpermissive]
+  303 | bool build_moe_hybrid_storage(const MoeHybridConfig & cfg,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:303:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, MoeHybridStorage&, std::string*, ggml_backend_t)’ here
+  303 | bool build_moe_hybrid_storage(const MoeHybridConfig & cfg,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 7 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 8 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 9 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 10 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 11 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 12 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 13 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:324:6: error: default argument given for parameter 14 of ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ [-fpermissive]
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:324:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, MoeHybridStorage&, std::string*, int, bool, ggml_backend_t, const void*, size_t, int, const TensorFileReader*)’ here
+  324 | bool build_moe_hybrid_storage_from_file(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:343:8: error: redefinition of ‘struct luce::common::MoeSparkBudget’
+  343 | struct MoeSparkBudget { uint64_t hot_bytes; int cache_slots; };
+      |        ^~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:343:8: note: previous definition of ‘struct luce::common::MoeSparkBudget’
+  343 | struct MoeSparkBudget { uint64_t hot_bytes; int cache_slots; };
+      |        ^~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:355:6: error: default argument given for parameter 9 of ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ [-fpermissive]
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:355:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ here
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:355:6: error: default argument given for parameter 10 of ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ [-fpermissive]
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:355:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ here
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:355:6: error: default argument given for parameter 11 of ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ [-fpermissive]
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:355:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ here
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:355:6: error: default argument given for parameter 12 of ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ [-fpermissive]
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:355:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ here
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_storage.h:355:6: error: default argument given for parameter 13 of ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ [-fpermissive]
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_storage.h:355:6: note: previous specification in ‘bool luce::common::build_moe_hybrid_storage_from_file_with_mmap(const MoeHybridConfig&, ggml_backend_t, const MoeHybridPlacement&, const std::vector<MoeLayerDesc>&, const std::vector<LayerExpertFileData>&, const void*, size_t, MoeHybridStorage&, std::string*, int, ggml_backend_t, int, const TensorFileReader*)’ here
+  355 | bool build_moe_hybrid_storage_from_file_with_mmap(
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_expert_cache.h:22,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:83:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/moe_hybrid_routing_stats.h:16:8: error: redefinition of ‘struct luce::common::MoeHybridRoutingStats’
+   16 | struct MoeHybridRoutingStats {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-adaptive-runtime/runtime/src/cluster/cluster_expert_placement.h:19:
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/moe_hybrid_routing_stats.h:16:8: note: previous definition of ‘struct luce::common::MoeHybridRoutingStats’
+   16 | struct MoeHybridRoutingStats {
+      |        ^~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/baseline_growth_admission.h:3,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/adaptive_mixed_registry.h:7,
+                 from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:87:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/../common/mandatory_workspace_bank.h:15:7: error: redefinition of ‘class luce::common::MandatoryWorkspaceBank’
+   15 | class MandatoryWorkspaceBank {
+      |       ^~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-adaptive-runtime/runtime/src/common/mandatory_workspace_bank.h:15:7: note: previous definition of ‘class luce::common::MandatoryWorkspaceBank’
+   15 | class MandatoryWorkspaceBank {
+      |       ^~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:8787:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_fused_verify.inc: In function ‘bool luce::common::ds4_build_fused_verify_graph(DeepSeek4FusedDecodeCache&, DeepSeek4FusedDecodeGraph&, Ds4FusedVerifyCache::Extra&, ggml_backend_t, const DeepSeek4Weights&, DeepSeek4Cache*, const std::vector<HcLayerWeightsCpu>&, const HcWeightsCpu&, const std::vector<HashRoutingTableCpu>&, int, int, bool, const std::vector<int>&, MoeHybridStorage*, bool, std::vector<long int>&&, DeepSeek4PagedCache*, const std::vector<std::vector<DeepSeek4GatheredLaneRows> >*, bool, const std::function<void(long unsigned int)>&, const DeepSeek4PagedPrefixSnapshots*, Ds4VerificationSizingContext*, const uint8_t*, bool, bool, const std::vector<const std::vector<DeepSeek4GatheredLaneRows>*>*, const DeepSeek4PagedCohortGraphInputs*)’:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_fused_verify.inc:1048:19: warning: unused variable ‘lane_kv_start’ [-Wunused-variable]
+ 1048 |         const int lane_kv_start = kv_start + lane_start;
+      |                   ^~~~~~~~~~~~~

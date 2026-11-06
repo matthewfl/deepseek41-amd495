@@ -8212,6 +8212,9 @@ static bool ds4_fused_ensure_fn_mirrors(
     for (int il = 0; il < w.n_layer; ++il) {
         mirror->attn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, hc_weights[size_t(il)].attn.fn_data.type(), hc_dim, mix_dim);
         mirror->ffn[(size_t) il] = ggml_new_tensor_2d(mirror->ctx, hc_weights[size_t(il)].ffn.fn_data.type(), hc_dim, mix_dim);
+        // Preserve HC source identity for narrowly scoped backend dispatch.
+        ggml_set_name(mirror->attn[(size_t) il], w.layers[size_t(il)].hc_attn_fn->name);
+        ggml_set_name(mirror->ffn[(size_t) il], w.layers[size_t(il)].hc_ffn_fn->name);
     }
     mirror->output = has_output_hc
         ? ggml_new_tensor_2d(mirror->ctx, hc_out_weights.fn_data.type(), hc_dim, w.n_hc) : nullptr;

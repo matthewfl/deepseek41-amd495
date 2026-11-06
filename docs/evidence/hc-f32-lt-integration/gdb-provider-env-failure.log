@@ -1,0 +1,75 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fff9ebff6c0 (LWP 511176) (id 2)]
+[New Thread 0x7fff9e3fe6c0 (LWP 511177) (id 3)]
+[New Thread 0x7fff9d8ff6c0 (LWP 511178) (id 4)]
+[Thread 0x7fff9d8ff6c0 (LWP 511178) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+check-hc-f32-lt: /home/llm-server/ds41-hc-same-call/bench/check_hc_f32_lt.cpp:22: int main(int, char **): Assertion `ggml_backend_cuda_set_workspace_provider(backend,provider)' failed.
+
+Thread 1 "check-hc-f32-lt" received signal SIGABRT, Aborted.
+0x00007fffed69a11c in ?? () from /usr/lib/libc.so.6
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  Yes (*)     /lib64/ld-linux-x86-64.so.2
+0x00007ffff7f33000  0x00007ffff7f9d000  Yes (*)     /home/llm-server/.cache/ds41-runs/hc-f32-lt-integration/libhc-f32-lt.so
+0x00007ffff7f27000  0x00007ffff7f33000  Yes (*)     /home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/runtime/libggml.so.0
+0x00007ffff7e2a000  0x00007ffff7f27000  Yes (*)     /home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/runtime/libggml-base.so.0
+0x00007fffefa00000  0x00007ffff7d4c000  Yes (*)     /home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/runtime/libggml-hip.so.0
+0x00007fffede00000  0x00007fffef9a5000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+0x00007fffeda00000  0x00007fffedcd3000  Yes (*)     /usr/lib/libstdc++.so.6
+0x00007fffed8c9000  0x00007fffeda00000  Yes (*)     /usr/lib/libm.so.6
+0x00007ffff7dfb000  0x00007ffff7e28000  Yes (*)     /usr/lib/libgcc_s.so.1
+0x00007fffed600000  0x00007fffed823000  Yes (*)     /usr/lib/libc.so.6
+0x00007ffff7d5b000  0x00007ffff7dfb000  Yes (*)     /opt/rocm/lib/libhipblas.so.3
+0x00007fffed000000  0x00007fffed507000  Yes         /opt/rocm/lib/libhipblaslt.so.1
+0x00007fffece6b000  0x00007fffed000000  Yes (*)     /home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/libggml-cpu.so.0
+0x00007fffe2000000  0x00007fffece2c000  Yes         /opt/rocm/lib/librocblas.so.5
+0x00007ffff7d54000  0x00007ffff7d59000  Yes (*)     /usr/lib/libdl.so.2
+0x00007fffef9b1000  0x00007fffefa00000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocm_kpack.so.0
+0x00007fffedd09000  0x00007fffede00000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-register.so.0
+0x00007ffff7d4d000  0x00007ffff7d52000  Yes (*)     /usr/lib/librt.so.1
+0x00007fffe1200000  0x00007fffe1e6f000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamd_comgr.so.3
+0x00007fffe0c00000  0x00007fffe102f000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+0x00007fffef9aa000  0x00007fffef9af000  Yes (*)     /usr/lib/libpthread.so.0
+0x00007fffb5c00000  0x00007fffe0a26000  Yes (*)     /opt/rocm/lib/librocsolver.so.0
+0x00007fffedd03000  0x00007fffedd09000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libroctx64.so.4
+0x00007fffb4000000  0x00007fffb5b2a000  Yes         /opt/rocm/lib/librocroller.so.1
+0x00007fffed86f000  0x00007fffed8c9000  Yes (*)     /usr/lib/libgomp.so.1
+0x00007fffed52c000  0x00007fffed600000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+0x00007fffaf000000  0x00007fffb3f91000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/llvm/lib/libclang-cpp.so.23.0git
+0x00007fffa7800000  0x00007fffaef47000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/llvm/lib/libLLVM.so.23.0git
+0x00007fffedce2000  0x00007fffedd03000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+0x00007fffed84f000  0x00007fffed86f000  Yes         /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+0x00007fffed835000  0x00007fffed84f000  Yes         /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+0x00007fffed513000  0x00007fffed52c000  Yes         /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+0x00007fffece58000  0x00007fffece6b000  Yes         /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+0x00007fffe1fa9000  0x00007fffe2000000  Yes (*)     /usr/lib/libyaml-cpp.so.0.9
+0x00007fffece2e000  0x00007fffece58000  Yes (*)     /usr/lib/libfmt.so.12
+0x00007fffe1f74000  0x00007fffe1fa9000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+0x00007fffe1f59000  0x00007fffe1f74000  Yes (*)     /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+(*): Shared library is missing debugging information.
+
+Thread 3 (Thread 0x7fff9e3fe6c0 (LWP 511177) "check-hc-f32-lt"):
+#0  0x00007fffed71bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fffe0dcff4d in hsakmt_ioctl () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#2  0x00007fffe0dc6d2e in hsaKmtWaitOnMultipleEvents_ExtCtx () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#3  0x00007fffe0d402f7 in rocr::core::Signal::WaitAnyExceptions(unsigned int, hsa_signal_s const*, hsa_signal_condition_t const*, long const*, long*) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+
+Thread 2 (Thread 0x7fff9ebff6c0 (LWP 511176) "check-hc-f32-lt"):
+#0  0x00007fffed71bd9d in ioctl () from /usr/lib/libc.so.6
+#1  0x00007fffe0dcff4d in hsakmt_ioctl () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#2  0x00007fffe0dc6d2e in hsaKmtWaitOnMultipleEvents_ExtCtx () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#3  0x00007fffe0d1349f in rocr::core::Runtime::AsyncEventsLoop(void*) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+
+Thread 1 (Thread 0x7fffed833480 (LWP 511172) "check-hc-f32-lt"):
+#0  0x00007fffed69a11c in ?? () from /usr/lib/libc.so.6
+#1  0x00007fffed63e5d0 in raise () from /usr/lib/libc.so.6
+#2  0x00007fffed625685 in abort () from /usr/lib/libc.so.6
+#3  0x00007fffed626704 in ?? () from /usr/lib/libc.so.6

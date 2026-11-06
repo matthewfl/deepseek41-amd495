@@ -13,6 +13,7 @@
 #include "ggml-cuda/pool-allocation.h"
 #include "ggml-cuda/vision-bias.cuh"
 #include "ggml-cuda/f16-lt.cuh"
+#include "ggml-cuda/hc-f32-lt.cuh"
 #include "ggml-cuda/vision-rotary.cuh"
 #include "ggml-cuda/vision-softmax.cuh"
 #include "ggml-cuda/vision-av.cuh"
@@ -4026,6 +4027,7 @@ static void ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
     }
 #endif
 #if defined(GGML_HIP_DS4V_VISION)
+    if (!split && !grouped_src && ggml_cuda_hc_f32_lt(ctx,src0,src1,dst)) return;
     if (!split && !grouped_src && ggml_cuda_f16_lt(ctx,src0,src1,dst)) return;
 #endif
     if (src0->type == GGML_TYPE_MXFP8) {

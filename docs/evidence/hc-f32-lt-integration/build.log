@@ -1,0 +1,27 @@
+In file included from /home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_graph.cpp:8787:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_fused_verify.inc: In function ‘bool luce::common::ds4_build_fused_verify_graph(DeepSeek4FusedDecodeCache&, DeepSeek4FusedDecodeGraph&, Ds4FusedVerifyCache::Extra&, ggml_backend_t, const DeepSeek4Weights&, DeepSeek4Cache*, const std::vector<HcLayerWeightsCpu>&, const HcWeightsCpu&, const std::vector<HashRoutingTableCpu>&, int, int, bool, const std::vector<int>&, MoeHybridStorage*, bool, std::vector<long int>&&, DeepSeek4PagedCache*, const std::vector<std::vector<DeepSeek4GatheredLaneRows> >*, bool, const std::function<void(long unsigned int)>&, const DeepSeek4PagedPrefixSnapshots*, Ds4VerificationSizingContext*, const uint8_t*, bool, bool, const std::vector<const std::vector<DeepSeek4GatheredLaneRows>*>*, const DeepSeek4PagedCohortGraphInputs*)’:
+/home/llm-server/ds41-hc-f32-lt/runtime/src/deepseek4/deepseek4_fused_verify.inc:1048:19: warning: unused variable ‘lane_kv_start’ [-Wunused-variable]
+ 1048 |         const int lane_kv_start = kv_start + lane_start;
+      |                   ^~~~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:574:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  574 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:574:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:573:9: note: declared here
+  573 |     int archLen = strlen(devName);
+      |         ^
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:8337:64: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 8337 |         ~CaptureScope(){if(active){cudaGraph_t partial=nullptr;finish(&partial);if(partial)CUDA_CHECK(cudaGraphDestroy(partial));}}
+      |                                                                ^~~~~~~~~~~~~~~~
+2 warnings generated when compiling for gfx1151.
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:574:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+  574 |     char archName[archLen + 1];
+      |                   ^~~~~~~~~~~
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:574:19: note: read of non-const variable 'archLen' is not allowed in a constant expression
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:573:9: note: declared here
+  573 |     int archLen = strlen(devName);
+      |         ^
+/home/llm-server/ds41-hc-f32-lt/runtime/deps/llama.cpp/ggml/src/ggml-cuda/ggml-cuda.cu:8337:64: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+ 8337 |         ~CaptureScope(){if(active){cudaGraph_t partial=nullptr;finish(&partial);if(partial)CUDA_CHECK(cudaGraphDestroy(partial));}}
+      |                                                                ^~~~~~~~~~~~~~~~
+2 warnings generated when compiling for host.
