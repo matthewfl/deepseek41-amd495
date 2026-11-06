@@ -6,15 +6,21 @@ Validated full-server throughput remains 569.632 aggregate TPS (previous best 57
 below the 1000 TPS goal. HC fusion is disabled by default and its campaign is
 stopped after the failed model screen and limited measured benefit.
 
-The active [K32 sequential compact-GU experiment](design/compact-gu-k32-sequential-source-gate.md)
+The [K32 sequential compact-GU experiment](design/compact-gu-k32-sequential-source-gate.md)
 targets the profiled synchronization of resident waves at K-stage frontiers.
 Canonical CPU decode checks pass 335.5 million BF16 words. Compiled GATE/UP
 use 152/153 VGPR, 20480 B LDS and no private memory; the actual HIP resource query
 predicts 3 blocks versus 1 for the current 253 VGPR / 55296 B fused kernel. Existing
 function instructions remain equivalent after verified constant-address
-relocations. Numerical GPU output and whole-GU timing remain unqualified.
-The next gate charges both passes, the F32 gate owner and added reads; no
-serving gain or achieved-residency claim follows from occupancy prediction.
+relocations. All numerical GPU checks passed, including fresh post-timing F32
+and gate outputs. However, the complete two-pass operation regresses from
+2.335 to 2.876 ms at 128 routes/expert and 6.175 to 7.125 ms at 341 routes/expert.
+Both paired rounds lose at both sizes; the experiment is closed without
+integration or variants. See its [final receipt](evidence/compact-gu-k32-sequential/result.json).
+Predicted occupancy did not establish a throughput gain or achieved residency.
+
+The next audit checks existing untraced host/power observations before selecting
+another mechanism; no new full-model or GPU run is active from this decision.
 
 ## Current PREP diagnostic qualification
 
