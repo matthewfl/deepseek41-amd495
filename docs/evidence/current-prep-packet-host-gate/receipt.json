@@ -1,0 +1,66 @@
+{
+  "scope": "SOURCE+host compile only; no GPU and no measured sizing/highwater yet",
+  "artifact": "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3",
+  "original_session": 7391,
+  "host_compile_seconds": 25.1029414619843,
+  "host_link_seconds": 0.03222467898740433,
+  "terminal_exit": 0,
+  "gate": {
+    "GPU_executed": false,
+    "source_pins_unchanged": true,
+    "binary_sha256": "ad5dfae906764669543bd02bb52aff29cde92f4e8f1727fd41e62c20d1921986",
+    "runtime_pins": {
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libds41_checkpoint.a": "fdf5cb7eff1433932d2f1f86a1a8be508ab4400a59d97b521d6ba8f86d981920",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libds41_roctx.a": "af27a959e747430959d41136601992cc869504159ce648c3617aa58ce1560c84",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml.so.0.9.11": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-base.so.0.9.11": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libluce_common.a": "a8d349efc4a4a1d921cbfdf9fadaf0106632cbae0e35a550ad61bd9feb72272a",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-hip.so.0.9.11": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libds41_quantization.a": "fe3e193112aca7982482ec1e71f2219c706148a2a6eb9dbb710d1e2c3d542b81",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-cpu.so.0.9.11": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/current-prep-packet-v3/runtime/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+    }
+  },
+  "architecture_metadata_prefix_sha256": "8036e52d9c7e56aa102c23531cff507ba51964145e6292f0db2b0cb8dc51acc5",
+  "packet": {
+    "layers": [
+      8,
+      9
+    ],
+    "position": 129024,
+    "rows": 2048,
+    "end": 131072,
+    "context": 131072,
+    "ratio": 2,
+    "source8_initial_compressed": 64512,
+    "source8_final_compressed": 65536,
+    "candidate_source": 20,
+    "candidate_blocks": 2048,
+    "candidate_block_size": 8,
+    "selection_reserved_bytes": 104857600,
+    "cap_bytes": 17179869184
+  },
+  "intentional_fixture_differences": [
+    "six compact experts and vocabulary64; no foreground FFN",
+    "synthetic finite nonzero matrices/history/residuals; bases and sinks deliberately zero",
+    "unused layer immutable tensors alias layer8 descriptors; layer9 projection payloads also alias layer8",
+    "no checkpoint/catalog/native-sidecar paths or real-model loading",
+    "isolated mandatory bank coverage is diagnostic, not production admission"
+  ],
+  "ownership": [
+    "normal create_deepseek4_cache allocation generation after separate metadata-only sizing cache",
+    "full cache payload and counts/position/swa_floor snapshots",
+    "full selection allocation snapshot with stable generation",
+    "source8 post-PREP history and selection carrier retained for layer9",
+    "real preferred snapshot/epoch, active stager permit, pinned HC transport and phase workspace retained through fence",
+    "explicit graph retirement before phase-owner destruction; terminal refund assertion"
+  ],
+  "run_not_authorized_yet": true,
+  "preserved_failed_builds": {
+    "v1": "namespace qualification compile failure; no binary execution",
+    "v2": "compile/link0; source formatting changed pins; intentionally rejected; no binary execution"
+  }
+}

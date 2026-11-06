@@ -1,0 +1,9 @@
+Host-only qualification of the standalone current PREP packet fixture. No GPU has run.
+
+The frozen v3 artifact is `~/.cache/ds41-runs/current-prep-packet-v3`. Compilation and linking exited 0; source and copied runtime pins agree. The receipt records the original terminal handle and hashes. The earlier v1 compile failure and v2 formatting/pin rejection remain preserved and unrun.
+
+The packet is absolute layer8 then layer9, position129024, rows2048, ending131072. Both ratios are2. Source8 begins with64512 compressed/index rows and must end with65536. Actual checkpoint MXFP8/BF16/F32 types, norm/HC/RoPE parameters, source topology and candidate carrier capacity are retained. Layer8 has no APE or separate index compressor. Six compact experts and aliased unused/layer9 immutable payloads are deliberate synthetic-fixture scope; no FFN executes and no checkpoint is loaded.
+
+The program emits graph/scratch sizing and a conservative physical envelope before payload allocation, rejecting over16GiB. The numerical envelope and highwater remain unmeasured until an authorized run. It snapshots all cache bytes, counters, selection bytes/generation, independent canonical residual, journal and pinned HC coefficients. Layer9 retains the completed source8 history/carrier. Output transports are poisoned before each call. Census/reference and restored timed calls are separate; census node printing is disabled for timing. Initial timing is one restored packet per layer, not sustained throughput.
+
+Proposed first run is one shared-lock GDB session with a600-second process deadline and the saved environment, four PREP calls total. Check full byte equality, finite/nonzero signals, immutable weights, zero FFN telemetry, graph node census and terminal workspace refunds. A kernel/API trace requires separate authorization after the initial numerical gate. No production or end-to-end throughput claim follows from this fixture.
