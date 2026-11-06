@@ -1,0 +1,93 @@
+{
+  "scope": "source/profile only; whole-operation cache performance and capacity not qualified",
+  "profile": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1/analysis.json",
+  "profile_sha256": "f6db3e914807473a81cedfb5bbe1e511424417de8393798d553f694edbbac461",
+  "dense_s": 254.019506442,
+  "conversion_s": 64.122226031,
+  "actual_top_conversion_symbols": [
+    {
+      "name": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "count": 68111,
+      "sum_s": 17.77756775
+    },
+    {
+      "name": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+      "count": 76147,
+      "sum_s": 15.151153254
+    },
+    {
+      "name": "void convert_unary<float, __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "count": 40352,
+      "sum_s": 14.036398338
+    },
+    {
+      "name": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+      "count": 36591,
+      "sum_s": 13.273227976
+    }
+  ],
+  "constant_dense_tensor_count": 330,
+  "constant_dense_elements": 6836715520,
+  "retained_bf16_shadow_bytes": 13673431040,
+  "original_mxfp8_bytes": 7050362880,
+  "bf16_shadow_bytes_by_role": {
+    "attn_kv.weight": 209715200,
+    "attn_output_a.weight": 2684354560,
+    "attn_output_b.weight": 3355443200,
+    "attn_q_a.weight": 524288000,
+    "attn_q_b.weight": 3355443200,
+    "ffn_down_shexp.weight": 943718400,
+    "ffn_gate_shexp.weight": 943718400,
+    "ffn_up_shexp.weight": 943718400,
+    "engram_kv.weight": 629145600,
+    "indexer.attn_q_b.weight": 83886080
+  },
+  "bf16_shadow_bytes_by_layer": {
+    "0": 324009984,
+    "1": 638582784,
+    "10": 324009984,
+    "11": 324009984,
+    "12": 324009984,
+    "13": 324009984,
+    "14": 649068544,
+    "15": 324009984,
+    "16": 324009984,
+    "17": 324009984,
+    "18": 324009984,
+    "19": 324009984,
+    "2": 334495744,
+    "20": 334495744,
+    "21": 324009984,
+    "22": 324009984,
+    "23": 324009984,
+    "24": 334495744,
+    "25": 324009984,
+    "26": 324009984,
+    "27": 324009984,
+    "28": 334495744,
+    "29": 324009984,
+    "3": 324009984,
+    "30": 324009984,
+    "31": 324009984,
+    "32": 334495744,
+    "33": 324009984,
+    "34": 324009984,
+    "35": 324009984,
+    "36": 334495744,
+    "37": 324009984,
+    "38": 324009984,
+    "39": 324009984,
+    "4": 324009984,
+    "5": 324009984,
+    "6": 324009984,
+    "7": 324009984,
+    "8": 334495744,
+    "9": 324009984
+  },
+  "qualifications": [
+    "Prepared metadata source earlier compatible model descriptor; actual scalar/type symbols and current source checked separately.",
+    "All-symbol times are upper bounds for eliminating whole kernel populations, not additive forecasts for a specific cache.",
+    "Original MXFP8 retained for existing q1/native paths; do not subtract its bytes from new shadow booking.",
+    "Physical pool caching retains capacity, not immutable decoded contents."
+  ]
+}
