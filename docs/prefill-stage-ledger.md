@@ -121,6 +121,17 @@ boundaries, rather than incorrect expert selection or row mapping. This does
 not establish full-model quality; the failed numeric gate remains recorded.
 Further increasingly fine microprobes are not justified by this evidence.
 
+The [structural continuation diagnostic](evidence/hc-f32-stager-structural/README.md)
+completed all31 OFF boundaries, cancellation/restart and zero outstanding
+tickets, while retaining26 numerical-gate failures. ON stopped at the third
+boundary because layer1 learned indexer selection differed (130 bytes, not
+130 established IDs). The ON values were not saved, so set overlap is unknown.
+This is not proof of an invalid selection: earlier neural inputs already differ,
+and learned selections are input-dependent. A semantic continuation diagnostic
+must distinguish those quality comparisons from input-independent ownership,
+range, mask, generation and retirement contracts. ON cancellation/restart
+coverage remains incomplete; no full qualification is claimed.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
