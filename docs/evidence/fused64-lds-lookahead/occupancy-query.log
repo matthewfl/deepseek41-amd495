@@ -1,0 +1,20 @@
+runtime 70253211
+device_attribute 87 value 32
+device_attribute 63 value 20
+device_attribute 57 value 2048
+device_attribute 10002 value 65536
+device_attribute 74 value 65536
+device_attribute 72 value 196608
+module 1 /home/llm-server/.cache/ds41-runs/current-production-fused64-att/fused64_gfx1151_code_object_id_2.out
+function_attribute 0 value 512
+function_attribute 1 value 57632
+function_attribute 3 value 0
+function_attribute 4 value 188
+API_active_blocks_per_multiprocessor 1 blocksize 512 dynamic_shared 0
+module 2 /home/llm-server/.cache/ds41-runs/fused64-lds-lookahead-v1/fattn-hip-amdgcn-amd-amdhsa-gfx1151.out
+function_attribute 0 value 512
+function_attribute 1 value 57632
+function_attribute 3 value 0
+function_attribute 4 value 197
+API_active_blocks_per_multiprocessor 1 blocksize 512 dynamic_shared 0
+PASS no_kernel_launch

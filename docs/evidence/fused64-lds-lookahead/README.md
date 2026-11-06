@@ -21,3 +21,11 @@ worktree commit, not enabled in the production attention source. Reproduction
 requires applying that patch in an isolated checkout before the pinned build;
 the production implementation remains unchanged.
 
+
+## Resource-gate revalidation: API occupancy is unchanged
+
+Root subsequently authorized ONE bounded module attribute/occupancy query, not a kernel benchmark. Source `bench/query_fused64_lds_occupancy.cpp` contains no launch calls. It compiled and executed once under shared flock/timeout60s, loading the actual captured production ELF and the compiled candidate ELF. Both module queries return normally. Runtime70253211 reports188 versus197 registers, max512threads,57632B static shared and0local bytes for both. At blocksize512/dynamicshared0, `hipModuleOccupancyMaxActiveBlocksPerMultiprocessor` returns **1 for BOTH**.
+
+Device API reports20multiprocessors,32-lane waves,2048maxthreads/MP,65536B shared/MP and shared/block,196608registers/MP. This API domain is not safely relabeled physicalCU: hardware is commonly described as40CUs/20WGPs, while reported LDS capacity is64KiB rather than the128KiB/WGP source model. The query is a runtime resource-model result, not achieved residency or a physical one-CTA/WGP measurement.
+
+Therefore the earlier192-register threshold must remain recorded as a FAILED PREDECLARED HYPOTHESIS, not proof of an actual occupancy loss. The two-CTA register arithmetic changes potential8→7waves/SIMD, but the runtime API already admits only one512-thread group for the baseline. No API occupancy reduction is observed for197. With private0, unchangedLDS and proven emitted lookahead, recommend root explicitly amend the gate BEFORE timing and authorize one existing complete-operator baseline/candidate comparison. No numerical or performance qualification, gate waiver by elapsed time, or additional source variant follows from this query. Initial compile-only receipt remains unmodified as history.
