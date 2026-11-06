@@ -1,0 +1,29 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+OWNER input ptr=0x7ffe5b205000 bytes=41943040 type=2 host=(nil) device=0x7ffe5b205000 managed=0
+OWNER normalized ptr=0x7ffe60205000 bytes=41943040 type=2 host=(nil) device=0x7ffe60205000 managed=0
+OWNER input ptr=0x7ffe62a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe62a05000 managed=0
+OWNER normalized ptr=0x7ffe67a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe67a05000 managed=0
+OWNER input ptr=0x7ffe6a205000 bytes=41943040 type=2 host=(nil) device=0x7ffe6a205000 managed=0
+OWNER normalized ptr=0x7ffe6f205000 bytes=41943040 type=2 host=(nil) device=0x7ffe6f205000 managed=0
+OWNER input ptr=0x7ffe71a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe71a05000 managed=0
+OWNER normalized ptr=0x7ffe76a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe76a05000 managed=0
+OWNER concat ptr=0x7ffe79205000 bytes=83886080 type=2 host=(nil) device=0x7ffe79205000 managed=0
+OWNER concat ptr=0x7ffe7e205000 bytes=125829120 type=2 host=(nil) device=0x7ffe7e205000 managed=0
+OWNER concat ptr=0x7ffe85a05000 bytes=167772160 type=2 host=(nil) device=0x7ffe85a05000 managed=0
+TARGET wall_ms=5.0554 expected_D2D_bytes=41943040,41943040,83886080,41943040,125829120,41943040
+TARGET wall_ms=4.99251 expected_D2D_bytes=41943040,41943040,83886080,41943040,125829120,41943040
+TARGET wall_ms=4.987449 expected_D2D_bytes=41943040,41943040,83886080,41943040,125829120,41943040
+TARGET wall_ms=5.00661 expected_D2D_bytes=41943040,41943040,83886080,41943040,125829120,41943040
+TARGET wall_ms=4.99518 expected_D2D_bytes=41943040,41943040,83886080,41943040,125829120,41943040
+PASS full concat output bitwise against four normalized outputs
+PASS physical refund
+[Inferior 1 (process 479576) exited normally]
