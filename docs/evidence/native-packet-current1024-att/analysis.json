@@ -1,0 +1,257 @@
+{
+  "scope": "CU1/SIMD0 sampled complete real waves only. Decoder stall/latency are NOT additive wall fractions or device utilization. Synthetic input/routes and original expert0 six FP4 payloads; not authenticated selected versions.",
+  "dispatch": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "2",
+    "Stream_Id": "1",
+    "Thread_Id": "487285",
+    "Dispatch_Id": "83",
+    "Kernel_Id": "196",
+    "Kernel_Name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+    "Correlation_Id": "83",
+    "Start_Timestamp": "175236019654936",
+    "End_Timestamp": "175236023185296",
+    "LDS_Block_Size": "36864",
+    "Scratch_Size": "0",
+    "VGPR_Count": "224",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "256",
+    "Workgroup_Size_Y": "1",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "9216",
+    "Grid_Size_Y": "769",
+    "Grid_Size_Z": "1"
+  },
+  "matching_ordinal": 5,
+  "wave_histogram": {
+    "0": 4194,
+    "2560": 26
+  },
+  "full_wave_WMMA": 66560,
+  "instruction_hits": {
+    "SALU_control_other": 456742,
+    "wait": 181376,
+    "other_VALU": 856518,
+    "VMEM_load": 105846,
+    "LDS_store": 17056,
+    "barrier": 4394,
+    "LDS_load": 100048,
+    "WMMA": 66560
+  },
+  "hits_per_WMMA": {
+    "SALU_control_other": 6.862109375,
+    "wait": 2.725,
+    "other_VALU": 12.868359375,
+    "VMEM_load": 1.590234375,
+    "LDS_store": 0.25625,
+    "barrier": 0.066015625,
+    "LDS_load": 1.503125,
+    "WMMA": 1.0
+  },
+  "peak_observed_real_wave_overlap": 6,
+  "top_stall_full_waves": [
+    {
+      "pc": "0x525bf4",
+      "instruction": "s_waitcnt vmcnt(1) lgkmcnt(1)",
+      "hits": 4108,
+      "stall": 1849895,
+      "latency": 1854003,
+      "stall_per_hit": 450.31523855890947
+    },
+    {
+      "pc": "0x5261e4",
+      "instruction": "s_waitcnt vmcnt(1) lgkmcnt(1)",
+      "hits": 4108,
+      "stall": 1827098,
+      "latency": 1831206,
+      "stall_per_hit": 444.76582278481015
+    },
+    {
+      "pc": "0x52627c",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 4108,
+      "stall": 1132600,
+      "latency": 1136708,
+      "stall_per_hit": 275.70593962999027
+    },
+    {
+      "pc": "0x525c8c",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 4108,
+      "stall": 1064082,
+      "latency": 1068190,
+      "stall_per_hit": 259.0267770204479
+    },
+    {
+      "pc": "0x525934",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 2054,
+      "stall": 592583,
+      "latency": 594637,
+      "stall_per_hit": 288.50194741966897
+    },
+    {
+      "pc": "0x525f24",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 2054,
+      "stall": 563918,
+      "latency": 565972,
+      "stall_per_hit": 274.5462512171373
+    },
+    {
+      "pc": "0x525494",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 2080,
+      "stall": 449536,
+      "latency": 451616,
+      "stall_per_hit": 216.12307692307692
+    },
+    {
+      "pc": "0x5260fc",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 4108,
+      "stall": 268624,
+      "latency": 272732,
+      "stall_per_hit": 65.3904576436222
+    },
+    {
+      "pc": "0x525b0c",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 4108,
+      "stall": 244116,
+      "latency": 248224,
+      "stall_per_hit": 59.42453748782863
+    },
+    {
+      "pc": "0x525530",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 2080,
+      "stall": 192950,
+      "latency": 195030,
+      "stall_per_hit": 92.76442307692308
+    },
+    {
+      "pc": "0x525020",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 2080,
+      "stall": 127350,
+      "latency": 129430,
+      "stall_per_hit": 61.22596153846154
+    },
+    {
+      "pc": "0x5255cc",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 2080,
+      "stall": 126233,
+      "latency": 128313,
+      "stall_per_hit": 60.68894230769231
+    },
+    {
+      "pc": "0x524360",
+      "instruction": "s_waitcnt vmcnt(1) lgkmcnt(1)",
+      "hits": 52,
+      "stall": 111333,
+      "latency": 111385,
+      "stall_per_hit": 2141.019230769231
+    },
+    {
+      "pc": "0x525668",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "hits": 2080,
+      "stall": 105007,
+      "latency": 107087,
+      "stall_per_hit": 50.48413461538462
+    },
+    {
+      "pc": "0x5255f0",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[41:48], v[90:97], v[106:113], v[41:48]",
+      "hits": 2080,
+      "stall": 95656,
+      "latency": 97736,
+      "stall_per_hit": 45.988461538461536
+    },
+    {
+      "pc": "0x525344",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[90:97], v[74:81], v[9:16]",
+      "hits": 2080,
+      "stall": 94901,
+      "latency": 96981,
+      "stall_per_hit": 45.62548076923077
+    },
+    {
+      "pc": "0x525288",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[90:97], v[74:81], v[9:16]",
+      "hits": 2080,
+      "stall": 93959,
+      "latency": 96039,
+      "stall_per_hit": 45.17259615384615
+    },
+    {
+      "pc": "0x525574",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[25:32], v[82:89], v[74:81], v[25:32]",
+      "hits": 2080,
+      "stall": 89448,
+      "latency": 91528,
+      "stall_per_hit": 43.003846153846155
+    },
+    {
+      "pc": "0x525610",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[25:32], v[82:89], v[74:81], v[25:32]",
+      "hits": 2080,
+      "stall": 88739,
+      "latency": 90819,
+      "stall_per_hit": 42.66298076923077
+    },
+    {
+      "pc": "0x525554",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[41:48], v[90:97], v[106:113], v[41:48]",
+      "hits": 2080,
+      "stall": 87354,
+      "latency": 89434,
+      "stall_per_hit": 41.997115384615384
+    },
+    {
+      "pc": "0x5251d4",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[90:97], v[66:73], v[1:8]",
+      "hits": 2080,
+      "stall": 86487,
+      "latency": 88567,
+      "stall_per_hit": 41.58028846153846
+    },
+    {
+      "pc": "0x52568c",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[41:48], v[90:97], v[106:113], v[41:48]",
+      "hits": 2080,
+      "stall": 83771,
+      "latency": 85851,
+      "stall_per_hit": 40.27451923076923
+    },
+    {
+      "pc": "0x5251cc",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[90:97], v[74:81], v[9:16]",
+      "hits": 2080,
+      "stall": 82320,
+      "latency": 84400,
+      "stall_per_hit": 39.57692307692308
+    },
+    {
+      "pc": "0x525290",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[90:97], v[66:73], v[1:8]",
+      "hits": 2080,
+      "stall": 76820,
+      "latency": 78900,
+      "stall_per_hit": 36.93269230769231
+    }
+  ],
+  "integrity": {
+    "stitched_entry_end_codeobject": true,
+    "CSV_all_wave_hit_sum_agrees": true,
+    "captured_codeobject_sha256": "e1916a7a20dda2de7ec6d2b726db07b7e29012f34a343aa01ef44d6ce26fcf53",
+    "captured_text_sha256": "0b8fe84582709ec710fe3d9ff1d59e0940b66b7bd8aa9cf125834a86cfa540a4",
+    "full_text_exactly_embedded_in_frozen_DSO_at_offset": 18990080,
+    "frozen_DSO": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/runtime/libggml-hip.so.0",
+    "frozen_DSO_sha256": "03ddd55c17c48d9d6cd8eb59dafa5e3a239e5b877660b7da4a7896e6acd1eef7"
+  }
+}
