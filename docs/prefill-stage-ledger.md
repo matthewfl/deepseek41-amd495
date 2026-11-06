@@ -1,20 +1,26 @@
 # Four-stream128K prefill: current stage ledger
 
-The latest completed run achieves **497.182 aggregate fresh tokens/s**:
-**1054.520s** for four fresh131072-token prompts (524288 total, zero cached).
-This improves throughput **6.60%** from466.407TPS/1124.101s. The target remains
-**1000TPS /524.288s**:530.232s must still be removed, requiring2.011× further
-throughput. The goal is not achieved.
+The latest completed **untraced** control achieves **571.497 aggregate fresh
+tokens/s**, taking **917.393s** for four fresh131072-token prompts (524288total,
+zero cached). [Completed same-binary control](evidence/four128k-untraced-control/README.md).
+The target1000TPS/524.288s remains open: **393.105s less wall /1.750x further
+throughput** is required.
 
-[Completed profile, receipts and comparison](evidence/four128k-prefetch-copies-profile/README.md).
-The immutable runtime is bfbfe642. Capacity401408×4,2048rows/member, exact
-indexer, adaptive expert policy, activation precision and balanced power are
-unchanged. All processes and final analysis exited0. Same kernel/marker
-instrumentation is used in both runs; matching unprofiled overhead is unmeasured.
+The detailed component tables below describe the separate **traced497.182TPS**
+run (1054.520s). Removing tracing measured14.95% higher throughput with the
+same frozen bfbfe642 binary and prompts; this is a measurement correction, not
+a new kernel optimization. No per-kernel trace exists for571.497TPS, so the
+old stage seconds must not be rescaled and called untraced measurements.
 
-## Component times and target allocation
+[Completed traced profile and receipts](evidence/four128k-prefetch-copies-profile/README.md).
+Capacity401408x4,2048rows/member, exact indexer, activation precision, adaptive
+policy and balanced power are unchanged. The traced run improved6.60% over its
+prior traced466.407TPS baseline. Adaptive selections/cache state still differ
+between the traced and untraced control; full caveats are in the control report.
 
-|Component|Current s|Wall fraction|Target s¹|Current useful TFLOP/s|Target useful TFLOP/s¹|
+## Traced component times and target allocation
+
+|Component|Traced s|Traced wall fraction|Target s¹|Traced useful TFLOP/s|Target useful TFLOP/s¹|
 |---|---:|---:|---:|---:|---:|
 |Routed FFN including prep/combine|408.805|38.77%|203.250|11.02|22.17|
 |Dense GEMMs|253.155|24.01%|125.864|15.29|30.75|
@@ -122,7 +128,7 @@ Different lifetimes/scopes prevent treating this as a measured additive peak.
 Engram tables stay on NVMe. All7680 baseline groups remain resident with no
 demand-load waits/reclaim/reload. Memory policy can pause optional promotions.
 
-## Hardware observations during this run
+## Hardware observations during the traced run
 
 [Read-only telemetry](evidence/four128k-prefetch-copies-profile/telemetry-summary.json)
 contains 70 observations inside the measured wall, approximately 15 seconds
@@ -203,12 +209,12 @@ The [saved CPU attribution](evidence/profiler-cpu-attribution/README.md)
 assigns 462.65 of 816.04 sampled CPU-seconds in the earlier 16K experiment to
 profiler queue-interposition workers. It does not prove a throughput or power
 penalty, but it exposes a material confound in the traced throughput baseline.
-A same-frozen-binary four-stream128K run without tracing is underway at
-`/home/llm-server/ds41-benchmarks/prefill1000/four128k-unprofiled-frozen-v1`.
-Formation confirms four131072-token fresh prompts,2048-row members and no
-fallback. Power mode and model policy are unchanged. No result is claimed yet.
-The completed run will be checked by `bench/analyze_untraced_prefill_control.py`;
-old stage times will not be rescaled and presented as untraced measurements.
+The [same-frozen-binary untraced control](evidence/four128k-untraced-control/README.md)
+is now complete:571.497TPS/917.393s,14.95% higher throughput. All processes
+exited0; hashes, fresh prompts and four2048-row formation match. Sparse sampled
+CPU cores fall5.650 to0.945 and median GPU clock rises1.5225 to1.932GHz while
+power mode stays balanced. This single comparison does not establish a causal
+power mechanism. The old stage times are not rescaled as untraced measurements.
 
 The [actual-weight HC Lt experiment](evidence/hc-f32-lt-integration/README.md)
 is retained default-off: final complete-operation ratio1.033x with overlapping

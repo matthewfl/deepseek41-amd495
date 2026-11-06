@@ -17,12 +17,14 @@ aggregate sustained decode tokens/s** (about **2.567 per stream**), with retaine
 KV and no swap or expert-load waits. Fresh cold prefill was serialized and took
 68.19 minutes for all four prompts. [Configuration, results and limits](docs/context400k-four-streams.md).
 
-A matched **four-stream 128K prefill profile** measured **497.182 aggregate
-prompt tokens/s**: 524,288 fresh tokens in 1054.520 seconds, with zero cached
-prefix tokens. This is 6.60% faster than the prior 466.407 TPS profile, using
-unchanged activation precision, adaptive policy and balanced power mode. MTP
-was disabled for this prefill-only test. The **1000 TPS target remains open**.
-[Component timings, memory and remaining budgets](docs/prefill-stage-ledger.md).
+The latest **four-stream 128K prefill** control measured **571.497 aggregate
+prompt tokens/s** without tracing:524,288fresh tokens in917.393seconds, zero
+cached prefix. The same frozen binary measured497.182TPS with kernel/marker
+tracing. This14.95% difference is a measurement correction, not a kernel speedup.
+Activation precision, adaptive policy and balanced power were unchanged; MTP
+was disabled. The **1000TPS target remains open** (1.750x further throughput).
+[Control evidence](docs/evidence/four128k-untraced-control/README.md) and
+[traced component timings, memory and remaining budgets](docs/prefill-stage-ledger.md).
 
 ## Quick start
 

@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stdout": "{\"throughput_ratio\": 1.1494740063496578, \"saved_wall_s\": 137.1264737439924, \"target_reached_in_this_single_run\": false}\n",
+  "stderr": ""
+}
