@@ -249,3 +249,9 @@ Old traced full-run attention118.981s is itself an absolute additive ceiling on
 hiding that attention work; it cannot be transferred as an untraced stage
 measurement. Current untraced down duration is unknown. This is ONE placement
 discriminator, not a demonstrated different bottleneck or a1000TPS strategy.
+
+## Delayed-start control completed: no integration
+
+The [private before-down control](../evidence/ffn-before-down-overlap/README.md) is negative. Same-binary whole-packet serial/immediate/delayed execution preserved all numerical and ownership gates. Four attention members measured 374.153 ms serial versus 400.003 ms delayed, a 6.91% latency regression. Both delayed windows were slower than both serial windows. Complete MMB device text and resource notes matched the baseline byte-for-byte; only a precreated host event controlled placement.
+
+This does not support building the wavefront around a purportedly complementary down phase. Immediate overlap was noisy in this new run, so the earlier 1.0647x packet observation is not a robust cross-run gain. Different run state and backend snapshots preclude interpreting changed serial times as a kernel improvement. No further phase sweep or serving implementation follows these controls. Full preparation includes additional work not tested here; its universal optimality is not established. The private event hook remains outside the serving branch; its source checkpoint is `7503743d` in the diagnostic worktree.
