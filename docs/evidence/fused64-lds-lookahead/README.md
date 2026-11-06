@@ -14,3 +14,10 @@ The intended next-fragment movement is emitted in BOTH QK and PV: two 8-VGPR fra
 
 Per plan, stop without numerical/full-operator/capture/GPU tests. No register clamp, phase-only variant, geometry/fence sweep, integration, performance or TPS claim follows. The source is retained only in this private worktree; normal serving remains unchanged. Frozen artifacts: `~/.cache/ds41-runs/fused64-lds-lookahead-v1`. Offline analyzer `bench/analyze_fused64_lds_lookahead.py` regenerates resource/ISA count/embed/hash receipt. `bench/build_fused64_lds_lookahead.py` is the saved-temp private build helper; caller must hold shared flock.
 
+# Reproduction scope
+
+The rejected implementation is retained in `candidate.patch` and its isolated
+worktree commit, not enabled in the production attention source. Reproduction
+requires applying that patch in an isolated checkout before the pinned build;
+the production implementation remains unchanged.
+
