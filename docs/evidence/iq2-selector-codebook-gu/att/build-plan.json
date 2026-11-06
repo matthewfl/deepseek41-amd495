@@ -1,0 +1,80 @@
+{
+  "compile": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-DGGML_BACKEND_BUILD",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_CUDA_FA_ALL_QUANTS",
+    "-DGGML_HIP_DS4V_VISION",
+    "-DGGML_HIP_NO_VMM",
+    "-DGGML_SCHED_MAX_COPIES=4",
+    "-DGGML_SHARED",
+    "-DGGML_USE_HIP",
+    "-DHIPBLASLT_USE_ROCROLLER",
+    "-DUSE_PROF_API=1",
+    "-D_GNU_SOURCE",
+    "-D_XOPEN_SOURCE=600",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-D__HIP_ROCclr__=1",
+    "-DcublasSgemmStridedBatched=hipblasSgemmStridedBatched",
+    "-DcudaStreamCaptureStatus=hipStreamCaptureStatus",
+    "-DcudaStreamCaptureStatusNone=hipStreamCaptureStatusNone",
+    "-DcudaStreamIsCapturing=hipStreamIsCapturing",
+    "-Dggml_hip_EXPORTS",
+    "-DDS41_MMB_IQ2_PREFETCH",
+    "-DDS41_MMB_PAIRED_BM128",
+    "-DDS41_MMB_PAIRED_K16_LOOP",
+    "-DDS41_MMB_PAIRED_SHORT_A",
+    "-DDS41_MMB_Q2_PREFETCH",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/src/hip_compat",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-hip/..",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/../include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "-fPIC",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-gu.o",
+    "-x",
+    "hip",
+    "-c",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-gu.cu",
+    "-I/home/llm-server/ds41-iq2-weight-reuse-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda",
+    "-save-temps=obj"
+  ],
+  "link": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "--offload-arch=gfx1151",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-gu.o",
+    "-L/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1",
+    "-l:libggml-hip.so.0",
+    "-l:libggml-base.so.0",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/fixture"
+  ],
+  "source_sha256": "a1377d0ad6764c211862205209e3f22ad4b3a627188648aee4cbaa5c31f6cc2f",
+  "fixture_sha256": "61436ec63ba3eaf0384e31c6c5b8fdbd5d4bf095f513ad8dc3f6fe0680cb4672",
+  "binary_sha256": "b8a51a3c46aef5e7af374a8414b6f47162340b2485726ee39c10a5efdd7681a2",
+  "codebooks_sha256": "8a26ca3843acfc9cd577e1377138bc525d30ca77c91be938fc479e08cfc5d729",
+  "DSO_hashes": {
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  },
+  "device_sections_vs_frozen_v2": {
+    ".text": {
+      "equal": true,
+      "sha256": "933134943c5eb092f4d26e662aab2caa13abc701696cbd02b0c2c80ea572e7a5",
+      "bytes": 328656
+    },
+    ".note": {
+      "equal": true,
+      "sha256": "c45567f909860e4d726b53ab9f9a0bb16c18355292119abe2c63503f082fa7f9",
+      "bytes": 21668
+    }
+  },
+  "host_protocol": "two numerical calls/entrypoint;256 warmcalls/arm;one finalcall/arm; ordinal259 perentrypoint; all original oraclechecks",
+  "GPU_executed": false
+}

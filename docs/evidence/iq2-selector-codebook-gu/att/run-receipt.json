@@ -1,0 +1,93 @@
+{
+  "command": [
+    "timeout",
+    "--kill-after=5s",
+    "120s",
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "run",
+    "-ex",
+    "info sharedlibrary",
+    "--args",
+    "python3",
+    "/home/llm-server/.cache/ds41-sdk-attach-7.14/bin/rocprofv3",
+    "--rocm-root",
+    "/home/llm-server/.cache/ds41-sdk-attach-7.14",
+    "--att",
+    "true",
+    "--att-library-path",
+    "/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider",
+    "--att-target-cu",
+    "1",
+    "--att-simd-select",
+    "0",
+    "--att-buffer-size",
+    "67108864",
+    "--att-shader-engine-mask",
+    "1",
+    "--kernel-include-regex",
+    "^(selector_codebook_gu\\(|void \\(anonymous namespace\\)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>\\()",
+    "--kernel-iteration-range",
+    "259",
+    "--kernel-trace",
+    "--disable-signal-handlers",
+    "true",
+    "--output-format",
+    "csv",
+    "--output-directory",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/att/capture",
+    "--output-file",
+    "selector-pair",
+    "--",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/fixture",
+    "128"
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1:/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider:/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider:/home/llm-server/.cache/ds41-sdk-attach-7.14/lib:/opt/rocm/lib"
+  },
+  "immutable_hashes": {
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/fixture": "b8a51a3c46aef5e7af374a8414b6f47162340b2485726ee39c10a5efdd7681a2",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/fixture.inc": "61436ec63ba3eaf0384e31c6c5b8fdbd5d4bf095f513ad8dc3f6fe0680cb4672",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-gu.cu": "a1377d0ad6764c211862205209e3f22ad4b3a627188648aee4cbaa5c31f6cc2f",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-codebooks.inc": "8a26ca3843acfc9cd577e1377138bc525d30ca77c91be938fc479e08cfc5d729",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-att-v1/selector-gu-hip-amdgcn-amd-amdhsa-gfx1151.out": "40c0d3d175400574e4f92aaa4355ac47dd70427b6e3c2f2885bb72ca366835e3"
+  },
+  "providers": {
+    "/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider/librocprof-trace-decoder.so": {
+      "resolved": "/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprof-trace-decoder.so.0.2",
+      "sha256": "9c9203ce7b28791dfe10e48e8a4786468f5acc53df06af00e60da203c293caba"
+    },
+    "/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider/libhsa-amd-aqlprofile64.so": {
+      "resolved": "/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1",
+      "sha256": "15dd490a584b33841fa41d900d4e42fe5deabcfeb5eb8241b399f8dcc4657aec"
+    }
+  },
+  "schedule": {
+    "counter": "per-kernelID",
+    "numeric_calls_per_kernel": 2,
+    "warm_calls_per_kernel": 256,
+    "final_iteration_per_kernel": 259,
+    "expected_selected": 2
+  },
+  "parser": {
+    "installed_CLI_sha256": "e9e2315b5b35330881aa96fdf5f6d1daf559535d52d021672eabbada42bd59e0",
+    "CLI_join": "259",
+    "cached_parser_sha256": "85dbaf90a879ded09ce13dac6dba4c1af9abd536b54715e1d1b9e329cc8fb0b8",
+    "cached_commit": "7da43026e4f2ef7600433c38c820732f7a205d22",
+    "qualification": "cachedparserlistsseparately; sourceidentitynotproveninstalledtool; exact2capturedordinalsrequired"
+  },
+  "scope": "fixed256warmcalls perentrypoint; rawshader ticks only",
+  "GPU_executed": true,
+  "returncode": 0,
+  "original_numerical_and_immutable_gates": true
+}
