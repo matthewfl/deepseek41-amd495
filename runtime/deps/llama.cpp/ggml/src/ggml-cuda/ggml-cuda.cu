@@ -1,5 +1,6 @@
 #include "../ggml-ds41-mxfp8-hilo.h"
 #include <functional>
+#include <cmath>
 #include "ggml-cuda.h"
 #include "ggml-cuda-eager-replay.h"
 #include "ggml-cuda/trace.h"
@@ -6343,6 +6344,86 @@ static int ggml_cuda_try_rms_norm_rope_f16(ggml_backend_cuda_context & ctx, ggml
     return i_cpy;
 }
 
+// Read once before graph sizing/capture. Changing this qualification policy
+// after backend initialization is unsupported; cached graph identity stays stable.
+static bool ggml_cuda_hc_f32_rms_dot_enabled() {
+    static const bool enabled = [] {
+        const char * value = std::getenv("LUCE_DS41_HC_F32_RMS_DOT");
+        return value && std::strcmp(value, "1") == 0;
+    }();
+    return enabled;
+}
+
+static bool ggml_cuda_hc_f32_fn_name(const char * name) {
+    if (std::strncmp(name, "blk.", 4) != 0) return false;
+    const char * p = name + 4;
+    if (*p < '0' || *p > '9') return false;
+    do { ++p; } while (*p >= '0' && *p <= '9');
+    return std::strcmp(p, ".hc_attn_fn.weight") == 0 ||
+           std::strcmp(p, ".hc_ffn_fn.weight") == 0;
+}
+
+// Metadata-only predicate shared by execution and conservative pool sizing.
+// Never inspect payload addresses here: metadata producers have no allocation.
+static int ggml_cuda_hc_f32_rms_dot_match(const ggml_cgraph * graph, int i, int device) {
+    if (!ggml_cuda_hc_f32_rms_dot_enabled() ||
+        ggml_cuda_info().devices[device].cc != GGML_CUDA_CC_OFFSET_AMD + 0x1151) return -1;
+    const ggml_tensor * norm = graph->nodes[i];
+    if (norm->op != GGML_OP_RMS_NORM || !norm->src[0] ||
+        !ggml_cuda_elidable(graph, norm, 1)) return -1;
+    int j = i + 1;
+    while (j < graph->n_nodes && ggml_cuda_node_is_noop(graph->nodes[j])) ++j;
+    if (j >= graph->n_nodes) return -1;
+    const ggml_tensor * mm = graph->nodes[j];
+    const ggml_tensor * x = norm->src[0];
+    const ggml_tensor * w = mm->src[0];
+    if (mm->op != GGML_OP_MUL_MAT || mm->src[1] != norm || !w ||
+        ggml_get_op_params_i32(mm, 0) != GGML_PREC_DEFAULT ||
+        x->type != GGML_TYPE_F32 || norm->type != GGML_TYPE_F32 ||
+        w->type != GGML_TYPE_F32 || mm->type != GGML_TYPE_F32 ||
+        x->view_src || w->view_src || mm->view_src ||
+        !ggml_is_contiguous(x) || !ggml_is_contiguous(norm) ||
+        !ggml_is_contiguous(w) || !ggml_is_contiguous(mm) ||
+        !ggml_cuda_hc_f32_fn_name(w->name)) return -1;
+    float eps;
+    memcpy(&eps, norm->op_params, sizeof(eps));
+    if (!std::isfinite(eps) || eps <= 0.0f) return -1;
+    const int64_t nx[] = {20480, 2048, 1, 1}, nw[] = {20480, 24, 1, 1}, nm[] = {24, 2048, 1, 1};
+    for (int d = 0; d < 4; ++d) {
+        if (x->ne[d] != nx[d] || norm->ne[d] != nx[d] ||
+            w->ne[d] != nw[d] || mm->ne[d] != nm[d]) return -1;
+    }
+    return j;
+}
+
+static bool ggml_cuda_hc_f32_local(const ggml_tensor * t, int device) {
+    return t && t->data && t->buffer && ggml_backend_buft_is_cuda(t->buffer->buft) &&
+        static_cast<const ggml_backend_cuda_buffer_context *>(t->buffer->context)->device == device;
+}
+
+static bool ggml_cuda_hc_f32_overlap(const ggml_tensor * a, const ggml_tensor * b) {
+    const uintptr_t ap = reinterpret_cast<uintptr_t>(a->data), bp = reinterpret_cast<uintptr_t>(b->data);
+    const size_t an = ggml_nbytes(a), bn = ggml_nbytes(b);
+    if (an > UINTPTR_MAX - ap || bn > UINTPTR_MAX - bp) return true;
+    return ap < bp + bn && bp < ap + an;
+}
+
+static int ggml_cuda_try_hc_f32_rms_dot(ggml_backend_cuda_context & ctx, ggml_cgraph * graph, int i) {
+    const int j = ggml_cuda_hc_f32_rms_dot_match(graph, i, ctx.device);
+    if (j < 0) return -1;
+    ggml_tensor * norm = graph->nodes[i], * mm = graph->nodes[j];
+    const ggml_tensor * tensors[] = {norm->src[0], mm->src[0], norm, mm};
+    for (int a = 0; a < 4; ++a) {
+        if (!ggml_cuda_hc_f32_local(tensors[a], ctx.device)) return -1;
+        for (int b = 0; b < a; ++b) if (ggml_cuda_hc_f32_overlap(tensors[a], tensors[b])) return -1;
+    }
+    float eps;
+    memcpy(&eps, norm->op_params, sizeof(eps));
+    ggml_cuda_ds4_hc_f32_rms_dot(ctx, static_cast<const float *>(norm->src[0]->data),
+        static_cast<const float *>(mm->src[0]->data), static_cast<float *>(mm->data), eps);
+    return j;
+}
+
 // A prefill band's HC mix: RMS_NORM read only by a MUL_MAT against the 24
 // F16 mix rows, in one pass over the residual (ggml_cuda_ds4_rms_norm_mix)
 // instead of a norm, an F16 copy and a GEMM of 24 rows. Only for bands of 64
@@ -6878,7 +6959,8 @@ static void ggml_cuda_graph_evaluate_and_capture(ggml_backend_cuda_context * cud
                         }
                     }
                     if (node->op == GGML_OP_RMS_NORM) {
-                        int last = ggml_cuda_try_ds4_hc_boundary(*cuda_ctx, cgraph, i);
+                        int last = ggml_cuda_try_hc_f32_rms_dot(*cuda_ctx, cgraph, i);
+                        if (last < 0) last = ggml_cuda_try_ds4_hc_boundary(*cuda_ctx, cgraph, i);
                         if (last < 0) last = ggml_cuda_try_rms_norm_rope_f16(*cuda_ctx, cgraph, i);
                         if (last < 0) last = ggml_cuda_try_ds4_rms_norm_mix(*cuda_ctx, cgraph, i);
                         if (last > i) {
@@ -7945,6 +8027,15 @@ bool ggml_backend_cuda_size_graph_pool(ggml_backend_buffer_type_t type,
     }
     try {
         for (int i = 0; i < ggml_graph_n_nodes(graph); ++i) {
+            // Keep the original per-node estimates and normalized tensor owner:
+            // launch-only alias/device checks may still select the old path.
+            if (ggml_cuda_hc_f32_rms_dot_match(graph, i, device) >= 0) {
+                ggml_cuda_pool_fragment fused;
+                fused.add(ggml_cuda_pool_checked_mul(
+                    ggml_cuda_ds4_hc_f32_rms_dot_partial_elements(), sizeof(float)));
+                result->transient_charge = std::max(result->transient_charge, fused.transient_charge);
+                result->largest_request = std::max(result->largest_request, fused.largest_request);
+            }
             const auto fragment = ggml_cuda_size_node_pool(ggml_graph_node(graph, i), device);
             if (!fragment.supported) {
                 if (!result->unsupported_nodes) {

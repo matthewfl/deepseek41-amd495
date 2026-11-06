@@ -35,3 +35,9 @@ void ggml_cuda_ds4_rms_norm_mix(ggml_backend_cuda_context & ctx, const float * x
 // The DS4 router's select (mode 4) and weights (mode 5) ops on the same
 // logits in one launch, bit-identical to the two.
 void ggml_cuda_op_ds4_router_fused(ggml_backend_cuda_context & ctx, ggml_tensor * select, ggml_tensor * weights);
+
+// Fixed gfx1151 HC prefill: F32[20480,2048] and F32[20480,24].
+// Transient pool owner remains charged even if a graph matcher falls back.
+static constexpr size_t ggml_cuda_ds4_hc_f32_rms_dot_partial_elements() { return 2048u * 8u * 25u; }
+void ggml_cuda_ds4_hc_f32_rms_dot(ggml_backend_cuda_context & ctx, const float * x,
+        const float * w, float * mix, float eps);
