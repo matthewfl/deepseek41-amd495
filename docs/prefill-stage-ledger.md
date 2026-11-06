@@ -23,9 +23,19 @@ The [untraced CPU audit](evidence/untraced-cpu-load-audit/README.md) closes the
 five-hot-core lead: earlier and latest runs average 0.945 and 0.959 CPU cores.
 The retained instrumented profile attributes substantial CPU work to SDK queue
 interposition. No large avoidable production host-spin cost is established.
-One bounded K32 instruction trace is authorized to distinguish predicted from
-observed wave concurrency and account for stage/barrier costs. It does not
-reopen tuning or authorize integration; no new full-model run is active.
+The [bounded K32 trace](evidence/compact-gu-k32-sequential-att/README.md) confirms
+peak recorded waves increased from 4 to 10 for each projection. Barriers per
+wave increased from 177 to 337 in EACH of the two projection passes, while
+each pass does half the original wave's matrix work. Stage-frontier intervals
+shrink, but twice as many stages and both passes outweigh that improvement.
+These are sampled wave observations, not whole-device utilization or CTA counts.
+The capture's full-output mode differs from hidden-only timing; stage-cadence
+conclusions do not convert its epilogue into a performance comparison.
+
+The next resource audit revisits the existing Q2 padding-free candidate's
+compile-only rejection using actual module occupancy. It adds no extra pass,
+global traffic or barriers. No numerical test or new full-model run is yet
+authorized for that candidate.
 
 ## Current PREP diagnostic qualification
 
