@@ -1,0 +1,11 @@
+# Full PREP backend F32 HC fusion qualification: source/host gate
+
+The private driver derives from corrected v4: source8 and consumer9,2048rows at129024,131072capacity,64512 seeded compressed rows, shared compressed-cache policy and exact source maps. Production graph.cpp is included unchanged, with SHA equal to frozen v4. There is no device build/runtime source edit.
+
+The only test wrapper surrounds synchronous backend graph compute. It checks exact F32 HC RMS/matmul shape and names/default precision, counts two eligible HC pre graphs per packet, and temporarily marks their norm OUTPUT for OFF; saved flags are restored after compute, including exceptions. ON leaves them unmarked. Backend graph keys include flags; no manual full-PREP capture or scratch allocation bypass is used.
+
+Reference source8 and restored ON comparison precede ABBA twice for both source8 and consumer9 (20 packets). All cache payload, selection carrier, generation/counters, source frontier and global journal remain byte-exact. Collapsed/residual/split/canonical F32 outputs and pinned HC coefficients instead use explicitly declared reassociation thresholds NMSE≤1e-7 and maxabs≤1e-3×max(1,reference maximum), with finite checks and unchanged poison/readback guards. This is a new cross-arm HC arithmetic comparison; no cache/selection tolerance is introduced. Restore/readback/quality checks remain outside packet timing; reference census includes printing and is not an uninstrumented timing.
+
+Frozen artifact: `~/.cache/ds41-runs/current-prep-packet-hc-f32-v1`. Host build original8840 exited0,25.348s compile/.033s link. Source/runtime pins agree. Environment matches v4 except private runtime path and fixed `LUCE_DS41_HC_F32_RMS_DOT=1`; no F16Q or CACHE_B override. Candidate DSO is the previously qualified immutable integration build. Fixture weights and populated cache are synthetic; the smaller component control separately used actual HC checkpoint weights.
+
+No GPU run yet. Proposed next gate is one bounded shared-lock/GDB600 numerical+ABBA session, followed only after PASS by one same-binary SDK kernel/API trace to prove two partial-kernel hits per ON packet and none OFF. The16GiB sizing receipt, all owner/refund contracts, no-FFN checks and production dispatch metadata remain inherited from v4.
