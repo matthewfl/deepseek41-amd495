@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Offline exact non-native relocation proof; no GPU/build.
-import pathlib,json,hashlib,subprocess,re
+import pathlib,json,hashlib,subprocess,re,sys
 from elftools.elf.elffile import ELFFile
-out=pathlib.Path.home()/'.cache/ds41-runs/native-direct-bf16-compile-v1'
+out=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else pathlib.Path.home()/'.cache/ds41-runs/native-direct-bf16-compile-v1'
 audit=json.loads((out/'audit.json').read_text());base=pathlib.Path(audit['baseline_module']);candidate=out/'candidate.hsaco'
 def funcs(p):
  with p.open('rb')as f:
