@@ -1,0 +1,13 @@
+# Independent integer LDS-local fence control
+
+Separate `bench/check_iq2_async_ring_local_fence.cu` derives from qualified native-DS baseline a31fb330 (via164507e2). Baseline source/artifacts are unchanged. No GU/math, real weights, GEMM, model or performance claim.
+
+Changes only ordering primitives: all producer lanes execute local WG release plus wave convergence before leader relaxed arrival RMW; aggregator waits final arrival then all-wave local acquire after leader status broadcast, releases locally before leader ready-store; every consumer lane acquires locally after broadcast even on initial successful poll; all lanes release locally after payload reads before leader relaxed retirement RMW; producers similarly acquire after retirement polling before reuse. Existing explicit LGKM completion drain and common initialization CTA barrier remain. LDS abort uses monotone relaxed OR; global error `atomicOr` unchanged. No global data is handed off through these counters. The previous compile-only proof documents the wave32/compiler ordering premises and primary LLVM references.
+
+## Actual qualification
+
+Compile session45365 terminal0, exclusive shared suite lock, clang22 gfx1151 `-O3 -std=c++17 --save-temps`. GDB actual GPU command terminal0 and inferior exited normally. All five tails1/17/64/127/128, varied producer/consumer delays,256CTAs×160packets×3banks×3back-to-back graph replays pass exact every-payload checks, independent CPU closed-form per-thread sums,160completions for all384threads and exact final generations. Inactive consumers retire normally. Checksums exactly match baseline. Cooperative injected abort terminates every thread of all256CTAs with no timeout bit.
+
+Codeobject resources exactly match qualified DS baseline:54VGPR,99SGPR,61,484B LDS,0private,0SGPR/VGPR spills. Native DS vector payload loads and DS stores/counter atomics; zero FLAT payload instructions and no actual scratch. Whole-kernel ISA has zero VMEM/vscnt drains. Its sole `buffer_gl0_inv` is immediately after the only CTA initialization barrier, before producer/consumer paths; normal handoff loops have none. This does not remove initialization semantics, or promise elimination of data-dependent VMEM waits in a future math kernel.
+
+`receipt.json` pins source/executable/codeobject/ISA/resources and exact counts. Full ISA and GDB log retained. `build.sh` and `run.sh` reproduce with exclusiveflock and bounded timeouts. The source retains all scalar/global status diagnostics; compiler can choose different lowering if changed. No actual protocol replacement in the GU kernel is authorized by this control alone: parent reviews ATT classification plus this receipt before any math candidate.

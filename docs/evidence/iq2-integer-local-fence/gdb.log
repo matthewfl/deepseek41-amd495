@@ -1,0 +1,22 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 433100) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 433101) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 433102) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 433102) (id 4) exited]
+RESOURCE threads=384 static_LDS=61484 local=0 VGPR_reported=54 no_GEMM=1
+PASS ncols=1 delays=0 CTAs=256 stages=160 banks=3 graph_replays=3 CPU_all_payloads_exact=1 final_counts_exact=1 checksum=4802226421760
+PASS ncols=17 delays=1 CTAs=256 stages=160 banks=3 graph_replays=3 CPU_all_payloads_exact=1 final_counts_exact=1 checksum=4802226421760
+PASS ncols=64 delays=2 CTAs=256 stages=160 banks=3 graph_replays=3 CPU_all_payloads_exact=1 final_counts_exact=1 checksum=4802226421760
+PASS ncols=127 delays=1 CTAs=256 stages=160 banks=3 graph_replays=3 CPU_all_payloads_exact=1 final_counts_exact=1 checksum=9604452843520
+PASS ncols=128 delays=2 CTAs=256 stages=160 banks=3 graph_replays=3 CPU_all_payloads_exact=1 final_counts_exact=1 checksum=9604452843520
+PASS cooperative_abort=1 CTAs=256 all_threads_terminated=1 timeout_bit=0
+[Thread 0x7fffed1ff6c0 (LWP 433100) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 433101) (id 3) exited]
+[Inferior 1 (process 433096) exited normally]
