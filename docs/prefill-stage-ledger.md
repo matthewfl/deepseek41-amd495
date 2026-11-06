@@ -74,6 +74,17 @@ These local results do not establish a full-server gain. Multi-layer stager
 carry/cancellation/restart qualification is the remaining integration gate
 before a full-model measurement.
 
+The subsequent [multi-layer diagnostic](evidence/hc-f32-stager-source-plan/on-diagnostic-failure-receipt.json)
+**fails qualification**. The HC-disabled baseline first fails its independent
+serial-versus-cohort comparison at layer1's live raw-KV ring; this is not dead
+compressor scratch. A separate candidate-versus-baseline cohort diagnostic then
+fails earlier, at the first layer0 canonical residual: NMSE1.4477e-7 exceeds
+1e-7, and maximum absolute error0.003154 exceeds the unchanged0.001094 bound.
+This second failure is candidate-specific and cannot be explained away by the
+baseline's later failure. Cancellation/restart qualification was not reached.
+The component speedup remains measured, but the fusion remains disabled by
+default pending causal numerical diagnosis; no full-server gain is claimed.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
