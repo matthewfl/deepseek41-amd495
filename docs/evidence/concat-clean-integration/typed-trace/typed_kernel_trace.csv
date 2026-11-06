@@ -1,0 +1,29 @@
+"Kind","Agent_Id","Queue_Id","Stream_Id","Thread_Id","Dispatch_Id","Kernel_Id","Kernel_Name","Correlation_Id","Start_Timestamp","End_Timestamp","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Workgroup_Size_X","Workgroup_Size_Y","Workgroup_Size_Z","Grid_Size_X","Grid_Size_Y","Grid_Size_Z"
+"KERNEL_DISPATCH","Agent 1",2,2,483820,1,39,"concat_outer1_uint4(HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u>*, unsigned long, unsigned long)",1,174328617564639,174328617609839,0,0,16,0,128,256,1,1,393216,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,2,39,"concat_outer1_uint4(HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u>*, unsigned long, unsigned long)",2,174328630044198,174328630059358,0,0,16,0,128,256,1,1,196608,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,3,39,"concat_outer1_uint4(HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u>*, unsigned long, unsigned long)",3,174328640124121,174328640139921,0,0,16,0,128,256,1,1,393216,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,4,39,"concat_outer1_uint4(HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u>*, unsigned long, unsigned long)",4,174328651628757,174328651646077,0,0,16,0,128,256,1,1,196608,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,5,39,"concat_outer1_uint4(HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u> const*, HIP_vector_type<unsigned int, 4u>*, unsigned long, unsigned long)",5,174328658736343,174328658742943,0,0,16,0,128,256,1,1,98304,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,6,9,"__amd_rocclr_copyBuffer",6,174328663276091,174328663287651,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,7,9,"__amd_rocclr_copyBuffer",7,174328663314691,174328663321291,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,8,9,"__amd_rocclr_copyBuffer",8,174328663354291,174328663360731,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,9,9,"__amd_rocclr_copyBuffer",9,174328663366211,174328663370331,0,0,16,0,128,1024,1,1,2048,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,10,9,"__amd_rocclr_copyBuffer",10,174328663396651,174328663403531,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,11,9,"__amd_rocclr_copyBuffer",11,174328663466082,174328663471322,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,12,9,"__amd_rocclr_copyBuffer",12,174328663498922,174328663508082,0,0,16,0,128,1024,1,1,1024,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,13,9,"__amd_rocclr_copyBuffer",13,174328663533002,174328663545362,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,14,9,"__amd_rocclr_copyBuffer",14,174328663568802,174328663572282,0,0,16,0,128,1024,1,1,1024,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,15,9,"__amd_rocclr_copyBuffer",15,174328663577562,174328663581042,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,16,9,"__amd_rocclr_copyBuffer",16,174328663604802,174328663614482,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,17,9,"__amd_rocclr_copyBuffer",17,174328663647882,174328663657682,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,18,9,"__amd_rocclr_copyBuffer",18,174328663705062,174328663716902,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,19,9,"__amd_rocclr_copyBuffer",19,174328663744503,174328663754463,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,20,35,"void concat_dim0<float>(float const*, float const*, float*, int, int)",20,174328663795793,174328663801273,0,0,8,0,128,256,1,1,1024,3,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,21,9,"__amd_rocclr_copyBuffer",21,174328663825553,174328663839113,0,0,16,0,128,512,1,1,1024,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,22,9,"__amd_rocclr_copyBuffer",22,174328664207034,174328664211714,0,0,16,0,128,512,1,1,10240,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,23,9,"__amd_rocclr_copyBuffer",23,174328664217154,174328664221874,0,0,16,0,128,512,1,1,7680,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,24,9,"__amd_rocclr_copyBuffer",24,174328664746466,174328664756707,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,25,9,"__amd_rocclr_copyBuffer",25,174328664780867,174328664785427,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,26,9,"__amd_rocclr_copyBuffer",26,174328664815787,174328664821547,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",1,1,483820,28,9,"__amd_rocclr_copyBuffer",28,174328664864267,174328664865707,0,0,16,0,128,512,1,1,512,1,1
+"KERNEL_DISPATCH","Agent 1",2,2,483820,27,37,"void concat_non_cont<float, 1>(char const*, char const*, char*, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long)",27,174328664851707,174328664854627,0,0,16,0,128,256,1,1,1536,1,1

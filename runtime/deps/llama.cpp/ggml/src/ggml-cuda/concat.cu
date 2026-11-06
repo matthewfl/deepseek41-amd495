@@ -330,9 +330,10 @@ static __global__ void concat_contiguous_flat(
     }
 }
 
-// Private profile control: one linear aligned byte-copy launch for a contiguous
-// dim-1 concatenation. General/unaligned/outer-plane cases retain old dispatch.
-#if defined(DS41_CONCAT_VECTOR_COPY_CONTROL)
+// HIP gfx1151: avoid the synchronous D2D API service path for large
+// contiguous concatenations, including locked mapped owners. Other layouts
+// and devices retain the original dispatch.
+#if defined(GGML_USE_HIP)
 static __global__ void concat_outer1_uint4(const uint4 * x, const uint4 * y, uint4 * dst,
                                          size_t count0, size_t total) {
     for (size_t i = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
@@ -356,10 +357,12 @@ static void concat_cuda_typed(ggml_backend_cuda_context & ctx, const ggml_tensor
         // (a DS4 layer's raw rows plus every compressed row at a 128K context)
         // off the kernel below, whose grid.y is ne1 (at most 65535).
         const bool outer_ones = dim == 2 || (dim == 1 && dst->ne[2] == 1);
-#if defined(DS41_CONCAT_VECTOR_COPY_CONTROL)
-        // The general flat kernel performs runtime 64-bit index divisions per
-        // element. This outer-one subset is exactly a linear byte copy instead.
-        if (getenv("DS41_CONCAT_VECTOR_COPY") && dim == 1 && dst->ne[2] == 1 &&
+#if defined(GGML_USE_HIP)
+        // The general flat kernel needs runtime index divisions; outer-one
+        // concatenation instead has one linear byte boundary. Do not use a
+        // launch for small copies, or broaden the measured device scope.
+        if (ggml_cuda_info().devices[ctx.device].cc == GGML_CUDA_CC_OFFSET_AMD + 0x1151 &&
+            ggml_nbytes(dst) >= (size_t(1) << 20) && dim == 1 && dst->ne[2] == 1 &&
             dst->ne[3] == 1 && dst->ne[1] <= 65535 && ggml_is_contiguous(dst) &&
             ((uintptr_t(src0_d) | uintptr_t(src1_d) | uintptr_t(dst_d) |
               ggml_nbytes(src0) | ggml_nbytes(src1)) & 15) == 0) {

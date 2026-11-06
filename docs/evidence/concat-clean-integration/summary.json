@@ -1,0 +1,88 @@
+{
+  "native": {
+    "wall_ms": {
+      "baseline": [
+        5.00925,
+        5.00608,
+        4.99307,
+        5.03578,
+        4.989999,
+        5.00102,
+        5.000729,
+        5.00021,
+        5.00646,
+        4.99103
+      ],
+      "candidate": [
+        4.76376,
+        4.75225,
+        4.74552,
+        4.76977,
+        4.756369,
+        4.75927,
+        4.75482,
+        4.768849,
+        4.77097,
+        4.76602
+      ]
+    },
+    "medians_ms": {
+      "baseline": 5.0008745,
+      "candidate": 4.761515
+    },
+    "speedup": 1.050269609567543,
+    "copy_api_count": 0,
+    "gpu_concat_count": 3,
+    "captured_replays_bitwise": 3
+  },
+  "mapped": {
+    "wall_ms": {
+      "baseline": [
+        19.13832,
+        18.463189,
+        18.179919,
+        18.05442,
+        17.991199,
+        18.37701,
+        18.630139,
+        18.14912,
+        18.732919,
+        18.214889
+      ],
+      "candidate": [
+        4.94796,
+        4.89639,
+        4.92779,
+        5.43975,
+        4.76157,
+        4.93927,
+        4.926629,
+        5.93676,
+        4.75666,
+        4.78103
+      ]
+    },
+    "medians_ms": {
+      "baseline": 18.2959495,
+      "candidate": 4.9272095
+    },
+    "speedup": 3.713247731804381,
+    "copy_api_count": 0,
+    "gpu_concat_count": 3,
+    "captured_replays_bitwise": 3
+  },
+  "typed_fallback_cases": [
+    "F32-eligible-unequal bytes=6291456 hash=34758f69344e3029",
+    "F16-eligible-unequal bytes=3145728 hash=c52721eb5b9cf66d",
+    "I32-eligible-unequal bytes=6291456 hash=34758f69344e3029",
+    "BF16-eligible-unequal bytes=3145728 hash=c52721eb5b9cf66d",
+    "I8-eligible-unequal bytes=1572864 hash=ae1dbe65f5096a5f",
+    "F32-unaligned-byte-boundary bytes=6156 hash=699c80f99251546e",
+    "F32-shifted-view-canary bytes=6144 hash=25d122604e11fcbb",
+    "F32-general-dim0 bytes=12288 hash=323083149d76bfe8",
+    "F32-large-grid-old-path bytes=280000 hash=96486e4eb8f9caa8",
+    "F32-noncontiguous bytes=72 hash=6a1dfa3d71aece7e"
+  ],
+  "typed_gpu_launches": 5,
+  "mixed_stager_smoke": "PASS prior OFF dump byte comparison in receipt.json"
+}
