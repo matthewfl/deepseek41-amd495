@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <dlfcn.h>
 #include <string>
 #include <vector>
 using namespace luce::common;
@@ -109,7 +110,11 @@ int main(int argc,char**argv) {
   };
   for(float amp:{1.f,1e-6f,1e8f}){setinput(amp,0);check(amp);}
   // Inspect actual backend kernel nodes, rather than assuming the opt-in matched.
-  auto countfusion=[&](hipGraph_t graph){size_t n=0;H(hipGraphGetNodes(graph,nullptr,&n));std::vector<hipGraphNode_t>nodes(n);H(hipGraphGetNodes(graph,nodes.data(),&n));int hits=0;for(auto node:nodes){hipGraphNodeType type;H(hipGraphNodeGetType(node,&type));if(type==hipGraphNodeTypeKernel){hipKernelNodeParams params{};H(hipGraphKernelNodeGetParams(node,&params));const char*name=hipKernelNameRefByPtr(params.func,stream);printf("KERNEL_NODE %s\n",name?name:"UNKNOWN");need(name,"kernel identity available");hits+=std::string(name).find("ds4_hc_f32_partial")!=std::string::npos;}}return hits;};
+  void *symbols[2]={dlsym(RTLD_DEFAULT,"ds4_hc_f32_partial"),dlsym(RTLD_DEFAULT,"ds4_hc_f32_finish")};
+  void *functions[2]={}; const char* expected_names[2]={"ds4_hc_f32_partial","ds4_hc_f32_finish"};
+  for(int i=0;i<2;++i){need(symbols[i],"registered kernel D symbol");std::memcpy(&functions[i],symbols[i],sizeof(functions[i]));need(functions[i],"registered nonnull function pointer");const char*name=hipKernelNameRefByPtr(functions[i],stream);printf("QUALIFIED_FUNCTION symbol%s data_address%p function%p name%s\n",expected_names[i],symbols[i],functions[i],name?name:"UNNAMED");need(name&&std::strcmp(name,expected_names[i])==0,"exact registered kernel name");}
+  need(functions[0]!=functions[1],"distinct kernel functions");
+  auto countfusion=[&](hipGraph_t graph){size_t n=0;H(hipGraphGetNodes(graph,nullptr,&n));std::vector<hipGraphNode_t>nodes(n);H(hipGraphGetNodes(graph,nodes.data(),&n));int hits[2]={},unnamed=0;for(auto node:nodes){hipGraphNodeType type;H(hipGraphNodeGetType(node,&type));if(type==hipGraphNodeTypeKernel){hipKernelNodeParams params{};H(hipGraphKernelNodeGetParams(node,&params));const char*name=hipKernelNameRefByPtr(params.func,stream);printf("KERNEL_NODE func%p name%s\n",params.func,name?name:"UNNAMED_EXTERNAL");unnamed+=!name;for(int i=0;i<2;++i)hits[i]+=params.func==functions[i];}}printf("IDENTITY partial%d finish%d unnameable_external%d\n",hits[0],hits[1],unnamed);need(hits[0]==hits[1],"both exact fusion functions");return hits[0];};
   setinput(1,0);
   for(int arm=0;arm<int(arms.size());++arm){execute(arm,false);ggml_backend_synchronize(backend);hipGraph_t graph;hipGraphExec_t exec;H(hipStreamBeginCapture(stream,hipStreamCaptureModeThreadLocal));execute(arm,arm==1);H(hipStreamEndCapture(stream,&graph));int hits=countfusion(graph);printf("GUARD arm%d fusion_hits%d expected%d scratchbytes1638400 used%zu physical%zu\n",arm,hits,int(arm==1),bank->snapshot().used,bank->snapshot().physical);need(hits==int(arm==1),"actual fusion kernel positive/negative guard");H(hipGraphInstantiate(&exec,graph,nullptr,nullptr,0));
    for(int repeat=0;repeat<2;++repeat){std::vector<float> expected_split,expected_collapse;if(arm==1){setinput(1,unsigned(repeat+1));check(1);expected_split=get(split);expected_collapse=get(collapse);H(hipMemsetAsync(split->data,0xff,ggml_nbytes(split),stream));H(hipMemsetAsync(collapse->data,0xff,ggml_nbytes(collapse),stream));}H(hipMemsetAsync(arms[arm].mix->data,0xff,ggml_nbytes(arms[arm].mix),stream));H(hipGraphLaunch(exec,stream));H(hipStreamSynchronize(stream));auto observed=get(arms[arm].mix);for(float v:observed)need(std::isfinite(v),"guard/capture finite");if(arm==1){compare(get(arms[0].mix),observed,"changed_input_capture_mix");compare(expected_split,get(split),"changed_input_capture_split");need(expected_collapse==get(collapse),"changed input captured collapse exact");}}

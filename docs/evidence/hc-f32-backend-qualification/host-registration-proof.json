@@ -1,0 +1,127 @@
+{
+  "source": "/home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/ds4-hc-host-x86_64-pc-linux-gnu.s",
+  "sha256": "05dc99a867fd3a4e928899c1efd9612f6d74eb7cbed2a76738858769321ad341",
+  "snippets": [
+    {
+      "line": 3802,
+      "assembly": [
+        "\tmovl\t48(%rsp), %edx",
+        "\tmovq\t24(%rsp), %rcx",
+        "\tmovl\t32(%rsp), %r8d",
+        "\tmovq\tds4_hc_f32_partial@GOTPCREL(%rip), %rdi",
+        "\tleaq\t80(%rsp), %r9",
+        "\tpushq\t8(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tpushq\t24(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tcallq\thipLaunchKernel@PLT",
+        "\taddq\t$120, %rsp",
+        "\t.cfi_adjust_cfa_offset -120",
+        "\tretq",
+        ".Lfunc_end30:",
+        "\t.size\t__device_stub__ds4_hc_f32_partial, .Lfunc_end30-__device_stub__ds4_hc_f32_partial"
+      ]
+    },
+    {
+      "line": 3842,
+      "assembly": [
+        "\tmovl\t56(%rsp), %edx",
+        "\tmovq\t32(%rsp), %rcx",
+        "\tmovl\t40(%rsp), %r8d",
+        "\tmovq\tds4_hc_f32_finish@GOTPCREL(%rip), %rdi",
+        "\tleaq\t80(%rsp), %r9",
+        "\tpushq\t16(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tpushq\t32(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tcallq\thipLaunchKernel@PLT",
+        "\taddq\t$120, %rsp",
+        "\t.cfi_adjust_cfa_offset -120",
+        "\tretq",
+        ".Lfunc_end31:",
+        "\t.size\t__device_stub__ds4_hc_f32_finish, .Lfunc_end31-__device_stub__ds4_hc_f32_finish"
+      ]
+    },
+    {
+      "line": 3944,
+      "assembly": [
+        "\tmovl\t40(%rsp), %r8d",
+        ".Ltmp6:                                 # EH_LABEL",
+        "\t.cfi_escape 0x2e, 0x10",
+        "\tmovq\tds4_hc_f32_partial@GOTPCREL(%rip), %rdi",
+        "\tleaq\t112(%rsp), %r9",
+        "\tpushq\t8(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tpushq\t24(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tcallq\thipLaunchKernel@PLT",
+        "\taddq\t$16, %rsp",
+        "\t.cfi_adjust_cfa_offset -16",
+        ".Ltmp7:                                 # EH_LABEL",
+        ".LBB32_5:",
+        "\tmovl\t16(%r14), %esi"
+      ]
+    },
+    {
+      "line": 4004,
+      "assembly": [
+        "\tmovl\t40(%rsp), %r8d",
+        ".Ltmp14:                                # EH_LABEL",
+        "\t.cfi_escape 0x2e, 0x10",
+        "\tmovq\tds4_hc_f32_finish@GOTPCREL(%rip), %rdi",
+        "\tleaq\t112(%rsp), %r9",
+        "\tpushq\t16(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tpushq\t32(%rsp)",
+        "\t.cfi_adjust_cfa_offset 8",
+        "\tcallq\thipLaunchKernel@PLT",
+        "\taddq\t$16, %rsp",
+        "\t.cfi_adjust_cfa_offset -16",
+        ".Ltmp15:                                # EH_LABEL",
+        ".LBB32_10:",
+        ".Ltmp17:                                # EH_LABEL"
+      ]
+    },
+    {
+      "line": 4434,
+      "assembly": [
+        "\txorps\t%xmm0, %xmm0",
+        "\tmovups\t%xmm0, 16(%rsp)",
+        "\tmovups\t%xmm0, (%rsp)",
+        "\tmovq\tds4_hc_f32_partial@GOTPCREL(%rip), %rsi",
+        "\tleaq\t.L__unnamed_1(%rip), %rcx",
+        "\tmovq\t%rbx, %rdi",
+        "\tmovq\t%rcx, %rdx",
+        "\tmovl\t$-1, %r8d",
+        "\txorl\t%r9d, %r9d",
+        "\tcallq\t__hipRegisterFunction@PLT",
+        "\txorps\t%xmm0, %xmm0",
+        "\tmovups\t%xmm0, 16(%rsp)",
+        "\tmovups\t%xmm0, (%rsp)",
+        "\tmovq\tds4_hc_f32_finish@GOTPCREL(%rip), %rsi",
+        "\tleaq\t.L__unnamed_2(%rip), %rcx"
+      ]
+    },
+    {
+      "line": 4444,
+      "assembly": [
+        "\txorps\t%xmm0, %xmm0",
+        "\tmovups\t%xmm0, 16(%rsp)",
+        "\tmovups\t%xmm0, (%rsp)",
+        "\tmovq\tds4_hc_f32_finish@GOTPCREL(%rip), %rsi",
+        "\tleaq\t.L__unnamed_2(%rip), %rcx",
+        "\tmovq\t%rbx, %rdi",
+        "\tmovq\t%rcx, %rdx",
+        "\tmovl\t$-1, %r8d",
+        "\txorl\t%r9d, %r9d",
+        "\tcallq\t__hipRegisterFunction@PLT",
+        "\txorps\t%xmm0, %xmm0",
+        "\tmovups\t%xmm0, 16(%rsp)",
+        "\tmovups\t%xmm0, (%rsp)",
+        "\tleaq\t_ZL22ds4_argmax_pair_kernelPKfPfliii(%rip), %rsi",
+        "\tleaq\t.L__unnamed_3(%rip), %rcx"
+      ]
+    }
+  ],
+  "conclusion": "Dsymbol address is passed directly to launch and __hipRegisterFunction; dereferenced value is the device stub, not the registration key."
+}
