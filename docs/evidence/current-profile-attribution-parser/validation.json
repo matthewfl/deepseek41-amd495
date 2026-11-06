@@ -1,0 +1,126 @@
+{
+  "scope": "terminal HTTP request window; SDK instrumented attribution, not untraced performance",
+  "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1",
+  "window": {
+    "start_ns": 151910279326129,
+    "end_ns": 152081789415197,
+    "wall_ns": 171510089068,
+    "offset_ns": 2,
+    "clock_boundary_uncertainty_ns": 72,
+    "definition": "earliest request_started_monotonic to latest request start+TTFT, converted by bracketed CLOCK_BOOTTIME offset"
+  },
+  "native_PID": "387877",
+  "controller_PID_verified": true,
+  "workload": {
+    "expected_context_tokens": 16384,
+    "actual_context_tokens": 16384,
+    "streams": 4,
+    "accepted": true,
+    "all_prompts_fresh": true,
+    "prefill_fresh_tokens": 65536,
+    "prefill_cached_tokens": 0,
+    "reported_fresh_TPS": 382.11163177703685,
+    "requests": [
+      {
+        "response_id": "chatcmpl_0000000000000091",
+        "actual_prompt_tokens": 16384,
+        "prefilled_tokens": 16384,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 151910.279354147,
+        "time_to_first_token_s": 171.51006024799426
+      },
+      {
+        "response_id": "chatcmpl_0000000000000090",
+        "actual_prompt_tokens": 16384,
+        "prefilled_tokens": 16384,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 151910.279342457,
+        "time_to_first_token_s": 171.5100721079798
+      },
+      {
+        "response_id": "chatcmpl_000000000000008f",
+        "actual_prompt_tokens": 16384,
+        "prefilled_tokens": 16384,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 151910.279356477,
+        "time_to_first_token_s": 171.5100587180059
+      },
+      {
+        "response_id": "chatcmpl_000000000000008e",
+        "actual_prompt_tokens": 16384,
+        "prefilled_tokens": 16384,
+        "cached_prefix_tokens": 0,
+        "cold_prefill_sample_complete": true,
+        "request_started_monotonic": 151910.279326127,
+        "time_to_first_token_s": 171.51008830801584
+      }
+    ]
+  },
+  "kernel_count": 291574,
+  "kernel_intervals": {
+    "calls": 291574,
+    "summed_ns": 143238880407,
+    "union_ns": 143238868776,
+    "summed_fraction_HTTP": 0.8351629993627309,
+    "union_fraction_HTTP": 0.8351629315474783
+  },
+  "outside_recorded_kernel_union_ns": 28271220292,
+  "correlation_status": {
+    "unique": 291574
+  },
+  "temporal_closure": {
+    "host_partition_minus_http_ns": 0,
+    "phase_gpu_minus_whole_ns": 0,
+    "band_gpu_minus_whole_ns": 0,
+    "family_overlap_ns": 3671,
+    "same_rank_leaf_overlap_events": 0,
+    "markers_clipped_to_HTTP": 0,
+    "kernels_split_at_phase_boundaries": 0,
+    "unassigned_gpu_ns": 178289760
+  },
+  "inputs": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/sdk/cohort16k-cpu-hip_marker_api_trace.csv": {
+      "bytes": 73679596,
+      "sha256": "1b2e0aa7dee3c2c948a909d08f49d631bc79d43362ea3ca7184b7e0c044fa6ee"
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/sdk/cohort16k-cpu-hip_kernel_trace.csv": {
+      "bytes": 63050754,
+      "sha256": "66450d8ab9083a176b37b4ac25003858eb66ca27588cc59ae42f9b8789c8280d"
+    },
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/sdk/cohort16k-cpu-hip_hip_api_trace.csv": {
+      "bytes": 206079854,
+      "sha256": "76f70419961a500a84ad0e250c238880a1cb04eaf4de73d050e441fb8a0295c4"
+    }
+  },
+  "metadata_hashes": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control-result.json": "782789c13a1e2f860ef06178638c9f6f8317a4d37d1dbb879ed1f77f5f676307",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/launcher-result.json": "df4d721d233a2334088d2d2e0110346ae9e509ff46bf0b379fbcfa85c715af4d",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control16k/summary.json": "0501887d81e7da2cc82543fd237f6c6d56c5f8de0b0cbf19058d2383624514c1",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/query-clock-before.json": "d6096f34ae234d6646c7c0e7bead3e560166e10f37a47c157709cbc5201f3327",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/query-clock-after.json": "f44cfbcddf037c6b845092470ab497bd704f59d73814a89b4e05d9eb7bb499d6",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control16k/stream-0.json": "f6fb6bfbaae4856f5e880565b2c18155486e12745535afa13fec5e71d086e9cc",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control16k/stream-1.json": "a8b1b5bfa5f1cfbab536206833ad2f8f00175209415b0c28ea896de391f60ac1",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control16k/stream-2.json": "70bcc6d69ccccc26e36d4818b56eedec774dbbcd952e7c159d7607a04074a6ff",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four16k-cpu-hip-profile-v1/control16k/stream-3.json": "34fa4b55ba4b51ba9193e5a113529f9f1e6b996ab21113629847ad0c5336b2f8"
+  },
+  "parser_sha256": "655e24f3e40a503d439ea2d221fbdf82afee67e26613760c45b73e247b932531",
+  "source_scope": [
+    "Kernel correlation uses native PID from unique cohort markers because kernel CSV lacks Process_Id; HIP correlation must be unique within that PID.",
+    "Launch ownership uses HIP API interval wholly inside one exclusive cohort segment; cross-boundary or ambiguous mappings stay UNASSIGNED.",
+    "most_specific_ROCTX_scope is independent nested leaf attribution, not an additive parent+child budget.",
+    "Each dispatch counted once per report grouping. Family and launch-phase unions can overlap; sums are not global busy or critical path.",
+    "Kernel union includes only traced kernels, not SDMA or physical utilization. Uncovered wall is not automatically CPU or removable time.",
+    "No DDR bandwidth/FLOPs estimates, hardware roof, old-time scaling or serving speedup projection.",
+    "Per-band markers report actual observations; do not assume forty active layers/four members/effective rows."
+  ],
+  "parser_input_helpers": {
+    "bench/analyze_prefill_bands.py": "d77a29f39903a50cfffaac73a2bc17989cb58a137ed0b4cfe75d79322b299139",
+    "bench/analyze_cohort_phase_markers.py": "5cbf1b58b1a8db04bf9f0e06be851d58748cf4edaf71125ff20ddd15f5ace232",
+    "bench/analyze_cpu_hip_gaps.py": "a1749fef98d1095cde3ad073e62415061ea35cda9bae1566c667567e033e525b"
+  },
+  "validation_handle": 66474,
+  "validation_status": "terminal0; single CPU thread, nice19; finalized older16k only; currentv4 untouched"
+}
