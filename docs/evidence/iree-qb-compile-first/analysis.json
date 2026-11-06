@@ -1,0 +1,253 @@
+{
+  "scope": "One defaultIREE3.13.0denseQ_BpureBF16GEMM, notVM/engine/MXFP8/fullPREP/universalcompilerverdict",
+  "original_session": 13100,
+  "run_result": {
+    "exit": 0,
+    "reason": "normal",
+    "wall_s": 16.465023539989488,
+    "pins_before_after_equal": true,
+    "native_maps_pass": true,
+    "telemetry_errors": [],
+    "known_process_tree": [
+      641457,
+      641482
+    ]
+  },
+  "operation_GFLOPs": 171.79869184,
+  "median": {
+    "0": {
+      "median_event_ms": 7.09659836,
+      "useful_TFLOPs": 24.20859729195665
+    },
+    "1": {
+      "median_event_ms": 11.799281756,
+      "useful_TFLOPs": 14.560097418865299
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "baseline_ms": 7.1114341415,
+      "candidate_ms": 11.795864661500001,
+      "baseline_over_candidate": 0.6028751893628191,
+      "baseline_TFLOPs": 24.158093630852758,
+      "candidate_TFLOPs": 14.564315272345072,
+      "material_1p20_gate": false
+    },
+    {
+      "round": 1,
+      "baseline_ms": 7.079076369499999,
+      "candidate_ms": 11.799281756,
+      "baseline_over_candidate": 0.5999582445685943,
+      "baseline_TFLOPs": 24.268517935502125,
+      "candidate_TFLOPs": 14.560097418865299,
+      "material_1p20_gate": false
+    }
+  ],
+  "windows": [
+    {
+      "round": 0,
+      "order": 0,
+      "arm": 0,
+      "calls": 144,
+      "eventmean_ms": 7.142591582,
+      "active_ms": 1028.533188,
+      "cpuwall_ms": 1029.335039
+    },
+    {
+      "round": 0,
+      "order": 1,
+      "arm": 1,
+      "calls": 96,
+      "eventmean_ms": 11.836502075,
+      "active_ms": 1136.304199,
+      "cpuwall_ms": 1136.845506
+    },
+    {
+      "round": 0,
+      "order": 2,
+      "arm": 1,
+      "calls": 96,
+      "eventmean_ms": 11.755227248,
+      "active_ms": 1128.501816,
+      "cpuwall_ms": 1128.892767
+    },
+    {
+      "round": 0,
+      "order": 3,
+      "arm": 0,
+      "calls": 144,
+      "eventmean_ms": 7.080276701,
+      "active_ms": 1019.559845,
+      "cpuwall_ms": 1020.635749
+    },
+    {
+      "round": 1,
+      "order": 0,
+      "arm": 0,
+      "calls": 144,
+      "eventmean_ms": 7.112920019,
+      "active_ms": 1024.260483,
+      "cpuwall_ms": 1025.24258
+    },
+    {
+      "round": 1,
+      "order": 1,
+      "arm": 1,
+      "calls": 96,
+      "eventmean_ms": 11.829828898,
+      "active_ms": 1135.663574,
+      "cpuwall_ms": 1136.283196
+    },
+    {
+      "round": 1,
+      "order": 2,
+      "arm": 1,
+      "calls": 96,
+      "eventmean_ms": 11.768734614,
+      "active_ms": 1129.798523,
+      "cpuwall_ms": 1130.380306
+    },
+    {
+      "round": 1,
+      "order": 3,
+      "arm": 0,
+      "calls": 144,
+      "eventmean_ms": 7.04523272,
+      "active_ms": 1014.513512,
+      "cpuwall_ms": 1015.73451
+    }
+  ],
+  "numerical_pre_post": [
+    {
+      "name": "CPU_vs_rocBLAS",
+      "elements": 67108864,
+      "signal": 67108861,
+      "nmse": 1.79175157782e-10,
+      "maxabs": 0.125,
+      "unequal": 91180
+    },
+    {
+      "name": "CPU_vs_IREE",
+      "elements": 67108864,
+      "signal": 67108863,
+      "nmse": 1.80997051249e-10,
+      "maxabs": 0.125,
+      "unequal": 91166
+    },
+    {
+      "name": "rocBLAS_vs_IREE",
+      "elements": 67108864,
+      "signal": 67108863,
+      "nmse": 2.8971372101e-10,
+      "maxabs": 0.125,
+      "unequal": 92207
+    },
+    {
+      "name": "CPU_vs_rocBLAS",
+      "elements": 67108864,
+      "signal": 67108861,
+      "nmse": 1.79175157782e-10,
+      "maxabs": 0.125,
+      "unequal": 91180
+    },
+    {
+      "name": "CPU_vs_IREE",
+      "elements": 67108864,
+      "signal": 67108863,
+      "nmse": 1.80997051249e-10,
+      "maxabs": 0.125,
+      "unequal": 91166
+    },
+    {
+      "name": "rocBLAS_vs_IREE",
+      "elements": 67108864,
+      "signal": 67108863,
+      "nmse": 2.8971372101e-10,
+      "maxabs": 0.125,
+      "unequal": 92207
+    }
+  ],
+  "FP64_spots": [
+    [
+      "CPU",
+      "0"
+    ],
+    [
+      "rocBLAS",
+      "0"
+    ],
+    [
+      "IREE",
+      "0"
+    ],
+    [
+      "rocBLAS",
+      "0"
+    ],
+    [
+      "IREE",
+      "0"
+    ]
+  ],
+  "immutable_inputs": [
+    [
+      "X",
+      "2621440",
+      "98f887aa346b67cb"
+    ],
+    [
+      "W",
+      "41943040",
+      "1a0b0e7f740fd8ab"
+    ],
+    [
+      "X",
+      "2621440",
+      "98f887aa346b67cb"
+    ],
+    [
+      "W",
+      "41943040",
+      "1a0b0e7f740fd8ab"
+    ]
+  ],
+  "verdict": "NUMERICAL_PASS_MATERIAL_GATE_FAIL",
+  "no_bitexact_claim": true,
+  "no_integration_or_new_variant": true,
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/qb.mlir": "c15cbb2ffe84687233eeacff0c1afd404a6c9a0a772eb000b5af77b23213f53f",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/source-plan.json": "10d1063b9fdb0aa3aca93bcda5765c7404d2ab2f6b565c09a7b0615d7d6c7d32",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/compile-command.json": "68b4ce848cee37939dc7da537f9fa9e6fca12fc2935463c4c50fdfb14cb2b74a",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/compile-result.json": "0573df556d44216481bea4793c2b47c2da8d0e98df7d4e5351ce714123ac1e63",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v1/compile-result.json": "afe1b4f8422067eddd0450b5a3cefcb879ea3cda8c3a44fcc1b5626986395bcb",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v1/compile.log": "939c3f920a6140c0061c3d6f0ef5098ca2d098a67898c1a07ff149fd73498d93",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.rocmasm": "e334be435b71b780a67424004d29bbc045872a937cd80bdcf245671d786f7ea5",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.optimized.ll": "048946049d36d6aeee140a80b36ea3efc681761861321755c7bbee38ae72eec8",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/configured_module_qb_dispatch_0.mlir": "8b79f0047db1608b8a235a71a98ce806cf33bb83b83f2700ad74e919dad2f07d",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.hsaco": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/qb.vmfb": "f95ad7c0600bd0abc9d54c3b28b77ca086d168357b4125555581f6a03ebe30bd",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host": "b7952212df4d46d1463a749faa81e86f869037f60d8a79a11d8b31f8ab88ff9e",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host.cpp": "81fb42d734a31c7f27305f7d1eeb8cee4b64d4bd5575debf9c1b9e35d57ceea6",
+    "/home/llm-server/ds41-prep-packet/bench/run_iree_qb_module.py": "3ef4eed556b0d1783bfeb0f68fdb347c48c4330848d11faa259d7baa1ad50436",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91",
+    "/opt/rocm/lib/libhsa-runtime64.so.1.18.0": "94ad6c085a80ad77b8effa4f6d441f0d2aa9689e468308493ff8716163b36bfa",
+    "/opt/rocm/lib/libhipblas.so.3.2": "8627486a1920033e858fa5bebb3bdc0c95670af63bdc5a4eb90f84f35cefc34b",
+    "/opt/rocm/lib/librocblas.so.5.2": "9f1f808ac10d3aed67d2893ad83a840311362db6b25d0eacdb3c7fcc60923c9b",
+    "/usr/lib/libopenblas.so.0.3": "b816e536dd0dbf28b00052d2af6e731a15cc83d52042d2c5277cc77bd1db3bf6"
+  },
+  "receipt_sha256": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/run-v1/plan.json": "9b15cfe65220b81925c8076d49c7ea922d5f1744024a90113705b9629e347f71",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/run-v1/gdb.log": "699ffc7d7e827984c0fdd9b37e5998457543adb67aa421e0399d8bb4606d1df0",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/run-v1/run-result.json": "1f0dc1949fff632ff7e807a388f48f9c794866ade05f6b053be657bf4a636a89",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/run-v1/actual-loaded-maps.txt": "fb8782e00f0d52652f08a8aa2e8c39ca5de103201435d4031fdd112209b90de8",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/run-v1/gpu-metrics.jsonl": "7e985c5c7c2357545ae0a5575c50e81f30dd4f8ba71bce729595bf06a7fe4e2e"
+  },
+  "telemetry_full264B_samples": 326,
+  "caveats": [
+    "Compilerdefaulttwo-stageTileAndFuse only; noautotuningtested.",
+    "PureBF16input/weight/outputedge; MXFP8decode/F32graphrestore nottimed.",
+    "FulloutputsarefiniteandpasspredeclaredCKthresholds, butnotbitexact; maxabs/mismatchcountsretained.",
+    "No power/frequency causal normalization or fullmodelTPSprojection."
+  ]
+}
