@@ -40,12 +40,19 @@ measured residency or throughput. Current baseline instructions match the
 retained baseline; the candidate adds integer address work but no extra matrix
 pass, global traffic or barriers.
 
-A bounded correctness-first complete-operation comparison is now being prepared
-with independent host ABI review. The fixed candidate must pass full-output,
-reference, tail and ownership checks before timing. Integration requires at
-least 1.20x speedup at both representative route counts (128 and 341 per expert),
-with both paired rounds agreeing in direction. No new tile variants or full-model
-run are authorized by this test. Production defaults remain unchanged.
+The fixed complete-operation test completed normally (original handle 95360).
+Both route counts passed full F32 baseline/candidate bit equality, independent
+canonical Q2-to-BF16 CPU reference, FP64 spots, poison/tail/guard and immutable
+owner checks before and after timing. The predeclared 1.20x integration gate
+failed: speedups were 0.99821x at 128 routes per expert and 1.04963x at 341.
+The two paired rounds agree at each size. No integration, source variants or
+new full-model run follow from this result; production remains unchanged.
+Raw evidence is `~/.cache/ds41-runs/q2-xor-module-host-v1`.
+
+One bounded q341 instruction trace is authorized to explain whether the resource
+change alters recorded wave concurrency and stage cadence, and what added work
+absorbs any benefit. This diagnostic cannot replace the failed performance gate
+or establish whole-device residency from sampled waves.
 
 ## Current PREP diagnostic qualification
 
