@@ -76,8 +76,13 @@ compile rejection and packed source estimate. See the
 The next architecture discriminator is a standalone IREE-compiled Q_B GEMM.
 The [source gate](evidence/iree-qb-compile-first/source-gate.md) identifies explicit
 gfx1151 BF16 WMMA support and software-pipeline/tuning interfaces. One exact-layout
-compile must preserve BF16 operands, F32 accumulation and canonical BF16 output
-rounding, and demonstrate actual WMMA code before any GPU timing. No engine port,
+compile has preserved BF16 operands, F32 accumulation and canonical BF16 output
+rounding in one fused dispatch, with actual gfx1151 WMMA instructions and no
+global F32 intermediate or separate transpose kernel. The generated code uses
+239 VGPRs and 18 KiB LDS without spills. A standalone, numerical-first native HIP
+comparison against rocBLAS is prepared; its CPU reference, physical layouts and
+launch ABI have passed independent source review. GPU timing is still pending.
+See the [compile evidence](evidence/iree-qb-compile-first/compile-gate.json). No engine port,
 throughput gain or general IQ2 decoder fusion is established. Q_B alone is too
 small to close the system gap; this probes whether a different compiler can
 supply a useful matrix operand-delivery engine for broader subsequent work.
