@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "ranges": [
+      [
+        "0x547274",
+        "0x547498"
+      ],
+      [
+        "0x54749c",
+        "0x5474a4"
+      ],
+      [
+        "0x5474d4",
+        "0x5475b8"
+      ]
+    ],
+    "counts": {
+      "entries": 131,
+      "VALU": 85,
+      "VMEM": 9,
+      "mul_f32": 8,
+      "RNE_add3": 8,
+      "control_or_delay": 37
+    }
+  },
+  "candidate": {
+    "ranges": [
+      [
+        "0x54a1d4",
+        "0x54a228"
+      ],
+      [
+        "0x54a4f8",
+        "0x54a798"
+      ]
+    ],
+    "counts": {
+      "entries": 132,
+      "VALU": 112,
+      "VMEM": 0,
+      "mul_f32": 0,
+      "RNE_add3": 0,
+      "control_or_delay": 20
+    }
+  },
+  "caveat": "One native DOWN BIG first-packet region: lexical emitted entries including branch alternatives, not executed count; candidate normal-only arm, baseline canonical sign alternatives included. Excludes LDS store and most addressing. Candidate gets favorable exclusion of fallback. No throughput inference."
+}
