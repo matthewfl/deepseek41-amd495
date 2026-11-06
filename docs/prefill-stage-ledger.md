@@ -509,3 +509,22 @@ and immutable-input/module checks pass; original91507 exited normally.
 The1.2×-both-cases followup gate fails. No integration, full-model rerun or
 extra profile follows. Generic-address participation in LGKM counters is not
 a demonstrated material runtime bottleneck for this matched fixture.
+
+### Decoded-register pipeline with smaller wave tile: measured and closed
+
+The [WTM16/512-thread control](evidence/iq2-wtm16-regpipe/README.md) retains
+BM128/BN128/K64 and ascending matrix arithmetic, halves per-wave accumulators,
+and overlaps next decoded packets with intervening matrix groups. CPU maps and
+independent review pass. Actual compile191VGPR/55296LDS/private0 permits an
+eight-wave resource ceiling; exact emitted interleave is retained, all259
+baseline bodies unchanged. Actual runtime residency is unmeasured. The design
+also increases aggregate fragment LDS reads50%; epilogue iteration count falls.
+
+Full-GU ABBA×2 median window means: q1282.298602→2.360906ms (0.97361×),
+q3415.985086→6.020453ms (0.99413×). Both rounds lose in both cases. Full
+pre/post F32/BF16, CPU-decoded references, FP64 spots, changing-scale and
+immutable-input/module gates pass; original74068 exited normally. The intended
+compiled schedule/resource improvement therefore does not establish faster
+complete execution. This test does not independently attribute the loss to LDS
+traffic, occupancy, decoder overlap or scheduling. No integration or additional
+variant follows. Production and measured server TPS remain unchanged.
