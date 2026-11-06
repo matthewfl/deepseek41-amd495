@@ -1,0 +1,75 @@
+{
+  "scope": "private canonical IQ2 GU wave-width redistribution; no production promotion; no whole-model TPS claim",
+  "resources": [
+    {
+      "metadata": "resources-w32.txt",
+      "symbol": "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "vgpr_count": 253,
+      "sgpr_count": 46,
+      "group_segment_fixed_size": 55296,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "wavefront_size": 32,
+      "workgroup_processor_mode": 1
+    },
+    {
+      "metadata": "resources.txt",
+      "symbol": "_ZN12_GLOBAL__N_112compact_gu64EPKhS1_mPKtPfPtbPKiS7_S7_PKjiif",
+      "vgpr_count": 156,
+      "sgpr_count": 55,
+      "group_segment_fixed_size": 55296,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "wavefront_size": 64,
+      "workgroup_processor_mode": 1
+    }
+  ],
+  "scenarios": [
+    {
+      "queries": 128,
+      "scope": "synthetic uniform expert count; q341 is tail count, NOT actual roster replay",
+      "arms_ms": {
+        "0": [
+          3.16646385,
+          3.17200255
+        ],
+        "1": [
+          3.14765263,
+          3.15541649
+        ]
+      },
+      "ratio_of_window_means": 1.0056158800302033,
+      "normal0": true,
+      "full_output_bitexact": true
+    },
+    {
+      "queries": 341,
+      "scope": "synthetic uniform expert count; q341 is tail count, NOT actual roster replay",
+      "arms_ms": {
+        "0": [
+          7.91225624,
+          7.08636618
+        ],
+        "1": [
+          7.8067503,
+          7.51804066
+        ]
+      },
+      "ratio_of_window_means": 0.9787162812953633,
+      "normal0": true,
+      "full_output_bitexact": true
+    }
+  ],
+  "environment": {},
+  "hashes": {
+    "gfx1151.hsaco": "e75222437040d167219b0dbdb273d5b71ab58c6113b7aac8ee554220181c2831",
+    "gfx1151-w32.hsaco": "8c840386221e9f10242d6b0976007891bfed8a0e44a41a8d54b47ad0d595b5cd",
+    "compact-gu-wave64.cu": "48f05ceae8d9fc616ff7cfb817ed7f074bceb96ac55b4108be189df501f8d0e5",
+    "fixture-w32.cu": "c0ea0adcca104a6dbc6e6ba889e601dbe15411931f17aa56f40a12079f53395a",
+    "fixture.inc": "82d510171e481be79836a9fea6cd71c30bcaabe4876cef992232af451842c40c",
+    "fixture": "5757938d4ef1ed42230179b9575863a7f26801ac7338a0a6d568deaa5848b74a"
+  },
+  "conclusion": "no reliable material improvement; closed without geometry sweep"
+}

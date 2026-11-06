@@ -1,0 +1,42 @@
+In file included from /home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/compact-gu-wave64.cu:34:
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:185:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  185 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(alo[i], blo, acc[i][j]);
+      |                                 ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-q8f16.cuh:186:33: error: '__builtin_amdgcn_wmma_f32_16x16x16_f16_w32' needs target feature gfx11-insts,wavefrontsize32
+  186 |                     acc[i][j] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(ahi[i], bhi, acc[i][j]);
+      |                                 ^
+In file included from /home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/compact-gu-wave64.cu:35:
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb-w8a8.cuh:38:12: error: '__builtin_amdgcn_wmma_i32_16x16x16_iu8_w32' needs target feature gfx11-insts,wavefrontsize32
+   38 |     return __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(true, a, true, b, c, true);
+      |            ^
+13 errors generated when compiling for gfx1151.

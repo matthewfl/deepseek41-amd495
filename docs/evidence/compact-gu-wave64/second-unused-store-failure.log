@@ -1,0 +1,7 @@
+/home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/compact-gu-wave64.cu:113:86: error: use of undeclared identifier 'mq_f2h_sat'
+  113 |                 if constexpr (DH_F16) return (uint32_t) __builtin_bit_cast(uint16_t, mq_f2h_sat(a)) | ((uint32_t) __builtin_bit_cast(uint16_t, mq_f2h_sat(b)) << 16);
+      |                                                                                      ^~~~~~~~~~
+/home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/compact-gu-wave64.cu:113:144: error: use of undeclared identifier 'mq_f2h_sat'
+  113 |                 if constexpr (DH_F16) return (uint32_t) __builtin_bit_cast(uint16_t, mq_f2h_sat(a)) | ((uint32_t) __builtin_bit_cast(uint16_t, mq_f2h_sat(b)) << 16);
+      |                                                                                                                                                ^~~~~~~~~~
+2 errors generated when compiling for gfx1151.

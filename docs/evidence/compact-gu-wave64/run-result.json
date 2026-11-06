@@ -1,0 +1,12 @@
+[
+  {
+    "queries": 128,
+    "returncode": 0,
+    "gdb_log": "/home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/gdb-q128.log"
+  },
+  {
+    "queries": 341,
+    "returncode": 0,
+    "gdb_log": "/home/llm-server/.cache/ds41-runs/compact-gu-wave64-v1/gdb-q341.log"
+  }
+]
