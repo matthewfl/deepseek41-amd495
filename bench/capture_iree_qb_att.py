@@ -64,7 +64,7 @@ try:
  # Host timing output is retained only as fixture execution evidence; never a new performance result.
  import csv
  rows=list(csv.DictReader((out/'capture/iree-qb_kernel_trace.csv').open()));matches=[x for x in rows if x['Kernel_Name']=='qb_dispatch_0_matmul_like_2048x32768x1280_bf16xbf16xf32'];assert matches;matches.sort(key=lambda x:int(x['Dispatch_Id']))
-  ui=[d for d in (out/'capture').glob('ui_output*_dispatch_*')if d.is_dir()];assert len(ui)==1;assert int(re.search(r'_dispatch_(\d+)',ui[0].name).group(1))==int(matches[0]['Dispatch_Id'])
+ ui=[d for d in (out/'capture').glob('ui_output*_dispatch_*')if d.is_dir()];assert len(ui)==1;assert int(re.search(r'_dispatch_(\d+)',ui[0].name).group(1))==int(matches[0]['Dispatch_Id'])
  raw=list((out/'capture').glob('*.att'));assert len(raw)==1 and raw[0].stat().st_size<67108864
  objects=list((out/'capture').glob('*code_object*.out'));assert sum(sha(f)==sha(code)for f in objects)==1
  (out/'selection-closure.json').write_text(json.dumps({'first_matching_dispatch_id':matches[0]['Dispatch_Id'],'matching_calls':len(matches),'raw_files':{str(f):f.stat().st_size for f in raw},'selected_HSACO_sha256':sha(code),'codeobject_match_count':1,'wave_integrity':'PENDING_OFFLINE_ENTRY_END_WMMA1280_BARRIER80_TIMESTAMP_SCOPE_CHECK','instrumented_timing_not_performance':True},indent=2)+'\n')
