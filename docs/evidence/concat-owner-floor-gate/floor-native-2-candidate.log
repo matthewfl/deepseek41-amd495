@@ -1,0 +1,21 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+OWNER ptr=0x7fff9c200000 bytes=524288 type=2 host=(nil) device=0x7fff9c200000 buft=ROCm0
+OWNER ptr=0x7fff9c280000 bytes=524288 type=2 host=(nil) device=0x7fff9c280000 buft=ROCm0
+OWNER ptr=0x7fff9c300000 bytes=1048576 type=2 host=(nil) device=0x7fff9c300000 buft=ROCm0
+FLOOR window=0 repeats=100 wall_ms=0.0194389
+FLOOR window=1 repeats=100 wall_ms=0.0096975
+FLOOR window=2 repeats=100 wall_ms=0.0100045
+FLOOR window=3 repeats=100 wall_ms=0.0097939
+FLOOR window=4 repeats=100 wall_ms=0.0098362
+PASS 1MiB full byte oracle
+PASS physical refund
+[Inferior 1 (process 485376) exited normally]

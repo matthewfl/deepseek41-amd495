@@ -334,6 +334,35 @@ static __global__ void concat_contiguous_flat(
 // contiguous concatenations, including locked mapped owners. Other layouts
 // and devices retain the original dispatch.
 #if defined(GGML_USE_HIP)
+static bool concat_local_cuda_owners(ggml_backend_cuda_context & ctx,
+                                     const ggml_tensor * src0,
+                                     const ggml_tensor * src1,
+                                     const ggml_tensor * dst) {
+    // Cache the already initialized backend type, not physical pointer probes.
+    // Normal locked-host spill retains this same local CUDA buffer type.
+    static thread_local int cached_device = -1;
+    static thread_local ggml_backend_buffer_type_t cached_type = nullptr;
+    if (cached_device != ctx.device) {
+        cached_type = ggml_backend_cuda_buffer_type(ctx.device);
+        cached_device = ctx.device;
+    }
+    if (!cached_type) {
+        return false;
+    }
+    for (const ggml_tensor * tensor : {src0, src1, dst}) {
+        // Gallocr may leave ownership on a view's parent. Unknown/cyclic or
+        // excessively deep metadata takes the original path, never raw memory.
+        for (unsigned depth = 0; tensor && !tensor->buffer && tensor->view_src && depth < 64; ++depth) {
+            tensor = tensor->view_src;
+        }
+        if (!tensor || !tensor->buffer ||
+            ggml_backend_buffer_get_type(tensor->buffer) != cached_type) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static __global__ void concat_outer1_uint4(const uint4 * x, const uint4 * y, uint4 * dst,
                                          size_t count0, size_t total) {
     for (size_t i = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
@@ -365,7 +394,8 @@ static void concat_cuda_typed(ggml_backend_cuda_context & ctx, const ggml_tensor
             ggml_nbytes(dst) >= (size_t(1) << 20) && dim == 1 && dst->ne[2] == 1 &&
             dst->ne[3] == 1 && dst->ne[1] <= 65535 && ggml_is_contiguous(dst) &&
             ((uintptr_t(src0_d) | uintptr_t(src1_d) | uintptr_t(dst_d) |
-              ggml_nbytes(src0) | ggml_nbytes(src1)) & 15) == 0) {
+              ggml_nbytes(src0) | ggml_nbytes(src1)) & 15) == 0 &&
+            concat_local_cuda_owners(ctx, src0, src1, dst)) {
             const size_t count0 = ggml_nbytes(src0) / sizeof(uint4);
             const size_t total = ggml_nbytes(dst) / sizeof(uint4);
             const unsigned blocks = (unsigned) std::min<size_t>(

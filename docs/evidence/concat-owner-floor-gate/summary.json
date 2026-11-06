@@ -1,0 +1,159 @@
+{
+  "native": {
+    "floor_runs": [
+      {
+        "name": "floor-native-0-baseline.log",
+        "mode": "baseline",
+        "window_mean_ms": [
+          0.0114376,
+          0.0117273,
+          0.0115376,
+          0.0115589,
+          0.0115387
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-native-1-candidate.log",
+        "mode": "candidate",
+        "window_mean_ms": [
+          0.0182099,
+          0.0097915,
+          0.0099613,
+          0.0100205,
+          0.0100486
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-native-2-candidate.log",
+        "mode": "candidate",
+        "window_mean_ms": [
+          0.0194389,
+          0.0096975,
+          0.0100045,
+          0.0097939,
+          0.0098362
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-native-3-baseline.log",
+        "mode": "baseline",
+        "window_mean_ms": [
+          0.0113791,
+          0.0113287,
+          0.011686,
+          0.0115179,
+          0.0115672
+        ],
+        "graphs_per_window": 100
+      }
+    ],
+    "pooled_median_ms": {
+      "baseline": 0.01153815,
+      "candidate": 0.0099829
+    },
+    "speedup": 1.1557914032996426,
+    "large_capture_gpu_concat_count": 3,
+    "large_capture_copy_api_count": 0,
+    "large_owner_receipts": [
+      "OWNER input ptr=0x7ffe47205000 bytes=41943040 type=2 host=(nil) device=0x7ffe47205000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe4c205000 bytes=41943040 type=2 host=(nil) device=0x7ffe4c205000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe4ea05000 bytes=41943040 type=2 host=(nil) device=0x7ffe4ea05000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe53a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe53a05000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe56205000 bytes=41943040 type=2 host=(nil) device=0x7ffe56205000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe5b205000 bytes=41943040 type=2 host=(nil) device=0x7ffe5b205000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe5da05000 bytes=41943040 type=2 host=(nil) device=0x7ffe5da05000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe62a05000 bytes=41943040 type=2 host=(nil) device=0x7ffe62a05000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe65205000 bytes=83886080 type=2 host=(nil) device=0x7ffe65205000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe6a205000 bytes=125829120 type=2 host=(nil) device=0x7ffe6a205000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe71a05000 bytes=167772160 type=2 host=(nil) device=0x7ffe71a05000 managed=0 buft=ROCm0"
+    ],
+    "large_capture_three_replays_bitwise": true
+  },
+  "mapped": {
+    "floor_runs": [
+      {
+        "name": "floor-mapped-0-baseline.log",
+        "mode": "baseline",
+        "window_mean_ms": [
+          0.014605,
+          0.0146015,
+          0.014551,
+          0.014811,
+          0.01478099
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-mapped-1-candidate.log",
+        "mode": "candidate",
+        "window_mean_ms": [
+          0.01861849,
+          0.0115698,
+          0.0120137,
+          0.0118341,
+          0.0116631
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-mapped-2-candidate.log",
+        "mode": "candidate",
+        "window_mean_ms": [
+          0.0200436,
+          0.0127585,
+          0.0126168,
+          0.0133413,
+          0.0131514
+        ],
+        "graphs_per_window": 100
+      },
+      {
+        "name": "floor-mapped-3-baseline.log",
+        "mode": "baseline",
+        "window_mean_ms": [
+          0.0146079,
+          0.0144855,
+          0.0145339,
+          0.0147246,
+          0.0148715
+        ],
+        "graphs_per_window": 100
+      }
+    ],
+    "pooled_median_ms": {
+      "baseline": 0.01460645,
+      "candidate": 0.01268765
+    },
+    "speedup": 1.1512336799959015,
+    "large_capture_gpu_concat_count": 3,
+    "large_capture_copy_api_count": 0,
+    "large_owner_receipts": [
+      "OWNER input ptr=0x7ffe47405000 bytes=41943040 type=1 host=0x7ffe47405000 device=0x7ffe47405000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe4c405000 bytes=41943040 type=1 host=0x7ffe4c405000 device=0x7ffe4c405000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe4ec05000 bytes=41943040 type=1 host=0x7ffe4ec05000 device=0x7ffe4ec05000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe53c05000 bytes=41943040 type=1 host=0x7ffe53c05000 device=0x7ffe53c05000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe56405000 bytes=41943040 type=1 host=0x7ffe56405000 device=0x7ffe56405000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe5b405000 bytes=41943040 type=1 host=0x7ffe5b405000 device=0x7ffe5b405000 managed=0 buft=ROCm0",
+      "OWNER input ptr=0x7ffe5dc05000 bytes=41943040 type=1 host=0x7ffe5dc05000 device=0x7ffe5dc05000 managed=0 buft=ROCm0",
+      "OWNER normalized ptr=0x7ffe62c05000 bytes=41943040 type=1 host=0x7ffe62c05000 device=0x7ffe62c05000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe65405000 bytes=83886080 type=1 host=0x7ffe65405000 device=0x7ffe65405000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe6a405000 bytes=125829120 type=1 host=0x7ffe6a405000 device=0x7ffe6a405000 managed=0 buft=ROCm0",
+      "OWNER concat ptr=0x7ffe71c05000 bytes=167772160 type=1 host=0x7ffe71c05000 device=0x7ffe71c05000 managed=0 buft=ROCm0"
+    ],
+    "large_capture_three_replays_bitwise": true
+  },
+  "hashes": {
+    "runtime/deps/llama.cpp/ggml/src/ggml-cuda/concat.cu": "5f9a586fa65ae5b5abc860488dea6e8c51134f7037b9b893f37627e17c280eba",
+    "bench/check_concat_floor.cpp": "86a8a77b56f881a9a3ddeb6cfb5211e43d6f1fca599a150f4dfff1c984217eac",
+    "/home/llm-server/.cache/ds41-runs/concat-owner-floor-gate/libconcat-control.so": "906e7a2d8fc8baaa9ecf2499bc6aaff93145824ace6bb9e5f9c051094961717d",
+    "/home/llm-server/.cache/ds41-runs/concat-owner-floor-gate/check-concat-floor": "65d6981d74f1e41872421db20014d6fe1bb284bd3d19382c3ac0642745a09841"
+  },
+  "sessions": {
+    "build60428": 0,
+    "initial_run82526": "fixture teardown failure, retained",
+    "corrected_host_build_and_run36865": 0
+  }
+}
