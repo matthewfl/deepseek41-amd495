@@ -376,3 +376,29 @@ They do not identify the contested DDR/cache/LDS/issue resource or prove
 that every integrated pipeline must fail. The short trace does not replace
 the sustained unprofiled timing or change the verified 573.333 TPS model
 result. No serving scheduler or kernel has been changed by this experiment.
+
+### Production selector integration and new lightweight measurement
+
+The [cached-selector decoder is now integrated in source](evidence/iq2-selector-production-integration/README.md)
+for compact BIG GU with intermediate dimension2304/input dimension5120.
+All258 previous production kernel instruction bodies remain unchanged;
+other shapes and SMALL/native operations retain their original paths.
+The new kernel matches the qualified candidate's6311 instructions apart
+from24 table-symbol relocations and has no private storage or spills.
+It adds6144 bytes of immutable module tables, with no workspace upload.
+
+Production-backend baseline/candidate comparison matched all recorded
+outputs and intermediates; two captured replays, ten guard cases, source
+immutability and owner refunds passed. The maintained four-member stager
+produced identical179138344-byte state with baseline, candidate, and
+candidate plus [expanded lightweight timing](evidence/cohort-prepare-timing/README.md).
+This qualifies execution, not a full-model throughput improvement.
+
+A new frozen four-by131072 fresh-token run is in progress at
+`/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1`.
+It keeps the earlier configuration/environment, activation precision,
+adaptive policy and power settings. The only environment difference is
+the private library snapshot directory. Existing engine subphase timers
+now cover actual cohort preparation, without new GPU synchronization or
+SDK interception. Until that run completes and validates, the verified
+full-model result remains573.333TPS and the1000TPS goal remains open.
