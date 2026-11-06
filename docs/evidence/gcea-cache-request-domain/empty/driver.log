@@ -1,0 +1,11 @@
+W1105 21:34:05.310472  475296 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.115767 sec
+W1105 21:34:05.310807  475296 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/cache-request-domain-source/probe --run --bytes 0 --repeat 1 --warmup 6' ::     0.000000 sec
+W1105 21:34:05.329354  475296 tool.cpp:3082] HSA version 1.21.0 initialized (instance=0)
+W1105 21:34:05.347243  475296 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/cache-request-domain-source/probe --run --bytes 0 --repeat 1 --warmup 6' ::     0.036435 sec
+E1105 21:34:05.350739  475296 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/cache-request-domain-source/empty/cache_kernel_trace.csv
+E1105 21:34:05.354099  475296 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/cache-request-domain-source/empty/cache_counter_collection.csv
+E1105 21:34:05.355234  475296 output_stream.cpp:111] Opened result file: /home/llm-server/.cache/ds41-runs/cache-request-domain-source/empty/cache_agent_info.csv
+W1105 21:34:05.357130  475296 simple_timer.cpp:55] [rocprofv3] output generation ::     0.008606 sec
+W1105 21:34:05.357166  475296 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.008697 sec
+SETUP bytes=0 repeat=1 logical_bytes=0 warmups=6 selected_matching_ordinal=7 hipMalloc1 pointer_type=2 blocks=640 threads=256
+RESULT bytes=0 repeat=1 logical_bytes=0 event_ms=0.215293005 effective_GBs=0 checksum=0 CPU_mod64_exact1 output_bytes=5120 not_physical_DDR1

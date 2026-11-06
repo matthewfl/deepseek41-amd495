@@ -1,0 +1,26 @@
+[
+  {
+    "case": "within-1MiB",
+    "returncode": 0
+  },
+  {
+    "case": "within-4MiB",
+    "returncode": 0
+  },
+  {
+    "case": "within-16MiB",
+    "returncode": 0
+  },
+  {
+    "case": "within-64MiB",
+    "returncode": 0
+  },
+  {
+    "case": "within-2048MiB",
+    "returncode": 0
+  },
+  {
+    "case": "empty",
+    "returncode": 0
+  }
+]

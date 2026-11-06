@@ -1,0 +1,1 @@
+	global_load_b128 v[7:10], v[5:6], off offset:-8            // 000000001FC0: DC5E1FF8 077C0005
