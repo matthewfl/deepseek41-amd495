@@ -1,5 +1,5 @@
 {
-  "scope": "Current c382 canonical GU, saved q128 full-output dispatch16; no capture/build/GPU.16 complete full-work5120-WMMA waves. Selected CU1/SIMD0 only.",
+  "scope": "Current c382 canonical GU, saved q128 full-output dispatch16; no capture/build/GPU.16 complete full-work5120-WMMA waves. Selected gfx11 decoder target cu=1 denotes WGP1/SIMD0. num_insts==num_stitched is metadata sanity, not independent completeness.",
   "trace_code_SHA256": "33daf505b1d8c2add71537624fa2da1f8bac9ec337f7365adbafa780741ee874",
   "wave_lifetime_raw_ticks": {
     "count": 16,
