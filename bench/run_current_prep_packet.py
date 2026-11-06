@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One authorized frozen PREP numerical session; never rebuilds or retries."""
 import pathlib,json,hashlib,os,fcntl,subprocess,time
-p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v3'
+p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v4'
 sha=lambda x:hashlib.sha256(pathlib.Path(x).read_bytes()).hexdigest()
 gate=json.loads((p/'compile-gate.json').read_text());plan=json.loads((p/'plan.json').read_text())
 pins=dict(plan['source_pins']);pins.update(gate['runtime_pins']);pins[str(p/'fixture')]=gate['binary_sha256']

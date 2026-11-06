@@ -4,7 +4,7 @@ import pathlib, json, shlex, hashlib, subprocess, shutil, fcntl, os, time
 root = pathlib.Path('/home/llm-server/ds41-adaptive-runtime')
 private = pathlib.Path(__file__).resolve().parents[1]
 build = root/'build/server'
-out = pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v3'
+out = pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v4'
 out.mkdir(exist_ok=False)
 runtime = out/'runtime'; runtime.mkdir()
 def sha(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()

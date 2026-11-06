@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Correlate kernels through HIP launch IDs to PREP/node ROCTX scopes."""
 import pathlib,csv,json,re,collections
-p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v3';t=p/'trace-v1';s=t/'sdk'
+p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v4';t=p/'trace-v1';s=t/'sdk'
 def rows(n):
  r=list(csv.DictReader(open(s/f'prep_{n}_trace.csv')))
  for x in r:x['begin']=int(x['Start_Timestamp']);x['end']=int(x['End_Timestamp'])
@@ -20,7 +20,7 @@ for i,scope in enumerate(packets):
   graph=re.search(r'graph=(\S+)',n['Function']).group(1)
   if not groups or groups[-1][0]!=graph:groups.append((graph,[]))
   groups[-1][1].append(n)
- assert [len(x[1])for x in groups]==([5,74,1,5]if layer==8 else[5,25,1,5])
+ assert [len(x[1])for x in groups]==([5,74,1,5]if layer==8 else[5,24,1,5])
  nodephase={id(n):phase for (_,ns),phase in zip(groups,['HC_pre_attention','attention','HC_post_attention','HC_pre_FFN'])for n in ns}
  phasefamily=collections.defaultdict(lambda:collections.Counter());names=collections.Counter();nodecost=collections.Counter();assigned=[];unmarked=[]
  for k in kernels:

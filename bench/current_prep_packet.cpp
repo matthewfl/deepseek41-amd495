@@ -88,7 +88,7 @@ static void metadata(DeepSeek4Weights &w, ggml_backend_t backend) {
   w.index_source_flags.assign(40, 0);
   w.kv_src.resize(40);
   w.idx_src.resize(40);
-  int kv = 0, idx = 0;
+  int kv = -1, idx = -1;
   for (int i = 0; i < 40; ++i) {
     if (std::find(w.kv_source_layer_ids.begin(), w.kv_source_layer_ids.end(), i) !=
         w.kv_source_layer_ids.end()) {
@@ -100,9 +100,18 @@ static void metadata(DeepSeek4Weights &w, ggml_backend_t backend) {
       idx = i;
       w.index_source_flags[i] = 1;
     }
-    w.kv_src[i] = kv;
-    w.idx_src[i] = idx;
+    const auto ratio = w.compress_ratios[i];
+    w.kv_src[i] = ratio == 0 ? i : kv;
+    w.idx_src[i] = ratio == 0 ? i : idx;
+    need(ratio == 0 || (kv >= 0 && w.compress_ratios[kv] == ratio), "same-ratio KV source");
+    need(ratio == 0 || (idx >= 0 && w.compress_ratios[idx] == ratio), "same-ratio index source");
+    w.shared_comp_cache = w.shared_comp_cache || w.kv_src[i] != i;
   }
+  need(w.shared_comp_cache && w.shared_index_topk, "production shared KV and selection policy");
+  need(w.kv_src[0] == 0 && w.kv_src[1] == 1 && w.idx_src[1] == 1 && w.kv_src[8] == 8 && w.kv_src[9] == 8 &&
+           w.idx_src[9] == 8,
+       "loader source-map identities");
+  need(ds4_committed_comp_rows(w, 65536) == 0, "shared cache query-relative commit frontier");
   w.ctx = ggml_init({16u << 20, nullptr, true});
   need(w.ctx, "weight metadata");
   auto t = [&](ggml_type ty, int a, int b = 1, int c = 1, const char *name = "weight") {
@@ -459,6 +468,10 @@ int main() {
       printf("GRAPH layer%d position%d rows%d nodes%d\n", layer, position, rows, ggml_graph_n_nodes(g));
       for (int i = 0; i < ggml_graph_n_nodes(g); ++i) {
         auto *t = ggml_graph_node(g, i);
+        if (layer == 9)
+          need(!(t->ne[0] == 67712 && t->ne[1] == Rows &&
+                 (t->type == GGML_TYPE_F32 || t->type == GGML_TYPE_F16)),
+               "shared consumer must not materialize dense causal mask");
         need(t->op != GGML_OP_MUL_MAT_ID && t->op != GGML_OP_DS41_PREFILL_CAPTURE, "no FFN op in PREP graph");
         printf("NODE %d %s %s %s %lld %lld %lld bytes%zu\n", i, t->name, ggml_op_name(t->op),
                ggml_type_name(t->type), (long long)t->ne[0], (long long)t->ne[1], (long long)t->ne[2],

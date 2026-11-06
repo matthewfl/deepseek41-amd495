@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""One authorized SDK7.14 API/kernel/marker trace; frozen v3, no rebuild/retry."""
+"""One authorized SDK7.14 API/kernel/marker trace; frozen v4, no rebuild/retry."""
 import pathlib,json,hashlib,os,fcntl,subprocess,time
-p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v3';out=p/'trace-v1';out.mkdir(exist_ok=False)
+p=pathlib.Path.home()/'.cache/ds41-runs/current-prep-packet-v4';out=p/'trace-v1';out.mkdir(exist_ok=False)
 sha=lambda x:hashlib.sha256(pathlib.Path(x).read_bytes()).hexdigest()
 pins=json.loads((p/'run-plan.json').read_text())['pins_before']
 assert all(sha(x)==h for x,h in pins.items())
