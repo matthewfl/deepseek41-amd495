@@ -45,6 +45,22 @@ and dot reductions. Next steps are instruction profiling of this positive
 control and a guarded backend-fusion design; production defaults and the
 569.632TPS server measurement are unchanged.
 
+The [profile-driven coefficient packet](evidence/hc-f32-rms-dot-packet/README.md)
+subsequently measured2.84590→1.42179ms for the fused stage and
+4.78919→3.20482ms for complete HC-pre, with bit-exact old/new partials and
+outputs. Its24 independent coefficient loads precede the FMA loop; compiler
+VOPD pairing also changes, so the gain is not attributed solely to VMEM.
+
+The [actual backend fusion qualification](evidence/hc-f32-backend-qualification/README.md)
+then measured native RMS/GEMM4.42367→1.41768ms (3.120x) and complete
+HC-pre6.36612→3.20380ms (1.987x). Registered-function identity proves the two
+fused kernels execute in the eligible graph and are absent from six excluded
+cases. FP64/extreme-input, changed-input capture/replay, immutable-input and
+refund checks pass. Two initial observer failures concerned naming external
+BLAS nodes and the HIP registered-symbol key; they reached no timings and are
+preserved separately. Full-PREP and multi-layer stager qualification remain
+required; the optimization is opt-in and no new server TPS is established.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
