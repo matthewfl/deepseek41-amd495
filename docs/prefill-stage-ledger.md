@@ -19,8 +19,13 @@ Both paired rounds lose at both sizes; the experiment is closed without
 integration or variants. See its [final receipt](evidence/compact-gu-k32-sequential/result.json).
 Predicted occupancy did not establish a throughput gain or achieved residency.
 
-The next audit checks existing untraced host/power observations before selecting
-another mechanism; no new full-model or GPU run is active from this decision.
+The [untraced CPU audit](evidence/untraced-cpu-load-audit/README.md) closes the
+five-hot-core lead: earlier and latest runs average 0.945 and 0.959 CPU cores.
+The retained instrumented profile attributes substantial CPU work to SDK queue
+interposition. No large avoidable production host-spin cost is established.
+One bounded K32 instruction trace is authorized to distinguish predicted from
+observed wave concurrency and account for stage/barrier costs. It does not
+reopen tuning or authorize integration; no new full-model run is active.
 
 ## Current PREP diagnostic qualification
 
