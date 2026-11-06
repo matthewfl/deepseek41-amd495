@@ -127,9 +127,15 @@ records why weight prefetch, expanded BF16, table layouts and simple occupancy
 changes did not deliver large gains. A weight-address alias cuts requests95.6%
 but improves matched timing only1.112×; bytes alone do not establish the limit.
 
-The next profiling question is whether canonical compact GU is limited by mixed
-instruction issue or unhidden operand delivery. Calibrated execution-cycle
-counters must not be presented as a ready-wave/busy percentage without proof.
+The profiling question remains whether canonical compact GU is limited by mixed
+instruction issue or unhidden operand delivery. The completed
+[raw WMMA counter calibration](evidence/raw-wmma-cycle-calibration/README.md)
+found approximately 1.044 work-counter units per issued WMMA. Its clock count
+aggregates 20 WGP instances. This does **not** measure matrix-unit occupancy or
+ready-wave starvation; the proposed work/clock ratio is therefore excluded.
+No canonical GU counter pass was run using that invalid interpretation.
+The next source/trace audits separate dense projection roles and examine the
+retained canonical GU dependency traces before proposing another implementation.
 The [larger-M/BK32/512-thread source audit](design/compact-gu-bm256-bk32-gate.md)
 finds only a 5.5% reduction in VMEM instruction entries while source barriers
 rise from 177 to 337 per wave. It is not yet justified as a large-gain prototype;
