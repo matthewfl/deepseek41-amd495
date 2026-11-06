@@ -94,6 +94,13 @@ and PREP tests remain local measurements against their documented bank, not
 qualification of a library containing all current server optimizations.
 Composition and FFN qualification must precede a new server measurement.
 
+The composed library now passes the existing full FFN qualification: exact
+1.905GB cross-process reference, selector dispatch identity, captured replay,
+ten guards, immutable inputs and workspace refunds. All234 link-input hashes
+remain unchanged. This resolves the object-bank regression, not the HC
+numerical failure. The qualifier has no timing windows and establishes no
+FFN or server speedup.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
