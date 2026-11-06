@@ -1,0 +1,32 @@
+[
+  {
+    "name": "hist-compactDOWN",
+    "returncode": 0,
+    "seconds": 4.840307235717773
+  },
+  {
+    "name": "uniform-compactDOWN",
+    "returncode": 0,
+    "seconds": 5.432858467102051
+  },
+  {
+    "name": "hist-nativeGU",
+    "returncode": 0,
+    "seconds": 4.941850900650024
+  },
+  {
+    "name": "uniform-nativeGU",
+    "returncode": 0,
+    "seconds": 5.648293733596802
+  },
+  {
+    "name": "hist-nativeDOWN",
+    "returncode": 0,
+    "seconds": 4.934473991394043
+  },
+  {
+    "name": "uniform-nativeDOWN",
+    "returncode": 0,
+    "seconds": 5.623769760131836
+  }
+]

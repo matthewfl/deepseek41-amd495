@@ -1,0 +1,41 @@
+{
+  "counter_dispatch": "76",
+  "kernel": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "1",
+    "Stream_Id": "1",
+    "Thread_Id": "645549",
+    "Dispatch_Id": "76",
+    "Kernel_Id": "212",
+    "Kernel_Name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+    "Correlation_Id": "5",
+    "Start_Timestamp": "236934929241935",
+    "End_Timestamp": "236934960852975",
+    "LDS_Block_Size": "36864",
+    "Scratch_Size": "0",
+    "VGPR_Count": "224",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "256",
+    "Workgroup_Size_Y": "1",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "9216",
+    "Grid_Size_Y": "769",
+    "Grid_Size_Z": "1"
+  },
+  "scope": {
+    "Domain": "MARKER_CORE_RANGE_API",
+    "Function": "prefill_ffn scenario=0 mode=packed8192",
+    "Process_Id": "645549",
+    "Thread_Id": "645549",
+    "Correlation_Id": "5",
+    "Start_Timestamp": "236934797609029",
+    "End_Timestamp": "236935072356020"
+  },
+  "counter_names": [
+    "GCEA_RDRAM_SIZE_REQ_sum",
+    "GCEA_WDRAM_SIZE_REQ_sum"
+  ],
+  "CONTROL": "uniform"
+}
