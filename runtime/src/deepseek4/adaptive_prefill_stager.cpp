@@ -1,6 +1,7 @@
 #include "adaptive_prefill_stager.h"
 #include "selected_id_capture_plan.h"
 #include "deepseek4_roctx.h"
+#include "prefill_cohort_wall_timing.h"
 #include "paged_target_feature_storage.h"
 #include "adaptive_prefill_handoff.h"
 #include "adaptive_prefill_policy.h"
@@ -708,6 +709,7 @@ struct AdaptivePrefillCohortCoordinator::Impl {
     std::array<std::shared_ptr<AdaptivePrefillStager>,4> members;
     std::array<AdaptivePrefillCohortRequest,4> requests{};
     std::array<bool,4> cancelled{};
+    PrefillCohortWallTiming timing;
     int member_rows=0;
     size_t member_count=0;
     PrefillPhaseCache preflight_cache;
@@ -820,6 +822,10 @@ bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest 
     // This must precede ANY cohort cache/payload allocation. The same bank's
     // generation guard excludes ordinary full-capacity staging and stale IO.
     if(!p.bank->ready_for_staging() || p.bank->snapshot().stager_generation){error=p.bank->staging_block_reason();return false;}
+    const char *timing_env=std::getenv("LUCE_DS4_TIMING");
+    const bool timing_enabled=timing_env && *timing_env && std::strcmp(timing_env,"0")!=0;
+    p.timing.start(timing_enabled,uint32_t(count),timing_enabled?PrefillCohortWallTiming::now():0);
+    const PrefillCohortWallTiming::OperationScope timing_operation(p.timing);
     try {
         p.member_rows=int(p.weights.admitted_prefill_cohort_member_rows);
         auto permit=p.bank->try_begin_stager();
@@ -871,6 +877,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
 #else
     using Progress=AdaptivePrefillStager::Progress;
     auto &p=*impl_;
+    if(p.timing.live)p.timing.start_step(PrefillCohortWallTiming::now());
+    const PrefillCohortWallTiming::OperationScope timing_operation(p.timing);
     try {
         if(!p.generation)throw std::logic_error("prefill cohort has no generation");
         int layer=-1, position=-1, rows=-1, effective_rows=-1;
@@ -887,12 +895,13 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             if(slice.count!=effective_rows || (slice.count && (slice.count<6 || slice.count>p.member_rows)))
                 throw std::logic_error("prefill cohort members left the admitted uniform FFN family");
             if(m.reader_ && m.reader_layer_==layer && !m.reader_->complete.load(std::memory_order_acquire)) {
+                if(p.timing.live)++p.timing.not_ready_yields;
                 const DeepSeek4RoctxRange wait("ds4.cohort.engram_not_ready",
                     {InferencePhase::Batched,rows,layer,layer+1,p.device,int(i),-1,position});
                 return Progress::Yielded;
             }
         }
-        if(!unfinished)return Progress::Complete;
+        if(!unfinished){p.timing.complete=true;return Progress::Complete;}
         const DeepSeek4RoctxMetadata phase_metadata{
             InferencePhase::Batched,rows,layer,layer+1,p.device,-1,-1,position};
         const DeepSeek4RoctxRange layer_scope("ds4.cohort.layer",phase_metadata);
@@ -955,18 +964,22 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             {
                 auto member_metadata=phase_metadata;member_metadata.expert=int(i);
                 const DeepSeek4RoctxRange prepare("ds4.cohort.prepare_member",member_metadata);
+                const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Prepare);
                 progress=m.step_impl(false,error,&b,snapshot.lease,snapshot.epoch);
             }
             if(progress==Progress::Failed)throw std::runtime_error(error);
             if(b.state==AdaptivePrefillLayerBoundary::State::Prepared) {
+                if(p.timing.live)p.timing.prepared_rows+=uint64_t(b.rows);
                 packed_members[count]=i;segments[count++]=b.segment();
             }
             all_done &= m.complete_;
         }
         if(count) {
+            if(p.timing.live)for(size_t i=0;i<count;++i)p.timing.packed_rows+=uint64_t(segments[i].input->ne[1]);
             PackedPrefillFfnGraph packed;
             {
             const DeepSeek4RoctxRange build("ds4.cohort.packed_build",phase_metadata);
+            const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Build);
             packed=deepseek4_define_packed_prefill_ffn(graph.ctx,gf,p.weights,layer,
                 segments.data(),count,snapshot.lease);
             }
@@ -974,6 +987,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             roster_snapshot.prepare(packed.producer,count,layer,position,snapshot.epoch,snapshot.lease);
             {
             const DeepSeek4RoctxRange allocate("ds4.cohort.packed_allocate",phase_metadata);
+            const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Allocate);
             graph.phase_workspace=p.phase_workspace;
             graph.alloc=deepseek4_begin_packed_prefill_phase(p.phase_workspace);
             if(!graph.alloc || !ggml_gallocr_alloc_graph(graph.alloc,gf))throw std::bad_alloc();
@@ -981,6 +995,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             }
             {
             const DeepSeek4RoctxRange compute("ds4.cohort.packed_compute",phase_metadata);
+            const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Compute);
             if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
                 throw std::runtime_error("packed prefill FFN compute failed");
             ggml_backend_synchronize(p.backend);
@@ -995,32 +1010,39 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
                 const size_t i=packed_members[k];
                 auto member_metadata=phase_metadata;member_metadata.expert=int(i);
                 const DeepSeek4RoctxRange finish("ds4.cohort.finish_member",member_metadata);
+                const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Finish);
                 if(!p.members[i]->finish_cohort_layer(*boundaries[i],packed.outputs[k],packed.completions[k],error))
                     throw std::runtime_error(error);
             }
             // No graph borrower survives a member's release/start_chunk.
             {
                 const DeepSeek4RoctxRange retire("ds4.cohort.packed_retire",phase_metadata);
+                const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Retire);
                 graph.retire();
             }
             for(size_t k=0;k<count;++k) {
+                const PrefillCohortWallTiming::PhaseScope timing_phase(p.timing,PrefillCohortWallTiming::Advance);
                 const auto result=p.members[packed_members[k]]->advance_finished_layer(false,error);
                 if(result==Progress::Failed)throw std::runtime_error(error);
             }
         }
         all_done=true;for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i])all_done &= p.members[i]->complete_;
+        if(all_done)p.timing.complete=true;
         return all_done?Progress::Complete:Progress::Yielded;
     } catch(const std::exception &e){error=e.what();reset();return Progress::Failed;}
 #endif
 }
 void AdaptivePrefillCohortCoordinator::cancel(size_t i) {
     if(i>=impl_->member_count)throw std::out_of_range("prefill cohort member");
-    auto &p=*impl_;if(p.members[i])p.members[i]->reset();p.cancelled[i]=true;
+    auto &p=*impl_;if(p.timing.live)p.timing.cancelled|=uint32_t(1)<<i;
+    if(p.members[i])p.members[i]->reset();p.cancelled[i]=true;
     if(std::all_of(p.cancelled.begin(),p.cancelled.end(),[](bool value){return value;}))reset();
 }
 void AdaptivePrefillCohortCoordinator::reset() {
     if(!impl_)return;
     auto &p=*impl_;
+    const uint64_t cleanup_started=p.timing.live?PrefillCohortWallTiming::now():0;
+    p.timing.close_operation(cleanup_started);
     if(p.backend)ggml_backend_synchronize(p.backend);
     // Retire member graphs borrowing native boundaries BEFORE their owner;
     // BoundaryOwner also retains these member payloads for typed view lifetime.
@@ -1030,6 +1052,23 @@ void AdaptivePrefillCohortCoordinator::reset() {
     p.phase_workspace.reset();
     p.member_count=0;p.requests={};
     p.generation.reset(); // async child tickets still block the next mode
+    if(p.timing.live) {
+        auto &t=p.timing;
+        const uint64_t ended=PrefillCohortWallTiming::now();
+        t.cleanup_ns+=ended-cleanup_started;t.wall_ns=ended-t.started;t.live=false;
+        const auto ms=[](uint64_t ns){return double(ns)*1e-6;};
+        std::fprintf(stderr,"[ds41-cohort-wall] clock=steady_cpu_wall gpu_busy=unmeasured status=%s members=%u cancelled_mask=%u steps=%llu not_ready_yields=%llu prepared_rows=%llu packed_rows=%llu wall_ms=%.3f begin_ms=%.3f step_ms=%.3f cleanup_ms=%.3f scheduler_or_other_gap_ms=%.3f prepare_ms=%.3f build_ms=%.3f allocate_ms=%.3f compute_ms=%.3f finish_ms=%.3f retire_ms=%.3f advance_ms=%.3f control_ms=%.3f calls_prepare=%llu calls_build=%llu calls_allocate=%llu calls_compute=%llu calls_finish=%llu calls_retire=%llu calls_advance=%llu accounting_valid=%d\n",
+            t.cancelled?"partial_cancelled":(t.complete?"complete":"partial_reset_or_failed"),
+            t.members,t.cancelled,(unsigned long long)t.steps,(unsigned long long)t.not_ready_yields,
+            (unsigned long long)t.prepared_rows,(unsigned long long)t.packed_rows,
+            ms(t.wall_ns),ms(t.begin_ns),ms(t.step_ns),ms(t.cleanup_ns),ms(t.gap_ns()),
+            ms(t.ns[t.Prepare]),ms(t.ns[t.Build]),ms(t.ns[t.Allocate]),ms(t.ns[t.Compute]),
+            ms(t.ns[t.Finish]),ms(t.ns[t.Retire]),ms(t.ns[t.Advance]),ms(t.control_ns()),
+            (unsigned long long)t.calls[t.Prepare],(unsigned long long)t.calls[t.Build],
+            (unsigned long long)t.calls[t.Allocate],(unsigned long long)t.calls[t.Compute],
+            (unsigned long long)t.calls[t.Finish],(unsigned long long)t.calls[t.Retire],
+            (unsigned long long)t.calls[t.Advance],int(t.closes()));
+    }
 }
 int AdaptivePrefillCohortCoordinator::selected_member_rows()const{return impl_->member_rows;}
 size_t AdaptivePrefillCohortCoordinator::member_count()const{return impl_->member_count;}
