@@ -1,0 +1,16 @@
+# Source-only follow-up: clean CONCAT scope and optional shared CPY helper
+
+No CPY change or additional GPU experiment in this gate.
+
+`cpy.cu:644` same-type/contiguous branch asserts equal byte counts then uses D2D `cudaMemcpyAsync`. `GGML_OP_CONT` reaches this helper too. Existing `cpy_scalar_contiguous<src,dst>` is a one-element cast kernel; F32→F32 reuse is possible but needlessly scalar and is not a universal byte-preserving replacement for all types (notably integer/quantized opaque payloads and NaN encodings). Existing general scalar-strided copy computes multiple runtime64-bit indices and is inappropriate for the already-contiguous case. Thus the tested16-byte byte-copy body is the simpler narrowly matched primitive, not a new precision-changing cast.
+
+Proposed clean serving integration after parent review:
+
+1. HIP gfx1151 only, via cached `ggml_cuda_info().devices[ctx.device].cc == GGML_CUDA_CC_OFFSET_AMD+0x1151` (already used by backend). Do not broaden to all RDNA3.5 from one device result.
+2. Preserve original alignment/contiguity/outer-one/large-grid guards. Initial performance-qualified CONCAT total payload is80/120/160MiB in the measured chain; smaller typed cases prove only correctness, not a universal small-copy speed win. A conservative first production threshold is the measured80MiB total, not a guessed lower crossover.
+3. Same normal stream; no new buffers, owner changes, pointer-attribute polling or per-op mlock. Native and lockedmapped both improved, so no per-op HIP pointer queries are needed to choose those two tested families. Managed/external/peer placement remains unqualified; restrict selected buffer owner families or retain old fallback pending evidence. Do not claim real server mapping merely because it shares the provider policy.
+4. Remove permanent experiment macro/environment from the eventual approved production specialization. Keep an explicit opt-out only if parent wants rollout control. Current commit intentionally retains both gates and is not serving-enabled.
+5. If CPY is separately authorized: one private `copy-bytes.cuh` can host `copy_bytes<joined>` with16B packet loads/stores. `joined=true` selects either source around one split; `joined=false` compiles out split/second source. Both wrappers share overflow-safe extent/alignment guards. Avoid implementing CPY by two CONCAT calls or CONCAT by two CPY launches; that loses the tested single-launch property.
+6. CPY admission must require same type, equal contiguous byte extents,16B pointers/count, and supported same-device owner scope. A zero-byte/same-pointer case can remain old behavior. Partial overlapping spans must retain fallback; do not silently reinterpret the existing D2D contract as memmove. Conversion/strided/transposed/quantization branches remain unchanged.
+
+Independent CPY gate still needed: actual scores→CONT→top_k graph, full source immutability and I32 selections including ties/infinities/NaNs, actual owners/native vs mapped, capture/replay, plus representative byte sizes and existing converted-copy regression tests. Current source proves top_k uses const input and fresh I32 result, but does not qualify removing CONT/aliasing its output. Replacing its service path and deleting the copy are distinct changes. No CPY implementation or extra copy-elimination claim here.

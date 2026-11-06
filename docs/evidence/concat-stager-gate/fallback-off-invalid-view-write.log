@@ -1,0 +1,23 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+PASS F32-eligible-unequal bytes=16384 hash=eeddb5716a14060a
+PASS F16-eligible-unequal bytes=8192 hash=836d42264f6aa756
+PASS I32-eligible-unequal bytes=16384 hash=eeddb5716a14060a
+PASS BF16-eligible-unequal bytes=8192 hash=836d42264f6aa756
+PASS I8-eligible-unequal bytes=4096 hash=d84732b9b7cb7ab4
+PASS F32-unaligned-byte-boundary bytes=6156 hash=699c80f99251546e
+PASS F32-shifted-view-canary bytes=6144 hash=25d122604e11fcbb
+PASS F32-general-dim0 bytes=12288 hash=323083149d76bfe8
+PASS F32-large-grid-old-path bytes=280000 hash=96486e4eb8f9caa8
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-backend.cpp:266: GGML_ASSERT(tensor->nb[0] == ggml_type_size(tensor->type) && "raw read/write on a permuted tensor (use ggml_cont first)") failed
+
+Thread 1 "check-concat-fa" received signal SIGABRT, Aborted.
+0x00007fffed69a11c in ?? () from /usr/lib/libc.so.6

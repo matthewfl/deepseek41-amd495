@@ -1,0 +1,111 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio1 hot0
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=MXFP8
+SHARED_CODEC projection0 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684738442699
+SHARED_CODEC projection1 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684945561304
+SHARED_CODEC projection2 source=q8_0 target=MXFP8 bytes12165120 conversion_nmse0.000684404263303
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.1 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.1 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.1 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.1 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+CANONICAL_FIXTURE cap2617640576 packed2617640576 attention597835776 prefix4102 rows2048
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=0 cpu_ms=18.879
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] KV cache: 320.4 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 159802.6->159802.6 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 159802.6->159802.6 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 159802.6->159802.6 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 159802.6->159802.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] released prefill scratch: primary free 157792.6->157792.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] shared prefill scratch grew 0.0->17.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+[deepseek4] released prefill scratch: primary free 161078.6->161078.6 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.39453125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact0 nmse2.58412551e-06 maxabs0.0278320312 refmax3.93554688
+NUMERICAL_FAILURE serial-state3 owner_compare0
+FAIL cohortstatenumericbudget
+[Inferior 1 (process 480239) exited with code 01]
