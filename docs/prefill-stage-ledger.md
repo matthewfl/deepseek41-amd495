@@ -439,3 +439,19 @@ packing does not establish an increase beyond the original six. Paired weight
 stores survive, but selects/addressing add66 static instructions. The required
 resource gate fails, so no GPU test, production change or timing claim follows.
 This closes this layout without a mask/register-clamp sweep.
+
+### Current cached-scale GU instruction capture
+
+The [exact production capture](evidence/current-gu-big-production-att/README.md)
+qualifies the current code object, complete outputs/restore/owner refunds and
+four complete working waves (5120 WMMA each), excluding982 complete sentinel
+waves. Largest sampled four-wave matrix gaps occur at K64 stage frontiers;
+within16, K16-boundary and K64-boundary median successful-issue gaps are
+51,466.5 and3728.5 raw shader ticks respectively. These sampled sparse-grid
+observations are not full-serving occupancy or global idle percentages.
+
+The pre-overwrite VMEM/LGKM wait contributes only2 raw preissue-stall units
+per hit:316 inter-stage hits/632 units, or320/640 including final retirement.
+Therefore the large frontier gap cannot be attributed to an unnecessary
+VMEM drain from that instruction alone. Rendezvous, decoder and LDS operand
+delivery remain mixed. No deployable speedup or new TPS result follows.
