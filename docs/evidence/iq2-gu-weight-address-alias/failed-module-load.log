@@ -1,0 +1,16 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 476641) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 476642) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 476643) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 476643) (id 4) exited]
+FAIL invalid resource handle
+[Thread 0x7fffed1ff6c0 (LWP 476641) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 476642) (id 3) exited]
+[Inferior 1 (process 476637) exited with code 01]

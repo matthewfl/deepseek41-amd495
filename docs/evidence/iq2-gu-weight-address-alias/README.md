@@ -1,0 +1,20 @@
+# Same canonical GU, different weight-address working set
+
+Host-only discriminator, no GPUkernel compilation/math/geometrychange. ExistingheldK16removescodec/repeatsoperands;GroupMrasterchangesCTAorder;BF16expansionchangescodec/format. Nonewasthissame-sourceidentical-dataaddressaliascontrol.
+
+256independentcanonicalfusedGU128×128×5120CTAs,IQ2weights,BF16X,canonicalclamp/SwiGLU/BF16hidden. TwohipMallocweightownerscontain256nonoverlappingencodedtiles each;everyGtileidenticaltoG0,everyUtileidenticaltoU0,CPUmemcmpverified,GandUremainindependentrandomtiles. Distinctpointertablesaddressall86,507,520B;aliaspointertablesaddressonlyG0/U0=337,920B. SharedX1,310,720B,IDs/querypermutationssame. BotharmsuseSAMEkernel/non-nulltablebranch/grid/resourceandSAMEtimedoutputowner. Fullownersremainallocatedbotharms;noallocation/packinginsideevents. Thisisnotaproposedproductionaliasingormemorysaving.
+
+Frozencanonicalbc393HSACOhashbitidenticaltoqualifiedmodule;rawreferenceonlyforFP64sanity. Initial92164hostgeneratoraccidentallyremovedrawmoduleload,failedinvalidhandlebeforekernels;failurepreserved. Singlehost-onlyrepair64426passesfull97/64/128BF16hiddenwordbitcomparison,rawcanonical64FP64spots/case,allfinite. No devicecodechange/rebuild. Canonical253VGPR/55,296LDS/private0botharms.
+
+Fouralternating~175mstargetwindows:distinct5.15076ms,alias4.63277ms,**1.11181×** (~10.06%timegain). Weightvalues/activationentropyunchanged,soresultdemonstratesmodestaddress-working-setbenefitforcurrentalgorithm,not2×potential. Weight+Xpayload1.64864MBisnotentirecachefootprint:outputs8MiB,pointertablesandcodecconstants/residentCTAplacementalsomatter. NoexactL2residency/capacityclaim,hardwarecompression/dedupnotassumed.
+
+OneauthorizedsamekernelGCEApass65974selectsordinal5/6=N128distinct/aliasdispatch43/44;alloraclesstillpass.
+
+|Arm|Same-pass ms|Read bytes|Write bytes|Read request GB/s|
+|---|---:|---:|---:|---:|
+|distinct|4.542919|273057632|9082272|60.106|
+|alias|4.669479|11991328|7867104|2.568|
+
+Readrequestsfall95.61%,yetthisinstrumentedsinglepairdoesnotshowawallgain;donotmixitsbyteswithwarmABBAdenominators. RequestdomainisempiricallycalibratedGCEA×32,notprovenphysicalDDR (see653e98f0cacheladder). ThelargefootprintremovalthereforedoesnottranslateproportionallyintocompleteGUtime;codec/matrix/operandissue/controlremain. No memory-only2×speeduporproductioncachearchitecturefollows. Noadditionalcounter/ATT/variantrequested.
+
+Sourceprepare_iq2_gu_alias_control.pyonlyrewriteshost/descriptorvaluesandcopiesexistingmodules. Plancontainscompile/link;allrawlogs/CSV/hashesretained. Final64426/65974terminal0,sharedlockreleased.
