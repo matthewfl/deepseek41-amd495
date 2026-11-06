@@ -1,0 +1,33 @@
+{
+  "queries": 341,
+  "command": [
+    "timeout",
+    "--kill-after=5s",
+    "120s",
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "run",
+    "-ex",
+    "info sharedlibrary",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture",
+    "341"
+  ],
+  "returncode": 0,
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture": "48d726fb327a3487897f42298f47c51f1776a122b382ba5c5807cf83cb0afa72",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/production.hsaco": "4a36096731dae0ea7f84a13dec6905c779e3114b51a80f81429a06699c126338",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "host_compile": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-x",
+    "hip",
+    "--cuda-host-only",
+    "--offload-arch=gfx1151",
+    "-O3",
+    "-std=c++17",
+    "-D__HIP_PLATFORM_AMD__",
+    "-I/opt/rocm/include",
+    "-I/home/llm-server/ds41-iq2-selector-integration/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-iq2-selector-integration/runtime/deps/llama.cpp/ggml/include",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp",
+    "-L/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2",
+    "-l:libggml-hip.so.0",
+    "-l:libggml-base.so.0",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture"
+  ],
+  "source_sha256": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+  "device_modules": {
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/production.hsaco": "4a36096731dae0ea7f84a13dec6905c779e3114b51a80f81429a06699c126338"
+  },
+  "DSO_hashes": {
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  },
+  "compile_gate": {
+    "status": "PASS compile/resource/source identity; NO GPU",
+    "unchanged_existing_functions": 259,
+    "baseline_name": "_ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+    "candidate_name": "_ZN12_GLOBAL__N_135mmb_local_barrier_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+    "resources": {
+      "baseline": {
+        "vgpr_count": 253,
+        "sgpr_count": 46,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0,
+        "wavefront_size": 32,
+        "workgroup_processor_mode": 1,
+        "LDS": 55296
+      },
+      "candidate": {
+        "vgpr_count": 253,
+        "sgpr_count": 46,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0,
+        "wavefront_size": 32,
+        "workgroup_processor_mode": 1,
+        "LDS": 55296
+      }
+    },
+    "exact16_WMMA_register_operand_order": true,
+    "same_kernel_argument_offset_sizes": [
+      [
+        0,
+        8
+      ],
+      [
+        8,
+        8
+      ],
+      [
+        16,
+        8
+      ],
+      [
+        24,
+        8
+      ],
+      [
+        32,
+        8
+      ],
+      [
+        40,
+        8
+      ],
+      [
+        48,
+        8
+      ],
+      [
+        56,
+        8
+      ],
+      [
+        64,
+        1
+      ],
+      [
+        72,
+        8
+      ],
+      [
+        80,
+        8
+      ],
+      [
+        88,
+        8
+      ],
+      [
+        96,
+        8
+      ],
+      [
+        104,
+        4
+      ],
+      [
+        108,
+        4
+      ],
+      [
+        112,
+        4
+      ],
+      [
+        120,
+        8
+      ],
+      [
+        128,
+        4
+      ],
+      [
+        132,
+        4
+      ],
+      [
+        136,
+        4
+      ],
+      [
+        140,
+        2
+      ],
+      [
+        142,
+        2
+      ],
+      [
+        144,
+        2
+      ],
+      [
+        146,
+        2
+      ],
+      [
+        148,
+        2
+      ],
+      [
+        150,
+        2
+      ],
+      [
+        168,
+        8
+      ],
+      [
+        176,
+        8
+      ],
+      [
+        184,
+        8
+      ],
+      [
+        192,
+        2
+      ]
+    ],
+    "static_opcode_delta": {
+      "buffer_gl0_inv": -3,
+      "s_cbranch_execz": 1,
+      "s_waitcnt": 7,
+      "s_waitcnt_vscnt": 2
+    },
+    "flat_loads": {
+      "b64": 16,
+      "d16_b16": 8,
+      "d16_hi_b16": 8
+    },
+    "barriers": 35,
+    "baseline_gl0_inv": 27,
+    "candidate_gl0_inv": 24,
+    "caveat": "local LDS waits remain; FLAT accesses can increment LGKM too, so removing explicit VMEM waits is not proof prefetch survives barrier. No stall->wall gain claim.",
+    "hashes": {
+      "mmb.cu": "057c207d0dabdfd165e1aeb6ee166cf1fc97b273d0f64d2e4c271fe0031f31da",
+      "helper.cuh": "7912aa25c6ea7b50b194466c2520fb51da620e60a0c74720232eb55b4cf8f3c1",
+      "wrapper.cuh": "c9da39747471958022f1f6c142b4cbc8c9b0c58fd91574d0982a0dcab2805bbe",
+      "mmb-hip-amdgcn-amd-amdhsa-gfx1151.out": "4a36096731dae0ea7f84a13dec6905c779e3114b51a80f81429a06699c126338",
+      "libggml-hip.so.0": "662c0fb586b2700ec51fe7d6cfc7bce2597c590720f11a43da09891054eaf993",
+      "baseline.s": "d996a2f3d758864b015721ab9f85f24ebc82b0be05ef3af6ebf5f4333489941c",
+      "candidate.s": "75991bbe9033aed650fd06bbc2b319590f5d18ccf097bce725ba31fb6c61058b",
+      "metadata.txt": "4ec2bbc37e6647229c43e519c6367bd51e8599ec4c27c56240cb399ab365f519"
+    }
+  },
+  "GPU_executed": true,
+  "timing": "q128/q341,3s matched warmup,2xABBA >=1s/event window; >=1.2both followup gate",
+  "binary_sha256": "48d726fb327a3487897f42298f47c51f1776a122b382ba5c5807cf83cb0afa72",
+  "cases": [
+    {
+      "queries": 128,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture",
+        "128"
+      ],
+      "returncode": 0,
+      "pins": {
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture": "48d726fb327a3487897f42298f47c51f1776a122b382ba5c5807cf83cb0afa72",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/production.hsaco": "4a36096731dae0ea7f84a13dec6905c779e3114b51a80f81429a06699c126338",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+      }
+    },
+    {
+      "queries": 341,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "run",
+        "-ex",
+        "info sharedlibrary",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture",
+        "341"
+      ],
+      "returncode": 0,
+      "pins": {
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture": "48d726fb327a3487897f42298f47c51f1776a122b382ba5c5807cf83cb0afa72",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/production.hsaco": "4a36096731dae0ea7f84a13dec6905c779e3114b51a80f81429a06699c126338",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+        "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{"mono_ns": 211154907375869, "line": ""}
+{"mono_ns": 211154907428359, "line": "This GDB supports auto-downloading debuginfo from the following URLs:"}
+{"mono_ns": 211154907438989, "line": "  <https://debuginfod.archlinux.org>"}
+{"mono_ns": 211154907446219, "line": "Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]"}
+{"mono_ns": 211154907452379, "line": "Debuginfod has been disabled."}
+{"mono_ns": 211154907458399, "line": "To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit."}
+{"mono_ns": 211154920354519, "line": "[Thread debugging using libthread_db enabled]"}
+{"mono_ns": 211154920363309, "line": "Using host libthread_db library \"/usr/lib/libthread_db.so.1\"."}
+{"mono_ns": 211155180455621, "line": "SCALE_STATE block0 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180559801, "line": "SCALE_STATE block1 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180570791, "line": "SCALE_STATE block2 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180578171, "line": "SCALE_STATE block3 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180584491, "line": "SCALE_STATE block4 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180590441, "line": "SCALE_STATE block5 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180595861, "line": "SCALE_STATE block6 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180601561, "line": "SCALE_STATE block7 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180607331, "line": "SCALE_STATE block8 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180615171, "line": "SCALE_STATE block9 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180620991, "line": "SCALE_STATE block10 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180626631, "line": "SCALE_STATE block11 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180632081, "line": "SCALE_STATE block12 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180637751, "line": "SCALE_STATE block13 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180643391, "line": "SCALE_STATE block14 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180648691, "line": "SCALE_STATE block15 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180654191, "line": "SCALE_STATE block16 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180659741, "line": "SCALE_STATE block17 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180665211, "line": "SCALE_STATE block18 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155180670661, "line": "SCALE_STATE block19 rows36864 initial_or_changed1 min_distinct20 role_expert_row_block_varying1"}
+{"mono_ns": 211155992336917, "line": "MODULE_ROUTED explicit_args17 nonnull_pointer_arrays1 formats16 immutable_device_modules1 baseline_and_candidate_same_module1"}
+{"mono_ns": 211156027540976, "line": "CHECK canonical_vs_cached_selector_F32_poisoned bytes25141248 bitexact1"}
+{"mono_ns": 211156033811366, "line": "CHECK canonical_vs_local_barrier_selector_F32_poisoned bytes25141248 bitexact1"}
+{"mono_ns": 211156038335656, "line": "CHECK F32_vs_CPUdecoded_BF16_GEMM_poisoned bytes25141248 bitexact1"}
+{"mono_ns": 211156073058274, "line": "CHECK canonical_vs_cached_selector_full_hidden bytes12570624 bitexact1"}
+{"mono_ns": 211156074451764, "line": "CHECK canonical_vs_local_barrier_selector_full_hidden bytes12570624 bitexact1"}
+{"mono_ns": 211156075684644, "line": "CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes12570624 bitexact1"}
+{"mono_ns": 211156078442604, "line": "CHECK hidden_phasebefore_timing words6285312 finite1 nonzero6285312 no_NaN_poison1"}
+{"mono_ns": 211156084417514, "line": "CHECK FP64spots32 NMSE2.15313979232e-10 CPUdecoded_words188743680 queries341"}
+{"mono_ns": 211156084583004, "line": "IMMUTABLE_ROUTED pointer_arrays_formats exact1"}
+{"mono_ns": 211156105798703, "line": "IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1"}
+{"mono_ns": 211156127253693, "line": "IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1"}
+{"mono_ns": 211156200930581, "line": "IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1"}
+{"mono_ns": 211156203568501, "line": "IMMUTABLE src bytes10912 fnv1a644c9cabed9fa850fd exact1"}
+{"mono_ns": 211156203589281, "line": "IMMUTABLE dst bytes10912 fnv1a6463792dd0bcf889fd exact1"}
+{"mono_ns": 211156203596961, "line": "IMMUTABLE bounds bytes36 fnv1a64caca5c5a319e7760 exact1"}
+{"mono_ns": 211156203605041, "line": "IMMUTABLE desc bytes96 fnv1a64ce9809cff2928ee5 exact1"}
+{"mono_ns": 211156203611891, "line": "BEGIN phasewarmup arm0 window-1 queries341"}
+{"mono_ns": 211159214523731, "line": "WINDOW phasewarmup arm0 window-1 queries341 launches479 elapsed_ms3001.41107 mean_ms6.26599388 hidden_only1"}
+{"mono_ns": 211159214569331, "line": "BEGIN phasewarmup arm1 window-1 queries341"}
+{"mono_ns": 211162224913061, "line": "WINDOW phasewarmup arm1 window-1 queries341 launches503 elapsed_ms3000.39192 mean_ms5.96499388 hidden_only1"}
+{"mono_ns": 211162224953421, "line": "BEGIN phasetiming arm0 window0 queries341"}
+{"mono_ns": 211163233069121, "line": "WINDOW phasetiming arm0 window0 queries341 launches170 elapsed_ms1004.72151 mean_ms5.9101265 hidden_only1"}
+{"mono_ns": 211163233104491, "line": "BEGIN phasetiming arm1 window1 queries341"}
+{"mono_ns": 211164240633001, "line": "WINDOW phasetiming arm1 window1 queries341 launches162 elapsed_ms1004.1345 mean_ms6.19836113 hidden_only1"}
+{"mono_ns": 211164240678571, "line": "BEGIN phasetiming arm1 window2 queries341"}
+{"mono_ns": 211165247067171, "line": "WINDOW phasetiming arm1 window2 queries341 launches167 elapsed_ms1003.03623 mean_ms6.00620495 hidden_only1"}
+{"mono_ns": 211165247105031, "line": "BEGIN phasetiming arm0 window3 queries341"}
+{"mono_ns": 211166254601191, "line": "WINDOW phasetiming arm0 window3 queries341 launches170 elapsed_ms1004.27534 mean_ms5.90750203 hidden_only1"}
+{"mono_ns": 211166254634751, "line": "BEGIN phasetiming arm0 window4 queries341"}
+{"mono_ns": 211167262145821, "line": "WINDOW phasetiming arm0 window4 queries341 launches170 elapsed_ms1004.07986 mean_ms5.90635214 hidden_only1"}
+{"mono_ns": 211167262177031, "line": "BEGIN phasetiming arm1 window5 queries341"}
+{"mono_ns": 211168269282601, "line": "WINDOW phasetiming arm1 window5 queries341 launches171 elapsed_ms1003.57775 mean_ms5.8688757 hidden_only1"}
+{"mono_ns": 211168269301171, "line": "BEGIN phasetiming arm1 window6 queries341"}
+{"mono_ns": 211169274417921, "line": "WINDOW phasetiming arm1 window6 queries341 launches166 elapsed_ms1001.89678 mean_ms6.03552277 hidden_only1"}
+{"mono_ns": 211169274463031, "line": "BEGIN phasetiming arm0 window7 queries341"}
+{"mono_ns": 211170282018171, "line": "WINDOW phasetiming arm0 window7 queries341 launches170 elapsed_ms1004.0825 mean_ms5.90636766 hidden_only1"}
+{"mono_ns": 211170312083630, "line": "CHECK canonical_vs_cached_selector_full_hidden bytes12570624 bitexact1"}
+{"mono_ns": 211170313808080, "line": "CHECK canonical_vs_local_barrier_selector_full_hidden bytes12570624 bitexact1"}
+{"mono_ns": 211170315222090, "line": "CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes12570624 bitexact1"}
+{"mono_ns": 211170317850150, "line": "CHECK hidden_phaseafter_timing words6285312 finite1 nonzero6285312 no_NaN_poison1"}
+{"mono_ns": 211170317972240, "line": "IMMUTABLE_ROUTED pointer_arrays_formats exact1"}
+{"mono_ns": 211170338789689, "line": "IMMUTABLE gate bytes24330240 fnv1a64b76ed79b9ac448b3 exact1"}
+{"mono_ns": 211170360180889, "line": "IMMUTABLE up bytes24330240 fnv1a64fd31e12cd439b064 exact1"}
+{"mono_ns": 211170433958346, "line": "IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1"}
+{"mono_ns": 211170437401036, "line": "IMMUTABLE src bytes10912 fnv1a644c9cabed9fa850fd exact1"}
+{"mono_ns": 211170437421166, "line": "IMMUTABLE dst bytes10912 fnv1a6463792dd0bcf889fd exact1"}
+{"mono_ns": 211170437428686, "line": "IMMUTABLE bounds bytes36 fnv1a64caca5c5a319e7760 exact1"}
+{"mono_ns": 211170437438366, "line": "IMMUTABLE desc bytes96 fnv1a64ce9809cff2928ee5 exact1"}
+{"mono_ns": 211170437445396, "line": "PASS canonical/cached/localbarrier IQ2 GU same BM128 BN128 WTM32 WTN64 q341 hiddenBF16 nonzero immutable1"}
+{"mono_ns": 211170467858405, "line": "[Inferior 1 (process 592092) exited normally]"}
+{"mono_ns": 211170468498145, "line": "From                To                  Syms Read   Shared Object Library"}
+{"mono_ns": 211170468517115, "line": "0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2"}
