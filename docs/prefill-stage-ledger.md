@@ -14,6 +14,18 @@ a production saving or change the server TPS reported below. The frozen evidence
 is in `~/.cache/ds41-runs/current-prep-packet-v3`; corrected derived metadata must
 be qualified before choosing an optimization from this fixture.
 
+The [corrected v4 diagnostic](evidence/current-prep-packet-v4/README.md) now
+passes production shared-cache dispatch checks, numerical/state replay and a
+short kernel/API trace. Restored untraced PREP takes194.108ms at source8 and
+79.327ms at consumer9. Traced source8 indexer scoring takes92.703ms and top-k
+26.392ms; consumer9 reuses its selection, with no scoring or dense-mask fallback.
+Both use fused64 attention (main kernels16.679/17.042ms). The largest restored
+consecutive-kernel gaps are0.671/0.436ms, so this fixture does not expose a large
+host-serialization opportunity. These are individual synthetic end-of-128K
+packets, not new full-server throughput measurements. The indexer is the next
+instruction-level diagnostic; its older full-run43.271s scoring budget alone
+cannot close the396.110s saving required by the latest production run.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
