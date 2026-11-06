@@ -85,6 +85,15 @@ baseline's later failure. Cancellation/restart qualification was not reached.
 The component speedup remains measured, but the fusion remains disabled by
 default pending causal numerical diagnosis; no full-server gain is claimed.
 
+The [object-bank provenance audit](evidence/hc-selector-bank-provenance/README.md)
+also finds that the private HC test library contains the older MMB object,
+omitting the selector optimization present in the latest server benchmark.
+All233 historical non-MMB objects match; the repair requires replacing only
+MMB at link time while retaining the two HC replacements. Previous HC-only
+and PREP tests remain local measurements against their documented bank, not
+qualification of a library containing all current server optimizations.
+Composition and FFN qualification must precede a new server measurement.
+
 The latest completed [production-selector lightweight profile](evidence/four128k-selector-prepare-timing/README.md) measured **569.632 aggregate TPS / 920.398 seconds**, processing524288 fresh tokens and zero cached tokens. All processes exited0 and frozen source/runtime hashes matched. The previous best full-model result remains **573.333TPS /914.457s**; the latest run does not improve end-to-end throughput. Its packed FFN span is22.464s shorter, while preparation is26.355s longer. These separate runs do not isolate causality or normalize adaptive selections/cache state.
 
 |Latest lightweight phase|Seconds|HTTP wall fraction|
