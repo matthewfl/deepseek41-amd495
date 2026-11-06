@@ -1,0 +1,21 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "--offload-arch=gfx1151",
+    "-std=c++20",
+    "--save-temps",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-actual-operands-v1/probe.cpp",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-actual-operands-v1/probe"
+  ],
+  "source_sha256": "02b6153bb422985c6831d29e01ef2dcf652b0b2d5dbccf866acff80f561fef75",
+  "binary_sha256": "1772d261d110b977d355fe635a3490e6fd1717197f11ef916d8317614c3cf62d",
+  "device_text_sha256": "31901c9b7457d906a48ddc625675276b636218f2344e85af88be1910383cba05",
+  "device_text_equal": true,
+  "executable": "probe",
+  "arguments": [
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-actual-operands-v1"
+  ],
+  "GPU_executed": false
+}
