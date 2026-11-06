@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate one pinned libstrix-derived DS41 compile/resource probe. No GPU."""
 import argparse,pathlib,json,hashlib,subprocess
-p=argparse.ArgumentParser();p.add_argument('--external',type=pathlib.Path,default=pathlib.Path('/home/llm-server/.cache/ds41-external/libstrix'));p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');p.add_argument('--pv-schedule-fence',action='store_true');p.add_argument('--qk-schedule-fence',action='store_true');p.add_argument('--packet-key-first',action='store_true');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
+p=argparse.ArgumentParser();p.add_argument('--external',type=pathlib.Path,default=pathlib.Path('/home/llm-server/.cache/ds41-external/libstrix'));p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');p.add_argument('--pv-schedule-fence',action='store_true');p.add_argument('--qk-schedule-fence',action='store_true');p.add_argument('--packet-key-first',action='store_true');p.add_argument('--single-query',action='store_true');a=p.parse_args();a.pv_schedule_fence|=a.single_query;a.qk_schedule_fence|=a.single_query;a.packet_key_first|=a.single_query;a.output.mkdir(parents=True,exist_ok=False)
 assert subprocess.check_output(['git','-C',str(a.external),'rev-parse','HEAD'],text=True).strip()=='ecdd961291f8bc15ff62d239afd409ef3d42713c'
 s=(a.external/'csrc/attn/qsa_union_bf16.hip').read_text();start=s.index('template <int D, int G, int BN, int ROWS, typename XT, bool F16 = false>');end=s.index('\n}  // namespace',start);s=s[start:end]
 start=s.index('    uint16_t* __restrict__ out');s='extern "C" __global__ __launch_bounds__(512,1) void ds41_fused_union_probe(\n'+s[start:]
@@ -32,6 +32,17 @@ if a.packet_key_first:
  assert old in s;s=s.replace(old,'const int koff = ch % BN, kd = (ch / BN) * 8;')
  old='const int kkey = ch / (D / 8), kd = (ch % (D / 8)) * 8;'
  assert old in s;s=s.replace(old,'const int kkey = ch % BN, kd = (ch / BN) * 8;')
+if a.single_query:
+ s=s.replace('D=512,BN=16,ROWS=2','D=512,BN=16,ROWS=1')
+ s=s.replace('const int r = lo >> 3;','const int r = 0;')
+ s=s.replace('const int h = kvh * 32 + pair * 8 + (lo & 7);','const int h = pair * 16 + lo;')
+ s=s.replace('const int n_keys = ulen[group];','const int raw_first=bt[group*4],raw_count=max(0,bt[group*4+1]-raw_first+1);\n  const int n_keys = raw_count + ulen[group];')
+ s=s.replace('const int t = guni[ki];','const int t = ki<raw_count ? raw_first+ki : guni[ki-raw_count];')
+ s=s.replace('  __shared__ uint16_t s_mem[BN];','')
+ s=s.replace('          if (kd == 0) xm = gmem[ki];','')
+ s=s.replace('        if (kd == 0) s_mem[kkey] = rm[i];','')
+ s=s.replace('row_ok && k0 + kloc < n_keys && ((s_mem[kloc] >> r) & 1u)','row_ok && k0 + kloc < n_keys')
+ s=s.replace('// Column lo: query lo/8, head pair*8+lo%8, plus block head-half32.','// Single query, column lo is head pair*16+lo; all64 heads in one CTA.')
 common=a.external/'csrc/strix_common.h';source=a.output/'probe.cu';source.write_text('// SPDX-License-Identifier: MIT\n// Derived from pinned libstrix; see accompanying LICENSE/plan. DS41 private probe.\n#include "'+str(common)+'"\nusing namespace strix;\n'+s+'\n')
 (a.output/'LICENSE').write_text((a.external/'LICENSE').read_text())
 cmd=['/opt/rocm/bin/hipcc','-O3','-std=c++17','--offload-arch=gfx1151','-c',str(source),'-o',str(a.output/'probe.o')]

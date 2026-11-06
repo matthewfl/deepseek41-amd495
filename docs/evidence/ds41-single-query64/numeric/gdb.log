@@ -1,0 +1,17 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+CASE actualpair rows2 selected512 union0921 magnitude0.08 sink-4 output_words65536 globalF16P_NMSE2.00678740434e-08 maxabs1.57998874784e-06 FP64full_NMSE2.09077302454e-08 maxabs1.24373020596e-06 finite1 owner_bytes34087300
+CASE singlequery rows1 selected512 union0640 magnitude0.08 sink-4 output_words32768 globalF16P_NMSE1.88826966308e-08 maxabs1.72259751707e-06 FP64full_NMSE2.0291394612e-08 maxabs1.21897189868e-06 finite1 owner_bytes33889668
+CASE oddtail rows3 selected512 union0921 magnitude0.08 sink-4 output_words98304 globalF16P_NMSE1.97617805424e-08 maxabs1.64043012774e-06 FP64full_NMSE2.01313738249e-08 maxabs1.17901338668e-06 finite1 owner_bytes34292232
+CASE partialcompressed rows2 selected7 union0139 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.77524360551e-08 maxabs4.19467687607e-06 FP64full_NMSE2.11912826778e-08 maxabs2.7451832738e-06 finite1 owner_bytes34087300
+CASE rawonly rows2 selected0 union0129 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.57632541516e-08 maxabs4.68941289e-06 FP64full_NMSE1.78702843016e-08 maxabs3.03710321573e-06 finite1 owner_bytes34087300
+CASE logitstress rows2 selected512 union0921 magnitude0.8 sink-1e+03 output_words65536 globalF16P_NMSE4.1349461697e-08 maxabs2.27354466915e-05 FP64full_NMSE4.24708810833e-08 maxabs1.74895326179e-05 finite1 owner_bytes34087300
+CASE sinkdominated rows2 selected512 union0921 magnitude0.8 sink1e+03 output_words65536 globalF16P_NMSE0 maxabs0 FP64full_NMSE0 maxabs0 finite1 owner_bytes34087300
+PASS diagnostic numeric broadsanity only; no timing/productionqualityclaim
+[Inferior 1 (process 434871) exited normally]
