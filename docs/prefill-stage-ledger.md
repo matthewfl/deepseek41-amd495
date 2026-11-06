@@ -12,11 +12,14 @@ The IREE Q_B compiler probe passed compilation and numerical qualification,
 but its default generated kernel measured 11.799 ms versus 7.097 ms for the
 current rocBLAS path (14.560 versus 24.209 TFLOP/s). Both paired rounds lose;
 it is not integrated. See the [complete result](evidence/iree-qb-compile-first/README.md).
-The source comparison establishes the same WMMA work but more synchronization
-and smaller output stores. One unchanged-kernel instruction trace is authorized
-to distinguish main-loop operand waits from epilogue cost, using the existing
-qualified rocBLAS trace as reference. No tuning sweep is authorized. This is a
-compiler/backend discriminator; Q_B alone cannot close the 1000 TPS system gap.
+The unchanged-kernel trace completed with 204 complete waves. It confirms
+long K-stage frontiers, but the relevant packet was already prefetched across
+32 matrix instructions. The retained rocBLAS trace needs less in-wave lead;
+there is no supported simple earlier-prefetch fix. The default compiler campaign
+is closed without integration or a tuning sweep. See the
+[phase and load-context decision](evidence/iree-qb-phase-decision/README.md).
+The next evidence review returns to routed FFN, using retained late-context
+route histograms and existing counters before choosing a new kernel experiment.
 
 ## Current decision
 

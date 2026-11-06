@@ -92,6 +92,14 @@ throughput gain or general IQ2 decoder fusion is established. Q_B alone is too
 small to close the system gap; this probes whether a different compiler can
 supply a useful matrix operand-delivery engine for broader subsequent work.
 
+The subsequent [instruction-trace analysis](evidence/iree-qb-phase-decision/README.md)
+closes this default compiler control. All 204 observed waves are complete. Long
+K-stage frontiers are real, but the leading operand packet already has substantial
+in-wave prefetch lead; the faster retained rocBLAS trace has less. Extra barriers
+do not establish a safe fix, and raw trace ticks do not establish whole-device
+idle time. No tuning sweep follows. The next evidence review returns to routed
+FFN using retained late-context route histograms and existing stage counters.
+
 The recent Q2 layout candidate remains rejected: exact outputs passed, but
 speedups of 0.998x/1.050x missed the 1.20x gate. Its instruction trace did not
 support another prefetch variant. Existing negative GU occupancy, persistent
