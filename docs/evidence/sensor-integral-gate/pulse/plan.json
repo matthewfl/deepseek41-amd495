@@ -1,0 +1,17 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "--save-temps",
+    "/home/llm-server/.cache/ds41-runs/sensor-integral-pulse-v1/probe.cu",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/sensor-integral-pulse-v1/probe"
+  ],
+  "binary_sha256": "5536b7106fa1a5cd4e7e14a723d015f4545e8b3b8075e7c8731943a506ad0aa4",
+  "source_sha256": "ff34b6d10462abea5c2ba3645407e20b497ce4ee901b9feb49dacbffd5a810be",
+  "device_text_sha256": "b2bfa07cbe453624f09cca5ca777dcb9f21e7ac4cf28d036d832068952773974",
+  "device_text_equal": true,
+  "GPU_executed": false
+}

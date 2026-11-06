@@ -1,0 +1,55 @@
+{
+  "sample_resolution_sensitivity": {
+    "2": {
+      "trapezoid_MB": 69339.96058786653,
+      "difference_from_full_MB": 199.3160549937893
+    },
+    "4": {
+      "trapezoid_MB": 70407.1148129406,
+      "difference_from_full_MB": 1266.4702800678642
+    }
+  },
+  "uncertainty_caveat": "Observed quiet-window extrema and one-sample endpoint edge allowance are sensitivity bounds, not rigorous bounds on unseen background drift, intersample excursions or filter nonlinearity. No unwrap.",
+  "scope": "Integral of firmware filtered rawread assuming documented decimal MB/sec, background bounded by quiet-window extrema; not exact productionDDR bytes",
+  "kind": "known_stream_pulse",
+  "pre_background": {
+    "n": 59,
+    "median": 255,
+    "min": 241,
+    "max": 276,
+    "MAD": 5
+  },
+  "post_background": {
+    "n": 39,
+    "median": 338,
+    "min": 265,
+    "max": 509
+  },
+  "recovery_gate": "median delta <= max(100MB/s,3preMAD,25%preMedian)",
+  "baseline_recovered": true,
+  "max_rawread_in_integral": 17398,
+  "raw_below60000": true,
+  "integral_seconds": 10.027462482,
+  "raw_trapezoid_MB": 69140.64453287274,
+  "background_midpoint_MBps": 296.5,
+  "max_sample_gap_seconds": 0.053137318,
+  "edge_uncertainty_MB": 924.4830585640001,
+  "net_MB": 66167.50190695975,
+  "net_MB_bounds_observed_background_and_edge": [
+    63112.18307097074,
+    67648.50913327474
+  ],
+  "known_bytes": 64424509440,
+  "invocations": 1,
+  "firmware_read_bytes_per_invocation": 66167501906.95975,
+  "per_invocation_bounds": [
+    63112183070.97074,
+    67648509133.27474
+  ],
+  "ratio": 1.0270548038644056,
+  "ratio_bounds": [
+    0.9796300137876648,
+    1.0500430615816692
+  ],
+  "gate_pass": true
+}
