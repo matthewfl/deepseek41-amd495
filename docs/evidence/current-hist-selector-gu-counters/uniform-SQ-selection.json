@@ -1,0 +1,43 @@
+{
+  "counter_dispatch": "74",
+  "kernel": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "1",
+    "Stream_Id": "1",
+    "Thread_Id": "644267",
+    "Dispatch_Id": "74",
+    "Kernel_Id": "140",
+    "Kernel_Name": "void (anonymous namespace)::mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+    "Correlation_Id": "5",
+    "Start_Timestamp": "236313274666869",
+    "End_Timestamp": "236313374842469",
+    "LDS_Block_Size": "55296",
+    "Scratch_Size": "0",
+    "VGPR_Count": "256",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "256",
+    "Workgroup_Size_Y": "1",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "4608",
+    "Grid_Size_Y": "769",
+    "Grid_Size_Z": "1"
+  },
+  "scope": {
+    "Domain": "MARKER_CORE_RANGE_API",
+    "Function": "prefill_ffn scenario=0 mode=packed8192",
+    "Process_Id": "644267",
+    "Thread_Id": "644267",
+    "Correlation_Id": "5",
+    "Start_Timestamp": "236313262313252",
+    "End_Timestamp": "236313501645425"
+  },
+  "counter_names": [
+    "SQ_INSTS_FLAT",
+    "SQ_INSTS_LDS",
+    "SQ_INSTS_TEX_LOAD",
+    "SQ_INSTS_VALU"
+  ],
+  "CONTROL": "uniform"
+}
