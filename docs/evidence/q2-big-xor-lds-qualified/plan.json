@@ -1,0 +1,43 @@
+{
+  "scope": "same fixed Q2down only; no GU/combine/fullFFN/model claim",
+  "compile": [
+    "/usr/bin/c++",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++17",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-I/opt/rocm/include",
+    "-I/home/llm-server/ds41-hc-fusion/runtime/deps/llama.cpp/ggml/include",
+    "-I/home/llm-server/ds41-hc-fusion/runtime/deps/llama.cpp/ggml/src",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture.cpp",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/libggml-base.so.0",
+    "-lopenblas",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-production-integration-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/q2-big-xor-lds-compile-v1/q2-xor-hip-amdgcn-amd-amdhsa-gfx1151.out": "a32b12dd8694545f2d51a86974ca0a4c3a5878dbe9f47abd544d87d6921ef167",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/ds41-hc-fusion/bench/check_q2_xor_modules.cpp": "cf741e8291623419a381d0da13e6bce4e0d18eadda516b8592fe2074f257aae7",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/candidate.hsaco": "a32b12dd8694545f2d51a86974ca0a4c3a5878dbe9f47abd544d87d6921ef167",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture.cpp": "cf741e8291623419a381d0da13e6bce4e0d18eadda516b8592fe2074f257aae7",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture": "9d8d3f0f1d13abbfcd293937208238c72e6e047d7cdb64de3748dc9133aededd",
+    "/usr/lib/libopenblas.so.0": "b816e536dd0dbf28b00052d2af6e731a15cc83d52042d2c5277cc77bd1db3bf6"
+  },
+  "q": [
+    128,
+    341
+  ],
+  "numerical_gate": "bothsizes numerical-only processes first, allfullF32 bitexact versuscurrentQ2; fullCPUcanonicalQ2BF16reference NMSE<=1e-9,maxabs<=2e-5*max(1,refmax);64FP64spotsNMSE<=1e-9; allfinite/poison/tailguards/immutables before+after",
+  "timing_gate": "onlyafterbothnumericalPASS;samebinarytwoABBArounds\u22651s/windowafter3s/armwarm;>=1.20xBOTHsizes andcandidatefasterBOTHrounds; no sweep/retry",
+  "all_costs": "candidate singlecompleteQ2down launch includingload/decode/LDS/WMMA/F32store; identicaloutputs/scratch/descriptorpolicy; CPUreference/setup/allocnotinbotharmkernelwindows; no extrapolationtofullFFN",
+  "threads": 16,
+  "kernel_build": false,
+  "binary_SHA256": "9d8d3f0f1d13abbfcd293937208238c72e6e047d7cdb64de3748dc9133aededd"
+}

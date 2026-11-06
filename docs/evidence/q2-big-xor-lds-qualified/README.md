@@ -1,0 +1,20 @@
+# Fixed Q2 XOR candidate: correct, insufficient complete-down gain
+
+**Closed: no integration or further variant.** Revalidation correctly found an API-predicted occupancy improvement, but proper numerical and complete-operation timing does not meet the predeclared performance gate. No full model run or GPU kernel rebuild.
+
+|Routes per expert|Current baseline mean ms|XOR mean ms|Speedup|Round speedups|
+|---|---:|---:|---:|---|
+|128|1.47727|1.47992|0.99821×|0.99817×,0.99825×|
+|341|3.95182|3.76498|1.04963×|1.04413×,1.05518×|
+
+Gate was >=1.20× at BOTH sizes, with both paired rounds in the same direction. Neither size meets it; q128 regresses slightly. Each arm received a3-second warmup, followed by two ABBA rounds of >=1-second GPU windows. Raw windows/drift are retained. These are complete single Q2 down-projection launches, including encoded-weight load/decode, activation/LDS delivery, WMMA and original F32 output stores. No extra candidate pass or hidden allocation exists. CPU reference/setup/allocation are excluded symmetrically; GU/combine/fullFFN/serving throughput are not measured or forecast.
+
+Execution95360 completed normally under both shared GPU locks. Numerical-only q128 and q341 processes ran first and passed before either timed process was permitted. All four GDB processes exited0. Each process checks before/after: every output is finite and baseline/candidate **bitexact**; canonical GGML-C Q2 affine-min decode followed by BF16 rounding feeds a full independent CPU OpenBLAS reference;64FP64 scalar spots include the final channel and q341tail; NaN poisoning,128-byte output guards, two sentinel descriptors and all immutable inputs/tables/formats pass. CPU reference NMSE<=1e-9 and maxabs<=2e-5×max(1,refmax); FP64 NMSE<=1e-9. These are numerical-reference budgets, not model-quality tolerances. Production BF16 operand/F32 output boundaries and ascending WMMA order are unchanged.
+
+Fixed geometry E8,M5120,K2304. q341 has two full128-row tiles plus85-row tail. Source/destination routing IDs are the same global bijective permutation, matching production down's original-route hidden/output ownership. All formats16; no native/fallback work is attributed here. Synthetic encoded Q2 weights contain finite, varying d AND dmin; this is not an authentic checkpoint payload benchmark. Every decoded weight is canonical-C rounded to BF16 for the independent reference. The reference's expanded CPU owner is setup only, not a candidate runtime format.
+
+Frozen baseline module c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420; retained candidate a32b12dd8694545f2d51a86974ca0a4c3a5878dbe9f47abd544d87d6921ef167. Exact14-argument Q2 ABI (no GU clamp argument), function names and hashes are in plan. Source/driver received independent architecture review before execution. Executable was pinned after successful host-only compile; readelf confirms no embedded GPU object; native HIP/CPU BLAS library resolution is retained. Initial host compilation missed the OpenBLAS thread-control declaration; its error is preserved. Adding that declaration was a host-only build repair, not a device/math variant.
+
+[Resource revalidation](../q2-big-xor-lds-revalidation/README.md) remains valid: API1→2 predicted blocks, no private storage. This result demonstrates why that prediction alone is not a speedup. Exact bank-service phases and whether additional address/selection instructions offset any scheduling benefit remain unmeasured; no causal explanation is invented from timing alone. Older~103-second compact-down family budget belongs to an older full trace and is not current component attribution.
+
+Reproduction source: `bench/check_q2_xor_modules.cpp`, `bench/prepare_q2_xor_module_host.py`, `bench/run_q2_xor_module_host.py`. The saved plan contains compile command/pins; runner requires the compiled binary hash and both inherited locks, as in the retained launch command. Artifact `/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1`. Logs, exact windows, qualification and failures are retained here.

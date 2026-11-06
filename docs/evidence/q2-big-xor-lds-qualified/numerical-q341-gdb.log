@@ -1,0 +1,29 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+MODULE arm0 function_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_
+MODULE arm1 function_ZN12_GLOBAL__N_120q2_xor_routed_kernelILi128ELi128ELi32ELi64ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_
+CPU_REFERENCE canonical_Q2_affine_min_BF16_words94371840 full_output_words13967360 BLAS_F32_FP64spots64 tail_last_row_included1
+IMMUTABLE weights bytes30965760 hashf6a41a06df7cb584
+IMMUTABLE activation bytes12570624 hasha2fdad0cb899057d
+IMMUTABLE ids_src_equals_dst bytes10912 hash19ec94e73e3cbfb9
+IMMUTABLE bounds bytes36 hashcaca5c5a319e7760
+IMMUTABLE descriptors bytes104 hash3c8317959b9c28fd
+IMMUTABLE formats bytes8 hashf777b6b8f65511c5
+IMMUTABLE pointers bytes64 hash4b33b9e0c9b3ea01
+NUMERICAL_PASS phasebefore q341 words13967360 bitexact1 CPU_NMSE8.65180930438e-12 CPU_maxabs6.18398189545e-07 CPU_refmax0.122213833034 FP64_NMSE1.03589793552e-11 guards1 sentinels2 affine_min1
+IMMUTABLE weights bytes30965760 hashf6a41a06df7cb584
+IMMUTABLE activation bytes12570624 hasha2fdad0cb899057d
+IMMUTABLE ids_src_equals_dst bytes10912 hash19ec94e73e3cbfb9
+IMMUTABLE bounds bytes36 hashcaca5c5a319e7760
+IMMUTABLE descriptors bytes104 hash3c8317959b9c28fd
+IMMUTABLE formats bytes8 hashf777b6b8f65511c5
+IMMUTABLE pointers bytes64 hash4b33b9e0c9b3ea01
+NUMERICAL_PASS phaseafter q341 words13967360 bitexact1 CPU_NMSE8.65180930438e-12 CPU_maxabs6.18398189545e-07 CPU_refmax0.122213833034 FP64_NMSE1.03589793552e-11 guards1 sentinels2 affine_min1
+PASS fixed_Q2_down q341 modenumerical F32_output1 no_extra_candidate_owner1 candidate_all_costs_included1 no_fullFFN_claim1
+[Inferior 1 (process 622020) exited normally]

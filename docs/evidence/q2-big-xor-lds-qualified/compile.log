@@ -1,0 +1,11 @@
+/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture.cpp: In destructor ‘Allocation::~Allocation()’:
+/home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture.cpp:20:128: warning: ignoring returned value of type ‘hipError_t’, declared with attribute ‘nodiscard’ [-Wunused-result]
+   20 | struct Allocation{void*p=nullptr;size_t bytes;explicit Allocation(size_t n):bytes(n){CK(hipMalloc(&p,n));}~Allocation(){hipFree(p);}Allocation(const Allocation&)=delete;};
+      |                                                                                                                         ~~~~~~~^~~
+In file included from /home/llm-server/.cache/ds41-runs/q2-xor-module-host-v1/fixture.cpp:2:
+/opt/rocm/include/hip/hip_runtime_api.h:4579:12: note: in call to ‘hipError_t hipFree(void*)’, declared here
+ 4579 | hipError_t hipFree(void* ptr);
+      |            ^~~~~~~
+/opt/rocm/include/hip/hip_runtime_api.h:419:3: note: ‘hipError_t’ declared here
+  419 | } hipError_t;
+      |   ^~~~~~~~~~
