@@ -11,6 +11,7 @@ __global__ void __launch_bounds__(256,1) compact_k32_sequential(
  const uint32_t descriptor=desc[blockIdx.y];if(descriptor==UINT32_MAX)return;
  const int expert=descriptor&65535,tile=descriptor>>16,r0=bounds[expert]+tile*BN,count=bounds[expert+1]-r0;
  const int m0=blockIdx.x*BM,arows=M-m0;
+ if(!weight){mmb_invalid_expert_tile<BM,BN,false>(output,hidden,store_f32,dst,r0,count,M,m0);return;}
  const auto *w=weight+size_t(expert)*expert_bytes+size_t(m0)*mmb_row_bytes<32+GGML_TYPE_IQ2_XXS>(K);
  const int tid=threadIdx.x,lane=tid&31,wave=tid>>5,wm=wave%4,wn=wave/4;
  const size_t rowbytes=mmb_row_bytes<32+GGML_TYPE_IQ2_XXS>(K);

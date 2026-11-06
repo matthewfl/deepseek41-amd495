@@ -1,0 +1,25 @@
+runtime 70253211
+DEVICE attribute87 value32
+DEVICE attribute63 value20
+DEVICE attribute57 value2048
+DEVICE attribute10002 value65536
+DEVICE attribute72 value196608
+FUNCTION _ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_
+ATTRIBUTE 0 value256
+ATTRIBUTE 4 value253
+ATTRIBUTE 1 value55296
+ATTRIBUTE 3 value0
+OCCUPANCY blocks1 block256 dynamic_shared0
+FUNCTION _ZN12_GLOBAL__N_122compact_k32_sequentialILb0EEEvPKhmPKtPfPtbPKiS8_S8_PKjiifPKf
+ATTRIBUTE 0 value256
+ATTRIBUTE 4 value152
+ATTRIBUTE 1 value20480
+ATTRIBUTE 3 value0
+OCCUPANCY blocks3 block256 dynamic_shared0
+FUNCTION _ZN12_GLOBAL__N_122compact_k32_sequentialILb1EEEvPKhmPKtPfPtbPKiS8_S8_PKjiifPKf
+ATTRIBUTE 0 value256
+ATTRIBUTE 4 value153
+ATTRIBUTE 1 value20480
+ATTRIBUTE 3 value0
+OCCUPANCY blocks3 block256 dynamic_shared0
+PASS no_kernel_launch
