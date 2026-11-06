@@ -1,0 +1,12 @@
+[
+  {
+    "phase": "compile",
+    "returncode": 0,
+    "elapsed_s": 47.82230120501481
+  },
+  {
+    "phase": "link",
+    "returncode": 0,
+    "elapsed_s": 0.1153036959876772
+  }
+]
