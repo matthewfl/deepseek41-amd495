@@ -47,3 +47,23 @@ workspace is explicitly unmeasured. It proves neither production owner
 admission nor capture/replay. Capture is disabled. A later GPU run needs
 parent approval, shared GPU flock, GDB normal-exit proof, a bounded process
 tree, and source/binary/library pin verification immediately before launch.
+
+## First authorized run: stopped before timing
+
+Session 52213 terminated with status 1; the GDB inferior exited code 01.
+All four-panel GU F32, BF16, independent decoded-weight GEMM, FP64 and
+before-timing immutability checks passed. Q_B's initial output was fully
+finite/nonzero, and its 64 FP64 spots had maximum absolute error
+0.000233139144257. The first **serial** validation packet's GU hidden
+output was bit-exact, but Q_B's full BF16 output differed from its initial
+gold. The program stopped immediately, before warmup or performance windows.
+There is no speed result, automatic retry, tolerance adjustment or profile.
+The raw 50ms metrics and timestamped stdout remain in the artifact run-v1.
+
+The mismatch is not yet attributed. In particular, validation poison uses
+hipMemset on the default stream before dispatch on nonblocking streams,
+without an explicit dependency from poison completion. If that memset is
+host-asynchronous, poison and Q_B can race. A bounded diagnostic should
+first fix this harness ordering by placing poison on the join stream before
+the existing start event, and quantify any remaining discrepancy. This is
+a hypothesis, not a demonstrated cause or authorization to rerun.
