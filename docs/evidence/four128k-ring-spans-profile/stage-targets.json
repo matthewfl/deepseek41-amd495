@@ -1,0 +1,109 @@
+{
+  "scope": "Current measured stage durations; equal-factor diagnostic1000TPS allocation, not forecast. Byte proxies explicit, not physical transfers.",
+  "current_wall_s": 1124.100658349,
+  "target_wall_s": 524.288,
+  "required_wall_speedup": 2.144051853845596,
+  "additional_saved_seconds_required": 599.812658349,
+  "rows": [
+    {
+      "stage": "Routed FFN including prep/combine",
+      "current_seconds": 437.060876726,
+      "diagnostic_target_seconds": 203.8480906803082,
+      "useful_dot_flops": 4505355430133760,
+      "current_useful_TFps": 10.30830181800563,
+      "target_useful_TFps": 22.101533622894898,
+      "proxy_bytes": null,
+      "proxy_scope": "UNKNOWN current fullrun traffic; legacy routed proxy not applied",
+      "proxy_current_GBps": null,
+      "proxy_target_GBps": null,
+      "conditional_external_bytes_at245_314GBps": 50006790517149.125,
+      "wall_fraction": 0.3888093770605244
+    },
+    {
+      "stage": "Dense GEMMs",
+      "current_seconds": 257.429915706,
+      "diagnostic_target_seconds": 120.06701948195455,
+      "useful_dot_flops": 3869715445579776,
+      "current_useful_TFps": 15.032112468230839,
+      "target_useful_TFps": 32.22962860472583,
+      "proxy_bytes": 62502913865984,
+      "proxy_scope": "Representative BF16128x128 source proxy; shapes unchanged, mixed-role/codec limitations",
+      "proxy_current_GBps": 242.7958448207938,
+      "proxy_target_GBps": 520.5668811940307,
+      "conditional_external_bytes_at245_314GBps": 29454120817196.2,
+      "wall_fraction": 0.2290096654547778
+    },
+    {
+      "stage": "Attention",
+      "current_seconds": 118.63536882099999,
+      "diagnostic_target_seconds": 55.332322587354504,
+      "useful_dot_flops": 816938448060416,
+      "current_useful_TFps": 6.886128952766465,
+      "target_useful_TFps": 14.764217546998776,
+      "proxy_bytes": null,
+      "proxy_scope": "UNKNOWN: fused attention changes operand reuse; legacy two-pass bytes not applied",
+      "proxy_current_GBps": null,
+      "proxy_target_GBps": null,
+      "conditional_external_bytes_at245_314GBps": 13573793383194.283,
+      "wall_fraction": 0.10553802983733082
+    },
+    {
+      "stage": "Indexer scoring",
+      "current_seconds": 40.950520637,
+      "diagnostic_target_seconds": 19.099594332828595,
+      "useful_dot_flops": 463514053378048,
+      "current_useful_TFps": 11.318880594627885,
+      "target_useful_TFps": 24.268266922368863,
+      "proxy_bytes": 9524968888448,
+      "proxy_scope": "HYBRID: old rectangle proxy minus248B for each actual CACHE_Btrue rectangle pair; other variants retain legacy approximation",
+      "proxy_current_GBps": 232.5970156248004,
+      "proxy_target_GBps": 498.7000625493065,
+      "conditional_external_bytes_at245_314GBps": 4685397884163.514,
+      "wall_fraction": 0.036429585137994
+    },
+    {
+      "stage": "Other GPU operations",
+      "current_seconds": 181.97234088300002,
+      "diagnostic_target_seconds": 84.87310629013581,
+      "useful_dot_flops": null,
+      "current_useful_TFps": null,
+      "target_useful_TFps": null,
+      "proxy_bytes": null,
+      "proxy_scope": "unknown bytes/work",
+      "proxy_current_GBps": null,
+      "proxy_target_GBps": null,
+      "conditional_external_bytes_at245_314GBps": 20820561196458.375,
+      "wall_fraction": 0.16188260324504053
+    },
+    {
+      "stage": "Outside GPU kernel union",
+      "current_seconds": 88.051635576,
+      "diagnostic_target_seconds": 41.06786662741834,
+      "useful_dot_flops": null,
+      "current_useful_TFps": null,
+      "target_useful_TFps": null,
+      "proxy_bytes": null,
+      "proxy_scope": "not device idle; untraced DMA possible",
+      "proxy_current_GBps": null,
+      "proxy_target_GBps": null,
+      "conditional_external_bytes_at245_314GBps": null,
+      "wall_fraction": 0.07833073926433247
+    }
+  ],
+  "closure_seconds": 0.0,
+  "target_closure_seconds": 0.0,
+  "indexer_proxy_derivation": {
+    "legacy_bytes": 22275585939584,
+    "actual_cached_rectangle_pairs": 51413778432,
+    "per_pair_source_reduction_bytes": 248,
+    "hybrid_current_bytes": 9524968888448,
+    "direct_m32_proxy_bytes": 9500685762560,
+    "legacy_remaining_variant_proxy_bytes": 24283125888
+  },
+  "limitations": [
+    "245.314GB/s is a validated read-stream comparator, not a guaranteed mixed-read/write DDR ceiling. Target byte ceilings are conditional arithmetic at that assumed sustainable rate.",
+    "Current/target TFps counts useful dots, omitting decoding/softmax/padding. Equal-factor allocation is not an individual-stage requirement.",
+    "Routed proxy predates native packetization; do not sum these proxies as measured current server bandwidth."
+  ],
+  "derivation": "Same fixed model/causal useful-dot census and unchanged selected indexer grids/counts as prior profile; current timings from finalized matched comparison. Source traffic is not physical DDR."
+}

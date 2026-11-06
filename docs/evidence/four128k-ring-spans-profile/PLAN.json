@@ -1,5 +1,5 @@
 {
-  "status": "live; authenticated native process461855 loading; controller waiting for readiness",
+  "status": "completed; launcher/controller/sampler/analysis allterminal0",
   "reference": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1",
   "scope": "same four fresh131072-token prompts, member2048/capacity401408/fourstreams; ring spans only additional runtime feature",
   "activation_precision": "unchanged",
@@ -14,5 +14,13 @@
   "controller_session": 3408,
   "sampler_session": 58285,
   "native_pid": 461855,
-  "analysis_session": 92181
+  "analysis_session": 92181,
+  "formation_proof": "[ds41-prefill-cohort] formed=1 members=4 prefixes=131071,131071,131071,131071 member_rows=2048 history=131072",
+  "result": {
+    "aggregate_fresh_tps": 466.4066301411477,
+    "wall_s": 1124.100658349,
+    "fresh_tokens": 524288,
+    "cached_tokens": 0,
+    "kernel_count": 660704
+  }
 }

@@ -1,0 +1,26 @@
+{
+  "returncode": 0,
+  "commands": [
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/analyze.py"
+    ],
+    [
+      "python3",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/analyze_bands.py",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1",
+      "--output",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/band-analysis.json"
+    ],
+    [
+      "python3",
+      "/home/llm-server/ds41-adaptive-runtime/bench/compare_full128k_profiles.py",
+      "--old",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-fused64-marker-profile-v1",
+      "--new",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1",
+      "--output",
+      "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/comparison.json"
+    ]
+  ]
+}

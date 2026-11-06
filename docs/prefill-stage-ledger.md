@@ -1,12 +1,14 @@
 # Four-stream 128K prefill: stage ledger and overlap decisions
 
-The latest completed instrumented run delivers **464.515 aggregate tokens/s**, taking **1128.678s** for four fresh131072-token prompts (524288 total, zero cached). The preceding matched run was450.375TPS /1164.114s. The fused attention configuration is **1.0314×** faster and saves35.436s wall time. Attention-stage active time falls150.958→118.606s; other stage differences and adaptive-version changes prevent treating every wall-time difference as an isolated causal saving.
+The latest completed instrumented run delivers **466.407 aggregate tokens/s**, taking **1124.101s** for four fresh131072-token prompts (524288 total, zero cached). The preceding fused-attention run was464.515TPS /1128.678s. Qualified two-span raw-ring publication removes1,394,006 kernel dispatches (2,054,710→660,704), but wall improves only1.0041×/4.578s. Copy time falls3.599s and outside-kernel time4.650s; other stage variation offsets savings. This is not a material end-to-end throughput improvement, and one adaptive multi-run comparison does not isolate its exact causal gain.
 
-At **1000 aggregate tokens/s**, the workload must finish in **524.288s**. The remaining gap is **604.390s**, requiring **2.153×** throughput. Capacity401408×4, member rows2048, activation precision, adaptive policy and power mode remain unchanged. See the [completed fused-attention comparison](evidence/four128k-fused64-profile/README.md). Older450/388TPS figures below are historical control evidence.
+At **1000 aggregate tokens/s**, the workload must finish in **524.288s**. The remaining gap is **599.813s**, requiring **2.144×** throughput. Capacity401408×4, member rows2048, activation precision, adaptive policy and power mode remain unchanged. See the [completed ring-span comparison](evidence/four128k-ring-spans-profile/README.md). Older464/450/388TPS figures below are historical control evidence.
 
 ## What the numbers mean
 
 All bytes use decimal units. A useful dot product counts multiply-add as two FLOPs. Useful FLOPs exclude quantization decoding, softmax, normalization, padding and redundant execution. Logical bytes count operands requested by the source tiling model; they **are not measured DDR transfers**. Cache reuse can make logical rates exceed external memory bandwidth. Hardware request counters below are a separate measurement with a narrower scope.
+
+The [same-kernel cache ladder](evidence/gcea-cache-request-domain/README.md) now measures785–807GB/s of GCEA read requests on reused data versus243.7GB/s for the large-footprint case, with all checksums exact. These counters include a cache/fabric request stream; they must not be described as independently measured external DDR bandwidth. Resident CTA subsets mean total buffer size is not simultaneous cache working set, so the observed knee does not identify a cache capacity or UMC boundary.
 
 The full-run ledger uses one completed four-stream run. Its major-stage bytes come from explicit operand models, not multiplying model size by token count. Duration is accumulated active kernel time for that stage. FFN includes preparation/combine to match its modeled bytes. Other GPU and outside-GPU time close the wall-time ledger; their uncounted traffic and arithmetic are unknown, not zero.
 
@@ -16,37 +18,37 @@ Current durations below come from the finalized post-optimization run. Useful do
 
 |Stage|Current s|Wall share|Source-proxy traffic TB|Source-proxy GB/s while active|Useful TFLOP/s while active|
 |---|---:|---:|---:|---:|---:|
-|Routed FFN including prep/combine|436.876|38.71%|unknown|unknown|10.31|
-|Dense GEMMs|254.020|22.51%|62.503|246.1|15.23|
-|Attention|118.606|10.51%|unknown|unknown|6.89|
-|Indexer scoring|40.833|3.62%|9.525|233.3|11.35|
-|Other GPU operations|185.643|16.45%|unknown|unknown|—|
-|Outside GPU kernel union|92.701|8.21%|unknown|unknown|—|
-|Total wall|1128.678|100%|unknown|—|8.55 useful dots / wall|
+|Routed FFN including prep/combine|437.061|38.88%|unknown|unknown|10.31|
+|Dense GEMMs|257.430|22.90%|62.503|242.8|15.03|
+|Attention|118.635|10.55%|unknown|unknown|6.89|
+|Indexer scoring|40.951|3.64%|9.525|232.6|11.32|
+|Other GPU operations|181.972|16.19%|unknown|unknown|—|
+|Outside GPU kernel union|88.052|7.83%|unknown|unknown|—|
+|Total wall|1124.101|100%|unknown|—|8.59 useful dots / wall|
 
-**Do not add active GB/s or TFLOP/s, and do not sum these proxies as measured current server traffic.** Family GPU unions close within microsecond-scale overlap; global GPU union is1035.977s and outside-kernel time92.701s. Outside-kernel time can include DMA and synchronization, not automatically removable CPU work.
+**Do not add active GB/s or TFLOP/s, and do not sum these proxies as measured current server traffic.** Family GPU unions close within microsecond-scale overlap; global GPU union is1036.049s and outside-kernel time88.052s. Outside-kernel time can include DMA and synchronization, not automatically removable CPU work.
 
 ### Breakdown of Other GPU work
 
-The complete symbol census now closes the185.643s Other GPU bucket; these rows are **subsets of that bucket**, not extra time to add to the major-stage table. See the [exact count and source audit](evidence/fused64-other-gpu-audit/README.md).
+These are subsets of the181.972s Other GPU bucket, not additional time. The [prior source audit](evidence/fused64-other-gpu-audit/README.md) explains operation semantics; the current finalized trace supplies these counts/times.
 
 |Operation family|Seconds|Fraction of full wall|Dispatches|
 |---|---:|---:|---:|
-|Precision/layout conversion|64.122|5.68%|236138|
-|Hyperconnections|39.636|3.51%|42744|
-|Copies and fills|30.382|2.69%|1537527|
-|Normalization|27.837|2.47%|35413|
-|Selection|15.199|1.35%|6814|
-|Other RoPE|3.785|0.34%|18936|
-|Unclassified|4.682|0.41%|55350|
+|Precision/layout conversion|64.271|5.72%|236138|
+|Hyperconnections|39.651|3.53%|42744|
+|Copies and fills|26.783|2.38%|143521|
+|Normalization|27.840|2.48%|35413|
+|Selection|15.200|1.35%|6814|
+|Other RoPE|3.654|0.33%|18936|
+|Unclassified|4.574|0.41%|55350|
 
-The large dispatch count is not a fill storm: fill takes0.011s/284calls. Named runtime copies plus contiguous F32→F16 copies total16.946s/1507046calls, but their attribution to individual graph boundaries is incomplete. The per-row raw-ring publication loop is a source-grounded batching candidate; only a matched graph/host measurement can establish its contribution to the92.701s outside-kernel interval. The HC same-call candidate failed [actual-caller numerical gates](evidence/hc-same-call-stager/README.md) and stays unmerged. A separate [scalar indexer-query audit](evidence/current-index-query-audit/README.md) bounds its already-qualified library alternative at roughly5.1s potential saving, so it is not the main1000TPS strategy.
+The ring change materially reduces node/launch counts but saves only3.599s copy time and4.650s outside-kernel time in this comparison. Therefore millions of tiny nodes were not the dominant unhidden wall-time cause. Kernel absence is not device idle. The HC same-call candidate failed [actual-caller numerical gates](evidence/hc-same-call-stager/README.md) and stays unmerged. A separate [scalar indexer-query audit](evidence/current-index-query-audit/README.md) bounds its already-qualified library alternative at roughly5.1s potential saving, so it is not the main1000TPS strategy.
 
 Historical388→450TPS comparison: native FFN time falls162.776→106.509s, indexer49.560→40.733s, dense270.082→258.000s and conversion72.301→64.611s. Outside-kernel union falls195.216→92.936s; this102.281s reduction is an observed multi-change difference, not a direct estimate of output-A API savings. Attention rises148.304→150.958s. Kernel counts for native GU/down remain1305 each and QK/PV4540 each.
 
 The preceding450TPS profile selected `DIRECT_B=true,CACHE_B=true,F16_Q=false` for700 dispatches /34.755s;92 narrower/earlier uncached M32 calls take5.250s, with other scorer variants making up the remaining0.728s. The **old22.276TB indexer proxy is historical** and must not be applied to this run. The current hybrid9.525TB proxy subtracts248 source bytes for each of51,413,778,432 actual cached rectangle pairs: cached8B keys+128B query+4B score vs uncached256+128+4. The direct M32 census yields9.501TB; the remaining0.024TB retains the legacy other-variant approximation. Fragment replication, masks, head weights and cache effects remain qualifications; these are not physical requests.
 
-Indexer useful causal work is0.4635PF, versus0.4703PF rectangle work; the latter gives11.52TF/s in the current scoring duration. Neither includes every issued instruction. Dense contains attention projections, shared FFN, routing, HC, Engram and compressor/index projections, not one uniform BF16 matmul. Attention includes pack/QK/softmax/PV; only QK/PV are charged useful dots. The source byte proxies and stage arithmetic are preserved in [stage-targets.json](evidence/four128k-post-profile-comparison/stage-targets.json).
+Indexer useful causal work is0.4635PF, versus0.4703PF rectangle work; the latter gives11.52TF/s in the current scoring duration. Neither includes every issued instruction. Dense contains attention projections, shared FFN, routing, HC, Engram and compressor/index projections, not one uniform BF16 matmul. Attention includes pack/QK/softmax/PV; only QK/PV are charged useful dots. The source byte proxies and stage arithmetic are preserved in [current stage-targets.json](evidence/four128k-ring-spans-profile/stage-targets.json).
 
 ## Measured small-fixture request traffic
 
@@ -79,19 +81,19 @@ This historical table does not measure the current fused attention implementatio
 
 ## Stage targets for 1000 aggregate tokens/s
 
-This is a **diagnostic allocation** scaling every current stage by464.515/1000 (2.153× improvement). It closes524.288s but is not a forecast or a requirement that each stage improve equally. Useful rates exclude decoding/softmax/padding. Conditional external-byte ceilings assume the validated245.314GB/s read-stream rate were sustainable throughout each allocated stage; this is **not a proven mixed-read/write DDR roof**.
+This is a **diagnostic allocation** scaling every current stage by466.407/1000 (2.144× improvement). It closes524.288s but is not a forecast or a requirement that each stage improve equally. Useful rates exclude decoding/softmax/padding. Conditional external-byte ceilings assume the validated245.314GB/s read-stream rate were sustainable throughout each allocated stage; this is **not a proven mixed-read/write DDR roof**.
 
 |Stage|Current s|Allocated s|Current useful TFLOP/s|Target useful TFLOP/s|Source-proxy target GB/s|Conditional external-byte ceiling TB|
 |---|---:|---:|---:|---:|---:|---:|
-|Routed FFN including prep/combine|436.876|202.935|10.31|22.20|—|49.78|
-|Dense GEMMs|254.020|117.996|15.23|32.80|529.70|28.95|
-|Attention|118.606|55.094|6.89|14.83|—|13.52|
-|Indexer scoring|40.833|18.968|11.35|24.44|502.17|4.65|
-|Other GPU operations|185.643|86.234|—|—|—|21.15|
-|Outside GPU kernel union|92.701|43.061|—|—|—|—|
-|Total wall|1128.678|524.288|8.55 / wall|18.42 / wall|unknown|not additive|
+|Routed FFN including prep/combine|437.061|203.848|10.31|22.10|—|50.01|
+|Dense GEMMs|257.430|120.067|15.03|32.23|520.57|29.45|
+|Attention|118.635|55.332|6.89|14.76|—|13.57|
+|Indexer scoring|40.951|19.100|11.32|24.27|498.70|4.69|
+|Other GPU operations|181.972|84.873|—|—|—|20.82|
+|Outside GPU kernel union|88.052|41.068|—|—|—|—|
+|Total wall|1124.101|524.288|8.59 / wall|18.42 / wall|unknown|not additive|
 
-Dense's representative62.503TB source proxy exceeds its conditional28.946TB allocation; the hybrid indexer9.525TB proxy exceeds4.653TB. This only requires reducing external traffic if those source requests would otherwise reach DDR; cache hits already account for part of the difference. Current fused-attention traffic is unknown and the old34.492TB two-pass proxy must not be used. The legacy routed proxy likewise cannot establish the current external requirement. Counter domains remain unresolved and are not physical DDR measurements.
+Dense's representative62.503TB source proxy exceeds its conditional29.453TB allocation; the hybrid indexer9.525TB proxy exceeds4.685TB. This only requires reducing external traffic if those source requests would otherwise reach DDR; cache hits already account for part of the difference. Current fused-attention traffic is unknown and the old34.492TB two-pass proxy must not be used. The legacy routed proxy likewise cannot establish the current external requirement. Counter domains remain unresolved and are not physical DDR measurements.
 
 A lower-bound framework is `max(physical bytes / applicable sustainable bandwidth, executed work / applicable compute roof)`, not their sum. The applicable quantities remain unknown for several stages;18.42 usefulTF/s overall below a peak neither proves feasibility nor impossibility. Current per-stage physical-byte measurements and dependencies must precede overlap claims. See [the separate overlap plan](prefill-overlap-plan.md).
 

@@ -1,0 +1,484 @@
+{
+  "scope": "Actual four fresh128K prompts, instrumented synchronized2048 shared-arena path; profile overhead not yet quantified",
+  "clock": {
+    "sdk_source": "CLOCK_BOOTTIME (prior SDK source calibration)",
+    "query_source": "CLOCK_MONOTONIC",
+    "translation_offset_ns": -3,
+    "boundary_uncertainty_ns": 72,
+    "fresh_brackets": [
+      {
+        "monotonic_before_ns": 170100499741576,
+        "boottime_ns": 170100499741606,
+        "monotonic_after_ns": 170100499741646,
+        "offset_ns": -5,
+        "error_ns": 35,
+        "samples": [
+          {
+            "monotonic_before_ns": 170100499732966,
+            "boottime_ns": 170100499734436,
+            "monotonic_after_ns": 170100499734576,
+            "offset_ns": 665,
+            "error_ns": 805
+          },
+          {
+            "monotonic_before_ns": 170100499738656,
+            "boottime_ns": 170100499738926,
+            "monotonic_after_ns": 170100499739056,
+            "offset_ns": 70,
+            "error_ns": 200
+          },
+          {
+            "monotonic_before_ns": 170100499740086,
+            "boottime_ns": 170100499740176,
+            "monotonic_after_ns": 170100499740226,
+            "offset_ns": 20,
+            "error_ns": 70
+          },
+          {
+            "monotonic_before_ns": 170100499740736,
+            "boottime_ns": 170100499740786,
+            "monotonic_after_ns": 170100499740816,
+            "offset_ns": 10,
+            "error_ns": 40
+          },
+          {
+            "monotonic_before_ns": 170100499741576,
+            "boottime_ns": 170100499741606,
+            "monotonic_after_ns": 170100499741646,
+            "offset_ns": -5,
+            "error_ns": 35
+          },
+          {
+            "monotonic_before_ns": 170100499742056,
+            "boottime_ns": 170100499742096,
+            "monotonic_after_ns": 170100499742126,
+            "offset_ns": 5,
+            "error_ns": 35
+          },
+          {
+            "monotonic_before_ns": 170100499742666,
+            "boottime_ns": 170100499742706,
+            "monotonic_after_ns": 170100499742736,
+            "offset_ns": 5,
+            "error_ns": 35
+          },
+          {
+            "monotonic_before_ns": 170100499743176,
+            "boottime_ns": 170100499743216,
+            "monotonic_after_ns": 170100499743246,
+            "offset_ns": 5,
+            "error_ns": 35
+          },
+          {
+            "monotonic_before_ns": 170100499743566,
+            "boottime_ns": 170100499743606,
+            "monotonic_after_ns": 170100499743816,
+            "offset_ns": -85,
+            "error_ns": 125
+          }
+        ],
+        "source": "CLOCK_BOOTTIME bracketed by CLOCK_MONOTONIC; midpoint estimate"
+      },
+      {
+        "monotonic_before_ns": 171231667685575,
+        "boottime_ns": 171231667685645,
+        "monotonic_after_ns": 171231667685715,
+        "offset_ns": 0,
+        "error_ns": 70,
+        "samples": [
+          {
+            "monotonic_before_ns": 171231667667125,
+            "boottime_ns": 171231667668795,
+            "monotonic_after_ns": 171231667669105,
+            "offset_ns": 680,
+            "error_ns": 990
+          },
+          {
+            "monotonic_before_ns": 171231667676265,
+            "boottime_ns": 171231667676515,
+            "monotonic_after_ns": 171231667676625,
+            "offset_ns": 70,
+            "error_ns": 180
+          },
+          {
+            "monotonic_before_ns": 171231667678685,
+            "boottime_ns": 171231667678955,
+            "monotonic_after_ns": 171231667679075,
+            "offset_ns": 75,
+            "error_ns": 195
+          },
+          {
+            "monotonic_before_ns": 171231667680685,
+            "boottime_ns": 171231667680815,
+            "monotonic_after_ns": 171231667680885,
+            "offset_ns": 30,
+            "error_ns": 100
+          },
+          {
+            "monotonic_before_ns": 171231667682025,
+            "boottime_ns": 171231667682175,
+            "monotonic_after_ns": 171231667682275,
+            "offset_ns": 25,
+            "error_ns": 125
+          },
+          {
+            "monotonic_before_ns": 171231667683635,
+            "boottime_ns": 171231667683765,
+            "monotonic_after_ns": 171231667683835,
+            "offset_ns": 30,
+            "error_ns": 100
+          },
+          {
+            "monotonic_before_ns": 171231667684475,
+            "boottime_ns": 171231667684585,
+            "monotonic_after_ns": 171231667684685,
+            "offset_ns": 5,
+            "error_ns": 105
+          },
+          {
+            "monotonic_before_ns": 171231667685575,
+            "boottime_ns": 171231667685645,
+            "monotonic_after_ns": 171231667685715,
+            "offset_ns": 0,
+            "error_ns": 70
+          },
+          {
+            "monotonic_before_ns": 171231667686475,
+            "boottime_ns": 171231667686585,
+            "monotonic_after_ns": 171231667686695,
+            "offset_ns": 0,
+            "error_ns": 110
+          }
+        ],
+        "source": "CLOCK_BOOTTIME bracketed by CLOCK_MONOTONIC; midpoint estimate"
+      }
+    ]
+  },
+  "begin_ns": 170104529675083,
+  "end_ns": 171228630333432,
+  "wall_s": 1124.100658349,
+  "aggregate_fresh_tps": 466.4066301411477,
+  "kernel_count": 660704,
+  "gpu_interval_union_s": 1036.049022773,
+  "gpu_uncovered_wall_s": 88.051635576,
+  "families": {
+    "copy_fill": {
+      "count": 143521,
+      "sum_s": 26.782646601,
+      "union_s": 26.782646351
+    },
+    "conversion": {
+      "count": 236138,
+      "sum_s": 64.270501355,
+      "union_s": 64.270501355
+    },
+    "hyperconnections": {
+      "count": 42744,
+      "sum_s": 39.651297562,
+      "union_s": 39.651297562
+    },
+    "normalization": {
+      "count": 35413,
+      "sum_s": 27.840000457,
+      "union_s": 27.840000457
+    },
+    "dense_GEMM": {
+      "count": 87647,
+      "sum_s": 257.429915706,
+      "union_s": 257.429915706
+    },
+    "rope": {
+      "count": 18936,
+      "sum_s": 3.653924071,
+      "union_s": 3.653924071
+    },
+    "other_unclassified": {
+      "count": 55350,
+      "sum_s": 4.574404785,
+      "union_s": 4.574404785
+    },
+    "attention": {
+      "count": 756,
+      "sum_s": 12.811858991,
+      "union_s": 12.811858991
+    },
+    "expert_prep_combine": {
+      "count": 5220,
+      "sum_s": 26.783968803,
+      "union_s": 26.783968803
+    },
+    "expert_GU": {
+      "count": 2610,
+      "sum_s": 193.433121596,
+      "union_s": 193.433121596
+    },
+    "native_FFN": {
+      "count": 6525,
+      "sum_s": 109.09631029,
+      "union_s": 109.09631029
+    },
+    "expert_down": {
+      "count": 2610,
+      "sum_s": 107.747476037,
+      "union_s": 107.747476037
+    },
+    "indexer": {
+      "count": 2800,
+      "sum_s": 40.950520637,
+      "union_s": 40.950520637
+    },
+    "selection": {
+      "count": 6814,
+      "sum_s": 15.199566302,
+      "union_s": 15.199566302
+    },
+    "attention_fused": {
+      "count": 4540,
+      "sum_s": 81.552535431,
+      "union_s": 81.552535431
+    },
+    "attention_Qpack": {
+      "count": 4540,
+      "sum_s": 14.762686002,
+      "union_s": 14.762686002
+    },
+    "attention_inverseRoPE": {
+      "count": 4540,
+      "sum_s": 9.508288397,
+      "union_s": 9.508288397
+    }
+  },
+  "top_kernels": [
+    {
+      "name": "void (anonymous namespace)::mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "count": 1305,
+      "sum_s": 154.182336644
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "count": 1305,
+      "sum_s": 84.701290473
+    },
+    {
+      "name": "ds41_prefill_fused64::kernel(float*, unsigned short const*, unsigned short const*, int const*, int const*, int const*, int, int, float, float const*)",
+      "count": 4540,
+      "sum_s": 81.552535431
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA3_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 5672,
+      "sum_s": 71.170742655
+    },
+    {
+      "name": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+      "count": 1305,
+      "sum_s": 67.563082753
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 53974,
+      "sum_s": 54.000814895
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM8",
+      "count": 5164,
+      "sum_s": 43.530129054
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "count": 1305,
+      "sum_s": 39.250784952
+    },
+    {
+      "name": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+      "count": 1305,
+      "sum_s": 35.486191417
+    },
+    {
+      "name": "Cijk_Alik_Bljk_SB_MT32x32x8_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA1_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW1_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW1_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+      "count": 10704,
+      "sum_s": 35.098583739
+    },
+    {
+      "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, true, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+      "count": 700,
+      "sum_s": 34.831100978
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+      "count": 2592,
+      "sum_s": 26.581919367
+    },
+    {
+      "name": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "count": 1305,
+      "sum_s": 23.046185564
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BBS_BH_MT128x128x32_MI16x16x16x1_SN_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS3_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA1151_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW16_LWPMn1_LDW0_FMA_MIAV1_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR0_PKA0_SIA1_SLW1_SS1_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW0_SSO0_SVW2_SNLL0_TSGRA0_TSGRB0_TT4_64_TLDS1_UMLDSA1_UMLDSB1_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA1_WSGRB1_WS32_WG32_4_1_WGM4",
+      "count": 6477,
+      "sum_s": 20.193339796
+    },
+    {
+      "name": "void rms_norm_f32<1024, false, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "count": 11282,
+      "sum_s": 19.844093552
+    },
+    {
+      "name": "void dequantize_block<256, 1, &(dequantize_mxfp8(void const*, long, int, HIP_vector_type<float, 2u>&)), __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "count": 68111,
+      "sum_s": 17.972041321
+    },
+    {
+      "name": "ds4_hc_post_vec4_kernel(float const*, float const*, float const*, float*, int, unsigned long, unsigned long, unsigned long, unsigned long)",
+      "count": 10440,
+      "sum_s": 17.019928262
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_combine(float const*, float const*, float const*, int const*, unsigned char const*, float*, int, int, int, int)",
+      "count": 1305,
+      "sum_s": 15.682566154
+    },
+    {
+      "name": "convert_bf16_to_f32_vec(unsigned short const*, float*, long)",
+      "count": 76147,
+      "sum_s": 15.16684161
+    },
+    {
+      "name": "ds4_prefill_two_pass::pack_q(__half*, float const*, int, float const*, bool, unsigned long, unsigned long)",
+      "count": 4540,
+      "sum_s": 14.762686002
+    },
+    {
+      "name": "void convert_unary<float, __hip_bfloat16>(void const*, __hip_bfloat16*, long, long, long, HIP_vector_type<unsigned int, 3u>, long, long, long)",
+      "count": 40352,
+      "sum_s": 14.031850446
+    },
+    {
+      "name": "__amd_rocclr_copyBuffer",
+      "count": 101528,
+      "sum_s": 13.349877856
+    },
+    {
+      "name": "convert_f32_to_bf16_vec(float const*, unsigned short*, long)",
+      "count": 36591,
+      "sum_s": 13.185482925
+    },
+    {
+      "name": "void cpy_scalar<&(void cpy_1_scalar<float, float>(char const*, char*))>(char const*, char*, long, long, long, long, long, long, long, long, long, long, long, long, long, long, long)",
+      "count": 16977,
+      "sum_s": 11.815942579
+    },
+    {
+      "name": "ds4_hc_collapse_kernel(float const*, float const*, float*, int, int, int, unsigned long, unsigned long, unsigned long)",
+      "count": 10768,
+      "sum_s": 10.510809608
+    },
+    {
+      "name": "void ds4_hc_pre_mix_kernel_t<4>(float const*, float*, int, unsigned long, unsigned long)",
+      "count": 10688,
+      "sum_s": 9.589199657
+    },
+    {
+      "name": "ds41_prefill_fused64::inverse_rope(float*, float const*, int)",
+      "count": 4540,
+      "sum_s": 9.508288397
+    },
+    {
+      "name": "void k_topk_block_radix_tiles_f32_i32<16>(float const*, int*, int, int, int)",
+      "count": 780,
+      "sum_s": 8.453076093
+    },
+    {
+      "name": "void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, block_q8_1*, int)",
+      "count": 16543,
+      "sum_s": 7.743497832
+    },
+    {
+      "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, true, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "count": 160,
+      "sum_s": 6.626781749
+    },
+    {
+      "name": "Cijk_Alik_Bljk_BSS_BH_MT64x32x8_SE_1LDSB0_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS2_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA2_GLVWB1_GRCGA1_GRCGB1_GRPM1_GRVW2_GSU1_GSUASB_GLS0_ISA000_IU1_K1_KLS_LBSPPA0_LBSPPB0_LPA0_LPB0_LDL1_LRVW2_LWPMn1_LDW0_FMA_MIAV0_MDA2_MO40_MMFSC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR0_PLR1_PKA0_SIA1_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW0_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT4_2_TLDS0_UMLDSA0_UMLDSB0_U64SL1_USFGROn1_VAW1_VSn1_VW2_VWB2_VFLRP0_WSGRA0_WSGRB0_WS64_WG16_16_1_WGM8",
+      "count": 796,
+      "sum_s": 6.251960779
+    },
+    {
+      "name": "void mm_ids_helper<6>(int const*, int*, int*, int*, int, int, int, int, int)",
+      "count": 1305,
+      "sum_s": 6.155148228
+    },
+    {
+      "name": "void ds4_flash_attn_d512_streaming_wmma_kernel<2, true, false, 16, 1, 0>(float*, float const*, unsigned long, unsigned long, __half const*, __half const*, float const*, int, int, int, float, int const*, int const*, int const*, int, ds4_inverse_rope_params, float const*, float const*, float const*, __half const*, int const*, int, unsigned long, unsigned long)",
+      "count": 512,
+      "sum_s": 6.093761124
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_native_hidden(unsigned short const*, unsigned short*, int const*, unsigned char const*, int, int, int)",
+      "count": 1305,
+      "sum_s": 5.566337452
+    },
+    {
+      "name": "void ds4_indexer_score_wmma_m32_prefill_kernel<true, false, false>(float*, void const*, float const*, __half const*, float const*, int, int, int, int, int, int)",
+      "count": 92,
+      "sum_s": 5.393099495
+    },
+    {
+      "name": "(anonymous namespace)::ds41_bulk_input(float const*, unsigned short*, unsigned short*, int)",
+      "count": 1305,
+      "sum_s": 4.930791422
+    },
+    {
+      "name": "void ds4_fa_indexed_rows_topk_kernel<__half, 512, true, false>(__half const*, int const*, int*, int*, int*, int*, int, int, int, int, int, int, int*)",
+      "count": 4704,
+      "sum_s": 3.850961181
+    },
+    {
+      "name": "void ds4_hc_pre_split_kernel_t<4>(float const*, float const*, float*, int, int, float, float, float, unsigned long, unsigned long)",
+      "count": 10688,
+      "sum_s": 2.528741436
+    },
+    {
+      "name": "void rope_norm<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, long const*, int, int, float)",
+      "count": 8496,
+      "sum_s": 2.477380592
+    },
+    {
+      "name": "k_topk_block_radix_merge_groups_f32_i32(float const*, int const*, int*, int, int, int, int)",
+      "count": 916,
+      "sum_s": 2.286693749
+    },
+    {
+      "name": "void k_bin_bcast<&(op_mul(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "count": 2836,
+      "sum_s": 1.582037064
+    },
+    {
+      "name": "void swiglu_ds4_kernel<float>(float const*, float const*, float*, long, long, long, long, float)",
+      "count": 1345,
+      "sum_s": 1.493307938
+    },
+    {
+      "name": "void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int, float const*)",
+      "count": 5770,
+      "sum_s": 1.32673363
+    },
+    {
+      "name": "void k_argsort_f32_i32<(ggml_sort_order)1>(float const*, int*, int, int, int const*, int)",
+      "count": 5232,
+      "sum_s": 1.111192435
+    },
+    {
+      "name": "void k_bin_bcast<&(op_repeat(float, float)), float, float, float>(float const*, float const*, float*, int, int, int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, int, int, int, int, int, int, int, int, int, int, int)",
+      "count": 959,
+      "sum_s": 0.976391079
+    }
+  ],
+  "limitations": [
+    "Kernel interval occupancy is not hardware utilization or critical path.",
+    "Family sums may overlap; GPU union is the occupied wall measure.",
+    "Name-only dense attribution may include Engram and shared-expert projections.",
+    "Profile perturbation not yet quantified with matching unprofiled16k control."
+  ]
+}
