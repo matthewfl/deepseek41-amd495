@@ -2,7 +2,7 @@
 """ONE baseline/candidate production-backend numerical/capture session; no timing."""
 from pathlib import Path
 import json,hashlib,fcntl,subprocess,os,time,threading,struct,signal
-cache=Path.home()/'.cache/ds41-runs';p=cache/'hc-f32-rms-fusion-selector-composed-v1/ffn-qualification';out=p/'run-v1';out.mkdir(exist_ok=False);plan=json.loads((p/'plan.json').read_text());sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest();pins={**plan['libraries'],**plan['archives'],str(p/'fixture.cpp'):plan['fixture_sha256'],str(p/'check-selector-ffn'):plan['binary_sha256']};payload=cache/'prefill-native-big-payloads';payloadpins={str(payload/f'expert-{e}-{s}.bin'):sha(payload/f'expert-{e}-{s}.bin') for e in range(48) for s in range(6)};envbase=json.loads((cache/'selector-cachedscale-ffn-v1/plan.json').read_text())['environment'];records=[]
+cache=Path.home()/'.cache/ds41-runs';p=cache/'hc-f32-rms-fusion-selector-composed-v1/ffn-qualification';out=p/'run-v2';out.mkdir(exist_ok=False);plan=json.loads((p/'plan.json').read_text());sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest();pins={**plan['libraries'],**plan['archives'],str(p/'fixture.cpp'):plan['fixture_sha256'],str(p/'check-selector-ffn'):plan['binary_sha256']};payload=cache/'prefill-native-big-payloads';payloadpins={str(payload/f'expert-{e}-{s}.bin'):sha(payload/f'expert-{e}-{s}.bin') for e in range(48) for s in range(6)};envbase=json.loads((cache/'selector-cachedscale-ffn-v1/plan.json').read_text())['environment'];records=[]
 def checks():
  for f,h in {**pins,**payloadpins}.items():assert sha(f)==h,f
 checks();reference=out/'canonical-full-reference.bin'
