@@ -1,0 +1,80 @@
+{
+  "scope": "HC_F32_OFF_ON_actual_model_fixed_prefix",
+  "vocab": 129280,
+  "cases": [
+    {
+      "name": "systems2049",
+      "prompt_tokens": 2049,
+      "forced_token_ids": [
+        41940,
+        19195,
+        305,
+        5118,
+        35721,
+        2231,
+        366,
+        9720,
+        25997,
+        1936,
+        10046,
+        19026,
+        19521,
+        14,
+        305,
+        1750
+      ],
+      "OFF_prefix": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3/run-v3/OFF/data/systems2049",
+      "ON_prefix": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3/run-v3/ON/data/systems2049"
+    },
+    {
+      "name": "science4097",
+      "prompt_tokens": 4097,
+      "forced_token_ids": [
+        3901,
+        15669,
+        13453,
+        23656,
+        4123,
+        295,
+        28497,
+        7376,
+        538,
+        31654,
+        5169,
+        305,
+        24394,
+        4680,
+        14,
+        1901
+      ],
+      "OFF_prefix": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3/run-v3/OFF/data/science4097",
+      "ON_prefix": "/home/llm-server/.cache/ds41-runs/hc-model-quality-v3/run-v3/ON/data/science4097"
+    }
+  ],
+  "predeclared_policy": {
+    "mean_KL": 0.0001,
+    "max_KL": 0.001,
+    "mean_TV": 0.002,
+    "max_TV": 0.01,
+    "mean_NLL_increase": 0.002,
+    "max_NLL_increase": 0.02,
+    "max_reference_winner_rank": 2,
+    "changed_top1_max_reference_margin": 0.01,
+    "scope": "root predeclared conservative32position localscreen, not general semanticquality/productionpermission",
+    "approved_before_run": true
+  },
+  "OFF": {
+    "roster_fingerprint": "0db5e17348d427a3d9e7d5dba39e17a5a09f89c023237c08eead79d722c1290b",
+    "model_identity": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/model.gguf",
+    "DSO_sha256": "686a4136539ca3978c7867f4623753d08218fcd464095c6bffad438ff6a0ee74",
+    "eligible_HC_dispatches": 0,
+    "owner_invariants_pass": true
+  },
+  "ON": {
+    "roster_fingerprint": "0db5e17348d427a3d9e7d5dba39e17a5a09f89c023237c08eead79d722c1290b",
+    "model_identity": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/model.gguf",
+    "DSO_sha256": "686a4136539ca3978c7867f4623753d08218fcd464095c6bffad438ff6a0ee74",
+    "eligible_HC_dispatches": 42,
+    "owner_invariants_pass": true
+  }
+}
