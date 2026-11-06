@@ -1,0 +1,34 @@
+{
+  "UI": "/home/llm-server/.cache/ds41-runs/raw-wmma-actual-att-v1/capture/ui_output_agent_56759_dispatch_4",
+  "complete_waves": 8,
+  "observed_wave_files": 8,
+  "excluded_reasons": {},
+  "WMMA_per_observed_wave_histogram": {
+    "32768": 8
+  },
+  "entry_PC": "0x2100",
+  "codeobject": 2,
+  "target_PC_end_exclusive": "0x3fec",
+  "dynamic_instruction_hits": {
+    "SALU_control_other": 17808,
+    "wait": 5872,
+    "other_VALU": 10368,
+    "VMEM_store": 1984,
+    "barrier": 16,
+    "VMEM_load": 1032,
+    "WMMA": 262144
+  },
+  "per_WMMA": {
+    "SALU_control_other": 0.06793212890625,
+    "wait": 0.02239990234375,
+    "other_VALU": 0.03955078125,
+    "VMEM_store": 0.007568359375,
+    "barrier": 6.103515625e-05,
+    "VMEM_load": 0.003936767578125,
+    "WMMA": 1.0
+  },
+  "dual_VALU_entries": 1768,
+  "code_json_sha256": "e020644acfbc3267b0c1da02f9f4a857434001ad0bba544aa23443699e8e4e3b",
+  "stitch_metadata_caveat": "Cached AMD wave.cpp writer assigns num_insts and num_stitched from the same instructions_size. Equality is metadata sanity only, not independent stitch-completeness proof. Entry/end/codeobject/PC/expectedWMMA checks remain separate.",
+  "scope": "One decoded entry counts1, including dualVALU; neither issue cycles nor wholedevice utilization. Entry/end/codeobject/PC/expectedWMMA and metadata-count sanity criteria. No latency/stall totals used."
+}
