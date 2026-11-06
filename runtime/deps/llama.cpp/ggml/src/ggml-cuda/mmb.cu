@@ -126,6 +126,23 @@ __device__ __forceinline__ void mmb_store_tile(const v8f & acc, float * __restri
 }
 // Canonical native E2M1 payload and separate per-32 E8M0 scales. Decode
 // directly into the existing WMMA LDS tile; no expanded/repacked weight owner.
+// Canonical eight-value native FP4 packet: keep the BF16 boundary shared by
+// raw-packet register prefetch. Keep the existing direct loader source intact:
+// extracting its decoder changes unrelated SMALL/down compiler schedules.
+__device__ __forceinline__ uint4 mmb_decode_native_fp4_packet(uint32_t packet, unsigned exponent) {
+    constexpr float levels[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+    const float scale=__uint_as_float(exponent==255?0x7fc00000u:exponent?exponent<<23:0x00400000u);
+    uint32_t pairs[4];
+#pragma unroll
+    for(int j=0;j<4;++j) {
+        const unsigned a=(packet>>(8*j))&15,b=(packet>>(8*j+4))&15;
+        const float x=scale*((a&8)?-levels[a&7]:levels[a&7]);
+        const float y=scale*((b&8)?-levels[b&7]:levels[b&7]);
+        pairs[j]=uint32_t(q4x_f2bf(x))|(uint32_t(q4x_f2bf(y))<<16);
+    }
+    return make_uint4(pairs[0],pairs[1],pairs[2],pairs[3]);
+}
+
 template <int BM>
 __device__ __forceinline__ void mmb_load_native_fp4_tile(
         const uint8_t *weights, const uint8_t *scales, int rows, int ks,
@@ -545,6 +562,14 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
     int brow[B_ITEMS];
 #pragma unroll
     for (int i = 0; i < B_ITEMS; ++i) { const int c = tid + i * MMB_NT; brow[i] = xrow(c >> 3); }
+    // Prefetch raw packets only for the qualified BM64/BN128 native GU path.
+    // Keep raw exponent bytes until LDS publication; converting them early
+    // would introduce a dependent completion wait before current-stage WMMA.
+    const bool native_raw_prefetch = WTYPE == -4 && BM == 64 && BN == 128 &&
+        (K==5120 || K==2304) && a_rows>=BM &&
+        (reinterpret_cast<uintptr_t>(Wg)&3u)==0 && (reinterpret_cast<uintptr_t>(Wu)&3u)==0 &&
+        (reinterpret_cast<uintptr_t>(Ag)&15u)==0 && (reinterpret_cast<uintptr_t>(Au)&15u)==0 && MMB_LDS_STRIDE%8==0;
+    uint2 npg0,npg1,npu0,npu1;
     int weight_ks = 0;
     // Q4_K: two threads per gate/up row, each owning 16 packed bytes of every 64-value slice. Keep the full
     // compressed block in registers across four K steps: 128 payload + 2*16 header bytes instead of 4*2*(32+16).
@@ -558,6 +583,17 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
 #endif
     auto load_regs = [&](const int ks) {
         weight_ks = ks;
+        if constexpr(WTYPE==-4 && BM==64 && BN==128) {
+            if(native_raw_prefetch) {
+                const int row=tid/8,col=(tid&7)*8,k=ks*MMB_BK+col;
+                auto raw=[&](const uint8_t *w,const uint8_t *sc,int r) {
+                    return make_uint2(*reinterpret_cast<const uint32_t*>(w+size_t(r)*(K/2)+k/2),
+                                      unsigned(sc[size_t(r)*(K/32)+k/32]));
+                };
+                npg0=raw(Wg,gate_scales,row);npu0=raw(Wu,up_scales,row);
+                npg1=raw(Wg,gate_scales,row+MMB_NT/8);npu1=raw(Wu,up_scales,row+MMB_NT/8);
+            }
+        }
 #if defined(DS41_MMB_IQ2_PREFETCH)
         if constexpr (WTYPE == 32 + GGML_TYPE_IQ2_XXS) {
 #pragma unroll
@@ -632,8 +668,21 @@ __device__ __forceinline__ void mmb_tile_gemm_glu(const uint8_t * __restrict__ W
         } else
 #endif
         if constexpr (WTYPE == -4) {
+            if constexpr(BM==64) {
+                if(native_raw_prefetch) {
+                    const int row=tid/8,col=(tid&7)*8;
+                    *reinterpret_cast<uint4*>(Ag+row*MMB_LDS_STRIDE+col)=mmb_decode_native_fp4_packet(npg0.x, npg0.y);
+                    *reinterpret_cast<uint4*>(Au+row*MMB_LDS_STRIDE+col)=mmb_decode_native_fp4_packet(npu0.x, npu0.y);
+                    *reinterpret_cast<uint4*>(Ag+(row+MMB_NT/8)*MMB_LDS_STRIDE+col)=mmb_decode_native_fp4_packet(npg1.x, npg1.y);
+                    *reinterpret_cast<uint4*>(Au+(row+MMB_NT/8)*MMB_LDS_STRIDE+col)=mmb_decode_native_fp4_packet(npu1.x, npu1.y);
+                } else {
             mmb_load_native_fp4_tile<BM>(Wg, gate_scales, a_rows, weight_ks, K, Ag);
             mmb_load_native_fp4_tile<BM>(Wu, up_scales, a_rows, weight_ks, K, Au);
+                }
+            } else {
+            mmb_load_native_fp4_tile<BM>(Wg, gate_scales, a_rows, weight_ks, K, Ag);
+            mmb_load_native_fp4_tile<BM>(Wu, up_scales, a_rows, weight_ks, K, Au);
+            }
         } else if constexpr (WTYPE != 0 && WTYPE != 32 + GGML_TYPE_Q4_K) {
             constexpr int LOAD_TYPE = WTYPE == 1 ? 32 + GGML_TYPE_Q8_0 : WTYPE;
             mmb_load_quant_tile<LOAD_TYPE, BM, MMB_LDS_STRIDE>(Wg, wrow_bytes, a_rows, weight_ks, Ag);

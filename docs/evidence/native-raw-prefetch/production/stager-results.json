@@ -1,0 +1,16 @@
+{
+  "complete_state_dump_exact": true,
+  "arms": [
+    {
+      "arm": "baseline",
+      "bytes": 179138344,
+      "sha256": "32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50"
+    },
+    {
+      "arm": "candidate",
+      "bytes": 179138344,
+      "sha256": "32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50"
+    }
+  ],
+  "scope": "actualcurrentgraph/common/provider; isolated16GiBfixturebank is NOTproductionadmission;4members2048+2048+6,mixedhot3,ratio2,cancel/restart/journals/state"
+}

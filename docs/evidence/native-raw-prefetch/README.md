@@ -18,7 +18,7 @@ Steady BIG raw loads issue at0x525fa0..0x526034 into v148..155; the first curren
 
 BIG-only Native1 eight-process and Native48 four-process GDB runs all exited normally. Every scenario preserves split/packed/replay checks and cross-library **complete BF16 hidden + complete F32 final output hashes**. Independent16 native hidden spots reconstruct deterministic input, canonical FP4/BF16 weights and FP8/BF16 activation boundary, perform FP64 dots, then preserve BF16 G/U and SwiGLU/routing boundaries: NMSE0/maxabs0 for these spots. This spot reference is independent reduction arithmetic, not a general claim of GPU/CPU bit identity.
 
-The authentic48-native fixture uses the original288 six-address payload files, synthetic activations/routes and383/336 synthetic compact expert controls respectively. It is not replay of authenticated selected runtime versions. Native1 Q1024 remains a minority-route diagnostic, not a decisive whole-pipeline performance sample.
+The authentic48-native fixture uses the original288 six-address payload files and synthetic activations/routes. Native1/Native48 fixtures retain383/336 synthetic compact expert controls respectively. It is not replay of authenticated selected runtime versions. Native1 Q1024 remains a minority-route diagnostic, not a decisive whole-pipeline performance sample.
 
 | Native48 roster | Baseline packed ms | Candidate packed ms | Ratio |
 |---|---:|---:|---:|
@@ -31,3 +31,13 @@ These are medians of two process medians/arm in ABBA order; each process uses7ev
 Separate same-binary SDK marker-scoped nativeBIG observations: uniform21.635→17.630ms, hot57.952→50.546ms, disjoint20.975→17.705ms (~18.5/12.8/15.6% reductions). Each is one instrumented packed dispatch; **not unprofiled stage timing or a server forecast**. Exact linked candidate MMB text/hash, DSO resolution/hash, complete-wave source gate, finalized trace hashes and normal completion receipts are retained. All jobs terminal; no production changes yet. Reproduce via run_native_raw_prefetch.py, check_native_raw_prefetch_spots.py, trace_native_raw_prefetch.py and analyze_native_raw_prefetch_results.py.
 
 This supports the intended raw-load overlap mechanism locally, with a real164→190 register allocation cost. It does not project the~5% synthetic whole-pipeline result onto serving. The latest nativeGU67.563s stage and all other system costs still bound end-to-end benefit; the1000TPS goal remains unmet.
+
+## Production-source and actual stager gate
+
+The clean source adds no experiment flags or workspace: qualified BM64/BN128 native raw-packet prefetch only; other shapes use the original loader. A first attempt to deduplicate the old direct loader through the same helper changed unrelated SMALL/down compiler schedules; its pre-GPU isolation gate failed and is retained. The final patch preserves that loader **verbatim**, with the canonical decoder expression repeated in one narrowly scoped helper to preserve proven machine isolation.
+
+Final clean-source compile normal0. Its **entire MMB .text is byte-identical** to the qualified private candidate (SHA256 `398bd4c813a3827ba555e31c9c170916d74447b894963b206f7089d755b11b33`), including BIG190VGPR/private0 and unchanged non-BIG instructions modulo verified PC-relative references. No new pool request/graph node/global allocation/LDS bytes; raw payloads live only in registers.
+
+Current-root maintained stager was compiled once with actual graph/common archives, direct-topk and HC-collapse changes in both arms. Baseline current backend versus isolated candidate: ratio2/hot3, four distinct requests,2048+2048+6 bands, private journals, serial comparison, cancellation, reset/rebegin and exclusive generation all PASS under GDB normal exit. Full179,138,344B state dump is identical (SHA256 `32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50`). Canonical physical highwater/cap both2,617,640,576B in both arms. The16GiB test bank is an isolated fixture, **not a new production physical admission proof**. Resource requests and provider footprint are unchanged; serving capacity and guards are unchanged.
+
+Commands/archive hashes/current-root source hashes, complete logs and environment are under production/. Reproduce the paired gate with `bench/qualify_native_prefetch_stager.py` using the matching compiled one-TU artifact. There are no remaining GPU jobs from this component. No full-model throughput or inference-quality claim follows from these synthetic numerical/state gates.

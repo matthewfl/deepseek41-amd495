@@ -1,0 +1,93 @@
+{
+  "root_HEAD": "2aef04e0697723d7e6376f3ff077f0c1bf45a016",
+  "compile": [
+    "/usr/bin/c++",
+    "-DGGML_BACKEND_SHARED",
+    "-DGGML_SHARED",
+    "-DGGML_USE_CPU",
+    "-DGGML_USE_CUDA",
+    "-DGGML_USE_HIP",
+    "-DLUCE_BACKEND_HIP=1",
+    "-DLUCE_HAVE_DRAFT_TOPK=1",
+    "-DUSE_PROF_API=1",
+    "-D__HIP_PLATFORM_AMD__=1",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/hip_compat",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/include",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/src",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/src/common",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/src/deepseek4",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/../include",
+    "-I/home/llm-server/ds41-adaptive-runtime/third_party/nlohmann/include",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/include",
+    "-isystem",
+    "/opt/rocm/include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++17",
+    "-UNDEBUG",
+    "-MD",
+    "-MT",
+    "CMakeFiles/ds41-gpu-stager_executor.dir/tests/runtime/prefill/check_stager_executor.cpp.o",
+    "-MF",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/stager.d",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/stager.o",
+    "-c",
+    "/home/llm-server/ds41-adaptive-runtime/tests/runtime/prefill/check_stager_executor.cpp"
+  ],
+  "link": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-O3",
+    "-DNDEBUG",
+    "--offload-arch=gfx1151",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/stager.o",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/stager",
+    "-Wl,-rpath,/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src:/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/libluce_common.a",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/libds41_quantization.a",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/libds41_roctx.a",
+    "runtime/deps/llama.cpp/ggml/src/libggml.so.0.9.11",
+    "runtime/deps/llama.cpp/ggml/src/libggml-cpu.so.0.9.11",
+    "runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11",
+    "runtime/deps/llama.cpp/ggml/src/libggml-base.so.0.9.11",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+    "/usr/lib/libgomp.so",
+    "/usr/lib/libpthread.a",
+    "/usr/lib/liburing.so",
+    "-ldl",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production-isolated/libds41_checkpoint.a",
+    "/usr/lib/libsqlite3.so",
+    "/usr/lib/libcrypto.so",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211",
+    "-lgcc",
+    "-latomic_asneeded",
+    "-lgcc"
+  ],
+  "archives": {
+    "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/libluce_common.a": {
+      "sha256": "d28b785b1e7827c8c2f457d61f39a8eb3e72a942158879fcf6a1534e1ad3b110",
+      "bytes": 22643982
+    },
+    "/home/llm-server/ds41-adaptive-runtime/build/server/libds41_quantization.a": {
+      "sha256": "fe3e193112aca7982482ec1e71f2219c706148a2a6eb9dbb710d1e2c3d542b81",
+      "bytes": 781886
+    },
+    "/home/llm-server/ds41-adaptive-runtime/build/server/libds41_roctx.a": {
+      "sha256": "af27a959e747430959d41136601992cc869504159ce648c3617aa58ce1560c84",
+      "bytes": 21874
+    },
+    "/home/llm-server/ds41-adaptive-runtime/build/server/libds41_checkpoint.a": {
+      "sha256": "fdf5cb7eff1433932d2f1f86a1a8be508ab4400a59d97b521d6ba8f86d981920",
+      "bytes": 160372
+    }
+  },
+  "current_baseline_HIP_sha256": "190f5688478cc737aba716e68ef6e3aa3bd79598f5be42a1c15205924b121b74",
+  "candidate_HIP_sha256": "4b761d49768b560feca91235174e6766135b315355b28f03bf5470cd4b4a3399",
+  "graph_source_sha256": "6054668d940ade76e464d0740938f65b52f7bd2ff6d5035da3538bf149eb4049",
+  "fixture_source_sha256": "3fc29948beebacb1ea3d62b877aa5b481b5118a618a32d63d43f019db170b6fc"
+}

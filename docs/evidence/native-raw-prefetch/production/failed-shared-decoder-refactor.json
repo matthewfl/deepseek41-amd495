@@ -1,0 +1,12 @@
+{
+  "scope": "Failed code-isolation gate BEFOREGPU. Shared-decoder extraction changed SMALL/down schedule, despite unchanged190/102 allocation. This cleanup was reverted; originaldirectloader preserved verbatim.",
+  "compile_result": {
+    "returncode": 0,
+    "seconds": 45.039958477020264
+  },
+  "candidate_source_sha256": "d2b9624ee07b5b7c2ae9ac1f1fb1e59f85a15212cf228178638d2d50bc9bc99c",
+  "resource_notes_sha256": "41a298bc65b1c67abfe4008cfe00d2baa640226aa3781984c04f27d828790000",
+  "SMALL_isa_diff_sha256": "a26d55635cc47015cbe15d591831e7f8694490e42d5a826d497c8899a3e36d43",
+  "artifact": "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-production",
+  "GPU_executed": false
+}
