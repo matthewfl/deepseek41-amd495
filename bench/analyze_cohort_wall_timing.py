@@ -30,13 +30,27 @@ def analyze(log, http_wall_s):
     values = [(label, ms(key) / 1000) for key, label in labels]
     values.append(("HTTP time outside cohort residency", max(0, outside_s)))
     target_wall = 524.288
-    rows = [{"phase": label, "seconds": seconds, "http_wall_fraction": seconds / http_wall_s,
-             "proportional_1000tps_seconds": seconds * target_wall / http_wall_s}
-            for label, seconds in values]
+    required_saving = max(0, http_wall_s - target_wall)
+    rows = []
+    for label, seconds in values:
+        remaining_budget = target_wall - (http_wall_s - seconds)
+        rows.append({
+            "phase": label, "seconds": seconds,
+            "http_wall_fraction": seconds / http_wall_s,
+            "proportional_1000tps_seconds": seconds * target_wall / http_wall_s,
+            # Amdahl bounds hold other phases fixed; overlap/contention can change them.
+            "maximum_saving_if_eliminated_seconds": seconds,
+            "fraction_of_required_saving_if_eliminated": (
+                seconds / required_saving if required_saving else None),
+            "can_reach_target_by_this_phase_alone": remaining_budget > 0,
+            "required_phase_speedup_if_others_unchanged": (
+                max(1.0, seconds / remaining_budget) if remaining_budget > 0 else None),
+        })
     assert abs(sum(row["seconds"] for row in rows) - http_wall_s) <= .00002
     return {
         "scope": "CPU-wall spans at existing synchronous boundaries; no GPU busy measurement",
         "http_wall_s": http_wall_s, "target_wall_s": target_wall,
+        "required_wall_saving_seconds": required_saving,
         "proportional_allocation_is_forecast": False,
         "rows": rows, "complete_report": r,
         "other_reports": [q for q in reports if q is not r],
@@ -45,6 +59,7 @@ def analyze(log, http_wall_s):
             "Do not add step_ms or wall_ms to their constituent phases again.",
             "Engram not-ready yields are counts, not I/O-wait durations.",
             "A proportional target allocation is accounting, not a demonstrated feasible speedup.",
+            "Single-phase speedup bounds hold all other durations fixed; they do not predict overlap or contention.",
         ],
     }
 
