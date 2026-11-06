@@ -292,9 +292,8 @@ retains both raw-packet and new table-lookup dependencies. Its stage-frontier
 median does not improve (6587.5 to 7101.5 raw ticks); fewer decoder instructions
 must not be called a measured staging-latency reduction. Runtime phase and
 population differences affect the matrix-issue distributions even with
-identical vector instruction/register sequences. Complete mixed-FFN timing
-and maintained-serving capture/ownership qualification remain required before
-integration. A [complete mixed-FFN control](evidence/selector-codebook-full-ffn-plan/README.md)
+identical vector instruction/register sequences. A
+[complete mixed-FFN control](evidence/selector-codebook-full-ffn-plan/README.md)
 has now passed all output/intermediate/journal/poison/immutability/refund checks:
 278.193 to 267.867ms, 1.03855x, in four two-second ABBA windows. Only compact
 BIG GU changes. This is a small complete-operator gain with measured drift,
