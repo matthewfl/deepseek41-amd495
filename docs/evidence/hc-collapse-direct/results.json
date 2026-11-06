@@ -1,0 +1,16 @@
+[
+  {
+    "arm": "baseline",
+    "returncode": 0,
+    "seconds": 8.425853759021265,
+    "bytes": 179138344,
+    "sha256": "32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50"
+  },
+  {
+    "arm": "candidate",
+    "returncode": 0,
+    "seconds": 8.376469251001254,
+    "bytes": 179138344,
+    "sha256": "32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50"
+  }
+]

@@ -8290,8 +8290,16 @@ static void ds4_define_prefill_hc_pre(DeepSeek4PrefillHcPreGraph &out,
     if (staggered_pre) {
         out.prev_pre = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_F32, w.n_hc, n_tokens);
         ggml_set_input(out.prev_pre);
-        out.sg.hidden_states = ggml_cont(out.sg.ctx, ds4_build_hc_collapse(
-            out.sg.ctx, out.sg.inp_embed, out.prev_pre, w.n_embd, w.n_hc));
+        ggml_tensor *collapsed = ds4_build_hc_collapse(
+            out.sg.ctx, out.sg.inp_embed, out.prev_pre, w.n_embd, w.n_hc);
+        // Only the fused mode owns this exact contiguous F32 result. Other
+        // collapse implementations retain their existing materialization.
+        const bool owned_collapse = collapsed->op == GGML_OP_DS4_HC &&
+            ggml_get_op_params_i32(collapsed, 0) == 6 &&
+            collapsed->type == GGML_TYPE_F32 && ggml_is_contiguous(collapsed) &&
+            !collapsed->view_src && collapsed->ne[0] == w.n_embd &&
+            collapsed->ne[1] == n_tokens && collapsed->ne[2] == 1 && collapsed->ne[3] == 1;
+        out.sg.hidden_states = owned_collapse ? collapsed : ggml_cont(out.sg.ctx, collapsed);
     } else {
         out.sg.hidden_states = ggml_cont(out.sg.ctx, ggml_view_2d(
             out.sg.ctx, pre, w.n_embd, n_tokens, pre->nb[1], 0));
