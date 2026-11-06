@@ -1,0 +1,224 @@
+{
+  "scope": "actual production GPU kernel; synthetic compact Q2 weights/activations/routes; filtered mechanism sample, not model throughput or global idle",
+  "execution": {
+    "returncode": 0,
+    "seconds": 7.36284875869751,
+    "pre_post_pins_equal": true,
+    "binary_sha256": "da41cb3ef5c323a1cebd99108a2e5600b09a984749dfce08816361545f0b5f4a"
+  },
+  "matching_dispatch_ids": [
+    99,
+    209,
+    319,
+    429,
+    539,
+    711,
+    731,
+    732
+  ],
+  "selected_matching_ordinal": 8,
+  "selected_trace_row": {
+    "Kind": "KERNEL_DISPATCH",
+    "Agent_Id": "Agent 1",
+    "Queue_Id": "2",
+    "Stream_Id": "1",
+    "Thread_Id": "588631",
+    "Dispatch_Id": "732",
+    "Kernel_Id": "1482",
+    "Kernel_Name": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+    "Correlation_Id": "532",
+    "Start_Timestamp": "208823915795188",
+    "End_Timestamp": "208823916095908",
+    "LDS_Block_Size": "36864",
+    "Scratch_Size": "0",
+    "VGPR_Count": "224",
+    "Accum_VGPR_Count": "0",
+    "SGPR_Count": "128",
+    "Workgroup_Size_X": "256",
+    "Workgroup_Size_Y": "1",
+    "Workgroup_Size_Z": "1",
+    "Grid_Size_X": "10240",
+    "Grid_Size_Y": "769",
+    "Grid_Size_Z": "1"
+  },
+  "code_object_sha256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+  "whole_object_identity_implies_text_and_note_identity": true,
+  "raw_ATT_bytes": 1590560,
+  "buffer_capacity_bytes": 67108864,
+  "warnings": [],
+  "real_complete_waves": [
+    {
+      "file": "se0_sm0_sl0_wv47.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    },
+    {
+      "file": "se0_sm0_sl1_wv46.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    },
+    {
+      "file": "se0_sm0_sl2_wv38.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    },
+    {
+      "file": "se0_sm0_sl3_wv38.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    },
+    {
+      "file": "se0_sm0_sl4_wv36.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    },
+    {
+      "file": "se0_sm0_sl5_wv35.json",
+      "wmma": 1152,
+      "complete": true,
+      "instructions": 29163
+    }
+  ],
+  "sentinel_complete_waves": 3088,
+  "incomplete_or_other_waves": [],
+  "expected_WMMA_per_real_wave": 1152,
+  "total_real_WMMA": 6912,
+  "instruction_entries": {
+    "SALU_control_other": 47304,
+    "wait_barrier": 11784,
+    "other_VALU": 92196,
+    "VMEM_load": 4398,
+    "LDS_write": 1920,
+    "LDS_read": 10464,
+    "WMMA": 6912
+  },
+  "instruction_entries_per_WMMA": {
+    "SALU_control_other": 6.84375,
+    "wait_barrier": 1.7048611111111112,
+    "other_VALU": 13.338541666666666,
+    "VMEM_load": 0.6362847222222222,
+    "LDS_write": 0.2777777777777778,
+    "LDS_read": 1.5138888888888888,
+    "WMMA": 1.0
+  },
+  "largest_real_wave_wait_stall_fields_raw_units": [
+    {
+      "code_index": 945,
+      "PC": 5497992,
+      "instruction": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "sum_instruction_stall_field": 66446
+    },
+    {
+      "code_index": 988,
+      "PC": 5498280,
+      "instruction": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "sum_instruction_stall_field": 62079
+    },
+    {
+      "code_index": 966,
+      "PC": 5498132,
+      "instruction": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "sum_instruction_stall_field": 58774
+    },
+    {
+      "code_index": 1009,
+      "PC": 5498420,
+      "instruction": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "sum_instruction_stall_field": 58440
+    },
+    {
+      "code_index": 1377,
+      "PC": 5500224,
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "sum_instruction_stall_field": 29330
+    },
+    {
+      "code_index": 1433,
+      "PC": 5500508,
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "sum_instruction_stall_field": 17537
+    },
+    {
+      "code_index": 3032,
+      "PC": 5509596,
+      "instruction": "s_waitcnt_vscnt null, 0x0",
+      "sum_instruction_stall_field": 16083
+    },
+    {
+      "code_index": 1489,
+      "PC": 5500792,
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "sum_instruction_stall_field": 15705
+    },
+    {
+      "code_index": 2686,
+      "PC": 5507548,
+      "instruction": "s_waitcnt_vscnt null, 0x0",
+      "sum_instruction_stall_field": 15410
+    },
+    {
+      "code_index": 1545,
+      "PC": 5501076,
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "sum_instruction_stall_field": 14675
+    },
+    {
+      "code_index": 2487,
+      "PC": 5506392,
+      "instruction": "s_waitcnt_vscnt null, 0x0",
+      "sum_instruction_stall_field": 14636
+    },
+    {
+      "code_index": 2342,
+      "PC": 5505556,
+      "instruction": "s_waitcnt_vscnt null, 0x0",
+      "sum_instruction_stall_field": 13885
+    },
+    {
+      "code_index": 1408,
+      "PC": 5500372,
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[73:80], v[97:104], v[9:16]",
+      "sum_instruction_stall_field": 13840
+    },
+    {
+      "code_index": 909,
+      "PC": 5497784,
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "sum_instruction_stall_field": 13812
+    },
+    {
+      "code_index": 3203,
+      "PC": 5510612,
+      "instruction": "s_waitcnt_vscnt null, 0x0",
+      "sum_instruction_stall_field": 13562
+    }
+  ],
+  "metadata": {
+    "logical_VGPR": 169,
+    "SGPR": 48,
+    "private_bytes": 0,
+    "spills": 0,
+    "LDS_bytes": 36864,
+    "wavefront": 32,
+    "WGP_mode": 1
+  },
+  "caveats": [
+    "trace reports VGPR224/SGPR128; preserve separately from code-object counts",
+    "one decoded entry counts one even dual VALU",
+    "raw ATT instruction stall fields overlap among waves and are not wall/global idle",
+    "tick frequency not established: raw units are not nanoseconds",
+    "only selected CU1/SIMD0, six real complete waves; sentinels excluded from real-wave instruction census"
+  ],
+  "input_hashes": {
+    "plan.json": "bfa5a340e736c164cafe2fb15c5d61d94d452788e647f76a721a61adf9695631",
+    "capture-driver.log": "533cbc812e4df931783bb9095e8f2dcd2694a69d361d2416f6fd1e5877565007",
+    "capture/current-q2-big_kernel_trace.csv": "972ba059fe1c12d92c33578465b9f8ab4881320abc5e62a0d5edc25905964bf6",
+    "capture/ui_output_agent_20131_dispatch_732/code.json": "c928e7af47db29dd6cc3185116e0a97676776b1dbe9722bcdc721566aa6a7a65",
+    "capture/current-q2-big_20131_shader_engine_0_732.att": "929bcb8a1deb5d59002343c3d510fd09afe9de36010888851a51b3dc567a7c0a"
+  }
+}

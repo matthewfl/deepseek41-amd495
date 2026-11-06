@@ -1,0 +1,15 @@
+# Current production Q2 BIG ATT
+
+One approved SDK7.14 capture, exec session92110, normal exit0 in7.36s. No additional standalone GPU run or device compilation. Artifact: `/home/llm-server/.cache/ds41-runs/current-q2-big-production-att-v1`. Reproduce the offline receipt with `bench/analyze_current_q2_big_att.py ARTIFACT --output integrity.json`.
+
+This is the actual production GPU kernel on the existing full-FFN fixture: **compact Q2 weights, activations and routing are synthetic**. Authentic native payloads elsewhere in the fixture do not make the selected compact operands model-derived. This measures a mechanism, not model throughput.
+
+All external canonical-reference/full-output checks, graph replays, guards, weight immutability and refund checks passed. Filtered descriptors were restored and full hidden/routed/output/descriptors remained bitexact. Expert53 has378routes; its first two full128 descriptors select80real CTAs. All remaining769-capacity descriptor slots are sentinels. Grid remains40×769 CTAs,256threads each (trace gridX10240 is total threads, not10240 CTAs).
+
+Full trace contains exactly eight matching Q2BIG dispatches:99,209,319,429,539,711,731,732. Dispatch732 is selected ordinal8;731 is the targeted warm launch. Captured object14 SHA256 `c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420` matches the frozen whole object, including its text and notes. Metadata:169logicalVGPR,48SGPR,36864B LDS, private0, spills0, wave32, WGPmode1. Trace reports224VGPR/128SGPR; these distinct reporting fields are preserved rather than treated as logical counts.
+
+ATT uses1,590,560bytes of64MiB capacity. No overflow, dropped, truncation or unknown warnings appeared. All3094observed waves begin at the actual kernel entry and terminate at `s_endpgm`: six real waves each execute1152WMMA;3088sentinel waves execute none. These are observations of CU1/SIMD0, not coverage of every real CTA or global scheduler state.
+
+The four largest real-wave wait sites are PCs0x53e488/0x53e5a8/0x53e514/0x53e634. Each follows two `flat_load_u8` scale-byte loads, a qs `flat_load_b32` at offset16, and a dm `flat_load_b32` at offset80; `s_waitcnt vmcnt(2) lgkmcnt(2)` precedes scale-byte `v_lshl_or_b32`. The next large operand-delivery wait at0x53ed40 is an LDS drain immediately before WMMA. Thus current generic-wrapper lowering does expose the same scale-byte assembly dependency class targeted by the previously closed scale-word control; this is not evidence to rerun that negative optimization.
+
+Complete-real-wave instruction entries per WMMA: otherVALU13.3385, SALU/control6.84375, wait/barrier1.70486, VMEMloads0.63628, LDSreads1.51389, LDSwrites0.27778. A dualVALU instruction counts as one decoded entry. Counts include real-wave prologue/epilogue and executed guards. Their scope differs from old clone/static counts. Raw instruction stall fields overlap across waves, tick frequency is not established, and these sums are neither nanoseconds nor kernel-wall fractions. No GPU throughput or whole-device idle claim follows from this filtered capture.
