@@ -16,6 +16,8 @@
 
 static thread_local size_t g_mla_stream_topk_launch_count = 0;
 static thread_local size_t g_mla_prefill_two_pass_launch_count = 0;
+static thread_local size_t g_mla_prefill_fused64_launch_count = 0;
+extern "C" GGML_BACKEND_API size_t ggml_backend_cuda_get_mla_prefill_fused64_launch_count(void) { return g_mla_prefill_fused64_launch_count; }
 extern "C" GGML_BACKEND_API size_t ggml_backend_cuda_get_mla_prefill_two_pass_launch_count(void) {
     return g_mla_prefill_two_pass_launch_count;
 }
@@ -2552,6 +2554,9 @@ __global__ static void ds4_flash_attn_d512_streaming_wmma_kernel(
 }
 
 #include "fattn-ds41-two-pass.cuh"
+#if defined(GGML_USE_HIP)
+#include "fattn-ds41-fused64.cuh"
+#endif
 
 
 template <typename KV>
@@ -3942,6 +3947,23 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
                 ds4_prefill_two_pass::pack_q<<<(size_t(n_tokens)*64*512/2+255)/256,256,0,stream>>>(
                     packed,(const float *)Q->data,n_tokens,forward_rope_coefficients,inverse_rope.forward_q_enabled,
                     q_stride_token,q_stride_head);
+#if defined(GGML_USE_HIP)
+                // Diagnostic opt-in only; same structural eligibility and conservative
+                // admitted workspace as the qualified two-pass path. Default stays off.
+                if (ds4_env_flag_enabled("GGML_CUDA_DS41_PREFILL_FUSED64")) {
+                    ds41_prefill_fused64::kernel<<<n_tokens,512,0,stream>>>(
+                        (float*)dst->data,(const uint16_t*)packed,(const uint16_t*)K->data,
+                        indexed_rows,indexed_counts,visibility_bounds,n_tokens,n_kv,
+                        scale*1.4426950408889634f,(const float*)sinks->data);
+                    if(inverse_rope.enabled)
+                        ds41_prefill_fused64::inverse_rope<<<(size_t(n_tokens)*64*32+255)/256,256,0,stream>>>(
+                            (float*)dst->data,inverse_rope_coefficients,n_tokens);
+                    CUDA_CHECK(cudaGetLastError());
+                    ++g_mla_stream_topk_launch_count;
+                    ++g_mla_prefill_fused64_launch_count;
+                    return true;
+                }
+#endif
                 ds4_prefill_two_pass::qk_tiled<<<dim3(10,n_tokens),dim3(32,4),0,stream>>>(
                     scores,packed,(const half *)K->data,visibility_bounds,indexed_rows,indexed_counts,
                     n_tokens,n_kv,scale);
