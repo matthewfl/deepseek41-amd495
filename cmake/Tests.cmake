@@ -36,6 +36,7 @@ ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_converg
 
 ds41_cpu_test(ds41-prefill-generation tests/runtime/check_prefill_generation.cpp)
 ds41_cpu_test(ds41-prefill-phase-policy tests/runtime/check_prefill_phase_policy.cpp)
+ds41_cpu_test(ds41-prefill-cohort-wall-timing tests/runtime/check_prefill_cohort_wall_timing.cpp)
 ds41_cpu_test(ds41-ffn-route-capture tests/runtime/check_ffn_route_capture.cpp)
 ds41_cpu_test(ds41-resident-graph-lease tests/runtime/check_resident_graph_lease.cpp)
 
