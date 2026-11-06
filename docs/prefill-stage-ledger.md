@@ -141,6 +141,16 @@ it is not a numerical PASS. Of43,068 observed selected-token sets,42,494 retain
 both entries,571 retain one and3 retain neither. Actual-model logit quality
 remains the next independent gate before integrated timing.
 
+The first actual-model screen stopped during baseline allocation, before
+owner freeze or any logits were produced. Its OFF process exited1; ON was not
+started. The profiler launch put its bundled HIP/HSA runtime ahead of the
+native runtime used by the successful server, and the test used monolithic
+startup rather than the server's paged startup. These are configuration
+confounds, not evidence about HC quality. The next screen must preserve the
+production runtime identities and review startup placement before retrying.
+The prepared `four128k-hc-f32-composed-v1` benchmark remains blocked by its
+explicit pending-quality receipt; no new full-server timing has run.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
