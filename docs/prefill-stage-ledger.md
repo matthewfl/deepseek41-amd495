@@ -59,9 +59,20 @@ full-work wave. These are overlapping diagnostic fields, not exclusive wall-time
 or achievable saving. No substantial additional prefetch campaign is supported.
 The fixed Q2 candidate is closed without integration or further variants.
 
-The next bounded analysis reuses existing production GU instruction traces to
-identify its dominant source/dependency region and bound the opportunity. No
-new GPU capture, tile sweep or full-model run is needed for that analysis.
+The [current GU dependency analysis](evidence/canonical-gu-dependency/README.md)
+reuses the retained canonical instruction trace. No single measured wait dominates,
+and sampled issue gaps cannot be identified as compute-ready device idle.
+The historical same-kernel whole-weight-path ablation already exists; its old
+1.435x synthetic result must not be transferred onto the newer selector decoder
+or repeated as a new experiment.
+
+The next measurement being prepared is one detailed current full-server profile,
+using the frozen four-stream/128K selector benchmark. The latest 920.398 s wall
+has no per-kernel trace; older detailed profiles and two synthetic PREP layers do
+not establish the current whole-model decomposition. The new profile must retain
+exact workload, activation precision, expert policy, capacity and power mode.
+SDK-instrumented timings will be reported as such, separately from the validated
+untraced throughput. No candidate implementation follows before this evidence.
 
 ## Current PREP diagnostic qualification
 
