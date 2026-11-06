@@ -1,0 +1,66 @@
+--- qualified-observed.cpp
++++ causal-observed.cpp
+@@ -8280,6 +8280,9 @@
+     ggml_tensor * normed = ggml_rms_norm(
+         out.sg.ctx, out.sg.inp_embed, w.hc_eps);
+     ggml_tensor * mix = ggml_mul_mat(out.sg.ctx, fn_weights, normed);
++#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
++    if(std::getenv("DS41_HC_CAUSAL_DIR"))ggml_set_output(mix); // norm stays elidable; preserve mix for observation
++#endif
+     mix = ggml_reshape_2d(out.sg.ctx, mix, mix_dim, n_tokens);
+     ggml_tensor * base_f32 = ds4_fused_hc_base_f32(out.sg.ctx, base);
+     ggml_tensor * pre = ggml_ds4_hc_pre(
+@@ -12388,6 +12391,19 @@
+ // Private fixture-only ownership control; absent from production builds.
+ static thread_local bool ds41_test_per_member_metadata = false;
+ static thread_local std::function<void(ggml_backend_t,const AdaptivePrefillLayerBoundary&,ggml_tensor*)> ds41_test_prefill_finished_observer;
++static void hc_causal_tensor(ggml_backend_t backend,const ggml_tensor*t,const char*role,const char*label){
++ const char*root=std::getenv("DS41_HC_CAUSAL_DIR");if(!root)return;
++ GGML_ASSERT(t&&t->type==GGML_TYPE_F32&&ggml_is_contiguous(t));
++ std::vector<float>values(ggml_nelements(t));ggml_backend_tensor_get(t,values.data(),0,values.size()*4);
++ const char*arm=std::getenv("LUCE_DS41_HC_F32_RMS_DOT");std::string path=std::string(root)+"/arm"+arm+"-"+role+"-"+label+".f32";
++ std::ofstream file(path,std::ios::binary);file.write(reinterpret_cast<const char*>(values.data()),values.size()*4);GGML_ASSERT(file.good());
++ printf("HC_CAUSAL arm%s role%s field%s elements%zu ne0%lld ne1%lld\n",arm,role,label,values.size(),(long long)t->ne[0],(long long)t->ne[1]);
++}
++static void hc_causal_pre(ggml_backend_t backend,const DeepSeek4PrefillHcPreGraph&pre,const char*role){
++ hc_causal_tensor(backend,pre.sg.inp_embed,role,"input");hc_causal_tensor(backend,pre.split,role,"split");hc_causal_tensor(backend,pre.sg.hidden_states,role,"collapse");if(pre.prev_pre)hc_causal_tensor(backend,pre.prev_pre,role,"previous_pre");
++ bool found=false;for(int i=0;i<ggml_graph_n_nodes(pre.sg.gf);++i){auto*t=ggml_graph_node(pre.sg.gf,i);if(t->op==GGML_OP_MUL_MAT&&t->ne[0]==24&&t->ne[1]==2048){GGML_ASSERT(!found);found=true;hc_causal_tensor(backend,t,role,"mix");}}GGML_ASSERT(found);
++}
++
+ static thread_local void (*ds41_test_prefill_attention_observer)(ggml_backend_t,ggml_cgraph*,int,int,int)=nullptr;
+ #endif
+ static ReusableGraphMetadata &ds4_prefill_metadata_owner(DeepSeek4Cache&cache){
+@@ -14531,7 +14547,10 @@
+                              "layer %d attn\n", il);
+                 return false;
+             }
+-            take_own_hc_pre(prefill_hc_pre_graph);
++            take_own_hc_pre( prefill_hc_pre_graph );
++#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
++            if(phase&&phase->request_hash==900&&il==0&&kv_start==0&&n_tokens==2048)hc_causal_pre(backend,prefill_hc_pre_graph,"attn");
++#endif
+             if (telemetry) telemetry->hc_pre_compute_us += ds4_elapsed_us(
+                 hc_pre_attn_compute_t0, Ds4TimingClock::now());
+             attn_in_backend = prefill_hc_pre_graph.sg.hidden_states;
+@@ -15320,7 +15339,10 @@
+                              "layer %d ffn\n", il);
+                 return false;
+             }
+-            take_own_hc_pre(prefill_hc_pre_graph);
++            take_own_hc_pre( prefill_hc_pre_graph );
++#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
++            if(phase&&phase->request_hash==900&&il==0&&kv_start==0&&n_tokens==2048)hc_causal_pre(backend,prefill_hc_pre_graph,"ffn");
++#endif
+             if (telemetry) telemetry->hc_pre_compute_us += ds4_elapsed_us(
+                 hc_pre_ffn_compute_t0, Ds4TimingClock::now());
+             ffn_in_backend = prefill_hc_pre_graph.sg.hidden_states;
+@@ -15961,6 +15983,9 @@
+     Ds4ModelWorkspaceScope workspace(w,cache);
+     Ds4PrefillPhaseBorrow phase_borrow(band->phase_workspace,backend,w,cache,false);
+     ggml_backend_synchronize(backend); // all packed FFN + journal captures must have completed
++#if defined(DS41_PREFILL_METADATA_OWNER_TEST)
++    if(b.request_hash==900&&b.layer==0&&b.position==0){hc_causal_tensor(backend,ffn_output,"finish","ffn_output");hc_causal_tensor(backend,b.residual_hc,"finish","residual_input");hc_causal_tensor(backend,b.split,"finish","split");}
++#endif
+     auto &post = cache.layer_range_cache->prefill_hc_post_graph;
+     if (!build_prefill_hc_post_graph(post,backend,w,b.rows,false,nullptr,b.residual_hc)) return false;
+     if (b.residual_hc->data != post.residual_hc->data)
