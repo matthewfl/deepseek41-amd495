@@ -1,0 +1,29 @@
+{
+  "no_compilation": true,
+  "no_gpu_execution": true,
+  "status": "hypothesis_not_supported_no_source_patch",
+  "files": {
+    "/home/llm-server/.cache/ds41-runs/hc-norm-isa-audit/norm.fatbin": "4f676ccfdb5139eb479976c3a4bb891594854963fc61e3ecd7febad5e438a7a3",
+    "/home/llm-server/.cache/ds41-runs/hc-norm-isa-audit/norm.hsaco": "984b41b0d9a148b8fac15eeb5161a3008b5c550dc7295eb025a9829d5b0d8473",
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/hc.hsaco": "ce0a3991ff873e6df4c88d195eb2ff526069c4de2add07345f447d9245c143a8",
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/lib/libggml-hip.so.0.9.11": "88372981acd4b8c41fd726daf2a22cc8cd24c14b8cb902620df365db895c0a41"
+  },
+  "descriptors": {
+    "baseline": {
+      "symbol": "_ZL12rms_norm_f32ILi1024ELb0ELb0ELb0EEvPKfPfilllfS1_lll15HIP_vector_typeIjLj3EES4_S4_S4_S1_lllS4_S4_S4_S4_P10block_q8_1i.kd",
+      "raw_descriptor": "0000000000000000e80100000000000000450000000000000000000000000000000000000000000000000000900000000100afe0840300000804000000000000",
+      "compute_pgm_rsrc1": "0xe0af0001",
+      "float_mode_raw": "0xf0"
+    },
+    "candidate": {
+      "symbol": "_Z27ds4_hc_bulk_boundary_kernelPKfS0_S0_S0_PfS1_S1_iif.kd",
+      "raw_descriptor": "8000000000000000440000000000000000140000000000000000000000000000000000000000000000000000700200000500afe0840000000804000000000000",
+      "compute_pgm_rsrc1": "0xe0af0005",
+      "float_mode_raw": "0xf0"
+    }
+  },
+  "complete_baseline_fatbin_in_actual_dso": {
+    "offset": 36294656,
+    "bytes": 89880
+  }
+}

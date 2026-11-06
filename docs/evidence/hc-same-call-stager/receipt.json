@@ -1,0 +1,27 @@
+{
+  "source_hashes": {
+    "runtime/src/common/borrowed_graph_input.h": "f6cd20cdafa118bd535455e0d9fa87560bb2b9d150a9897b46c3602c42152adf",
+    "runtime/src/deepseek4/deepseek4_graph.cpp": "ad81c802fdb0e2da0ed4f68f87380a7259c99c251c2ab2bba2e1102064e6db23",
+    "tests/runtime/prefill/check_stager_executor.cpp": "668e1b07913b35c1b79652bdc9ec56af3f77d3eda8f94c2d326861b693635211",
+    "tests/runtime/prefill/cohort_stager_fixture.h": "81e5f74a608a2b4fd2e97b07f49ff51ec1f77c88535c3dbaef3dacbafc05846b",
+    "tests/runtime/prefill/random_target_fixture.h": "8c1a97139cce6435532fea457b00ae9db80ef56a9f4a4a6f61a76bdd44fde47b",
+    "tests/runtime/prefill/hc_stager_boundary_fixture.h": "44980986711dd2b8e3b58a1e5c42287bf8c937e91016f36cee52065235d806ae"
+  },
+  "fixture_sha256": "2b3d74937c9214936dec2dfd28a252bb3a3f3838288a64d1702f026feeced9ac",
+  "fixture_object_sha256": "8ec49222fafe36b74ff9ff6766484bd137cbbc87bce02edbe0a3734bd9cfb060",
+  "private_libraries": {
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/lib/libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/lib/libggml-hip.so.0.9.11": "88372981acd4b8c41fd726daf2a22cc8cd24c14b8cb902620df365db895c0a41",
+    "/home/llm-server/.cache/ds41-runs/hc-same-call-integration/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba"
+  },
+  "archive_sha256": "94101c6b4d5b763447e1a0f15a697d257f41ea838e6c4dd3282f4003d0a2bf90",
+  "cpu_build_terminal": 0,
+  "gdb_driver_session": 87751,
+  "gdb_inferior_exit_codes": [
+    1,
+    1
+  ],
+  "status": "failed inherited numerical gates; cleanup and discrete invariants passed; keep defaultoff/unmerged",
+  "gpu_jobs_remaining": false
+}

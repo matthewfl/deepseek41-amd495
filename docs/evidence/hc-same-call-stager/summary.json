@@ -1,0 +1,122 @@
+{
+  "status": "FAILED_NUMERICAL_GATE_KEEP_UNMERGED",
+  "scope": "random two-layer actual stager, not checkpoint quality",
+  "ratios": {
+    "1": {
+      "log_sha256": "83a7ed8ddff65ce926798043c43c43da9f8d7f76a317e7578c71a25f725d8c87",
+      "normal_cohort_fields": {
+        "canonicalR": {
+          "count": 24,
+          "max_nmse": 1.35399428e-06,
+          "maxabs": 0.0239468813
+        },
+        "split": {
+          "count": 24,
+          "max_nmse": 7.68658049e-11,
+          "maxabs": 0.0001283288
+        },
+        "pre": {
+          "count": 24,
+          "max_nmse": 6.46179945e-11,
+          "maxabs": 8.9943409e-05
+        },
+        "routing": {
+          "count": 36,
+          "max_nmse": 1.000699e-07,
+          "maxabs": 0.000135868788
+        },
+        "sample": {
+          "count": 36,
+          "max_nmse": 8.55042425e-07,
+          "maxabs": 0.00343161821
+        },
+        "head": {
+          "count": 12,
+          "max_nmse": 5.96526287e-05,
+          "maxabs": 0.0235368609
+        }
+      },
+      "normal_cohort_max_discrete_differing_bytes": {
+        "usage": 0,
+        "journal_header": 0,
+        "sample_identity": 0,
+        "expert_ids": 0,
+        "selection_count": 0,
+        "selected_ids": 0,
+        "unused_routing": 0,
+        "unused_sample": 0
+      },
+      "normal_head_top1_agreements": 12,
+      "normal_head_count": 12,
+      "normal_head_max_gold_rank": 1,
+      "completed_global_journal_differing_words": 0,
+      "once_only_boundaries": 24,
+      "bank_peak_bytes": 6797303808,
+      "bank_capacity_bytes": 17179869184,
+      "canonical_phase_highwater_bytes": 2617640576,
+      "canonical_phase_cap_bytes": 2617640576,
+      "physical_final_zero": true,
+      "normal_exit_code": 1,
+      "fused_dispatch_trace_count": 29,
+      "retained_numeric_failures": 31
+    },
+    "2": {
+      "log_sha256": "f38e88859afbb4e9edf74ef4770d98ace9c33274ca65566a4099aae413febb14",
+      "normal_cohort_fields": {
+        "canonicalR": {
+          "count": 24,
+          "max_nmse": 1.59805979e-05,
+          "maxabs": 0.0247499496
+        },
+        "split": {
+          "count": 24,
+          "max_nmse": 2.39905843e-10,
+          "maxabs": 0.000163555145
+        },
+        "pre": {
+          "count": 24,
+          "max_nmse": 2.16928404e-10,
+          "maxabs": 6.94394112e-05
+        },
+        "routing": {
+          "count": 36,
+          "max_nmse": 7.75448107e-07,
+          "maxabs": 0.000333100557
+        },
+        "sample": {
+          "count": 36,
+          "max_nmse": 6.72724622e-07,
+          "maxabs": 0.00312329084
+        },
+        "head": {
+          "count": 12,
+          "max_nmse": 5.36794732e-05,
+          "maxabs": 0.020650208
+        }
+      },
+      "normal_cohort_max_discrete_differing_bytes": {
+        "usage": 0,
+        "journal_header": 0,
+        "sample_identity": 0,
+        "expert_ids": 0,
+        "selection_count": 0,
+        "selected_ids": 0,
+        "unused_routing": 0,
+        "unused_sample": 0
+      },
+      "normal_head_top1_agreements": 12,
+      "normal_head_count": 12,
+      "normal_head_max_gold_rank": 1,
+      "completed_global_journal_differing_words": 2563,
+      "once_only_boundaries": 24,
+      "bank_peak_bytes": 6043234304,
+      "bank_capacity_bytes": 17179869184,
+      "canonical_phase_highwater_bytes": 2617640576,
+      "canonical_phase_cap_bytes": 2617640576,
+      "physical_final_zero": true,
+      "normal_exit_code": 1,
+      "fused_dispatch_trace_count": 29,
+      "retained_numeric_failures": 23
+    }
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "ratio": 1,
+    "returncode": 1,
+    "command": [
+      "flock",
+      "-w",
+      "300",
+      "/home/llm-server/.cache/ds41-gpu.lock",
+      "flock",
+      "-w",
+      "300",
+      "/home/llm-server/llm-lab/run/suite.lock",
+      "timeout",
+      "180s",
+      "gdb",
+      "--return-child-result",
+      "-q",
+      "-batch",
+      "-ex",
+      "set auto-solib-add off",
+      "-ex",
+      "run",
+      "-ex",
+      "thread apply all bt 6",
+      "--args",
+      "/home/llm-server/.cache/ds41-runs/hc-stager-control/fixture",
+      "1",
+      "0"
+    ]
+  },
+  {
+    "ratio": 2,
+    "returncode": 1,
+    "command": [
+      "flock",
+      "-w",
+      "300",
+      "/home/llm-server/.cache/ds41-gpu.lock",
+      "flock",
+      "-w",
+      "300",
+      "/home/llm-server/llm-lab/run/suite.lock",
+      "timeout",
+      "180s",
+      "gdb",
+      "--return-child-result",
+      "-q",
+      "-batch",
+      "-ex",
+      "set auto-solib-add off",
+      "-ex",
+      "run",
+      "-ex",
+      "thread apply all bt 6",
+      "--args",
+      "/home/llm-server/.cache/ds41-runs/hc-stager-control/fixture",
+      "2",
+      "0"
+    ]
+  }
+]

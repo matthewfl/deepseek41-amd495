@@ -1,0 +1,1518 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot0
+[New Thread 0x7fffa21ff6c0 (LWP 456113) (id 2)]
+[New Thread 0x7fffa19fe6c0 (LWP 456114) (id 3)]
+[New Thread 0x7fffa0eff6c0 (LWP 456115) (id 4)]
+[Thread 0x7fffa0eff6c0 (LWP 456115) (id 4) exited]
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=Q8_0
+[New Thread 0x7ffe737ff6c0 (LWP 456116) (id 5)]
+[New Thread 0x7ffe71dff6c0 (LWP 456117) (id 6)]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe527ff6c0 (LWP 456118) (id 7)]
+[New Thread 0x7ffe51ffe6c0 (LWP 456119) (id 8)]
+[New Thread 0x7ffe517fd6c0 (LWP 456120) (id 9)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456121) (id 10)]
+[New Thread 0x7ffe507fb6c0 (LWP 456122) (id 11)]
+[New Thread 0x7ffe4fffa6c0 (LWP 456123) (id 12)]
+[New Thread 0x7ffe4f7f96c0 (LWP 456124) (id 13)]
+[Thread 0x7ffe527ff6c0 (LWP 456118) (id 7) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456121) (id 10) exited]
+[Thread 0x7ffe51ffe6c0 (LWP 456119) (id 8) exited]
+[Thread 0x7ffe517fd6c0 (LWP 456120) (id 9) exited]
+[Thread 0x7ffe4fffa6c0 (LWP 456123) (id 12) exited]
+[Thread 0x7ffe507fb6c0 (LWP 456122) (id 11) exited]
+[Thread 0x7ffe4f7f96c0 (LWP 456124) (id 13) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[New Thread 0x7ffe4f7f96c0 (LWP 456125) (id 14)]
+[Thread 0x7ffe4f7f96c0 (LWP 456125) (id 14) exited]
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[New Thread 0x7ffe4f7f96c0 (LWP 456126) (id 15)]
+[New Thread 0x7ffe4fffa6c0 (LWP 456127) (id 16)]
+[New Thread 0x7ffe507fb6c0 (LWP 456128) (id 17)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456129) (id 18)]
+[New Thread 0x7ffe51dff6c0 (LWP 456130) (id 19)]
+[New Thread 0x7ffe4eff86c0 (LWP 456131) (id 20)]
+[New Thread 0x7ffe4e7f76c0 (LWP 456132) (id 21)]
+[Thread 0x7ffe507fb6c0 (LWP 456128) (id 17) exited]
+[Thread 0x7ffe4fffa6c0 (LWP 456127) (id 16) exited]
+[Thread 0x7ffe4f7f96c0 (LWP 456126) (id 15) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456129) (id 18) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456130) (id 19) exited]
+[Thread 0x7ffe4eff86c0 (LWP 456131) (id 20) exited]
+[Thread 0x7ffe4e7f76c0 (LWP 456132) (id 21) exited]
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4e7f76c0 (LWP 456133) (id 22)]
+[New Thread 0x7ffe4eff86c0 (LWP 456134) (id 23)]
+[New Thread 0x7ffe51dff6c0 (LWP 456135) (id 24)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456136) (id 25)]
+[New Thread 0x7ffe61bff6c0 (LWP 456137) (id 26)]
+[New Thread 0x7ffe613fe6c0 (LWP 456138) (id 27)]
+[New Thread 0x7ffe5d3b26c0 (LWP 456139) (id 28)]
+[Thread 0x7ffe51dff6c0 (LWP 456135) (id 24) exited]
+[Thread 0x7ffe4eff86c0 (LWP 456134) (id 23) exited]
+[Thread 0x7ffe4e7f76c0 (LWP 456133) (id 22) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456136) (id 25) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456137) (id 26) exited]
+[Thread 0x7ffe5d3b26c0 (LWP 456139) (id 28) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456138) (id 27) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[New Thread 0x7ffe5d3b26c0 (LWP 456140) (id 29)]
+[New Thread 0x7ffe613fe6c0 (LWP 456141) (id 30)]
+[New Thread 0x7ffe61bff6c0 (LWP 456142) (id 31)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456143) (id 32)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456144) (id 33)]
+[New Thread 0x7ffe5affe6c0 (LWP 456145) (id 34)]
+[New Thread 0x7ffe5a7fd6c0 (LWP 456146) (id 35)]
+[Thread 0x7ffe613fe6c0 (LWP 456141) (id 30) exited]
+[Thread 0x7ffe5d3b26c0 (LWP 456140) (id 29) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456142) (id 31) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456143) (id 32) exited]
+[Thread 0x7ffe5b7ff6c0 (LWP 456144) (id 33) exited]
+[Thread 0x7ffe5a7fd6c0 (LWP 456146) (id 35) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456145) (id 34) exited]
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5a7fd6c0 (LWP 456147) (id 36)]
+[New Thread 0x7ffe5affe6c0 (LWP 456148) (id 37)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456149) (id 38)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456150) (id 39)]
+[New Thread 0x7ffe61bff6c0 (LWP 456151) (id 40)]
+[New Thread 0x7ffe613fe6c0 (LWP 456152) (id 41)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456153) (id 42)]
+[Thread 0x7ffe5b7ff6c0 (LWP 456149) (id 38) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456148) (id 37) exited]
+[Thread 0x7ffe5a7fd6c0 (LWP 456147) (id 36) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456150) (id 39) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456151) (id 40) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456152) (id 41) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456153) (id 42) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[New Thread 0x7ffe5d7b26c0 (LWP 456161) (id 43)]
+[New Thread 0x7ffe613fe6c0 (LWP 456162) (id 44)]
+[New Thread 0x7ffe61bff6c0 (LWP 456163) (id 45)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456164) (id 46)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456165) (id 47)]
+[New Thread 0x7ffe5affe6c0 (LWP 456166) (id 48)]
+[New Thread 0x7ffe5a7fd6c0 (LWP 456167) (id 49)]
+[Thread 0x7ffe5d7b26c0 (LWP 456161) (id 43) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456162) (id 44) exited]
+[Thread 0x7ffe5b7ff6c0 (LWP 456165) (id 47) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456166) (id 48) exited]
+[Thread 0x7ffe5a7fd6c0 (LWP 456167) (id 49) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456163) (id 45) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456164) (id 46) exited]
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5a7fd6c0 (LWP 456168) (id 50)]
+[New Thread 0x7ffe5affe6c0 (LWP 456169) (id 51)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456170) (id 52)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456171) (id 53)]
+[New Thread 0x7ffe61bff6c0 (LWP 456172) (id 54)]
+[Thread 0x7ffe5b7ff6c0 (LWP 456170) (id 52) exited]
+[New Thread 0x7ffe613fe6c0 (LWP 456173) (id 55)]
+[New Thread 0x7ffe5d3b26c0 (LWP 456174) (id 56)]
+[Thread 0x7ffe5a7fd6c0 (LWP 456168) (id 50) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456169) (id 51) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456173) (id 55) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456171) (id 53) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456172) (id 54) exited]
+[Thread 0x7ffe5d3b26c0 (LWP 456174) (id 56) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[New Thread 0x7ffe5d3b26c0 (LWP 456175) (id 57)]
+[New Thread 0x7ffe613fe6c0 (LWP 456176) (id 58)]
+[New Thread 0x7ffe61bff6c0 (LWP 456177) (id 59)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456178) (id 60)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456179) (id 61)]
+[New Thread 0x7ffe5affe6c0 (LWP 456180) (id 62)]
+[New Thread 0x7ffe5a7fd6c0 (LWP 456181) (id 63)]
+[Thread 0x7ffe61bff6c0 (LWP 456177) (id 59) exited]
+[Thread 0x7ffe5d3b26c0 (LWP 456175) (id 57) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456176) (id 58) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456180) (id 62) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456178) (id 60) exited]
+[Thread 0x7ffe5a7fd6c0 (LWP 456181) (id 63) exited]
+[Thread 0x7ffe5b7ff6c0 (LWP 456179) (id 61) exited]
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+CANONICAL_FIXTURE cap2617640576 packed2617640576 attention597848192 prefix4102 rows2048
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=0 cpu_ms=19.338
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5a7fd6c0 (LWP 456182) (id 64)]
+[New Thread 0x7ffe5affe6c0 (LWP 456183) (id 65)]
+[New Thread 0x7ffe5b7ff6c0 (LWP 456184) (id 66)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456185) (id 67)]
+[New Thread 0x7ffe61bff6c0 (LWP 456186) (id 68)]
+[New Thread 0x7ffe613fe6c0 (LWP 456187) (id 69)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456188) (id 70)]
+[Thread 0x7ffe5b7ff6c0 (LWP 456184) (id 66) exited]
+[Thread 0x7ffe5affe6c0 (LWP 456183) (id 65) exited]
+[Thread 0x7ffe5a7fd6c0 (LWP 456182) (id 64) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456186) (id 68) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456188) (id 70) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456185) (id 67) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456187) (id 69) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5d7b26c0 (LWP 456189) (id 71)]
+[New Thread 0x7ffe613fe6c0 (LWP 456190) (id 72)]
+[New Thread 0x7ffe61bff6c0 (LWP 456191) (id 73)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456192) (id 74)]
+[New Thread 0x7ffe53fff6c0 (LWP 456193) (id 75)]
+[New Thread 0x7ffe537fe6c0 (LWP 456194) (id 76)]
+[New Thread 0x7ffe52ffd6c0 (LWP 456195) (id 77)]
+[Thread 0x7ffe613fe6c0 (LWP 456190) (id 72) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456189) (id 71) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456191) (id 73) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456193) (id 75) exited]
+[Thread 0x7ffe537fe6c0 (LWP 456194) (id 76) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456192) (id 74) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 456195) (id 77) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe52ffd6c0 (LWP 456196) (id 78)]
+[New Thread 0x7ffe537fe6c0 (LWP 456197) (id 79)]
+[New Thread 0x7ffe53fff6c0 (LWP 456198) (id 80)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456199) (id 81)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456200) (id 82)]
+[New Thread 0x7ffe51dff6c0 (LWP 456201) (id 83)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456202) (id 84)]
+[Thread 0x7ffe537fe6c0 (LWP 456197) (id 79) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 456196) (id 78) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456198) (id 80) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456200) (id 82) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456199) (id 81) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456201) (id 83) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456202) (id 84) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4cbff6c0 (LWP 456203) (id 85)]
+[New Thread 0x7ffe51dff6c0 (LWP 456204) (id 86)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456205) (id 87)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456206) (id 88)]
+[New Thread 0x7ffe535ff6c0 (LWP 456207) (id 89)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456208) (id 90)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456209) (id 91)]
+[Thread 0x7ffe5d7b26c0 (LWP 456205) (id 87) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456208) (id 90) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456204) (id 86) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456206) (id 88) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456203) (id 85) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456207) (id 89) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456209) (id 91) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 160598.4->160598.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160598.4->160598.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160598.4->160598.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160598.4->160598.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[New Thread 0x7ffe3f7fe6c0 (LWP 456211) (id 92)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456212) (id 93)]
+[New Thread 0x7ffe535ff6c0 (LWP 456213) (id 94)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456214) (id 95)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456215) (id 96)]
+[Thread 0x7ffe3f7fe6c0 (LWP 456211) (id 92) exited]
+[New Thread 0x7ffe51dff6c0 (LWP 456216) (id 97)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456217) (id 98)]
+[Thread 0x7ffe535ff6c0 (LWP 456213) (id 94) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456212) (id 93) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456214) (id 95) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456216) (id 97) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456215) (id 96) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456217) (id 98) exited]
+[New Thread 0x7ffe4cbff6c0 (LWP 456218) (id 99)]
+[New Thread 0x7ffe51dff6c0 (LWP 456219) (id 100)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456220) (id 101)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456221) (id 102)]
+[New Thread 0x7ffe535ff6c0 (LWP 456222) (id 103)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456223) (id 104)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456224) (id 105)]
+[Thread 0x7ffe5d7b26c0 (LWP 456220) (id 101) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456218) (id 99) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456219) (id 100) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456222) (id 103) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456223) (id 104) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456221) (id 102) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456224) (id 105) exited]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456225) (id 106)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456226) (id 107)]
+[New Thread 0x7ffe535ff6c0 (LWP 456227) (id 108)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456228) (id 109)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456229) (id 110)]
+[New Thread 0x7ffe51dff6c0 (LWP 456230) (id 111)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456231) (id 112)]
+[Thread 0x7ffe3ffff6c0 (LWP 456226) (id 107) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456225) (id 106) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456228) (id 109) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456227) (id 108) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456229) (id 110) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456231) (id 112) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456230) (id 111) exited]
+[New Thread 0x7ffe4cbff6c0 (LWP 456232) (id 113)]
+[New Thread 0x7ffe51dff6c0 (LWP 456233) (id 114)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456234) (id 115)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456235) (id 116)]
+[New Thread 0x7ffe535ff6c0 (LWP 456236) (id 117)]
+[Thread 0x7ffe4cbff6c0 (LWP 456232) (id 113) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 456237) (id 118)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456238) (id 119)]
+[Thread 0x7ffe50ffc6c0 (LWP 456235) (id 116) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456233) (id 114) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456234) (id 115) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456236) (id 117) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456237) (id 118) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456238) (id 119) exited]
+[deepseek4] released prefill scratch: primary free 158626.4->158626.4 MiB
+[deepseek4] released prefill scratch: primary free 158626.4->158626.4 MiB
+[deepseek4] released prefill scratch: primary free 158626.4->158626.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] released prefill scratch: primary free 158624.4->158624.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax3.90820312
+COHORT state6 exact1 nmse0 maxabs0 refmax4.42578125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.76092887
+COHORT state9 exact1 nmse0 maxabs0 refmax4.76592827
+COHORT state10 exact1 nmse0 maxabs0 refmax5.00682402
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact1 nmse0 maxabs0 refmax3.83789062
+COHORT state6 exact1 nmse0 maxabs0 refmax3.93554688
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.72596359
+COHORT state9 exact1 nmse0 maxabs0 refmax4.68665218
+COHORT state10 exact1 nmse0 maxabs0 refmax5.00992346
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax3.91601562
+COHORT state6 exact1 nmse0 maxabs0 refmax3.83984375
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.38442349
+COHORT state9 exact1 nmse0 maxabs0 refmax4.38253641
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01593304
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax3.8671875
+COHORT state6 exact1 nmse0 maxabs0 refmax3.9453125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.47601175
+COHORT state9 exact1 nmse0 maxabs0 refmax4.08729649
+COHORT state10 exact1 nmse0 maxabs0 refmax5.0116725
+STAGER_AUTHORITY members4 rows4102 layers2 committed_routes_exact=1 native_counts_exact=1 perrequest_journals_exact=1
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=0 cpu_ms=22.447
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe3f7fe6c0 (LWP 456245) (id 120)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456246) (id 121)]
+[New Thread 0x7ffe535ff6c0 (LWP 456247) (id 122)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456248) (id 123)]
+[New Thread 0x7ffe61bff6c0 (LWP 456249) (id 124)]
+[New Thread 0x7ffe613fe6c0 (LWP 456250) (id 125)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456251) (id 126)]
+[Thread 0x7ffe3f7fe6c0 (LWP 456245) (id 120) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456250) (id 125) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456246) (id 121) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456247) (id 122) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456248) (id 123) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456249) (id 124) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456251) (id 126) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5d7b26c0 (LWP 456252) (id 127)]
+[New Thread 0x7ffe613fe6c0 (LWP 456253) (id 128)]
+[New Thread 0x7ffe61bff6c0 (LWP 456254) (id 129)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456255) (id 130)]
+[New Thread 0x7ffe53fff6c0 (LWP 456256) (id 131)]
+[New Thread 0x7ffe537fe6c0 (LWP 456257) (id 132)]
+[New Thread 0x7ffe52ffd6c0 (LWP 456258) (id 133)]
+[Thread 0x7ffe5d7b26c0 (LWP 456252) (id 127) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456255) (id 130) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456253) (id 128) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456254) (id 129) exited]
+[Thread 0x7ffe537fe6c0 (LWP 456257) (id 132) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 456258) (id 133) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456256) (id 131) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe52ffd6c0 (LWP 456259) (id 134)]
+[New Thread 0x7ffe537fe6c0 (LWP 456260) (id 135)]
+[New Thread 0x7ffe53fff6c0 (LWP 456261) (id 136)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456262) (id 137)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456263) (id 138)]
+[New Thread 0x7ffe51dff6c0 (LWP 456264) (id 139)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456265) (id 140)]
+[Thread 0x7ffe52ffd6c0 (LWP 456259) (id 134) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456261) (id 136) exited]
+[Thread 0x7ffe537fe6c0 (LWP 456260) (id 135) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456263) (id 138) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456262) (id 137) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456264) (id 139) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456265) (id 140) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4cbff6c0 (LWP 456266) (id 141)]
+[New Thread 0x7ffe51dff6c0 (LWP 456267) (id 142)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456268) (id 143)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456269) (id 144)]
+[New Thread 0x7ffe535ff6c0 (LWP 456270) (id 145)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456271) (id 146)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456272) (id 147)]
+[Thread 0x7ffe51dff6c0 (LWP 456267) (id 142) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456266) (id 141) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456270) (id 145) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456268) (id 143) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456269) (id 144) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456272) (id 147) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456271) (id 146) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=2.34185925e-17 maxabs=4.76837158e-07 refmax=3.18422437
+HC_STAGER field=split request=900 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=1.55807673e-17 maxabs=1.1920929e-07 refmax=1.03874207
+HC_STAGER field=pre request=900 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=8.6715141e-18 maxabs=5.96046448e-08 refmax=0.520144939
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333099425
+HC_STAGER field=sample request=900 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.77367401
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.332004249
+HC_STAGER field=sample request=900 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74473238
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=901 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=4.28981931e-17 maxabs=4.76837158e-07 refmax=3.17533469
+HC_STAGER field=split request=901 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=2.62402076e-17 maxabs=1.1920929e-07 refmax=1.05350459
+HC_STAGER field=pre request=901 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=1.0403111e-17 maxabs=5.96046448e-08 refmax=0.519287586
+HC_STAGER_DISCRETE field=usage request=901 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.28829515
+HC_STAGER field=sample request=901 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.8666265
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.288349509
+HC_STAGER field=sample request=901 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.86527967
+HC_STAGER_DISCRETE field=selection_count request=901 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=3.01526655e-17 maxabs=4.76837158e-07 refmax=3.18825984
+HC_STAGER field=split request=902 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=1.79135442e-17 maxabs=1.1920929e-07 refmax=1.03883743
+HC_STAGER field=pre request=902 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=5.20285627e-18 maxabs=5.96046448e-08 refmax=0.523739219
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.338940293
+HC_STAGER field=sample request=902 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.71511698
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.341110766
+HC_STAGER field=sample request=902 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.78837109
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=3.67682844e-17 maxabs=4.76837158e-07 refmax=3.18615985
+HC_STAGER field=split request=903 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=2.40343483e-17 maxabs=1.1920929e-07 refmax=1.05686748
+HC_STAGER field=pre request=903 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=1.56042997e-17 maxabs=5.96046448e-08 refmax=0.518972933
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.313163251
+HC_STAGER field=sample request=903 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.9995296
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.315369278
+HC_STAGER field=sample request=903 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.01720381
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=4.91005102e-07 maxabs=0.0213720202 refmax=5.27180004
+HC_STAGER field=split request=900 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=2.70350002e-11 maxabs=0.000163555145 refmax=1.06123626
+HC_STAGER field=pre request=900 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=2.45638231e-11 maxabs=5.34653664e-05 refmax=0.532273114
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=0 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=1.97731125
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=0 rows=2048 elements=6 exact=0 nmse=4.16398105e-13 maxabs=2.98023224e-07 refmax=0.328180641
+HC_STAGER field=sample request=900 layer=1 pos=0 rows=2048 elements=5120 exact=0 nmse=1.05438961e-14 maxabs=5.96046448e-07 refmax=3.70719886
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.330745637
+HC_STAGER field=sample request=900 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69931388
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=901 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=2.27445978e-06 maxabs=0.0246343911 refmax=5.13405275
+HC_STAGER field=split request=901 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=1.30663813e-10 maxabs=0.00015938282 refmax=1.07522941
+HC_STAGER field=pre request=901 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=1.12445907e-10 maxabs=6.66379929e-05 refmax=0.529130161
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=901 layer=1 pos=0 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=3.00732255
+HC_STAGER_DISCRETE field=usage request=901 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=1 pos=0 rows=2048 elements=6 exact=0 nmse=2.19716102e-08 maxabs=6.58333302e-05 refmax=0.345131069
+HC_STAGER field=sample request=901 layer=1 pos=0 rows=2048 elements=5120 exact=0 nmse=6.4528424e-07 maxabs=0.00299966335 refmax=3.62673783
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=1 pos=0 rows=2048 elements=6 exact=0 nmse=2.95129731e-08 maxabs=6.92605972e-05 refmax=0.346728027
+HC_STAGER field=sample request=901 layer=1 pos=0 rows=2048 elements=5120 exact=0 nmse=1.76205901e-07 maxabs=0.00140929967 refmax=3.6224525
+HC_STAGER_DISCRETE field=selection_count request=901 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=8.25616621e-07 maxabs=0.0203116536 refmax=5.13365316
+HC_STAGER field=split request=902 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=4.18081805e-11 maxabs=0.000132977962 refmax=1.06098902
+HC_STAGER field=pre request=902 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=3.5568586e-11 maxabs=6.59823418e-05 refmax=0.540849507
+HC_STAGER_HEAD gold_top1=52 actual_top1=52 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=0 rows=2048 elements=64 exact=0 nmse=3.00634019e-07 maxabs=0.00141334534 refmax=2.65994072
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.377101719
+HC_STAGER field=sample request=902 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.44709611
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.37598443
+HC_STAGER field=sample request=902 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.45042562
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=8.03757259e-07 maxabs=0.02184093 refmax=5.15211773
+HC_STAGER field=split request=903 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=4.59767167e-11 maxabs=0.000154256821 refmax=1.06545579
+HC_STAGER field=pre request=903 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=3.53621115e-11 maxabs=4.60743904e-05 refmax=0.532439291
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=0 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.15084767
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339517027
+HC_STAGER field=sample request=903 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.86094379
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.340691984
+HC_STAGER field=sample request=903 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.911695
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[New Thread 0x7ffe3f7fe6c0 (LWP 456274) (id 148)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456275) (id 149)]
+[New Thread 0x7ffe535ff6c0 (LWP 456276) (id 150)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456277) (id 151)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456278) (id 152)]
+[New Thread 0x7ffe51dff6c0 (LWP 456279) (id 153)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456280) (id 154)]
+[Thread 0x7ffe50ffc6c0 (LWP 456277) (id 151) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456276) (id 150) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456275) (id 149) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456274) (id 148) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456280) (id 154) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456279) (id 153) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456278) (id 152) exited]
+[New Thread 0x7ffe4cbff6c0 (LWP 456281) (id 155)]
+[New Thread 0x7ffe51dff6c0 (LWP 456282) (id 156)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456283) (id 157)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456284) (id 158)]
+[New Thread 0x7ffe535ff6c0 (LWP 456285) (id 159)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456286) (id 160)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456287) (id 161)]
+[Thread 0x7ffe5d7b26c0 (LWP 456283) (id 157) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456282) (id 156) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456281) (id 155) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456285) (id 159) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456284) (id 158) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456286) (id 160) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456287) (id 161) exited]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456288) (id 162)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456289) (id 163)]
+[New Thread 0x7ffe535ff6c0 (LWP 456290) (id 164)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456291) (id 165)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456292) (id 166)]
+[New Thread 0x7ffe51dff6c0 (LWP 456293) (id 167)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456294) (id 168)]
+[Thread 0x7ffe4cbff6c0 (LWP 456294) (id 168) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456289) (id 163) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456288) (id 162) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456290) (id 164) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456292) (id 166) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456291) (id 165) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456293) (id 167) exited]
+[New Thread 0x7ffe4cbff6c0 (LWP 456295) (id 169)]
+[New Thread 0x7ffe51dff6c0 (LWP 456296) (id 170)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456297) (id 171)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456298) (id 172)]
+[New Thread 0x7ffe535ff6c0 (LWP 456299) (id 173)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456300) (id 174)]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456301) (id 175)]
+[Thread 0x7ffe3ffff6c0 (LWP 456300) (id 174) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456299) (id 173) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456297) (id 171) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456298) (id 172) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456296) (id 170) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456295) (id 169) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456301) (id 175) exited]
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158621.8->158621.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158621.8->158621.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158621.8->158621.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.17278638e-17 maxabs=3.57627869e-07 refmax=3.20320487
+HC_STAGER field=split request=900 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=5.94588334e-18 maxabs=1.1920929e-07 refmax=1.03864551
+HC_STAGER field=pre request=900 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=3.46902747e-18 maxabs=5.96046448e-08 refmax=0.516356945
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333466351
+HC_STAGER field=sample request=900 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.7476306
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333031476
+HC_STAGER field=sample request=900 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74895668
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=901 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.80190127e-17 maxabs=4.76837158e-07 refmax=3.19732428
+HC_STAGER field=split request=901 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=1.09530194e-17 maxabs=1.1920929e-07 refmax=1.0388633
+HC_STAGER field=pre request=901 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=5.20350562e-18 maxabs=5.96046448e-08 refmax=0.516657174
+HC_STAGER_DISCRETE field=usage request=901 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.289589971
+HC_STAGER field=sample request=901 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.86601543
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.288687885
+HC_STAGER field=sample request=901 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.84735131
+HC_STAGER_DISCRETE field=selection_count request=901 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=4.08355945e-17 maxabs=4.76837158e-07 refmax=3.20553613
+HC_STAGER field=split request=902 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=2.62233073e-17 maxabs=1.1920929e-07 refmax=1.03860772
+HC_STAGER field=pre request=902 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=1.38760997e-17 maxabs=5.96046448e-08 refmax=0.516355634
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339278936
+HC_STAGER field=sample request=902 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74842
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339062691
+HC_STAGER field=sample request=902 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74921227
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.62845332e-17 maxabs=4.76837158e-07 refmax=3.18758965
+HC_STAGER field=split request=903 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=9.16370204e-18 maxabs=1.1920929e-07 refmax=1.03884685
+HC_STAGER field=pre request=903 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=5.20335907e-18 maxabs=5.96046448e-08 refmax=0.516688943
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.314269871
+HC_STAGER field=sample request=903 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.0163393
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.314316183
+HC_STAGER field=sample request=903 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.00478554
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=2.46525492e-07 maxabs=0.0173785686 refmax=5.12617254
+HC_STAGER field=split request=900 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=1.5529898e-11 maxabs=0.00016105175 refmax=1.06128311
+HC_STAGER field=pre request=900 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=1.1515467e-11 maxabs=3.88026237e-05 refmax=0.518619478
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.02997541
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.327026546
+HC_STAGER field=sample request=900 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69722748
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.326681376
+HC_STAGER field=sample request=900 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69483924
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=901 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=7.67200142e-07 maxabs=0.0185160637 refmax=5.14161205
+HC_STAGER field=split request=901 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=4.39013898e-11 maxabs=9.09566879e-05 refmax=1.06146681
+HC_STAGER field=pre request=901 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=3.88813016e-11 maxabs=5.56111336e-05 refmax=0.51881969
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=901 layer=1 pos=2048 rows=2048 elements=64 exact=0 nmse=4.66209877e-05 maxabs=0.0147301108 refmax=3.02164745
+HC_STAGER_DISCRETE field=usage request=901 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.3485246
+HC_STAGER field=sample request=901 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.60686851
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.345236063
+HC_STAGER field=sample request=901 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.61161041
+HC_STAGER_DISCRETE field=selection_count request=901 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.31602687e-06 maxabs=0.0202522576 refmax=5.13300848
+HC_STAGER field=split request=902 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=7.33829769e-11 maxabs=0.000102519989 refmax=1.0612179
+HC_STAGER field=pre request=902 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=6.08290812e-11 maxabs=6.94394112e-05 refmax=0.518757343
+HC_STAGER_HEAD gold_top1=52 actual_top1=52 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.64846945
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=2048 rows=2048 elements=6 exact=0 nmse=1.7597465e-12 maxabs=6.2584877e-07 refmax=0.376519024
+HC_STAGER field=sample request=902 layer=1 pos=2048 rows=2048 elements=5120 exact=0 nmse=4.73159341e-14 maxabs=1.1920929e-06 refmax=3.48561692
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.376712769
+HC_STAGER field=sample request=902 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.46571708
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=7.33667942e-07 maxabs=0.0247499496 refmax=5.16215038
+HC_STAGER field=split request=903 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=3.74799086e-11 maxabs=8.96453857e-05 refmax=1.06143057
+HC_STAGER field=pre request=903 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=3.37318229e-11 maxabs=6.75916672e-05 refmax=0.518545449
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.38866615
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=2048 rows=2048 elements=6 exact=0 nmse=1.13522587e-12 maxabs=4.47034836e-07 refmax=0.341649532
+HC_STAGER field=sample request=903 layer=1 pos=2048 rows=2048 elements=5120 exact=0 nmse=3.935029e-14 maxabs=9.53674316e-07 refmax=3.83409858
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.342262805
+HC_STAGER field=sample request=903 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.80197978
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.65677595
+HC_STAGER field=split request=900 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03662658
+HC_STAGER field=pre request=900 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.516287208
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=4096 rows=6 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333002239
+HC_STAGER field=sample request=900 layer=0 pos=4096 rows=6 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.76435566
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=900 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=901 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.8475256
+HC_STAGER field=split request=901 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03782618
+HC_STAGER field=pre request=901 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.514545679
+HC_STAGER_DISCRETE field=usage request=901 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=4096 rows=6 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.290110588
+HC_STAGER field=sample request=901 layer=0 pos=4096 rows=6 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.79781437
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=901 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=901 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=901 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.47741175
+HC_STAGER field=split request=902 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03831398
+HC_STAGER field=pre request=902 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.516361892
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.93334293
+HC_STAGER field=split request=903 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03415632
+HC_STAGER field=pre request=903 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.513721228
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161918.4->161918.4 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=4.48937416
+HC_STAGER field=split request=900 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.05966806
+HC_STAGER field=pre request=900 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.517787993
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=1.80304646
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=4096 rows=6 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.328622878
+HC_STAGER field=sample request=900 layer=1 pos=4096 rows=6 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.70258737
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=900 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=901 layer=1 pos=4096 rows=6 elements=122880 exact=0 nmse=1.59805979e-05 maxabs=0.0224319696 refmax=5.07204247
+HC_STAGER field=split request=901 layer=1 pos=4096 rows=6 elements=144 exact=0 nmse=2.39905843e-10 maxabs=4.04119492e-05 refmax=1.05446947
+HC_STAGER field=pre request=901 layer=1 pos=4096 rows=6 elements=24 exact=0 nmse=2.16928404e-10 maxabs=1.67489052e-05 refmax=0.514871597
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=901 layer=1 pos=4096 rows=6 elements=64 exact=0 nmse=5.36794732e-05 maxabs=0.020650208 refmax=4.1550231
+HC_STAGER_DISCRETE field=usage request=901 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=1 pos=4096 rows=6 elements=6 exact=0 nmse=7.75448107e-07 maxabs=0.000333100557 refmax=0.345020711
+HC_STAGER field=sample request=901 layer=1 pos=4096 rows=6 elements=5120 exact=0 nmse=6.72724622e-07 maxabs=0.00312329084 refmax=3.77086616
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=901 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=901 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=901 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=5.05297422
+HC_STAGER field=split request=902 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.05184221
+HC_STAGER field=pre request=902 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.514463246
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.03481579
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=4.37638426
+HC_STAGER field=split request=903 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.06079853
+HC_STAGER field=pre request=903 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.517846942
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=3.03342915
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 161913.8->161913.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax3.90820312
+COHORT state6 exact0 nmse2.99748019e-12 maxabs0.0009765625 refmax4.42578125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.76092887
+COHORT state9 exact1 nmse0 maxabs0 refmax4.76592827
+COHORT state10 exact0 nmse1.41145494e-16 maxabs9.53674316e-07 refmax5.00682402
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact0 nmse1.11989932e-10 maxabs0.001953125 refmax3.83789062
+COHORT state6 exact0 nmse2.22287267e-11 maxabs0.001953125 refmax3.93554688
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.72596359
+COHORT state9 exact1 nmse0 maxabs0 refmax4.68665218
+COHORT state10 exact0 nmse4.37654819e-06 maxabs0.0213989019 refmax5.00992346
+NUMERICAL_FAILURE serial-state10 owner_compare1
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax3.91601562
+COHORT state6 exact0 nmse7.58391676e-12 maxabs0.0009765625 refmax3.83984375
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.38442349
+COHORT state9 exact1 nmse0 maxabs0 refmax4.38253641
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01593304
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax3.8671875
+COHORT state6 exact0 nmse1.09377658e-11 maxabs0.0009765625 refmax3.9453125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.47601175
+COHORT state9 exact1 nmse0 maxabs0 refmax4.08729649
+COHORT state10 exact0 nmse1.82853627e-10 maxabs0.000694315881 refmax5.0116725
+HC_STAGER_JOURNAL differing_words=2563 total=10324
+HC_STAGER once_only_boundaries=24 fields=156 heads=24 worst_nmse=5.36794732e-05 worst_abs=0.0247499496
+PASS actual cohort OFF then ON same model and registry, full boundary/head/cache/compressor/journal
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=0 cap=1 cache_hit=0 cpu_ms=0.003
+PASS canonical preflight malformed-cap fallback, zero payload/output/journal, generation rollback
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=1 cpu_ms=0.017
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe3f7fe6c0 (LWP 456303) (id 176)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456304) (id 177)]
+[New Thread 0x7ffe535ff6c0 (LWP 456305) (id 178)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456306) (id 179)]
+[New Thread 0x7ffe61bff6c0 (LWP 456307) (id 180)]
+[Thread 0x7ffe3f7fe6c0 (LWP 456303) (id 176) exited]
+[New Thread 0x7ffe613fe6c0 (LWP 456308) (id 181)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456309) (id 182)]
+[Thread 0x7ffe50ffc6c0 (LWP 456306) (id 179) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456305) (id 178) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456307) (id 180) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456304) (id 177) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456309) (id 182) exited]
+[Thread 0x7ffe613fe6c0 (LWP 456308) (id 181) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe5d7b26c0 (LWP 456310) (id 183)]
+[New Thread 0x7ffe613fe6c0 (LWP 456311) (id 184)]
+[New Thread 0x7ffe61bff6c0 (LWP 456312) (id 185)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456313) (id 186)]
+[New Thread 0x7ffe53fff6c0 (LWP 456314) (id 187)]
+[Thread 0x7ffe5d7b26c0 (LWP 456310) (id 183) exited]
+[New Thread 0x7ffe537fe6c0 (LWP 456315) (id 188)]
+[Thread 0x7ffe50ffc6c0 (LWP 456313) (id 186) exited]
+[New Thread 0x7ffe52ffd6c0 (LWP 456316) (id 189)]
+[Thread 0x7ffe613fe6c0 (LWP 456311) (id 184) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456314) (id 187) exited]
+[Thread 0x7ffe61bff6c0 (LWP 456312) (id 185) exited]
+[Thread 0x7ffe537fe6c0 (LWP 456315) (id 188) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 456316) (id 189) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe52ffd6c0 (LWP 456317) (id 190)]
+[New Thread 0x7ffe537fe6c0 (LWP 456318) (id 191)]
+[New Thread 0x7ffe53fff6c0 (LWP 456319) (id 192)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456320) (id 193)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456321) (id 194)]
+[New Thread 0x7ffe51dff6c0 (LWP 456322) (id 195)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456323) (id 196)]
+[Thread 0x7ffe51dff6c0 (LWP 456322) (id 195) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456320) (id 193) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456323) (id 196) exited]
+[Thread 0x7ffe53fff6c0 (LWP 456319) (id 192) exited]
+[Thread 0x7ffe52ffd6c0 (LWP 456317) (id 190) exited]
+[Thread 0x7ffe537fe6c0 (LWP 456318) (id 191) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456321) (id 194) exited]
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[New Thread 0x7ffe4cbff6c0 (LWP 456324) (id 197)]
+[New Thread 0x7ffe51dff6c0 (LWP 456325) (id 198)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456326) (id 199)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456327) (id 200)]
+[New Thread 0x7ffe535ff6c0 (LWP 456328) (id 201)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456329) (id 202)]
+[Thread 0x7ffe4cbff6c0 (LWP 456324) (id 197) exited]
+[New Thread 0x7ffe3f7fe6c0 (LWP 456330) (id 203)]
+[Thread 0x7ffe51dff6c0 (LWP 456325) (id 198) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456326) (id 199) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456328) (id 201) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456327) (id 200) exited]
+[Thread 0x7ffe3f7fe6c0 (LWP 456330) (id 203) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456329) (id 202) exited]
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 160545.8->160545.8 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=2.34185925e-17 maxabs=4.76837158e-07 refmax=3.18422437
+HC_STAGER field=split request=900 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=1.55807673e-17 maxabs=1.1920929e-07 refmax=1.03874207
+HC_STAGER field=pre request=900 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=8.6715141e-18 maxabs=5.96046448e-08 refmax=0.520144939
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333099425
+HC_STAGER field=sample request=900 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.77367401
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.332004249
+HC_STAGER field=sample request=900 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74473238
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=901 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=4.28981931e-17 maxabs=4.76837158e-07 refmax=3.17533469
+HC_STAGER field=split request=901 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=2.62402076e-17 maxabs=1.1920929e-07 refmax=1.05350459
+HC_STAGER field=pre request=901 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=1.0403111e-17 maxabs=5.96046448e-08 refmax=0.519287586
+HC_STAGER_DISCRETE field=usage request=901 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=901 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.28829515
+HC_STAGER field=sample request=901 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.8666265
+HC_STAGER_DISCRETE field=sample_identity request=901 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=901 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.288349509
+HC_STAGER field=sample request=901 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.86527967
+HC_STAGER_DISCRETE field=selection_count request=901 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=901 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=3.01526655e-17 maxabs=4.76837158e-07 refmax=3.18825984
+HC_STAGER field=split request=902 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=1.79135442e-17 maxabs=1.1920929e-07 refmax=1.03883743
+HC_STAGER field=pre request=902 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=5.20285627e-18 maxabs=5.96046448e-08 refmax=0.523739219
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.338940293
+HC_STAGER field=sample request=902 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.71511698
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.341110766
+HC_STAGER field=sample request=902 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.78837109
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=0 rows=2048 elements=41943040 exact=0 nmse=3.67682844e-17 maxabs=4.76837158e-07 refmax=3.18615985
+HC_STAGER field=split request=903 layer=0 pos=0 rows=2048 elements=49152 exact=0 nmse=2.40343483e-17 maxabs=1.1920929e-07 refmax=1.05686748
+HC_STAGER field=pre request=903 layer=0 pos=0 rows=2048 elements=8192 exact=0 nmse=1.56042997e-17 maxabs=5.96046448e-08 refmax=0.518972933
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.313163251
+HC_STAGER field=sample request=903 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.9995296
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.315369278
+HC_STAGER field=sample request=903 layer=0 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.01720381
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158619.8->158619.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=4.91005102e-07 maxabs=0.0213720202 refmax=5.27180004
+HC_STAGER field=split request=900 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=2.70350002e-11 maxabs=0.000163555145 refmax=1.06123626
+HC_STAGER field=pre request=900 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=2.45638231e-11 maxabs=5.34653664e-05 refmax=0.532273114
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=0 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=1.97731125
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=0 rows=2048 elements=6 exact=0 nmse=4.16398105e-13 maxabs=2.98023224e-07 refmax=0.328180641
+HC_STAGER field=sample request=900 layer=1 pos=0 rows=2048 elements=5120 exact=0 nmse=1.05438961e-14 maxabs=5.96046448e-07 refmax=3.70719886
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.330745637
+HC_STAGER field=sample request=900 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69931388
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=8.25616621e-07 maxabs=0.0203116536 refmax=5.13365316
+HC_STAGER field=split request=902 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=4.18081805e-11 maxabs=0.000132977962 refmax=1.06098902
+HC_STAGER field=pre request=902 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=3.5568586e-11 maxabs=6.59823418e-05 refmax=0.540849507
+HC_STAGER_HEAD gold_top1=52 actual_top1=52 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=0 rows=2048 elements=64 exact=0 nmse=3.00634019e-07 maxabs=0.00141334534 refmax=2.65994072
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.377101719
+HC_STAGER field=sample request=902 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.44709611
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.37598443
+HC_STAGER field=sample request=902 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.45042562
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=0 rows=2048 elements=41943040 exact=0 nmse=8.03757259e-07 maxabs=0.02184093 refmax=5.15211773
+HC_STAGER field=split request=903 layer=1 pos=0 rows=2048 elements=49152 exact=0 nmse=4.59767167e-11 maxabs=0.000154256821 refmax=1.06545579
+HC_STAGER field=pre request=903 layer=1 pos=0 rows=2048 elements=8192 exact=0 nmse=3.53621115e-11 maxabs=4.60743904e-05 refmax=0.532439291
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=0 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.15084767
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=0 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=0 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339517027
+HC_STAGER field=sample request=903 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.86094379
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=0 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=0 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.340691984
+HC_STAGER field=sample request=903 layer=1 pos=0 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.911695
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=0 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=0 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158983.8->158983.8 MiB
+[New Thread 0x7ffe3f7fe6c0 (LWP 456340) (id 204)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456341) (id 205)]
+[New Thread 0x7ffe535ff6c0 (LWP 456342) (id 206)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456343) (id 207)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456344) (id 208)]
+[New Thread 0x7ffe58fb26c0 (LWP 456345) (id 209)]
+[New Thread 0x7ffe51dff6c0 (LWP 456346) (id 210)]
+[Thread 0x7ffe3f7fe6c0 (LWP 456340) (id 204) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456341) (id 205) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456342) (id 206) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456343) (id 207) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456344) (id 208) exited]
+[Thread 0x7ffe58fb26c0 (LWP 456345) (id 209) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456346) (id 210) exited]
+[New Thread 0x7ffe51dff6c0 (LWP 456347) (id 211)]
+[New Thread 0x7ffe58fb26c0 (LWP 456348) (id 212)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456349) (id 213)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456350) (id 214)]
+[New Thread 0x7ffe535ff6c0 (LWP 456351) (id 215)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456352) (id 216)]
+[New Thread 0x7ffe3ffff6c0 (LWP 456353) (id 217)]
+[Thread 0x7ffe51dff6c0 (LWP 456347) (id 211) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456349) (id 213) exited]
+[Thread 0x7ffe58fb26c0 (LWP 456348) (id 212) exited]
+[Thread 0x7ffe535ff6c0 (LWP 456351) (id 215) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456350) (id 214) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456353) (id 217) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456352) (id 216) exited]
+[New Thread 0x7ffe3ffff6c0 (LWP 456354) (id 218)]
+[New Thread 0x7ffe4cbff6c0 (LWP 456355) (id 219)]
+[New Thread 0x7ffe535ff6c0 (LWP 456356) (id 220)]
+[New Thread 0x7ffe50ffc6c0 (LWP 456357) (id 221)]
+[New Thread 0x7ffe5d7b26c0 (LWP 456358) (id 222)]
+[New Thread 0x7ffe58fb26c0 (LWP 456359) (id 223)]
+[New Thread 0x7ffe51dff6c0 (LWP 456360) (id 224)]
+[Thread 0x7ffe535ff6c0 (LWP 456356) (id 220) exited]
+[Thread 0x7ffe3ffff6c0 (LWP 456354) (id 218) exited]
+[Thread 0x7ffe4cbff6c0 (LWP 456355) (id 219) exited]
+[Thread 0x7ffe50ffc6c0 (LWP 456357) (id 221) exited]
+[Thread 0x7ffe5d7b26c0 (LWP 456358) (id 222) exited]
+[Thread 0x7ffe58fb26c0 (LWP 456359) (id 223) exited]
+[Thread 0x7ffe51dff6c0 (LWP 456360) (id 224) exited]
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.17278638e-17 maxabs=3.57627869e-07 refmax=3.20320487
+HC_STAGER field=split request=900 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=5.94588334e-18 maxabs=1.1920929e-07 refmax=1.03864551
+HC_STAGER field=pre request=900 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=3.46902747e-18 maxabs=5.96046448e-08 refmax=0.516356945
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333466351
+HC_STAGER field=sample request=900 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.7476306
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333031476
+HC_STAGER field=sample request=900 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74895668
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=4.08355945e-17 maxabs=4.76837158e-07 refmax=3.20553613
+HC_STAGER field=split request=902 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=2.62233073e-17 maxabs=1.1920929e-07 refmax=1.03860772
+HC_STAGER field=pre request=902 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=1.38760997e-17 maxabs=5.96046448e-08 refmax=0.516355634
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339278936
+HC_STAGER field=sample request=902 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74842
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.339062691
+HC_STAGER field=sample request=902 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.74921227
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.62845332e-17 maxabs=4.76837158e-07 refmax=3.18758965
+HC_STAGER field=split request=903 layer=0 pos=2048 rows=2048 elements=49152 exact=0 nmse=9.16370204e-18 maxabs=1.1920929e-07 refmax=1.03884685
+HC_STAGER field=pre request=903 layer=0 pos=2048 rows=2048 elements=8192 exact=0 nmse=5.20335907e-18 maxabs=5.96046448e-08 refmax=0.516688943
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.314269871
+HC_STAGER field=sample request=903 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.0163393
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=0 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.314316183
+HC_STAGER field=sample request=903 layer=0 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=4.00478554
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[hc-same-call] fused post/collapse/RMS rows=2048
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=2.46525492e-07 maxabs=0.0173785686 refmax=5.12617254
+HC_STAGER field=split request=900 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=1.5529898e-11 maxabs=0.00016105175 refmax=1.06128311
+HC_STAGER field=pre request=900 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=1.1515467e-11 maxabs=3.88026237e-05 refmax=0.518619478
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.02997541
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.327026546
+HC_STAGER field=sample request=900 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69722748
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.326681376
+HC_STAGER field=sample request=900 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.69483924
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=1.31602687e-06 maxabs=0.0202522576 refmax=5.13300848
+HC_STAGER field=split request=902 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=7.33829769e-11 maxabs=0.000102519989 refmax=1.0612179
+HC_STAGER field=pre request=902 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=6.08290812e-11 maxabs=6.94394112e-05 refmax=0.518757343
+HC_STAGER_HEAD gold_top1=52 actual_top1=52 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.64846945
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=2048 rows=2048 elements=6 exact=0 nmse=1.7597465e-12 maxabs=6.2584877e-07 refmax=0.376519024
+HC_STAGER field=sample request=902 layer=1 pos=2048 rows=2048 elements=5120 exact=0 nmse=4.73159341e-14 maxabs=1.1920929e-06 refmax=3.48561692
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=902 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.376712769
+HC_STAGER field=sample request=902 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.46571708
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=2048 rows=2048 elements=41943040 exact=0 nmse=7.33667942e-07 maxabs=0.0247499496 refmax=5.16215038
+HC_STAGER field=split request=903 layer=1 pos=2048 rows=2048 elements=49152 exact=0 nmse=3.74799086e-11 maxabs=8.96453857e-05 refmax=1.06143057
+HC_STAGER field=pre request=903 layer=1 pos=2048 rows=2048 elements=8192 exact=0 nmse=3.37318229e-11 maxabs=6.75916672e-05 refmax=0.518545449
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=2048 rows=2048 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.38866615
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=2048 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=2048 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=2048 rows=2048 elements=6 exact=0 nmse=1.13522587e-12 maxabs=4.47034836e-07 refmax=0.341649532
+HC_STAGER field=sample request=903 layer=1 pos=2048 rows=2048 elements=5120 exact=0 nmse=3.935029e-14 maxabs=9.53674316e-07 refmax=3.83409858
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=2048 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=903 layer=1 pos=2048 rows=2048 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.342262805
+HC_STAGER field=sample request=903 layer=1 pos=2048 rows=2048 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.80197978
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=2048 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=2048 differing_bytes=0 bytes=16384
+[deepseek4] released prefill scratch: primary free 158985.8->158985.8 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+HC_STAGER field=canonicalR request=900 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.65677595
+HC_STAGER field=split request=900 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03662658
+HC_STAGER field=pre request=900 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.516287208
+HC_STAGER_DISCRETE field=usage request=900 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=0 pos=4096 rows=6 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.333002239
+HC_STAGER field=sample request=900 layer=0 pos=4096 rows=6 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.76435566
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=900 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=900 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=900 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+HC_STAGER field=canonicalR request=902 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.47741175
+HC_STAGER field=split request=902 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03831398
+HC_STAGER field=pre request=902 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.516361892
+HC_STAGER_DISCRETE field=usage request=902 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=902 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+HC_STAGER field=canonicalR request=903 layer=0 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=2.93334293
+HC_STAGER field=split request=903 layer=0 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.03415632
+HC_STAGER field=pre request=903 layer=0 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.513721228
+HC_STAGER_DISCRETE field=usage request=903 layer=0 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=0 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=0 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=0 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=0 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=903 layer=0 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=0 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162080.4->162080.4 MiB
+HC_STAGER field=canonicalR request=900 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=4.48937416
+HC_STAGER field=split request=900 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.05966806
+HC_STAGER field=pre request=900 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.517787993
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=900 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=1.80304646
+HC_STAGER_DISCRETE field=usage request=900 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=900 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER field=routing request=900 layer=1 pos=4096 rows=6 elements=6 exact=1 nmse=0 maxabs=0 refmax=0.328622878
+HC_STAGER field=sample request=900 layer=1 pos=4096 rows=6 elements=5120 exact=1 nmse=0 maxabs=0 refmax=3.70258737
+HC_STAGER_DISCRETE field=sample_identity request=900 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=900 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=900 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=900 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=900 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+HC_STAGER field=canonicalR request=902 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=5.05297422
+HC_STAGER field=split request=902 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.05184221
+HC_STAGER field=pre request=902 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.514463246
+HC_STAGER_HEAD gold_top1=13 actual_top1=13 agreement=1 gold_rank=1
+HC_STAGER field=head request=902 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=2.03481579
+HC_STAGER_DISCRETE field=usage request=902 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=902 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=902 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=902 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=902 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=902 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=902 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+HC_STAGER field=canonicalR request=903 layer=1 pos=4096 rows=6 elements=122880 exact=1 nmse=0 maxabs=0 refmax=4.37638426
+HC_STAGER field=split request=903 layer=1 pos=4096 rows=6 elements=144 exact=1 nmse=0 maxabs=0 refmax=1.06079853
+HC_STAGER field=pre request=903 layer=1 pos=4096 rows=6 elements=24 exact=1 nmse=0 maxabs=0 refmax=0.517846942
+HC_STAGER_HEAD gold_top1=0 actual_top1=0 agreement=1 gold_rank=1
+HC_STAGER field=head request=903 layer=1 pos=4096 rows=6 elements=64 exact=1 nmse=0 maxabs=0 refmax=3.03342915
+HC_STAGER_DISCRETE field=usage request=903 layer=1 pos=4096 differing_bytes=0 bytes=96
+HC_STAGER_DISCRETE field=journal_header request=903 layer=1 pos=4096 differing_bytes=0 bytes=64
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=sample_identity request=903 layer=1 pos=4096 differing_bytes=0 bytes=32
+HC_STAGER_DISCRETE field=expert_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_routing request=903 layer=1 pos=4096 differing_bytes=0 bytes=24
+HC_STAGER_DISCRETE field=unused_sample request=903 layer=1 pos=4096 differing_bytes=0 bytes=20480
+HC_STAGER_DISCRETE field=selection_count request=903 layer=1 pos=4096 differing_bytes=0 bytes=8
+HC_STAGER_DISCRETE field=selected_ids request=903 layer=1 pos=4096 differing_bytes=0 bytes=48
+[deepseek4] released prefill scratch: primary free 162075.8->162075.8 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax3.90820312
+COHORT state6 exact0 nmse2.99748019e-12 maxabs0.0009765625 refmax4.42578125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.76092887
+COHORT state9 exact1 nmse0 maxabs0 refmax4.76592827
+COHORT state10 exact0 nmse1.41145494e-16 maxabs9.53674316e-07 refmax5.00682402
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax3.91601562
+COHORT state6 exact0 nmse7.58391676e-12 maxabs0.0009765625 refmax3.83984375
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.38442349
+COHORT state9 exact1 nmse0 maxabs0 refmax4.38253641
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01593304
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax3.8671875
+COHORT state6 exact0 nmse1.09377658e-11 maxabs0.0009765625 refmax3.9453125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.47601175
+COHORT state9 exact1 nmse0 maxabs0 refmax4.08729649
+COHORT state10 exact0 nmse1.82853627e-10 maxabs0.000694315881 refmax5.0116725
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+CANONICAL_PHYSICAL highwater=2617640576 cap=2617640576 tail=6 chunks_guard=1
+HC_STAGER_NUMERIC_FAILED fields=23
+HC_STAGER_PHYSICAL peak=6043234304 used=932675584 pending=0 capacity=17179869184 profile_isolated=1
+[Thread 0x7ffe71dff6c0 (LWP 456117) (id 6) exited]
+[Thread 0x7ffe737ff6c0 (LWP 456116) (id 5) exited]
+OWNER_COMPARE complete numerical_failures2; serial quality remains FAILED
+HC_STAGER physical_final=0
+[Thread 0x7fffa21ff6c0 (LWP 456113) (id 2) exited]
+[Thread 0x7fffa19fe6c0 (LWP 456114) (id 3) exited]
+[Inferior 1 (process 456109) exited with code 01]
