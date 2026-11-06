@@ -413,3 +413,17 @@ the private library snapshot directory. Existing engine subphase timers
 now cover actual cohort preparation, without new GPU synchronization or
 SDK interception. The completed run measured569.632TPS; the previous best remains573.333TPS.
 The1000TPS goal remains open; see the latest report at the top of this ledger.
+
+### Compressed K256 LDS staging: tested and closed
+
+The [compressed-block staging control](evidence/iq2-k256-compressed-lds-result/README.md)
+passed full F32/BF16, independent decoded-reference, fresh post-timing poison
+and immutable-input checks. Its source-alignment proof prevents invalid
+16-byte casts. Compiler allocation improves253→219VGPR with no spills,
+64512B LDS and no early pre-matrix raw-copy wait. Nevertheless, q128 takes
+2.24735→2.39363ms (6.51% slower), and q3416.23113→6.60070ms (5.93% slower).
+Both ABBA rounds lose. The change adds raw LDS traffic and roughly doubles
+staging barriers; fewer global instructions and registers do not establish
+shorter runtime. This candidate is closed without full-FFN integration,
+profiling or tile variants. Production remains the qualified cached-selector
+implementation; no additional server TPS gain follows from this test.
