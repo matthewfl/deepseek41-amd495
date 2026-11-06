@@ -1,5 +1,31 @@
 # Numerical freedom after the warm expert trace
 
+## Validation scopes for the HC reassociation experiment
+
+The later HC diagnostics demonstrate why three checks must remain distinct.
+For identical operands, operator oracles must still verify codec reconstruction,
+row mapping, masks, bounds and numerical accuracy against an independent
+reference. The fused HC calculation is closer to FP64 at sampled points, while
+small changed inputs cross existing BF16/FP8 rounding boundaries downstream.
+
+Across complete neural forwards with those different inputs, exact learned
+expert IDs or attention top-k IDs are quality comparisons, not universal
+ownership invariants. Their differences must be measured, including set overlap
+and final output distributions; they cannot by themselves establish a wrong
+expert or invalid attention key. Each arm must independently satisfy the actual
+production ID, visibility, route-coverage and format contracts. The identity
+prefix used by the indexer is a specific example where a simplistic causal-ID
+assertion would contradict existing masking semantics.
+
+Request identities, cache source/generation, isolation, once-only publication,
+lease lifetimes, cancellation and refunds remain strict structural contracts.
+A diagnostic may continue after reporting a cross-forward numerical/choice
+difference to exercise these contracts, but must preserve the failed quality
+checks and must not label the whole run numerically qualified. Actual-model
+logits under matched prefixes and expert-content fingerprints provide a separate
+bounded quality screen. A few such samples do not prove general language quality
+or establish an end-to-end throughput improvement.
+
 No new architecture is supported strongly enough to recommend a build from this audit. The warm trace strengthens the recurring weight-delivery/decode/publication diagnosis, but does not identify a currently available fast IQ2 or grouped-BF16 implementation that the engine accidentally excluded through bitwise validation. Repeating cached vendor GU or generic CK screens would ignore existing qualified negatives.
 
 This is an independent source/evidence review only. No build, GPU execution, model policy or activation precision was changed.
