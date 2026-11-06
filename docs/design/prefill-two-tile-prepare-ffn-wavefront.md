@@ -197,3 +197,55 @@ for those gates. No current result proves the overlap or admission.
 The [complete packed FFN plus four current fused64 attention control](../evidence/ffn-current-fused64-overlap/README.md) now passes full serial/concurrent output, journal, input-immutability, attention FP64 and allocation-refund checks. Two windows per arm give 402.215 ms serial versus 377.782 ms concurrent (1.0647x). This is a modest packet-level observation, not the near-perfect overlap assumed in the 993 TPS illustration. Independent streams alone do not prove concurrent wave execution; kernel-interval attribution is pending a separately scoped trace.
 
 This pair omits dense projections, indexer, HC, Engram and chronological state updates, and its controlled native-route fraction differs from the serving run. It therefore does not qualify the full-PREP wavefront or prove its impossibility. No serving scheduler rewrite is justified by this result alone. The next step is a bounded trace of the same diagnostic binary to distinguish limited temporal overlap from interference during overlapping intervals, preserving untraced timing as the performance evidence.
+
+## Measured-contention follow-up: attention delayed until down
+
+New exact-binary trace: `~/.cache/ds41-runs/ffn-current-fused64-overlap/trace/analysis.json`
+(source analyzer in `bench/analyze_ffn_fused64_overlap.py`).
+Four-attention control's serial FFN kernel union329.781ms includes compact
+GU136.870ms, native GU33.255ms, compact down75.824ms and native down18.880ms.
+Concurrent attention intersects72.625ms of compact GU but **zero** compact or
+native down. Therefore unchanged down durations are NOT overlap evidence.
+The instrumented four-attention sum grows87.113→173.101ms; shared GEMMs
+25.937→52.335ms and compact GU136.870→168.650ms. Use unprofiled ABBA for speed;
+these trace intervals only locate interference.
+
+Current SDK resource fields (LDS/VGPR/workgroup threads; not an achieved occupancy
+measurement): compact GU55296/256/256, compact down36864/224/256, native
+GU36864/224/256, native down27648/176/256, fused64 attention57856/192/512;
+all scratch0. The Q2 code-object/API resource census historically reports a
+smaller169logical VGPR count; do not silently substitute it for this trace's
+reported allocation or infer physical residency from either alone. Under a
+uniform-WGP-placement model, two compact down CTAs+attention exceed128KiB LDS
+by512B and1536VGPR/lane slots by128, whereas two native down CTAs+attention fit
+those necessary sums. Neither calculation proves scheduler placement/residency.
+
+For the control's39727 valid compact routes, useful GU=1.874555TF versus
+ down=.937278TF, approximately13.70 versus12.36TF/s in serial profiled intervals.
+They use the same matrix arithmetic units. Full BIG128-route-panel source
+payload per valid route, excluding padding, auxiliary lookups/metadata/caches:
+
+|Payload bytes/route|IQ2 GU|Q2 down|
+|---|---:|---:|
+|Encoded weights|47520|30240|
+|Retiled BF16 activation reads|184320|184320|
+|Output|4608 (BF16 hidden)|20480 (F32 routed)|
+|Sum|236448|235040|
+
+The weight model uses2×66B/256 GU versus84B/256 down, D5120/H2304. GU18 output
+M tiles and down40 produce the SAME activation-request payload. SMALL/tails
+change these values; this is not an exact actual-roster traffic count or DDR
+measurement. Down's smaller encoded input is largely canceled by its larger
+F32 output, so a Q2 label is not evidence of complementary bandwidth/compute.
+
+A before-down event after native hidden (`mmb-ds41-bulk.cuh:222–225`) can test a
+new pairing without changing any kernel math: attention stream waits for it,
+FFN continues down/combine, final common join measures equal whole work. Include
+the event in every arm, preserve all outputs/journals, and use a separate trace
+to prove actual down intersections. Serial down94.704ms versus attention87.113ms
+allows an optimistic zero-interference packet saving of at most87.113ms
+(417→330ms,1.264×), not a measured benefit. Native-only down is just18.880ms.
+Old traced full-run attention118.981s is itself an absolute additive ceiling on
+hiding that attention work; it cannot be transferred as an untraced stage
+measurement. Current untraced down duration is unknown. This is ONE placement
+discriminator, not a demonstrated different bottleneck or a1000TPS strategy.
