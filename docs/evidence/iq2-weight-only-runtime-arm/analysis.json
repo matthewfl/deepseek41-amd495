@@ -1,0 +1,211 @@
+{
+  "run_by": "root agent, after compile/source/ISA review",
+  "gdb_session": 51409,
+  "inferior_pid": 549849,
+  "process_normal_exit": true,
+  "GPU_executed": true,
+  "timings": [
+    {
+      "window": 0,
+      "arm": 0,
+      "median_ms": 2.93680096
+    },
+    {
+      "window": 0,
+      "arm": 1,
+      "median_ms": 2.04536009
+    },
+    {
+      "window": 0,
+      "arm": 1,
+      "median_ms": 2.02679992
+    },
+    {
+      "window": 0,
+      "arm": 0,
+      "median_ms": 2.86416101
+    },
+    {
+      "window": 1,
+      "arm": 1,
+      "median_ms": 2.00544095
+    },
+    {
+      "window": 1,
+      "arm": 0,
+      "median_ms": 2.92304111
+    },
+    {
+      "window": 1,
+      "arm": 0,
+      "median_ms": 2.93104005
+    },
+    {
+      "window": 1,
+      "arm": 1,
+      "median_ms": 2.06972003
+    },
+    {
+      "window": 2,
+      "arm": 0,
+      "median_ms": 2.92519999
+    },
+    {
+      "window": 2,
+      "arm": 1,
+      "median_ms": 2.02435994
+    },
+    {
+      "window": 2,
+      "arm": 1,
+      "median_ms": 2.0517211
+    },
+    {
+      "window": 2,
+      "arm": 0,
+      "median_ms": 2.96044111
+    },
+    {
+      "window": 3,
+      "arm": 1,
+      "median_ms": 2.03604007
+    },
+    {
+      "window": 3,
+      "arm": 0,
+      "median_ms": 2.94971991
+    },
+    {
+      "window": 3,
+      "arm": 0,
+      "median_ms": 2.84116006
+    },
+    {
+      "window": 3,
+      "arm": 1,
+      "median_ms": 2.10331988
+    }
+  ],
+  "arm_summary": [
+    {
+      "arm": 0,
+      "sample_medians": 8,
+      "median_ms": 2.9281200199999997,
+      "min_ms": 2.84116006,
+      "max_ms": 2.96044111
+    },
+    {
+      "arm": 1,
+      "sample_medians": 8,
+      "median_ms": 2.0407000799999997,
+      "min_ms": 2.00544095,
+      "max_ms": 2.10331988
+    }
+  ],
+  "paired_windows": [
+    {
+      "window": 0,
+      "order": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "arm_means_ms": [
+        2.9004809849999997,
+        2.036080005
+      ],
+      "full_over_reuse": 1.424541755666423,
+      "latency_reduction_fraction": 0.2980198747967312
+    },
+    {
+      "window": 1,
+      "order": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "arm_means_ms": [
+        2.92704058,
+        2.03758049
+      ],
+      "full_over_reuse": 1.4365275847335974,
+      "latency_reduction_fraction": 0.30387692472647576
+    },
+    {
+      "window": 2,
+      "order": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "arm_means_ms": [
+        2.94282055,
+        2.03804052
+      ],
+      "full_over_reuse": 1.443946045783231,
+      "latency_reduction_fraction": 0.30745334777548705
+    },
+    {
+      "window": 3,
+      "order": [
+        1,
+        0,
+        0,
+        1
+      ],
+      "arm_means_ms": [
+        2.895439985,
+        2.0696799749999997
+      ],
+      "full_over_reuse": 1.3989795620455767,
+      "latency_reduction_fraction": 0.2851932743479054
+    }
+  ],
+  "median_ratio": 1.4348605406042814,
+  "median_latency_reduction_fraction": 0.30306815770481976,
+  "immutable_inputs": [
+    [
+      "gate",
+      "24330240",
+      "2cb1d5192342f8c5"
+    ],
+    [
+      "up",
+      "24330240",
+      "3201cc9bb21af365"
+    ],
+    [
+      "activation",
+      "83886080",
+      "ef08c8d8b62fbeab"
+    ],
+    [
+      "src",
+      "4096",
+      "8ac57dc4332077e5"
+    ],
+    [
+      "dst",
+      "4096",
+      "b132ca6ceb3d4c25"
+    ],
+    [
+      "bounds",
+      "36",
+      "7c5dd472c0c49fa9"
+    ],
+    [
+      "desc",
+      "32",
+      "66b04c3323ce3f25"
+    ]
+  ],
+  "sha256": {
+    "plan.json": "57d4ad0609b7d0ac0dc01cf88fd5c9eca44a54f839ba7e6a28c45a7b98ece7c5",
+    "gdb.log": "b9bbb42b515667c3bde5a8ab53a971e49562357b59ada3f10ca1a921209dffd8",
+    "compile-gate.json": "eee100f021565f970ad733dcefff48bc2165ab0bb3d2f97178ea730ceb21714c"
+  }
+}
