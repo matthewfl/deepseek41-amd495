@@ -1,6 +1,6 @@
-# Private true-F32 HC Lt dispatch qualification
+# Opt-in true-F32 HC Lt dispatch qualification
 
-This is default-off and unmerged into serving. Set `LUCE_DS41_HC_F32_LT_CONTROL=1` only for this qualified runtime/control. No precision relaxation, graph storage rewrite, HC memo, expert epoch or transaction change is involved.
+The helper and evidence are retained in the development source, but the path is default-off and is absent from the frozen measured serving binary. Set `LUCE_DS41_HC_F32_LT_CONTROL=1` only for this qualified runtime/control. No precision relaxation, graph storage rewrite, HC memo, expert epoch or transaction change is involved.
 
 ## Coherent scope
 
