@@ -112,6 +112,15 @@ was not persisted before that failure. A targeted metadata export and a separate
 predeclared model-quality screen are needed, rather than silently relaxing the
 failed synthetic gate.
 
+The [routing/activation follow-up](evidence/hc-f32-stager-routing/README.md)
+finds identical expert IDs, descriptors and per-expert row mapping at that
+boundary. Only0.0101% of compact BF16 input words differ; tokens containing
+those differences account for99.999993% of FFN output squared error. The
+observed amplification is localized to crossing existing activation-rounding
+boundaries, rather than incorrect expert selection or row mapping. This does
+not establish full-model quality; the failed numeric gate remains recorded.
+Further increasingly fine microprobes are not justified by this evidence.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
