@@ -40,3 +40,27 @@ ls /sys/bus/event_source/devices
 modinfo amd_uncore
 cat /proc/sys/kernel/perf_event_paranoid
 ```
+
+## Exact-model public reference check
+
+Downloaded AMD's [Family1Ah Model70h A0 PPR57930, revision3.00](https://docs.amd.com/v/u/en-US/57930-A0-PUB_3.00),
+matching the observed family/model/stepping. The ZIP SHA256 is
+`6eb92cbcb64a41dc10d0ec3252b088768fc31e8c6a64907dc23e60ca707b0c52`;
+its PDF and extracted text remain in `~/.cache/ds41-tools/amd-ppr-57930`.
+The release page is dated2025-06-27; the PDF's revision heading is2025-04-30.
+
+PDF pages233–234 document DF control/counter MSR fields and sharing. They
+do not identify a DRAM-byte event. Section2.1.14's public event tables cover
+core and L3 events; searching this extracted document found no usable
+`DFEvent[...]` formula or Data Fabric bandwidth event definition. The general
+RDPMC assignment text describes16 DF counters, while this actual CPU's CPUID
+reports8: use the observed capability, not the document's generic maximum.
+
+AMD's [uProf5.3 supported-processor table](https://docs.amd.com/r/en-US/63856-uProf-release-notes/2.-Supported-Processors)
+does not explicitly identify Ryzen AI Max/495. Its general Ryzen PRO row is
+not proof of this model's PCM event support. Neither source supplies the
+missing event meaning or validates coverage of integrated-GPU traffic.
+
+This check closes the simple public-PPR route for now. It does not prove
+that physical bandwidth monitoring is impossible. No guessed MSR event,
+root request, uProf installation or PMU experiment follows from it.
