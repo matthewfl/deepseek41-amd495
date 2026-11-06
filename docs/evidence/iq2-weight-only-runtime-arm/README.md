@@ -92,3 +92,78 @@ source, fixture and frozen DSOs remain under
 [Plan](plan.json) retains the actual compile/link commands. Both compilation
 and the separately authorized run used the shared GPU lock. The generator
 itself never executes a GPU program; its `--compile` action only builds/links.
+
+## Paired ATT: weight dependency removal is real; matrix delivery remains
+
+One separately authorized paired ATT capture of the **same v2 binary** completed
+normally (handle81297, child550480, SDK return0,4.522s). Installed qualifiedSDK
+`ds41-sdk-attach-7.14`,64MiB ATT/SE0/CU1/SIMD0, anchored `^diagnostic_gu\(` and
+iteration list `1 2` selected dispatch8=arm0 and dispatch10=arm1. These are the
+first numerical-gate calls, with no earlier matching warmup. Capture event
+timings do not replace the unprofiled result above.
+
+Both traces contain16 observed full waves, each5120WMMA. Entry/endpgm,
+stitched counts, PC scope `[0x9200,0x12130)`, codeobject identity, CSV/wave
+instruction-hit closure and CU/SIMD coordinates all pass. Captured complete
+`.text` **and** `.note` equal the frozen v2 device object byte-for-byte. Raw
+buffers are5.8/3.0MiB, below64MiB, with no truncation/drop/unknown/error warnings.
+Complete observed waves are not whole-device coverage. The trace reports256
+allocated VGPRs; static metadata and runtime attributes retain253 logicalVGPRs.
+[Analysis](att/analysis.json), [plan](att/plan.json), [normal result](att/result.json)
+and [offline analyzer](../../../bench/analyze_iq2_weight_reuse_att.py) are retained.
+
+|Dynamic decoded entries per WMMA|Full arm0|Weight-reuse arm1|
+|---|---:|---:|
+|Other VALU|12.5578125|1.0009766|
+|VMEM loads|0.5648438|0.0710938|
+|LDS loads|1.003125|1.003125|
+|LDS stores|0.193750|0.0703125|
+|Wait instructions|1.7314453|1.5462891|
+|Barriers|0.0345703|0.0345703|
+
+Each arm has81,920 observedWMMA and82,176 LDS-load entries. These are decoded
+entry counts, including one count per VOPD entry, not cycles or utilization.
+Roughly92% of otherVALU disappears while the real activation staging and
+matrix-fragment population remain. Raw-packet packing wait `0xb3d4 vmcnt(0)`
+and codebook waits `0xbfbc vmcnt(3)`/`0xc4e4 vmcnt(1)` each have1264 hits in
+arm0 and zero in arm1, confirming later-stage weight dependencies were bypassed.
+
+The residual current-K16 dependency remains at the exact same PCs. Eight B
+128-bit fragment loads precede the current gate/up fragment loads; interspersed
+`lgkmcnt(3)` guards are followed by `lgkmcnt(2)`→gateWMMA and
+`lgkmcnt(0)`→upWMMA. The loop advances to the next ascending K16 only after
+current work. Selected decoder stall observations per hit are:
+
+|Same PC|Full arm0|Weight-reuse arm1|
+|---|---:|---:|
+|`0xb6e0 lgkmcnt(3)`|40.70|55.54|
+|`0xb810 lgkmcnt(2)`|30.66|43.41|
+|`0xb814` gateWMMA|0|0|
+|`0xb81c lgkmcnt(0)`|17.82|21.45|
+|`0xb820` upWMMA|30.62|35.46|
+
+All listed PCs execute5120 times per arm. These wave-local observations can
+include scheduling and dependency effects; they cannot be summed into a wall
+fraction or attributed uniquely to LDS service, register readiness or matrix
+unit occupancy. Larger residual per-hit values do not contradict the lower
+unprofiled complete latency: substantial weight work vanished and execution
+conditions changed.
+
+This leaves a real matrix/LDS delivery path, but **no new schedule is justified**
+by this trace. Existing [j-outer B-fragment reorder](../iq2-gu-ablation/README.md)
+was slower, [sustained LDS→register control](../gu-k16-delivery/sustained/README.md)
+provided only1.071x, and [full-tile EXEC cleanup](../gu-fulltile-control/README.md)
+only1.02156x. Those controls remain closed; a larger unroll/tile/guard sweep does
+not follow from remaining wait counts. The positive result here is the
+faithful combined-weight-work attribution, not a newly qualified serving
+algorithm.
+
+The first authorized ATT attempt failed before initial hipMalloc completed:
+`aqlprofile API table load failed`. Its environment omitted the existing
+unversioned AQL provider directory. SDK dynamically opens
+`libhsa-amd-aqlprofile64.so`; SDKlib supplies only `.so.1`, and the qualified
+`prefill-gu-counters/provider` directory supplies the required symlink. Parent
+verified that cause and explicitly authorized one fresh-directory retry adding
+only that path. The failed process exited134 and was confirmed absent; no trace
+was produced. Its [receipt](att/failed-startup/analysis.json), command and log are
+preserved. The successful plan records the resolved AQL library path andSHA256.

@@ -1,0 +1,69 @@
+W1106 02:42:28.533493  550296 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.054209 sec
+W1106 02:42:28.549853  550296 simple_timer.cpp:55] [rocprofv3] '/home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/weight-reuse' ::     0.000001 sec
+aqlprofile API table load failed: HSA_STATUS_ERROR: A generic error has occurred.
+W1106 02:42:28.776230  550296 tool.cpp:3811] [PPID=550295][PID=550296][TID=550296][rocprofv3_error_signal_handler] rocprofv3 caught signal 6...
+W1106 02:42:28.776277  550296 tool.cpp:3834] [PPID=550295][PID=550296][TID=550296][rocprofv3_error_signal_handler] rocprofv3 will wait for 0 children to exit
+W1106 02:42:28.776279  550296 tool.cpp:3849] [PPID=550295][PID=550296][TID=550296][rocprofv3_error_signal_handler] rocprofv3 finalizing after signal 6...
+W1106 02:42:28.935848  550303 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.053742 sec
+W1106 02:42:28.936264  550303 simple_timer.cpp:55] [rocprofv3] 'gdb --batch -ex set style enabled on -ex attach 550296 -ex bt -frame-info source-and-location -ex detach -ex quit' ::     0.000000 sec
+⚠️ warning: The current terminal doesn't support styling.  Styled output might not appear as expected.
+[New LWP 550302 (id 2)]
+[New LWP 550301 (id 3)]
+[New LWP 550299 (id 4)]
+[New LWP 550298 (id 5)]
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[Switching to thread 1 (Thread 0x7f5e61db6d00 (LWP 550296))]
+0x00007f5e5faa08f2 in ?? () from /usr/lib/libc.so.6
+#0  0x00007f5e5faa08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007f5e5fb054cb in wait4 () from /usr/lib/libc.so.6
+#2  0x00007f5e61f20e3b in ggml_print_backtrace () from /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/libggml-base.so.0
+#3  0x00007f5e61f3ff49 in ggml_uncaught_exception() () from /home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-v2/libggml-base.so.0
+#4  0x00007f5e5feb581a in ?? () from /usr/lib/libstdc++.so.6
+#5  0x00007f5e5fe9a459 in __cxa_call_terminate () from /usr/lib/libstdc++.so.6
+#6  0x00007f5e5feb4ced in __gxx_personality_v0 () from /usr/lib/libstdc++.so.6
+#7  0x00007f5e6b6f4043 in ?? () from /usr/lib/libgcc_s.so.1
+#8  0x00007f5e6b6f4b8b in _Unwind_Resume () from /usr/lib/libgcc_s.so.1
+#9  0x00007f5e6b18c06a in rocprofv3_error_signal_handler () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+#10 <signal handler called>
+#11 0x00007f5e5fa9a11c in ?? () from /usr/lib/libc.so.6
+#12 0x00007f5e5fa3e5d0 in raise () from /usr/lib/libc.so.6
+#13 0x00007f5e5fa25685 in abort () from /usr/lib/libc.so.6
+#14 0x00007f5e6ae81d9f in HsaRsrcFactory::HsaRsrcFactory(bool) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#15 0x00007f5e6ae295b8 in HsaRsrcFactory::Create(bool) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#16 0x00007f5e6ae279b3 in aql_profile::Pm4Factory::Create(hsa_agent_s, bool) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#17 0x00007f5e6ae7ca41 in aql_profile_v2::_internal_aqlprofile_att_create_packets(aqlprofile_handle_t*, aqlprofile_att_control_aql_packets_t*, aqlprofile_att_profile_t, hsa_status_t (*)(void**, unsigned long, aqlprofile_buffer_desc_flags_t, void*), void (*)(void*, void*), hsa_status_t (*)(void*, void const*, unsigned long, void*), void*) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#18 0x00007f5e6ae7ef8d in aqlprofile_att_create_packets () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#19 0x00007f5e6a62ec04 in rocprofiler::hsa::TraceControlAQLPacket::TraceControlAQLPacket(rocprofiler::hsa::TraceMemoryPool const&, aqlprofile_att_profile_t const&) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#20 0x00007f5e6acc6dcb in rocprofiler::aql::ThreadTraceAQLPacketFactory::construct_control_packet() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#21 0x00007f5e6acecd88 in rocprofiler::thread_trace::ThreadTracerAgent::ThreadTracerAgent(rocprofiler::thread_trace::thread_trace_parameter_pack, rocprofiler_agent_id_t) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#22 0x00007f5e6acf1946 in std::__detail::_MakeUniq<rocprofiler::thread_trace::ThreadTracerAgent>::__single_object std::make_unique<rocprofiler::thread_trace::ThreadTracerAgent, rocprofiler::thread_trace::thread_trace_parameter_pack&, rocprofiler_agent_id_t const&>(rocprofiler::thread_trace::thread_trace_parameter_pack&, rocprofiler_agent_id_t const&) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#23 0x00007f5e6aceebd2 in rocprofiler::thread_trace::DispatchThreadTracer::resource_init() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#24 0x00007f5e6acf0ad3 in rocprofiler::thread_trace::initialize(HsaApiTable*) () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#25 0x00007f5e6a61bbe5 in rocprofiler_set_api_table () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-sdk.so.1
+#26 0x00007f5e5eb3c802 in rocprofiler_register_library_api_table () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/librocprofiler-register.so.0
+#27 0x00007f5e53116870 in rocr::core::Runtime::LoadTools() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#28 0x00007f5e5310c3a5 in rocr::core::Runtime::Load() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#29 0x00007f5e5310c024 in rocr::core::Runtime::Acquire() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#30 0x00007f5e530dfe16 in rocr::HSA::hsa_init() () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libhsa-runtime64.so.1
+#31 0x00007f5e6089730f in ?? () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#32 0x00007f5e60831b21 in ?? () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#33 0x00007f5e60890e4a in ?? () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#34 0x00007f5e603b84f1 in ?? () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#35 0x00007f5e5fa9d79c in ?? () from /usr/lib/libc.so.6
+#36 0x00007f5e5fa9d819 in pthread_once () from /usr/lib/libc.so.6
+#37 0x00007f5e6054324a in ?? () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#38 0x00007f5e6076f9c1 in hipMalloc () from /home/llm-server/.cache/ds41-sdk-attach-7.14/lib/libamdhip64.so.7
+#39 0x00005620856c5d9c in main ()
+[Inferior 1 (process 550296) detached]
+W1106 02:42:30.335908  550303 simple_timer.cpp:55] [rocprofv3] output generation ::     0.000927 sec
+W1106 02:42:30.335964  550303 simple_timer.cpp:55] [rocprofv3] tool finalization ::     0.001070 sec
+terminate called after throwing an instance of 'std::system_error'
+  what():  Resource deadlock avoided
+timeout: the monitored command dumped core

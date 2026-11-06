@@ -1,0 +1,37 @@
+{
+  "UI": "/home/llm-server/.cache/ds41-runs/iq2-weight-reuse-runtime-att-v2/capture/ui_output_agent_43252_dispatch_8",
+  "complete_waves": 16,
+  "observed_wave_files": 16,
+  "excluded_reasons": {},
+  "WMMA_per_observed_wave_histogram": {
+    "5120": 16
+  },
+  "entry_PC": "0x9200",
+  "codeobject": 2,
+  "target_PC_end_exclusive": "0x12130",
+  "dynamic_instruction_hits": {
+    "SALU_control_other": 326432,
+    "other_VALU": 1028736,
+    "wait": 141840,
+    "VMEM_load": 46272,
+    "LDS_store": 15872,
+    "barrier": 2832,
+    "LDS_load": 82176,
+    "WMMA": 81920,
+    "VMEM_store": 384
+  },
+  "per_WMMA": {
+    "SALU_control_other": 3.984765625,
+    "other_VALU": 12.5578125,
+    "wait": 1.7314453125,
+    "VMEM_load": 0.56484375,
+    "LDS_store": 0.19375,
+    "barrier": 0.0345703125,
+    "LDS_load": 1.003125,
+    "WMMA": 1.0,
+    "VMEM_store": 0.0046875
+  },
+  "dual_VALU_entries": 32720,
+  "code_json_sha256": "74fb15169d922def6e9beeb29b051afdcebf06e9bfebf061ad11e959bb68ae5b",
+  "scope": "One decoded entry counts1, including dualVALU; neither issue cycles nor wholedevice utilization. Entry/end/codeobject/stitch+expectedWMMA criteria. No latency/stall totals used."
+}

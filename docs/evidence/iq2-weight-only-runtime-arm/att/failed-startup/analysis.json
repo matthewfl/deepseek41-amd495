@@ -1,0 +1,11 @@
+{
+  "cause": "Qualified unversioned AQLPROFILE provider directory omitted from LD_LIBRARY_PATH",
+  "failure": "aqlprofile API table load failed: HSA_STATUS_ERROR; SDK abort before initial hipMalloc completed",
+  "process_returncode": 134,
+  "native_pid": 550296,
+  "native_pid_absent_confirmed": true,
+  "capture_directory_exists": false,
+  "SDK_dlopen_name": "libhsa-amd-aqlprofile64.so",
+  "qualified_unversioned_provider": "/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider/libhsa-amd-aqlprofile64.so",
+  "retry_executed": false
+}
