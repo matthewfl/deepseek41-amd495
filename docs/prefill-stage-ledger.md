@@ -196,3 +196,24 @@ The [larger-M/BK32/512-thread source audit](design/compact-gu-bm256-bk32-gate.md
 finds only a 5.5% reduction in VMEM instruction entries while source barriers
 rise from 177 to 337 per wave. It is not yet justified as a large-gain prototype;
 logical-byte reduction alone is insufficient. No credible measured2.011× implementation is established yet.
+
+## Measurement control before the next performance claim
+
+The [saved CPU attribution](evidence/profiler-cpu-attribution/README.md)
+assigns 462.65 of 816.04 sampled CPU-seconds in the earlier 16K experiment to
+profiler queue-interposition workers. It does not prove a throughput or power
+penalty, but it exposes a material confound in the traced throughput baseline.
+A same-frozen-binary four-stream128K run without tracing is underway at
+`/home/llm-server/ds41-benchmarks/prefill1000/four128k-unprofiled-frozen-v1`.
+Formation confirms four131072-token fresh prompts,2048-row members and no
+fallback. Power mode and model policy are unchanged. No result is claimed yet.
+The completed run will be checked by `bench/analyze_untraced_prefill_control.py`;
+old stage times will not be rescaled and presented as untraced measurements.
+
+The [actual-weight HC Lt experiment](evidence/hc-f32-lt-integration/README.md)
+is retained default-off: final complete-operation ratio1.033x with overlapping
+windows, earlier1.08x. It is not in the measured binary and is not a robust8%
+serving gain. The split-only HC dead-write optimization remains in a separate
+worktree pending backend/capture/stager qualification. Neither is the main2x
+strategy. Lightweight aggregate phase timing is being prepared so subsequent
+macro-level measurements need no per-kernel tracing workers.
