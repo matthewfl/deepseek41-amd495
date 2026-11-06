@@ -1,0 +1,48 @@
+{
+  "status": "PREPARED_ONLY_NOT_LAUNCHED",
+  "command": [
+    "python3",
+    "/home/llm-server/ds41-prep-packet/bench/capture_iree_qb_att.py"
+  ],
+  "output": "/home/llm-server/.cache/ds41-runs/iree-qb-att-v1",
+  "kernel_regex": "^qb_dispatch_0_matmul_like_2048x32768x1280_bf16xbf16xf32$",
+  "matching_iteration": 1,
+  "grid": [
+    4096,
+    1,
+    1
+  ],
+  "block": [
+    128,
+    1,
+    1
+  ],
+  "native_context": "firstgeneratednumericcall afterrocBLASreference, noearliergeneratedwarmup",
+  "ATT": {
+    "CU": 1,
+    "SIMD_select": 0,
+    "SE_mask": 1,
+    "buffer_bytes": 67108864
+  },
+  "expected_full_wave": {
+    "native_WMMA": 1280,
+    "barriers": 80,
+    "K32_stages": 40,
+    "within_stage_WMMA": 32
+  },
+  "pins": {
+    "/home/llm-server/ds41-prep-packet/bench/capture_iree_qb_att.py": "ce15732bcda691893077a9c7763647434b240aec7e6f7fbca3c0eb782601513b",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host": "b7952212df4d46d1463a749faa81e86f869037f60d8a79a11d8b31f8ab88ff9e",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host.cpp": "81fb42d734a31c7f27305f7d1eeb8cee4b64d4bd5575debf9c1b9e35d57ceea6",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.hsaco": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
+    "/home/llm-server/.cache/ds41-runs/iq2-gu-att/provider/librocprof-trace-decoder.so": "9c9203ce7b28791dfe10e48e8a4786468f5acc53df06af00e60da203c293caba",
+    "/home/llm-server/.cache/ds41-runs/prefill-gu-counters/provider/libhsa-amd-aqlprofile64.so": "15dd490a584b33841fa41d900d4e42fe5deabcfeb5eb8241b399f8dcc4657aec"
+  },
+  "unchanged_host": true,
+  "baseline_recapture": false,
+  "quality": "AlloriginalfullCPU/canonicalBF16/FP64/poison/guards/immutabilityprepost gates mustpass; originalhosttimingsignored",
+  "interpretation": "SampledCU/SIMD issue/readiness rawticks only. Coldfirstgeneratedcall versus retainedbaseline; verifybaseline module/instruction identity beforecomparison. Resource/context differences prevent wall/globalbusy/TPS claims.",
+  "integrity": "ExactlyoneATT+matchingmodule; firstfilteredkernelordinalfromsource verifiedagainactualCSV/rawdispatch; everyacceptedwaveentry/end1280WMMA80barriers andPCscope/timestampconsistency; rawoverflow/cutoffrejectfullcapture; num_insts==num_stitched sanityonly/notindependent completeness. No retry.",
+  "deadline_s": 180,
+  "GPU_execution": false
+}
