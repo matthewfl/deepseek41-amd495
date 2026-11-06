@@ -1,0 +1,39 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 457984) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 457985) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 457986) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 457986) (id 4) exited]
+CHECK N97 role0 words4194304 bit_mismatches0
+CHECK N97 role1 words4194304 bit_mismatches0
+ORACLE N97 spots64 FP64_NMSE4.68042646889e-11 maxabs7.13006738806e-06 owner_quant_bytes86507520 total_device_bytes155027456
+HIDDEN N97 words3178496 mismatches0 canonical_fused_BF16_vs_two_projection_plus_post1
+CHECK N64 role0 words4194304 bit_mismatches0
+CHECK N64 role1 words4194304 bit_mismatches0
+ORACLE N64 spots64 FP64_NMSE4.84551773743e-11 maxabs9.63325146586e-06 owner_quant_bytes86507520 total_device_bytes154993664
+HIDDEN N64 words2097152 mismatches0 canonical_fused_BF16_vs_two_projection_plus_post1
+CHECK N128 role0 words4194304 bit_mismatches0
+CHECK N128 role1 words4194304 bit_mismatches0
+ORACLE N128 spots64 FP64_NMSE6.25758279682e-11 maxabs1.06767038233e-05 owner_quant_bytes86507520 total_device_bytes155059200
+HIDDEN N128 words4194304 mismatches0 canonical_fused_BF16_vs_two_projection_plus_post1
+RESOURCE module baseline regs252 shared55296 local0
+RESOURCE module candidate regs132 shared55340 local0
+WINDOW0 arm0 reps29 per_launch_ms5.224751 total_ms151.517776
+WINDOW0 arm1 reps26 per_launch_ms5.78616667 total_ms150.440338
+WINDOW1 arm1 reps26 per_launch_ms5.7376194 total_ms149.178101
+WINDOW1 arm0 reps29 per_launch_ms5.00594521 total_ms145.172409
+WINDOW2 arm0 reps29 per_launch_ms4.97176027 total_ms144.181046
+WINDOW2 arm1 reps26 per_launch_ms5.55198431 total_ms144.351593
+WINDOW3 arm1 reps26 per_launch_ms5.48574591 total_ms142.629395
+WINDOW3 arm0 reps29 per_launch_ms4.74176836 total_ms137.511276
+RESULT base_ms4.98885274 next_ms5.64480186 speedup0.883795901 independent_tiles256 weight_owner_bytes86507520 PRIMARY_canonical_fused_BF16_vs_two_F32_projections_plus_post1 not_full_FFN_or_TPS1
+PASS all rawGU full/tails checks
+[Thread 0x7fffed1ff6c0 (LWP 457984) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 457985) (id 3) exited]
+[Inferior 1 (process 457980) exited normally]
