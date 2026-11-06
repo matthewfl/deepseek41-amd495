@@ -26,7 +26,7 @@ start=v.index(anchor);left=v[:start];body=v[start:]
 a0='    int weight_ks = 0;'
 assert body.count(a0)==1
 body=body.replace(a0,'''    // Only the already-qualified BM64 native packet path changes scheduling.
-    const bool native_raw_prefetch = WTYPE == -4 && BM == 64 &&
+    const bool native_raw_prefetch = WTYPE == -4 && BM == 64 && BN == 128 &&
         (K==5120 || K==2304) && a_rows>=BM &&
         (reinterpret_cast<uintptr_t>(Wg)&3u)==0 && (reinterpret_cast<uintptr_t>(Wu)&3u)==0 &&
         (reinterpret_cast<uintptr_t>(Ag)&15u)==0 && (reinterpret_cast<uintptr_t>(Au)&15u)==0 && MMB_LDS_STRIDE%8==0;
@@ -35,7 +35,7 @@ body=body.replace(a0,'''    // Only the already-qualified BM64 native packet pat
 a1='''        weight_ks = ks;
 '''
 assert body.count(a1)==1
-body=body.replace(a1,a1+'''        if constexpr(WTYPE==-4 && BM==64) {
+body=body.replace(a1,a1+'''        if constexpr(WTYPE==-4 && BM==64 && BN==128) {
             if(native_raw_prefetch) {
                 const int row=tid/8,col=(tid&7)*8,k=ks*MMB_BK+col;
                 auto raw=[&](const uint8_t *w,const uint8_t *sc,int r) {

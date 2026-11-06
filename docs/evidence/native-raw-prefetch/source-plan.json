@@ -34,17 +34,17 @@
     "--offload-arch=gfx1151",
     "-fPIC",
     "-o",
-    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch/mmb-native-raw-prefetch.o",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only/mmb-native-raw-prefetch.o",
     "-x",
     "hip",
     "-c",
-    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch/mmb-native-raw-prefetch.cu",
+    "/home/llm-server/.cache/ds41-runs/native-raw-prefetch-big-only/mmb-native-raw-prefetch.cu",
     "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda"
   ],
   "cwd": "/home/llm-server/ds41-adaptive-runtime/build/server",
   "baseline_source": "/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/ggml-cuda/mmb.cu",
   "baseline_sha256": "f359e954434db263043d7dc1a2c4ea6d1ae33f86d153a0bdc9fb70ae8cabc96b",
-  "candidate_sha256": "eff767cfdcb945cd575daa5f009dcd810a91095ad5a815225caa7643f4d207bd",
+  "candidate_sha256": "7ff8950b09dd6169a5affb681d398b494ca666348eed051da71f6415803b5644",
   "scope": "BM64 native raw packet/exponent load placement only; canonical levels/multiply/sign/BF16 rounding, fallback, geometry and LDS unchanged",
   "nominal_raw_payload_words": 8
 }
