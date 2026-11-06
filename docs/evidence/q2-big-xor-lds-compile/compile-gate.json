@@ -1,0 +1,75 @@
+{
+  "status": "CLOSED resource gate FAIL; NO GPU; no variants",
+  "candidate": {
+    "logical_VGPR": 207,
+    "LDS": 32768,
+    "private": 0,
+    "VGPR_spill": 0,
+    "SGPR_spill": 0,
+    "compiler_occupancy": 7,
+    "descriptor_encoding": 208,
+    "physical_granule24_allocation": 216
+  },
+  "baseline": {
+    "logical_VGPR": 169,
+    "LDS": 36864,
+    "VGPRsForWavesPerEU": 217,
+    "compiler_occupancy": 6
+  },
+  "required_VGPR_max": 192,
+  "required_compiler_occupancy": 8,
+  "baseline_instructions_equal_qualified_production": true,
+  "wait_barrier_gl0_sequence_equal": true,
+  "wait_barrier_gl0_entries": 331,
+  "static_WMMA": {
+    "baseline": 32,
+    "candidate": 32
+  },
+  "steady_stage_stores": {
+    "A_paired_b64": 4,
+    "B_b128": 4
+  },
+  "static_instruction_counts": {
+    "baseline": 4271,
+    "candidate": 4337
+  },
+  "static_opcode_delta": {
+    "s_and_not1_b32": 1,
+    "s_ashr_i32": -1,
+    "s_branch": 1,
+    "s_cbranch_execz": -1,
+    "s_cbranch_vccnz": 1,
+    "s_delay_alu": 13,
+    "s_mov_b32": 1,
+    "v_add_nc_u32_e32": -2,
+    "v_and_b32_e32": -42,
+    "v_and_or_b32": 21,
+    "v_ashrrev_i32_e32": -10,
+    "v_bfe_u32": 66,
+    "v_cmp_eq_u32_e64": 1,
+    "v_cndmask_b32_e64": 32,
+    "v_dual_mov_b32": -3,
+    "v_lshl_add_u32": 19,
+    "v_lshl_or_b32": -18,
+    "v_lshlrev_b32_e32": 11,
+    "v_lshrrev_b32_e32": -64,
+    "v_mad_u32_u24": -3,
+    "v_mov_b16_e32": -28,
+    "v_mov_b32_e32": 3,
+    "v_mul_f32_e32": -2,
+    "v_mul_u32_u24_e32": -3,
+    "v_or3_b32": 1,
+    "v_or_b32_e32": 32,
+    "v_xor_b32_e32": 40
+  },
+  "whole_WG_caveat": "7 compiler waves is not seven actually resident waves: each256threadWG contributes2waves/SIMD; at most3wholeWGs/6evenly distributed waves fit VGPR capacity, not intended4WG/8waves. Actual residency unmeasured.",
+  "hashes": {
+    "q2-xor.cu": "4ca248de1fbcbee7f7de0973ac8fd86a4f1bf27aac6d40c56443503959fb5498",
+    "helper.cuh": "3f6559541edf7f76d445a11d1133265b883d7623cb1509cc532c1f7b31fcefdb",
+    "wrapper.cuh": "43e3d9e3f9f918189e1ea5d431a1ce95f68a3c88ae3cd92aba82b6a06d293c17",
+    "libq2-xor.so": "3299eee625d3cade0b1090490acb132bfb0ef7a598157a9d0d176812a50333bb",
+    "q2-xor-hip-amdgcn-amd-amdhsa-gfx1151.out": "a32b12dd8694545f2d51a86974ca0a4c3a5878dbe9f47abd544d87d6921ef167",
+    "baseline.s": "a4023532ed8eaa3552bce0dcbd56556adedc905f2b45ceaa31bcb279e335ad05",
+    "candidate.s": "0e2403f577579ea7b03d32f646a2ff2dd70f2a0a6a9a0d5b9f5b851318d9335c"
+  }
+}
