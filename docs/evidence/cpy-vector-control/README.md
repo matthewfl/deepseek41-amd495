@@ -22,3 +22,18 @@ Four independent GDB processes in baseline,candidate,candidate,baseline order. E
 ## Next decision
 
 Keep this control default-off pending parent review. Production reuse should factor one private bytecopy helper with joined/nonjoined specializations, cachedgfx/owner/size/alignment/overlap checks and existing fallbacks, without adding experimental servingflags. However parent separately evaluates deleting redundant scorer CONT entirely; do not conflate that graph/lifetime optimization with this service-path substitution. Other prepare/finish copies may benefit, but no source-independent whole-run saving is claimed from this512MiB control.
+
+## Serving disposition after copy elimination
+
+The default-off control has been removed from serving source and preserved as
+`private-control-not-applied.patch`. The exact1MiB follow-up regressed, so the
+positive512MiB test cannot justify that universal floor. More importantly, the
+current serving graph now removes both the large scorer CONT and fresh HC
+collapse CONT outright. No remaining current contiguous CPY/CONT at the tested
+large size has been source-qualified; larger backend_tensor_copy boundaries
+bypass this GGML helper. Generic CPY specialization is therefore deferred,
+including the proposed shared-helper cleanup. The separately qualified CONCAT
+specialization stays enabled and unchanged. No CPY gain is included in the next
+full-server forecast. Reproducing the private control from this checkout requires
+applying the preserved patch in an isolated worktree before using the recorded
+macro/env and compile flags; it is intentionally absent from normal builds.
