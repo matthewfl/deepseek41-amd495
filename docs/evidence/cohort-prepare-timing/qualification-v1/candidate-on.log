@@ -1,0 +1,251 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot3
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+METADATA_OWNER_TEST mode=generation shared_codec=Q8_0
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->570.2 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+CANONICAL_FIXTURE cap2617640576 packed2617640576 attention597848192 prefix4102 rows2048
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=0 cpu_ms=18.545
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 160677.0->160677.0 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160677.0->160677.0 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160677.0->160677.0 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160677.0->160677.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158705.0->158705.0 MiB
+[deepseek4] released prefill scratch: primary free 158705.0->158705.0 MiB
+[deepseek4] released prefill scratch: primary free 158705.0->158705.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] released prefill scratch: primary free 158703.0->158703.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 161997.0->161997.0 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+[deepseek4] released prefill scratch: primary free 161992.4->161992.4 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax3.8828125
+COHORT state6 exact1 nmse0 maxabs0 refmax4.359375
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.7682364
+COHORT state9 exact1 nmse0 maxabs0 refmax4.72793245
+COHORT state10 exact1 nmse0 maxabs0 refmax4.98904562
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.4981122
+COHORT state4 exact1 nmse0 maxabs0 refmax4.09335899
+COHORT state5 exact1 nmse0 maxabs0 refmax3.80859375
+COHORT state6 exact1 nmse0 maxabs0 refmax3.89453125
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.71313524
+COHORT state9 exact1 nmse0 maxabs0 refmax4.64845276
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01663494
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax3.890625
+COHORT state6 exact1 nmse0 maxabs0 refmax3.80273438
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.38380241
+COHORT state9 exact1 nmse0 maxabs0 refmax4.3063879
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01484489
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax3.84375
+COHORT state6 exact1 nmse0 maxabs0 refmax3.90820312
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.43946171
+COHORT state9 exact1 nmse0 maxabs0 refmax4.08596945
+COHORT state10 exact1 nmse0 maxabs0 refmax4.99311733
+STAGER_AUTHORITY members4 rows4102 layers2 committed_routes_exact=1 native_counts_exact=1 perrequest_journals_exact=1
+[ds41-cohort-wall] clock=steady_cpu_wall gpu_busy=unmeasured status=complete members=4 cancelled_mask=0 steps=6 not_ready_yields=0 prepared_rows=32816 packed_rows=32816 wall_ms=2523.213 begin_ms=77.442 step_ms=2363.473 cleanup_ms=3.536 scheduler_or_other_gap_ms=78.762 prepare_ms=1123.165 build_ms=0.133 allocate_ms=28.695 compute_ms=1077.977 finish_ms=62.871 retire_ms=0.310 advance_ms=61.751 control_ms=8.571 calls_prepare=24 calls_build=6 calls_allocate=6 calls_compute=6 calls_finish=24 calls_retire=6 calls_advance=24 accounting_valid=1
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=complete kind=normal calls=24 rows=32816 full_calls=16 clipped_calls=8 failed_calls=0 outer_ms=1123.205 engine_total_ms=1119.575 hc_pre_attn_ms=59.920 attention_graph_build_ms=25.665 attention_graph_compute_ms=914.607 attention_read_ms=0.000 hc_post_attn_ms=27.004 hc_pre_ffn_ms=61.928 engine_unclassified_ms=30.451 engine_accounting_valid=1 nested_hc_pre_build_ms=10.261 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=107.768 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=complete kind=kv_only calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=complete kind=no_completed_graph calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=0 cap=1 cache_hit=0 cpu_ms=0.003
+[ds41-cohort-wall] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_reset_or_failed members=4 cancelled_mask=0 steps=0 not_ready_yields=0 prepared_rows=0 packed_rows=0 wall_ms=0.007 begin_ms=0.006 step_ms=0.000 cleanup_ms=0.000 scheduler_or_other_gap_ms=0.000 prepare_ms=0.000 build_ms=0.000 allocate_ms=0.000 compute_ms=0.000 finish_ms=0.000 retire_ms=0.000 advance_ms=0.000 control_ms=0.000 calls_prepare=0 calls_build=0 calls_allocate=0 calls_compute=0 calls_finish=0 calls_retire=0 calls_advance=0 accounting_valid=1
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_reset_or_failed kind=normal calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_reset_or_failed kind=kv_only calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_reset_or_failed kind=no_completed_graph calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+PASS canonical preflight malformed-cap fallback, zero payload/output/journal, generation rollback
+[ds41-prefill-preflight] members=4 prefix=4102 selected_rows=2048 cap=2617640576 cache_hit=1 cpu_ms=0.016
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] KV cache: 160.5 MB for ctx=131072
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] shared prefill scratch grew 0.0->570.0 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 160624.4->160624.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160624.4->160624.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160624.4->160624.4 MiB
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] released prefill scratch: primary free 160624.4->160624.4 MiB
+[deepseek4] released prefill scratch: primary free 158698.4->158698.4 MiB
+[deepseek4] released prefill scratch: primary free 158698.4->158698.4 MiB
+[deepseek4] released prefill scratch: primary free 158698.4->158698.4 MiB
+[deepseek4] released prefill scratch: primary free 158698.4->158698.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159062.4->159062.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] released prefill scratch: primary free 159064.4->159064.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] shared prefill scratch grew 0.0->9.9 MiB across 1 chunk(s)
+[deepseek4] released prefill scratch: primary free 162159.0->162159.0 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+[deepseek4] released prefill scratch: primary free 162154.4->162154.4 MiB
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.64930797
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26198959
+COHORT state5 exact1 nmse0 maxabs0 refmax3.8828125
+COHORT state6 exact1 nmse0 maxabs0 refmax4.359375
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.7682364
+COHORT state9 exact1 nmse0 maxabs0 refmax4.72793245
+COHORT state10 exact1 nmse0 maxabs0 refmax4.98904562
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.45703125
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.39143395
+COHORT state4 exact1 nmse0 maxabs0 refmax4.26222324
+COHORT state5 exact1 nmse0 maxabs0 refmax3.890625
+COHORT state6 exact1 nmse0 maxabs0 refmax3.80273438
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.38380241
+COHORT state9 exact1 nmse0 maxabs0 refmax4.3063879
+COHORT state10 exact1 nmse0 maxabs0 refmax5.01484489
+COHORT state0 exact1 nmse0 maxabs0 refmax3.54492188
+COHORT state1 exact1 nmse0 maxabs0 refmax3.484375
+COHORT state2 exact1 nmse0 maxabs0 refmax4
+COHORT state3 exact1 nmse0 maxabs0 refmax3.55621386
+COHORT state4 exact1 nmse0 maxabs0 refmax4.68054771
+COHORT state5 exact1 nmse0 maxabs0 refmax3.84375
+COHORT state6 exact1 nmse0 maxabs0 refmax3.90820312
+COHORT state7 exact1 nmse0 maxabs0 refmax4
+COHORT state8 exact1 nmse0 maxabs0 refmax3.43946171
+COHORT state9 exact1 nmse0 maxabs0 refmax4.08596945
+COHORT state10 exact1 nmse0 maxabs0 refmax4.99311733
+[ds41-cohort-wall] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_cancelled members=4 cancelled_mask=2 steps=6 not_ready_yields=0 prepared_rows=26660 packed_rows=26660 wall_ms=2035.830 begin_ms=62.026 step_ms=1911.872 cleanup_ms=2.942 scheduler_or_other_gap_ms=58.989 prepare_ms=901.703 build_ms=0.117 allocate_ms=30.984 compute_ms=871.457 finish_ms=51.173 retire_ms=0.308 advance_ms=47.724 control_ms=8.406 calls_prepare=19 calls_build=6 calls_allocate=6 calls_compute=6 calls_finish=19 calls_retire=6 calls_advance=19 accounting_valid=1
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_cancelled kind=normal calls=19 rows=26660 full_calls=13 clipped_calls=6 failed_calls=0 outer_ms=901.735 engine_total_ms=898.585 hc_pre_attn_ms=49.974 attention_graph_build_ms=21.426 attention_graph_compute_ms=729.406 attention_read_ms=0.000 hc_post_attn_ms=22.123 hc_pre_ffn_ms=49.756 engine_unclassified_ms=25.900 engine_accounting_valid=1 nested_hc_pre_build_ms=9.195 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=86.949 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_cancelled kind=kv_only calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[ds41-cohort-prepare] clock=steady_cpu_wall gpu_busy=unmeasured status=partial_cancelled kind=no_completed_graph calls=0 rows=0 full_calls=0 clipped_calls=0 failed_calls=0 outer_ms=0.000 engine_total_ms=0.000 hc_pre_attn_ms=0.000 attention_graph_build_ms=0.000 attention_graph_compute_ms=0.000 attention_read_ms=0.000 hc_post_attn_ms=0.000 hc_pre_ffn_ms=0.000 engine_unclassified_ms=0.000 engine_accounting_valid=1 nested_hc_pre_build_ms=0.000 nested_hc_pre_input_ms=0.000 nested_hc_pre_compute_ms=0.000 diagnostic_engram_read_ms=0.000 diagnostic_engram_wait_ms=0.000 diagnostic_engram_apply_ms=0.000
+[deepseek4] KV cache: 490.5 MB for ctx=401408
+CANONICAL_PHYSICAL highwater=2617640576 cap=2617640576 tail=6 chunks_guard=1
+PASS actual coordinator 4 initial distinct requests, 2048+2048+6 bands, serial-state budgets, private journals, cancellation, exclusive generation; active mixed authority synthetic model, separate Engram mode, no fullmodelquality claim
+[Inferior 1 (process 573486) exited normally]
