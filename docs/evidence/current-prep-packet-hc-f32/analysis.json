@@ -1,0 +1,347 @@
+{
+  "run": {
+    "exit": 0,
+    "wall_seconds": 17.183910247986205,
+    "pins_after_equal": true
+  },
+  "packets": [
+    {
+      "layer": 8,
+      "census": 1,
+      "arm": 0,
+      "phase": "reference",
+      "wall_us": 257705,
+      "attention_us": 203568,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 1,
+      "arm": 1,
+      "phase": "crossarm",
+      "wall_us": 187437,
+      "attention_us": 175181,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 194273,
+      "attention_us": 175577,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 199521,
+      "attention_us": 187198,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 198218,
+      "attention_us": 185975,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 194100,
+      "attention_us": 175509,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 194982,
+      "attention_us": 176542,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 187086,
+      "attention_us": 174761,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 187884,
+      "attention_us": 175541,
+      "ffn_us": 0
+    },
+    {
+      "layer": 8,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 197162,
+      "attention_us": 178445,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 1,
+      "arm": 0,
+      "phase": "reference",
+      "wall_us": 76358,
+      "attention_us": 57855,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 1,
+      "arm": 1,
+      "phase": "crossarm",
+      "wall_us": 71253,
+      "attention_us": 58986,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 76723,
+      "attention_us": 57951,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 70227,
+      "attention_us": 58008,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 70082,
+      "attention_us": 57851,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 76873,
+      "attention_us": 57971,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 79846,
+      "attention_us": 60992,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 72607,
+      "attention_us": 60467,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 1,
+      "phase": "ABBA2",
+      "wall_us": 73447,
+      "attention_us": 61147,
+      "ffn_us": 0
+    },
+    {
+      "layer": 9,
+      "census": 0,
+      "arm": 0,
+      "phase": "ABBA2",
+      "wall_us": 79530,
+      "attention_us": 60721,
+      "ffn_us": 0
+    }
+  ],
+  "matches": [
+    "HC_MATCH layer8 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer8 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer8 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer8 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer8 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer8 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer8 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer8 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer8 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer8 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer9 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer9 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer9 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer9 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer9 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer9 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer9 arm0 eligible2 referenceOUTPUT1",
+    "HC_MATCH layer9 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer9 arm1 eligible2 referenceOUTPUT0",
+    "HC_MATCH layer9 arm0 eligible2 referenceOUTPUT1"
+  ],
+  "quality": [
+    "HC_QUALITY  words10485760 NMSE3.85190423211e-15 maxabs1.19209289551e-07 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE1.5186674424e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY all pinned HC coefficients words57344 NMSE1.43069058984e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE3.85190423211e-15 maxabs1.19209289551e-07 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE1.5186674424e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.43069058984e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE3.85190423211e-15 maxabs1.19209289551e-07 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE1.5186674424e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.43069058984e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE3.85190423211e-15 maxabs1.19209289551e-07 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE1.5186674424e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.43069058984e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE3.85190423211e-15 maxabs1.19209289551e-07 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE1.5186674424e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE4.86044087619e-15 maxabs5.96046447754e-08 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.43069058984e-15 maxabs1.19209289551e-07 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.751204550266",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.375673174858",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00938987732",
+    "HC_QUALITY  words10485760 NMSE3.90800035785e-15 maxabs1.19209289551e-07 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE1.47388085462e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY all pinned HC coefficients words57344 NMSE1.39053339672e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE3.90800035785e-15 maxabs1.19209289551e-07 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE1.47388085462e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.39053339672e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE3.90800035785e-15 maxabs1.19209289551e-07 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE1.47388085462e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.39053339672e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE3.90800035785e-15 maxabs1.19209289551e-07 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE1.47388085462e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.39053339672e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE3.90800035785e-15 maxabs1.19209289551e-07 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE1.47388085462e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE4.85474213122e-15 maxabs5.96046447754e-08 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE1.39053339672e-15 maxabs1.19209289551e-07 maxref1.00905716419",
+    "HC_QUALITY  words10485760 NMSE0 maxabs0 maxref0.741586983204",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY  words49152 NMSE0 maxabs0 maxref1.00905716419",
+    "HC_QUALITY  words41943040 NMSE0 maxabs0 maxref0.370747089386",
+    "HC_QUALITY paired timing pinned HC coefficients words57344 NMSE0 maxabs0 maxref1.00905716419"
+  ],
+  "results": {
+    "8": {
+      "OFF_us": 194627.5,
+      "ON_us": 193051.0,
+      "speedup": 1.008166235865134,
+      "round_speedup": [
+        0.9764518943327157,
+        1.0458009974131264
+      ],
+      "OFF_windows": [
+        194273,
+        194100,
+        194982,
+        197162
+      ],
+      "ON_windows": [
+        199521,
+        198218,
+        187086,
+        187884
+      ]
+    },
+    "9": {
+      "OFF_us": 78201.5,
+      "ON_us": 71417.0,
+      "speedup": 1.0949983897391378,
+      "round_speedup": [
+        1.0946981305547043,
+        1.0912128390869131
+      ],
+      "OFF_windows": [
+        76723,
+        76873,
+        79846,
+        79530
+      ],
+      "ON_windows": [
+        70227,
+        70082,
+        72607,
+        73447
+      ]
+    }
+  }
+}
