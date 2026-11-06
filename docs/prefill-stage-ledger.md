@@ -66,18 +66,24 @@ The historical same-kernel whole-weight-path ablation already exists; its old
 1.435x synthetic result must not be transferred onto the newer selector decoder
 or repeated as a new experiment.
 
-One detailed current full-server profile is now running, using the frozen
-four-stream/128K selector benchmark. Its [frozen plan](evidence/current-selector-full-profile-plan/README.md)
-and [validated terminal-only analyzer](evidence/current-profile-attribution-parser/README.md)
-are committed. The active artifact is
-`/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-hip-profile-v4`;
-original launch/controller handles are 29820/76568. The four fresh requests
-formed the intended 2048-row cohort; final results remain pending. The latest 920.398 s wall
-has no per-kernel trace; older detailed profiles and two synthetic PREP layers do
-not establish the current whole-model decomposition. The new profile must retain
-exact workload, activation precision, expert policy, capacity and power mode.
-SDK-instrumented timings will be reported as such, separately from the validated
-untraced throughput. No candidate implementation follows before this evidence.
+The detailed current full-server profile has completed normally. See the
+[readable current report](current-four-stream-profile.md) and
+[correlated attribution](evidence/current-selector-full-profile-attribution/README.md).
+All 663569 kernels matched unique HIP correlations. The instrumented 1070.785 s
+HTTP interval contains 1016.448 s of recorded kernel union and 54.337 s outside
+that union. Dense GEMMs total 273.941 s; compact/native routed GU/down total
+359.514 s. The run's pressure, clock and expert-cache histories differ from the
+untraced baseline, so its 489.630 tokens/s is not a clean regression comparison.
+Validated untraced throughput remains unchanged.
+
+A distinct native FP4-to-BF16 direct encoding candidate is now at the private
+compile/ISA gate. Normal exponents 2–252 permit exact BF16 bit construction,
+removing scale multiplication and software rounding; exceptional exponents keep
+canonical arithmetic. The CPU proof passes all 4096 code/exponent pairs. This
+is not the closed levels-only control. No GPU qualification, integration or
+speedup is established; actual emitted instructions and resource effects must
+justify further testing. Native GU/down's 111.217 s profile budget is one part
+of the goal, not a complete 1000 tokens/s strategy.
 
 ## Current PREP diagnostic qualification
 
