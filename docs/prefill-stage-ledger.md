@@ -76,14 +76,15 @@ that union. Dense GEMMs total 273.941 s; compact/native routed GU/down total
 untraced baseline, so its 489.630 tokens/s is not a clean regression comparison.
 Validated untraced throughput remains unchanged.
 
-A distinct native FP4-to-BF16 direct encoding candidate is now at the private
-compile/ISA gate. Normal exponents 2–252 permit exact BF16 bit construction,
-removing scale multiplication and software rounding; exceptional exponents keep
-canonical arithmetic. The CPU proof passes all 4096 code/exponent pairs. This
-is not the closed levels-only control. No GPU qualification, integration or
-speedup is established; actual emitted instructions and resource effects must
-justify further testing. Native GU/down's 111.217 s profile budget is one part
-of the goal, not a complete 1000 tokens/s strategy.
+The distinct native FP4-to-BF16 direct encoding candidate passed its exhaustive
+CPU proof but failed the private compile instruction-reduction gate. A favorable
+normal-path region has 132 instructions / 112 VALU entries versus 131 / 85 in
+the baseline: integer construction offsets the removed F32 multiply and software
+rounding. GU allocation is unchanged; down kernels require five additional
+VGPRs each, with unchanged LDS and no spills. All 255 non-native bodies are
+preserved after verified constant relocations. This implementation is closed
+before GPU qualification, with no integration or speedup/slowdown claim. This
+is not a universal rejection of exact direct BF16 encoding.
 
 ## Current PREP diagnostic qualification
 

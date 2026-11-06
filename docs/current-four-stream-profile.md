@@ -70,9 +70,13 @@ software BF16 rounding. For scale exponents 2–252 the result can instead be
 constructed exactly as BF16 bits; exceptional exponents retain the original
 arithmetic. An exhaustive CPU proof covers all 4096 code/exponent combinations.
 This differs from the rejected levels-only bit formula, which retained multiply
-and rounding. A private compile must establish a material reduction in the
-normal decoder's instructions/dependencies and preserve resources before GPU
-qualification. No runtime/default change or speedup is claimed. Native GU/down
+and rounding. The fixed private compile has now failed its predeclared instruction-reduction
+gate: a favorable normal-path region has 132 instructions / 112 VALU entries,
+versus 131 / 85 in the baseline. Integer construction offsets the eliminated
+floating-point work. GU allocation is unchanged; both down kernels need five
+more VGPRs, with no spills. This implementation is closed before GPU tests;
+there is no measured slowdown or universal rejection of the mathematical idea.
+No runtime/default change or speedup is claimed. Native GU/down
 occupy 111.217 s here, so even a strong win is only one contribution toward the
 full target; this cannot be presented as a complete 1000 tokens/s strategy.
 
