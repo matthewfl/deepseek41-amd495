@@ -1,0 +1,32 @@
+{
+  "returncode": 0,
+  "command": [
+    "flock",
+    "-w",
+    "10",
+    "/home/llm-server/.cache/ds41-gpu.lock",
+    "timeout",
+    "240",
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "set debuginfod enabled off",
+    "-ex",
+    "run",
+    "-ex",
+    "thread apply all bt 6",
+    "--args",
+    "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-gpu-stager_executor",
+    "2",
+    "3"
+  ],
+  "state_bytes": 179138344,
+  "state_sha256": "32a1fda9f83e6633cae6f15a86baa46d01b3357ec960ae260f0c6bc39da8bd50"
+}

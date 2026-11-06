@@ -1,0 +1,22 @@
+Start testing: Nov 06 00:39 EST
+----------------------------------------------------------
+10/217 Testing: ds41-prefill-cohort-wall-timing
+10/217 Test: ds41-prefill-cohort-wall-timing
+Command: "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-prefill-cohort-wall-timing"
+Directory: /home/llm-server/ds41-adaptive-runtime/build/server
+"ds41-prefill-cohort-wall-timing" start time: Nov 06 00:39 EST
+Output:
+----------------------------------------------------------
+PASS fixed cohort CPU-wall accounting sizeof=216 bytes
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"ds41-prefill-cohort-wall-timing" end time: Nov 06 00:39 EST
+"ds41-prefill-cohort-wall-timing" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 06 00:39 EST
+
+cpu =   0.03 sec*proc
+
