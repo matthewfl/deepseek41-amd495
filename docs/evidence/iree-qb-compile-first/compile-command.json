@@ -1,0 +1,11 @@
+[
+  "/home/llm-server/.cache/ds41-envs/iree/bin/iree-compile",
+  "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/qb.mlir",
+  "--iree-hal-target-device=hip",
+  "--iree-rocm-target=gfx1151",
+  "--iree-opt-level=O2",
+  "--mlir-disable-threading",
+  "--iree-hal-dump-executable-files-to=/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump",
+  "-o",
+  "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/qb.vmfb"
+]
