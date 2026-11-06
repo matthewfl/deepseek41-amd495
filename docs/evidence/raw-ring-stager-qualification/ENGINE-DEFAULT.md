@@ -1,0 +1,5 @@
+# Narrow engine default follow-up
+
+After the qualified source and independent receipt commit, the only runtime change here adds `LUCE_DS41_RAW_RING_TAIL_SPANS=1` to the existing `configure_gfx1151_sparse_prefill_kernel_defaults` table. That function already requires a HIP build, sparse-prefill mode and device `gfx1151`. Its existing default installer does not replace a caller-provided value, so explicit0 retains the reference. Other devices/modes receive no new default. This is an engine profile change, not a global GGML default; the graph helper itself remains fail-closed to its tested F32 source/F16 ring contract.
+
+No public model field, allocation bound, arithmetic or capture policy changes. This follows actual full-family metadata and maintained stager OFF/ON gates in `c770eb28`. Parent must apply this commit only after the in-flight production build/freeze closes; the prepared next profile explicitly sets env1 and does not need this default to test the same source path. Full-run benefit remains unmeasured at this commit.

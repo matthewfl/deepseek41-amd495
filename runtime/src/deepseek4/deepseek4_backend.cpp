@@ -639,6 +639,10 @@ static bool configure_gfx1151_sparse_prefill_kernel_defaults(
         // Qualified at1024/2048rows and four fresh128K streams; explicit0
         // retains the reference two-pass path without changing admission.
         {"GGML_CUDA_DS41_PREFILL_FUSED64", "1"},
+        // Qualified exact tail publication through the complete owner family
+        // and real stager. Only this HIP/gfx1151 sparse profile defaults on;
+        // explicit0 retains the chronological per-row reference graph.
+        {"LUCE_DS41_RAW_RING_TAIL_SPANS", "1"},
         {"GGML_CUDA_MLA_STREAM_WMMA_HEAD_GROUPS", "2"},
         {"GGML_CUDA_MLA_DENSE_WMMA", "1"},
         {"GGML_CUDA_MLA_DENSE_HIGH_RATIO", "1"},
