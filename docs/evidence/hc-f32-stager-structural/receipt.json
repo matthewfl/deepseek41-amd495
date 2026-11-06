@@ -1,0 +1,189 @@
+{
+  "off": {
+    "observed_canonical_boundaries": 31,
+    "complete31": true,
+    "structural_complete_with_refunds": true,
+    "numerical_boundary_failures": 0,
+    "failures": [],
+    "quality_status": [
+      "QUALITY_GATES_FAILED count26 unchanged_thresholds1 AFTER_CLEANUP1"
+    ],
+    "head_top1": [],
+    "coverage_evidence": "HC_STAGER_COMPLETE arm0 boundaries31 plus31 persistent reference files"
+  },
+  "on": {
+    "observed_canonical_boundaries": 3,
+    "complete31": false,
+    "structural_complete_with_refunds": false,
+    "numerical_boundary_failures": 9,
+    "failures": [
+      "FAIL actual route counters and journal identities"
+    ],
+    "quality_status": [],
+    "head_top1": [
+      "HC_STAGER_HEAD gold_top1=49 actual_top1=49 agreement=1 gold_rank=1"
+    ]
+  },
+  "source_runtime_pins": {
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.hipi": "be07548f90a4ac26bf1f57623b8bd7dd9f41d772ad2685c570d736f569e95bcc",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc.cu.o": "f6cd32c6b6d006c9aa8db74139ac45ffec7a5ac62361975d3e7d9a5a39572701",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-host-x86_64-pc-linux-gnu.bc": "d29038085dc09871b15a7a622ae949ec0fc323244f426fe4e18f71a3916d3691",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.s": "59bad436da31fa1fd2b73a7351f04c38cfab24b06dfd02110bb373130040909f",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libds41_checkpoint.a": "fdf5cb7eff1433932d2f1f86a1a8be508ab4400a59d97b521d6ba8f86d981920",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.bc": "5021706b7b93a7b105da97fb3c2f32ae00088fc05f7cd52814f87c6d605aebb4",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.o": "343cfcdd4de8ae4fef146fcaabcc04dbe545ae798fb2cd597c8c5329b5894ee5",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.out": "18c1b52de99caaa0c7b42fc544dd5e3e7cb412a87a8186411990923a912af303",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libds41_roctx.a": "af27a959e747430959d41136601992cc869504159ce648c3617aa58ce1560c84",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-host-x86_64-pc-linux-gnu.bc": "6ec6d671033719a8f93f62f88b47df8c893eac8cf5f897aea129d9799e6a689b",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.out": "3f1fb45269690dcfb9cfeaec62a6a0fae29c66ddc47bde4e6585136b8cab9df1",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-host-x86_64-pc-linux-gnu.s": "971da7f35ed66592cc456495055526fc50115ff8082446db951a70a84c159a6b",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml.so.0.9.11": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc.cu-hip-amdgcn-amd-amdhsa.hipfb": "5ec971f4d3e6b7d3a3d366f18e22dbc8a67b1a77540c8869eb004eef26f64de7",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.s": "f2402022556f63e34058cbd99ce8166bdaca483394fe8b910e46a69b0e368e65",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-base.so.0.9.11": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda.cu-hip-amdgcn-amd-amdhsa.hipfb": "aa4149a618670d24780e85c400df28c45f9d1eef246513e446d4d920608cf782",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.out.resolution.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libluce_common.a": "a8d349efc4a4a1d921cbfdf9fadaf0106632cbae0e35a550ad61bd9feb72272a",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.bc": "c927a29c7ff0ea6e5d96aab253f9c153fc4ddb8ce717a891e1b72e8b2bcef3f7",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.out.resolution.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-hip.so.0.9.11": "686a4136539ca3978c7867f4623753d08218fcd464095c6bffad438ff6a0ee74",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-hip-amdgcn-amd-amdhsa-gfx1151.o": "7a0c42dcdc6c550e9d97e518f6f6e980275702f5bfa9fc89db8b53384e29d006",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-host-x86_64-pc-linux-gnu.hipi": "432c615aa2c314fbad93a4855a5e77054c2bbd140bd722fedc170d40ad6d7331",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-host-x86_64-pc-linux-gnu.s": "05dc99a867fd3a4e928899c1efd9612f6d74eb7cbed2a76738858769321ad341",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libds41_quantization.a": "fe3e193112aca7982482ec1e71f2219c706148a2a6eb9dbb710d1e2c3d542b81",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-cpu.so.0.9.11": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/libggml-hip.so.0": "686a4136539ca3978c7867f4623753d08218fcd464095c6bffad438ff6a0ee74",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda.cu.o": "ba8427088e188436626f82e846298201ce872c5830e5789ed4834910266fb574",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ds4-hc-host-x86_64-pc-linux-gnu.hipi": "645a6b03f76b7bbc2fb7904dd89091cb372dd9f6635f5cbbf35f9b092f22b6b8",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-structural-v1/runtime/ggml-cuda-hip-amdgcn-amd-amdhsa-gfx1151.hipi": "b58dd315394b7c3da06edd1cf0848eef5fe6545f0a6d7213820ef885d92c68e8"
+  },
+  "references": {
+    "0-900-0-2048.bin": {
+      "bytes": 168059220,
+      "sha256": "3577717d2e7a20f1c6782dec4fda60953e7a8f78c2f1b8f09af6cba9f6699303"
+    },
+    "2-900-0-2048.bin": {
+      "bytes": 168059220,
+      "sha256": "3577717d2e7a20f1c6782dec4fda60953e7a8f78c2f1b8f09af6cba9f6699303"
+    },
+    "2-900-1-4096.bin": {
+      "bytes": 533796,
+      "sha256": "f401d12f9a347a5593227e514146ff2849f0451d585bb8310ba425716a4df67c"
+    },
+    "0-901-0-4096.bin": {
+      "bytes": 533540,
+      "sha256": "a893bb945a4cac304fd22a2ea67532270134991b6cc89035d0fa3f69a5e214c2"
+    },
+    "2-900-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "fa20de25e8c17cb841392b1ea918d5662b5a2d8aafe7a388c8d6ef173cf14001"
+    },
+    "2-900-0-4096.bin": {
+      "bytes": 533540,
+      "sha256": "0146bd585a9e19350b50dffdd8827998b54f721661ba032d42602e4558dc959e"
+    },
+    "0-901-0-2048.bin": {
+      "bytes": 168059220,
+      "sha256": "7b157c6124c1c691281fbc6ebe6dbc4ddb1182a9ae8218e85c54c3b6f894664c"
+    },
+    "2-900-1-2048.bin": {
+      "bytes": 168059476,
+      "sha256": "81138ade29ce8ca44f1a3c0ecbf8348fc30ea8a2c862a4cefa4e0f5bdc88d871"
+    },
+    "2-901-0-4096.bin": {
+      "bytes": 533540,
+      "sha256": "a893bb945a4cac304fd22a2ea67532270134991b6cc89035d0fa3f69a5e214c2"
+    },
+    "1-900-1-0.bin": {
+      "bytes": 168059476,
+      "sha256": "656a79044ecafeb8c564f5c88bd0f0f83b7e151647282f3d048ac0a6ad0767ff"
+    },
+    "1-900-1-2048.bin": {
+      "bytes": 168059476,
+      "sha256": "fac862e083d7febbe748963cf2121d8d72bbd8d752561a3856a7f794a62292e1"
+    },
+    "0-900-1-2048.bin": {
+      "bytes": 168059476,
+      "sha256": "81138ade29ce8ca44f1a3c0ecbf8348fc30ea8a2c862a4cefa4e0f5bdc88d871"
+    },
+    "0-901-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "184863144ec4b0dbf11da11a20c883235ea8bd0cd15ef054f929122d7cf63b4e"
+    },
+    "1-900-0-2048.bin": {
+      "bytes": 168059220,
+      "sha256": "d13bea8be73099d46e2eec057faa24a0701c109391a2f4d0f4933a5e39801283"
+    },
+    "0-901-1-4096.bin": {
+      "bytes": 533796,
+      "sha256": "82c166890e175458855a0bf3158960af363e47e5d7c859dc3e661665f6fb4082"
+    },
+    "1-900-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "fa20de25e8c17cb841392b1ea918d5662b5a2d8aafe7a388c8d6ef173cf14001"
+    },
+    "0-900-0-4096.bin": {
+      "bytes": 533540,
+      "sha256": "0146bd585a9e19350b50dffdd8827998b54f721661ba032d42602e4558dc959e"
+    },
+    "1-900-0-4096.bin": {
+      "bytes": 533540,
+      "sha256": "635065e569660b8a601f138572e16e6d64aae1636e532f7f278b46819bc327e0"
+    },
+    "0-900-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "fa20de25e8c17cb841392b1ea918d5662b5a2d8aafe7a388c8d6ef173cf14001"
+    },
+    "2-901-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "184863144ec4b0dbf11da11a20c883235ea8bd0cd15ef054f929122d7cf63b4e"
+    },
+    "0-900-1-0.bin": {
+      "bytes": 168059476,
+      "sha256": "56f9109a33b15cc86f54ad19aa17e6d00a224bb3ad94bae5a81e7f24db99f2bd"
+    },
+    "0-901-1-2048.bin": {
+      "bytes": 168059476,
+      "sha256": "f3e30ab4f867a9a8fd91e986287a4e968a0c72779ef7c75bd79cac7571f205dd"
+    },
+    "0-901-1-0.bin": {
+      "bytes": 168059476,
+      "sha256": "0a8c551c197df08986d7e20645da1dc4b70b5007cef96f771545bba22c5384ad"
+    },
+    "2-901-1-2048.bin": {
+      "bytes": 168059476,
+      "sha256": "f3e30ab4f867a9a8fd91e986287a4e968a0c72779ef7c75bd79cac7571f205dd"
+    },
+    "2-901-1-0.bin": {
+      "bytes": 168059476,
+      "sha256": "0a8c551c197df08986d7e20645da1dc4b70b5007cef96f771545bba22c5384ad"
+    },
+    "2-901-0-2048.bin": {
+      "bytes": 168059220,
+      "sha256": "7b157c6124c1c691281fbc6ebe6dbc4ddb1182a9ae8218e85c54c3b6f894664c"
+    },
+    "2-901-1-4096.bin": {
+      "bytes": 533796,
+      "sha256": "82c166890e175458855a0bf3158960af363e47e5d7c859dc3e661665f6fb4082"
+    },
+    "1-901-0-0.bin": {
+      "bytes": 168059220,
+      "sha256": "184863144ec4b0dbf11da11a20c883235ea8bd0cd15ef054f929122d7cf63b4e"
+    },
+    "0-900-1-4096.bin": {
+      "bytes": 533796,
+      "sha256": "f401d12f9a347a5593227e514146ff2849f0451d585bb8310ba425716a4df67c"
+    },
+    "2-900-1-0.bin": {
+      "bytes": 168059476,
+      "sha256": "56f9109a33b15cc86f54ad19aa17e6d00a224bb3ad94bae5a81e7f24db99f2bd"
+    },
+    "1-900-1-4096.bin": {
+      "bytes": 533796,
+      "sha256": "4f883bd70c7eb08e2789bd0d29eb4cf42070d2cc6b3ce11ef6d46e9c5e6e578b"
+    }
+  }
+}
