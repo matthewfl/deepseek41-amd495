@@ -1,0 +1,19 @@
+{
+  "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1",
+  "raw_inputs_sha256": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1/server.log": "018ccad1827f77c231bee3808d3d9882619b439638e102c3c9a779b852a04095",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1/control128k/summary.json": "be525e0cc39ecf86f3e1d06863540e69adbd132d46d6e5ea92b0fa260b6a06c1",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1/control-result.json": "0d50708dac89272649f7d66a8e31702e2a83ead6787597cb3f39abba42640d9f",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-selector-prepare-timing-v1/launcher-result.json": "df4d721d233a2334088d2d2e0110346ae9e509ff46bf0b379fbcfa85c715af4d"
+  },
+  "source_pins_unchanged": true,
+  "snapshot_pins_unchanged": true,
+  "source_pin_count": 16,
+  "analysis_scope": "CPUoffline only; raw artifact not modified",
+  "source_files_sha256": {
+    "runtime/src/deepseek4/adaptive_prefill_stager.cpp": "fc9b0000ba973f56434f926d62a3f5c8330caf56d6efadf629dd4de30662c8bc",
+    "runtime/src/deepseek4/deepseek4_graph.cpp": "9b7263849587d5a0945527869e9bd1832d518a14f6bf2333468dd0b66dc682f1",
+    "runtime/src/deepseek4/deepseek4_engram_apply.cpp": "b0f63c4f956805d10576a1c638c03578ba58eb98126f5e962cdae30912cab911",
+    "runtime/src/deepseek4/engram_read_ahead.cpp": "b8a4565e99e949dcb1271341066c3c6e887caae83bbd90ed91905095e3dd51f2"
+  }
+}

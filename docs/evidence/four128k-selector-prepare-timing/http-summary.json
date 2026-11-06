@@ -1,0 +1,18 @@
+{
+  "context_tokens": 131072,
+  "streams": 4,
+  "output_tokens": 1,
+  "deadline_s": 3600.0,
+  "prefill_only": true,
+  "workload": "diverse",
+  "replayed_prompts": false,
+  "accepted": true,
+  "peak_active_requests": 4,
+  "saw_all_decoding": false,
+  "prefill_clock_scope": "earliest_request_start_to_latest_first_token_includes_queueing",
+  "prefill_shared_wall_s": 920.3980785699969,
+  "prefill_fresh_tokens": 524288,
+  "prefill_cached_tokens": 0,
+  "aggregate_fresh_prefill_tokens_per_s": 569.6317845584546,
+  "all_prompts_fresh": true
+}
