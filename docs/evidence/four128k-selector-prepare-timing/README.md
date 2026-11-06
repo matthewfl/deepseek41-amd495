@@ -121,3 +121,16 @@ python3 bench/analyze_cohort_prepare_timing.py \
   --log docs/evidence/four128k-selector-prepare-timing/cohort-reports.log \
   --http-wall-seconds 920.3980785699969 --output /tmp/prepare-analysis.json
 ```
+
+## Consequence for the next architecture
+
+Attention-graph execution and packed FFN together occupy 732.817s; all other
+work occupies 187.581s. Holding that other work fixed, their combined budget
+for1000TPS is 336.707s: **2.176× combined throughput**.
+Even halving both gives 553.990s, approximately **946.4TPS**.
+Neither deleting FFN alone nor deleting attention-graph execution alone
+saves the required396.110s. These are serial accounting bounds, not hardware
+roofs or forecasts. A successful plan must materially improve both major
+compute paths, or also reduce the remaining HC/Engram/transport work.
+The compressed-IQ2 staging experiment targets a profiled operand-delivery
+dependency inside FFN; it cannot by itself establish1000TPS.
