@@ -1,0 +1,65 @@
+{
+  "build_session": 21554,
+  "run_session": 30166,
+  "exit_code": 0,
+  "bytes": 41943040,
+  "shape": [
+    5120,
+    2048
+  ],
+  "type": "F32",
+  "order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline"
+  ],
+  "windows_per_process": 3,
+  "executions_per_window": 3,
+  "results": {
+    "native": {
+      "baseline": [
+        0.383756666667,
+        0.37767,
+        0.375673333333,
+        0.38176,
+        0.41033,
+        0.375586666667
+      ],
+      "candidate": [
+        0.3599,
+        0.35366,
+        0.352346666667,
+        0.36013,
+        0.359326666667,
+        0.358303333333
+      ],
+      "baseline_median_ms": 0.379715,
+      "candidate_median_ms": 0.358815,
+      "speedup": 1.0582472862059837
+    },
+    "mapped": {
+      "baseline": [
+        1.47546,
+        1.52188333333,
+        1.54119966667,
+        1.56362,
+        1.53572,
+        1.51244333333
+      ],
+      "candidate": [
+        0.518873333333,
+        0.563303333333,
+        0.581046666667,
+        0.53994,
+        0.568966666667,
+        0.556966666667
+      ],
+      "baseline_median_ms": 1.528801666665,
+      "candidate_median_ms": 0.560135,
+      "speedup": 2.7293450090870945
+    }
+  },
+  "decision": "defer generic CPY production; no proven current eligible >=40MiB call",
+  "correctness": "typed/source/canary/conversion/fallback/capture/replay/refund checks passed"
+}
