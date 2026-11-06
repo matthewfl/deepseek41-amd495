@@ -81,6 +81,25 @@ This historical table does not measure the current fused attention implementatio
 
 ## Stage targets for 1000 aggregate tokens/s
 
+### Architectural scope required by the measured wall ledger
+
+The largest bucket alone cannot close the goal. With every other measured
+duration held fixed, making routed FFN free would yield only763.1TPS;
+making dense GEMMs free would yield604.9TPS. Doubling both FFN and dense
+throughput would yield674.9TPS. Reaching1000TPS through those two buckets
+alone would require7.34× their combined throughput, because the remaining
+stages already consume429.610s of the524.288s target budget. These are
+Amdahl calculations from this run, not predicted implementations.
+
+Consequently the work needs improvements across matrix execution, attention,
+conversion/other operations and exposed scheduling/copy service, or an
+architecture that overlaps their dependencies safely. The positive aligned
+CONCAT control addresses a measured copy-service seam; its22.042s packing-gap
+bound is too small to be the central strategy. It should not trigger another
+full20-minute run by itself. The next native-FFN investigation needs the
+current post-packet-loader instruction trace rather than reusing its older
+scalar-loader trace or trying another tile size without evidence.
+
 This is a **diagnostic allocation** scaling every current stage by466.407/1000 (2.144× improvement). It closes524.288s but is not a forecast or a requirement that each stage improve equally. Useful rates exclude decoding/softmax/padding. Conditional external-byte ceilings assume the validated245.314GB/s read-stream rate were sustainable throughout each allocated stage; this is **not a proven mixed-read/write DDR roof**.
 
 |Stage|Current s|Allocated s|Current useful TFLOP/s|Target useful TFLOP/s|Source-proxy target GB/s|Conditional external-byte ceiling TB|
