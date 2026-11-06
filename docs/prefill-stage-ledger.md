@@ -101,6 +101,17 @@ remain unchanged. This resolves the object-bank regression, not the HC
 numerical failure. The qualifier has no timing windows and establishes no
 FFN or server speedup.
 
+The [first-boundary causal diagnostic](evidence/hc-f32-stager-causal/README.md)
+locates the error growth across routed FFN: collapsed input NMSE6.4e-14 versus
+FFN output3.2e-7. HC mix itself is closer to independent FP64 spots in the
+fused arm (approximately1.4e-14 NMSE versus3.2–6.6e-12 in the baseline).
+This is evidence against an intrinsically less accurate HC calculation, but
+does not establish model quality or distinguish changed routing from activation
+quantization. The original residual gate still fails; matched routing metadata
+was not persisted before that failure. A targeted metadata export and a separate
+predeclared model-quality screen are needed, rather than silently relaxing the
+failed synthetic gate.
+
 The [current fused64 LDS-lookahead control](evidence/fused64-lds-lookahead/README.md)
 successfully moves operand loads ahead of independent WMMA in emitted ISA,
 but needs197 logical VGPR versus188 currently and the predeclared192 limit.
