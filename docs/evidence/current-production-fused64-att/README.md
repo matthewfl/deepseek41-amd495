@@ -35,3 +35,7 @@ Source `fetch` has1024 packets/512 threads, so each thread loads two uint4 packe
 Other bottlenecks remain even if this fix works. Each40-stage wave executes8QK+8PV WMMA, with four-way Dpartial reduction and120CTA barriers. QK fragments are loaded just before an accumulator-dependent WMMA; PV has independent outputs but still just-in-time LDS loads. Decoder entries per observed WMMA are14.225 otherVALU,4.0LDSloads,1.3125LDSstores,2.406waits and0.1875barriers; dualVALU counts one decoded entry. These are instruction counts, not throughput or cycle fractions. No new LDS schedule, geometry, padding or union variant was tested here.
 
 The updated full-run ring result466.407TPS remains independent. Its1.394million dispatch reduction but only~0.4% overall improvement is evidence against scaling tiny-component speedups directly to the server. The fused consumer remains the81.631s source-profile priority; this ATT only identifies a causal next discriminator, not an achieved serving gain.
+
+## Completed discriminator
+
+The [qualified ID-hoist control](../fused64-id-hoist/README.md) removes the duplicate ID read/premature packet drain with unchanged resources and bit-exact outputs. Complete operator timing20.228→20.240ms shows no reliable gain, with candidate variability retained. The trace identified a real dependency but did not prove it was exposed on the whole-device critical path. No further geometry/load variant follows from these wait populations alone; the candidate remains unintegrated.

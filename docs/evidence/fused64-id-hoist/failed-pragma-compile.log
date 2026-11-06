@@ -1,0 +1,17 @@
+/home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu:20:12: warning: duplicate 'extern' declaration specifier [-Wduplicate-decl-specifier]
+   20 | extern "C" GGML_BACKEND_API size_t ggml_backend_cuda_get_mla_prefill_fused64_launch_count(void) { return g_mla_prefill_fused64_launch_count; }
+      |            ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/../include/ggml-backend.h:14:75: note: expanded from macro 'GGML_BACKEND_API'
+   14 | #        define GGML_BACKEND_API __attribute__ ((visibility ("default"))) extern
+      |                                                                           ^
+/home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu:21:12: warning: duplicate 'extern' declaration specifier [-Wduplicate-decl-specifier]
+   21 | extern "C" GGML_BACKEND_API size_t ggml_backend_cuda_get_mla_prefill_two_pass_launch_count(void) {
+      |            ^
+/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src/../include/ggml-backend.h:14:75: note: expanded from macro 'GGML_BACKEND_API'
+   14 | #        define GGML_BACKEND_API __attribute__ ((visibility ("default"))) extern
+      |                                                                           ^
+In file included from /home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu:2558:
+/home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh:298:5: error: expected a for, while, or do-while loop to follow '#pragma unroll'
+  298 |     static_assert(kThreads % BN == 0, "same key across packets");
+      |     ^
+2 warnings and 1 error generated when compiling for gfx1151.

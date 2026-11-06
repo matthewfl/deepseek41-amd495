@@ -1,0 +1,49 @@
+[
+  {
+    "arm": "baseline",
+    "path": "/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/operator-2048-0-baseline",
+    "HIP_samples_ms": [
+      20.432457,
+      20.283123,
+      20.057972,
+      19.6508904
+    ],
+    "median_ms": 20.170547499999998
+  },
+  {
+    "arm": "candidate",
+    "path": "/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/operator-2048-1-candidate",
+    "HIP_samples_ms": [
+      19.4884415,
+      19.3704796,
+      18.9644566,
+      18.6925201
+    ],
+    "median_ms": 19.1674681,
+    "full_output_bytes_bitexact": 3221225472
+  },
+  {
+    "arm": "candidate",
+    "path": "/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/operator-2048-2-candidate",
+    "HIP_samples_ms": [
+      21.1160965,
+      20.9920807,
+      21.2123203,
+      21.1948967
+    ],
+    "median_ms": 21.1554966,
+    "full_output_bytes_bitexact": 3221225472
+  },
+  {
+    "arm": "baseline",
+    "path": "/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/operator-2048-3-baseline",
+    "HIP_samples_ms": [
+      20.560955,
+      20.3809109,
+      20.1732635,
+      19.8470802
+    ],
+    "median_ms": 20.2770872,
+    "full_output_bytes_bitexact": 3221225472
+  }
+]

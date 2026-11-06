@@ -1,0 +1,23 @@
+[
+  "/opt/rocm/bin/hipcc",
+  "-O2",
+  "-UNDEBUG",
+  "-std=c++20",
+  "-DGGML_USE_HIP",
+  "--offload-arch=gfx1151",
+  "-DDS41_TWO_PASS_TOKENS=2048",
+  "-DDS41_TWO_PASS_FORWARD_ROPE=1",
+  "-I/home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/include",
+  "-I/home/llm-server/ds41-raw-ring-tail/runtime/deps/llama.cpp/ggml/src",
+  "-I/home/llm-server/ds41-raw-ring-tail/runtime/src",
+  "/home/llm-server/ds41-raw-ring-tail/bench/check_prefill_fused64_operator.cpp",
+  "-L/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/candidate/lib",
+  "-L/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/candidate/lib/ggml-hip",
+  "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/candidate/lib",
+  "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/candidate/lib/ggml-hip",
+  "-lggml",
+  "-lggml-base",
+  "-lggml-hip",
+  "-o",
+  "/home/llm-server/.cache/ds41-runs/ds41-fused64-id-hoist-fixed/operator-2048-2-candidate/check"
+]
