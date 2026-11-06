@@ -105,9 +105,15 @@ untraced copy API service with GPU kernels changes the trace population.
 |---|---:|---:|---|
 |Routed FFN|32.185–70.057TB conditional main-tensor payload|78.73–171.37 conditional logicalGB/s|Unmeasured|
 |Dense GEMMs|62.503TB|246.9|Unmeasured|
-|Attention|Unknown for current fused path|Unknown|Unmeasured|
+|Attention, fused subset|4.570–10.664TB conditional main operands|43.32–101.07 over105.508s subset|Unmeasured|
 |Indexer scoring|9.525TB|220.1|Unmeasured|
 |Other work|Unknown|Unknown|Unmeasured|
+
+The [current fused-attention source census](evidence/fused64-traffic-current/README.md)
+covers105.508s of118.981s: Q pack, fused consumer and inverse RoPE. Its
+source-lane main-operand interval includes0–640 valid KV rows/query; metadata
+and coefficient occurrences are separate. The13.472s fallback remainder
+stays unknown. These are neither measured cache requests nor physical DDR.
 
 The FFN interval assumes complete valid nonzero routes; it is not an exact
 per-format census. All rates in this table use the corresponding **older
