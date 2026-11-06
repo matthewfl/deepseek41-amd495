@@ -1,0 +1,33 @@
+{
+  "assembly_sha256": "d0a932fd9b057855bbed09d051a39ce2ca6e5e8f0979408b00d3f649b6886bbf",
+  "kernels": [
+    {
+      "name": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi42ELb1EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "NumVgprs": "169",
+      "LDSByteSize": "36864 bytes/workgroup (compile time only)",
+      "NumVGPRsForWavesPerEU": "217",
+      "Occupancy": "6"
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "NumVgprs": "253",
+      "LDSByteSize": "55296 bytes/workgroup (compile time only)",
+      "NumVGPRsForWavesPerEU": "253",
+      "Occupancy": "4"
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi128ELi32ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+      "NumVgprs": "115",
+      "LDSByteSize": "27648 bytes/workgroup (compile time only)",
+      "NumVGPRsForWavesPerEU": "169",
+      "Occupancy": "8"
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi64ELi16ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+      "NumVgprs": "85",
+      "LDSByteSize": "18432 bytes/workgroup (compile time only)",
+      "NumVGPRsForWavesPerEU": "85",
+      "Occupancy": "14"
+    }
+  ]
+}
