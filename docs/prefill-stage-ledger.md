@@ -1,5 +1,18 @@
 # Four-stream128K prefill: current stage ledger
 
+## Latest empirical decision
+
+The packed native decoder completed its fixed GPU qualification: exact decode,
+hidden/final outputs, replay, immutability and FP64 checks pass. Complete FFN
+speedups are 1.05070x at q128 and 1.07652x at q341; mixed rosters are near unity.
+It fails the 1.20x gate and is closed without integration. See
+[the qualification](evidence/native-packed-bf16-qualified/README.md).
+
+One IREE Q_B compile-first probe is now being prepared as a compiler/backend
+architecture discriminator, not a claim that a single dense operator solves
+1000 tokens/s. It preserves current operand layout and BF16/F32 boundaries;
+GPU timing requires actual target-WMMA and numerical review first.
+
 ## Current decision
 
 Validated full-server throughput remains 569.632 aggregate TPS (previous best 573.333),

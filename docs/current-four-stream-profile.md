@@ -64,21 +64,23 @@ all routed expert GEMMs removes only 179.757 s in this profile; halving all dens
 GEMMs removes 136.971 s. These are hypothetical additive budgets, not forecasts,
 and must not be transferred as measured savings to the untraced run.
 
-The next bounded implementation gate targets **native FP4-to-BF16 decoding**.
-The current packet path performs F32 magnitude lookup, scale multiplication and
-software BF16 rounding. For scale exponents 2–252 the result can instead be
-constructed exactly as BF16 bits; exceptional exponents retain the original
-arithmetic. An exhaustive CPU proof covers all 4096 code/exponent combinations.
-This differs from the rejected levels-only bit formula, which retained multiply
-and rounding. The fixed private compile has now failed its predeclared instruction-reduction
-gate: a favorable normal-path region has 132 instructions / 112 VALU entries,
-versus 131 / 85 in the baseline. Integer construction offsets the eliminated
-floating-point work. GU allocation is unchanged; both down kernels need five
-more VGPRs, with no spills. This implementation is closed before GPU tests;
-there is no measured slowdown or universal rejection of the mathematical idea.
-No runtime/default change or speedup is claimed. Native GU/down
-occupy 111.217 s here, so even a strong win is only one contribution toward the
-full target; this cannot be presented as a complete 1000 tokens/s strategy.
+The native FP4-to-BF16 codec investigation is now empirically closed. A packed
+register-table implementation passed exhaustive GPU decode tests and complete
+FFN correctness checks, but improved representative native-heavy complete FFN
+by only 1.051x at 128 routes/expert and 1.077x at 341. The three original mixed
+rosters measured 1.009x, 1.019x and 0.998x. It fails the predeclared 1.20x gate
+and is not integrated. This is an empirical result, unlike the earlier scalar
+compile rejection and packed source estimate. See the
+[complete qualification](evidence/native-packed-bf16-qualified/README.md).
+
+The next architecture discriminator is a standalone IREE-compiled Q_B GEMM.
+The [source gate](evidence/iree-qb-compile-first/source-gate.md) identifies explicit
+gfx1151 BF16 WMMA support and software-pipeline/tuning interfaces. One exact-layout
+compile must preserve BF16 operands, F32 accumulation and canonical BF16 output
+rounding, and demonstrate actual WMMA code before any GPU timing. No engine port,
+throughput gain or general IQ2 decoder fusion is established. Q_B alone is too
+small to close the system gap; this probes whether a different compiler can
+supply a useful matrix operand-delivery engine for broader subsequent work.
 
 The recent Q2 layout candidate remains rejected: exact outputs passed, but
 speedups of 0.998x/1.050x missed the 1.20x gate. Its instruction trace did not
