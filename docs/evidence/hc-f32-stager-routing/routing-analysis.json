@@ -1,0 +1,156 @@
+{
+  "scope": "first member/first layer; same older HC bank; unchanged failure gates",
+  "metadata": {
+    "ids": {
+      "bytes": 49152,
+      "different_bytes": 0
+    },
+    "weights": {
+      "bytes": 49152,
+      "different_bytes": 9232
+    },
+    "journal": {
+      "bytes": 41296,
+      "different_bytes": 6637
+    },
+    "formats": {
+      "bytes": 6,
+      "different_bytes": 0
+    },
+    "ids_src": {
+      "bytes": 98304,
+      "different_bytes": 13668
+    },
+    "ids_dst": {
+      "bytes": 98304,
+      "different_bytes": 14732
+    },
+    "bounds": {
+      "bytes": 28,
+      "different_bytes": 0
+    },
+    "desc_big": {
+      "bytes": 796,
+      "different_bytes": 0
+    },
+    "desc_small": {
+      "bytes": 52,
+      "different_bytes": 0
+    }
+  },
+  "formats": [
+    4,
+    4,
+    4,
+    16,
+    16,
+    16
+  ],
+  "routing": {
+    "changed_slot_ids": 0,
+    "changed_expert_sets": 0,
+    "weights_slotwise": {
+      "elements": 12288,
+      "different": 8340,
+      "nmse": 6.1812672170451894e-12,
+      "maxabs": 5.602836608886719e-06,
+      "refmax": 0.4358210563659668
+    },
+    "weights_expert_aligned": {
+      "elements": 12288,
+      "different": 8340,
+      "nmse": 6.1812672170451894e-12,
+      "maxabs": 5.602836608886719e-06,
+      "refmax": 0.4358210563659668
+    }
+  },
+  "compaction_pair_sets_equal": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "activation": {
+    "compact_input_bf16": {
+      "elements": 10485760,
+      "different": 1059,
+      "nmse": 5.306631167206008e-10,
+      "maxabs": 0.015625,
+      "refmax": 2.859375,
+      "tokens_changed": 701,
+      "word_change_fraction": 0.00010099411010742188,
+      "max_ordered_bf16_ulp_distance": 26729,
+      "max_nonzero_same_sign_ulp_distance": 230,
+      "max_ordered_ulp_abs_at_least_0_001": 1
+    },
+    "native_input_fp8rounded_bf16": {
+      "elements": 10485760,
+      "different": 63,
+      "nmse": 8.137351029862811e-09,
+      "maxabs": 0.125,
+      "refmax": 2.75,
+      "tokens_changed": 62,
+      "word_change_fraction": 6.103515625e-06,
+      "max_ordered_bf16_ulp_distance": 128,
+      "max_nonzero_same_sign_ulp_distance": 128,
+      "max_ordered_ulp_abs_at_least_0_001": 16
+    }
+  },
+  "hidden": {
+    "compact": {
+      "elements": 14155776,
+      "different": 98879,
+      "nmse": 3.553383097318023e-08,
+      "maxabs": 0.015625,
+      "refmax": 4.78125
+    },
+    "native": {
+      "elements": 14155776,
+      "different": 54203,
+      "nmse": 6.307841001196862e-08,
+      "maxabs": 0.0001220703125,
+      "refmax": 0.018310546875
+    }
+  },
+  "output_error_energy": {
+    "compact_input_bf16": {
+      "tokens": 701,
+      "fraction": 0.9999999325037078
+    },
+    "native_input_fp8rounded_bf16": {
+      "tokens": 62,
+      "fraction": 0.11563450342302682
+    },
+    "no_input_word_change_fraction": 6.74962922070512e-08
+  },
+  "input_hashes": {
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-bounds.bin": "16d60e5186a4b8e826e87cfca53a97f51ba05f0d373b73ed990f4ff1cbf3bdb1",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-compact_input_bf16.bin": "c714fbff161a7ff230aaf9a8916a646ccc746bcffee5873226ea1ce4fccc0244",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-desc_big.bin": "5c8c895c16f9eecf018634cb2c9c4191e87a586544f6d7b6951644e8a02e3e32",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-desc_small.bin": "01028783afa8d55efe67c3967e5405a39640fede4405133b3f1f86a8edcd07dd",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-formats.bin": "be93908281b62779bb61be8eb7711d80d85c07136397925e2bf63359e40f7cdf",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-hidden_bf16.bin": "6ae3bc3c27dce1f43736e1701c09ee9420f1a5c46010f11af922c6d0a2c4e0ba",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-ids.bin": "2e02ee60578cd36cf17f353f210a645221bc9d462f0c20185fc241cca11aa03d",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-ids_dst.bin": "118e53f7488d6fefc66ed28f9a99adc19c19c86913fbf339c3ab3147ca3af2c8",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-ids_src.bin": "15bccd523db2102c06bf3250a9240f7ff90e286f8fe8772340ea9a7dd75eb6cd",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-journal.bin": "b1966276b299de571cbd46009f9bb6deb875c20e516e64472959b9da3601bc99",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-native_hidden.bin": "c3092bf73efbea0f0cc7382b9fb75c889daa232287ea7fe770518580c83afdda",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-native_input_fp8rounded_bf16.bin": "d5122178687b7fa74b493ab9710812055fc3d2a8bd6323e5758ef25f4dd3959a",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm0-routing-weights.bin": "776d99d2b2fe31730e798ea3b74722b17c1441cf341ed6b918de4b60a113c254",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-bounds.bin": "16d60e5186a4b8e826e87cfca53a97f51ba05f0d373b73ed990f4ff1cbf3bdb1",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-compact_input_bf16.bin": "bc31273ed89e75c8024588812fa0ef2307f31f0787622fc5ec2a7e94bfbb84f4",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-desc_big.bin": "5c8c895c16f9eecf018634cb2c9c4191e87a586544f6d7b6951644e8a02e3e32",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-desc_small.bin": "01028783afa8d55efe67c3967e5405a39640fede4405133b3f1f86a8edcd07dd",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-formats.bin": "be93908281b62779bb61be8eb7711d80d85c07136397925e2bf63359e40f7cdf",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-hidden_bf16.bin": "acc5e64e996e46dd7a561ed9e5bde637c0d3b5ce5cbf94d2d05aefa11183f94e",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-ids.bin": "2e02ee60578cd36cf17f353f210a645221bc9d462f0c20185fc241cca11aa03d",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-ids_dst.bin": "03ee017456abfe8524186797df467ff506b0489d8fc7960adc7a7d3e1c314bd9",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-ids_src.bin": "b43486132f6fb3d3f19aa90f7db8553f9bb40df46a90e35ae58ccc0580b75f1a",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-journal.bin": "bc1a9c30904de79c70af309c6139cdf0d3ee84fa86888979ca8ef91dd81d2eda",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-native_hidden.bin": "2075b1a85016f39a18bd4b1de470afdf6bb9d4275aa06a40a7d9541864251d33",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-native_input_fp8rounded_bf16.bin": "5e0426c0c68aa0f03b957028de85a6d84dbf81145b16d700eee00a3353eb56e8",
+    "/home/llm-server/.cache/ds41-runs/hc-f32-stager-routing-v1/causal/arm1-routing-weights.bin": "551e66bf7be0cab323291d51501a7b7973519c3c943cebaf02812c14216a31f3"
+  }
+}

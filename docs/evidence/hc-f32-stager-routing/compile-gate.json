@@ -1,0 +1,39 @@
+{
+  "status": "PASS HOST-ONLY compile/link NO GPU",
+  "records": [
+    {
+      "command": 0,
+      "returncode": 0
+    },
+    {
+      "command": 1,
+      "returncode": 0
+    }
+  ],
+  "seconds": 28.750956535339355,
+  "pins_equal": true,
+  "binary_sha256": "0e8c31d627435dd1aafa71eee30379341fbca5018f32fd5bb6ce4bf11b0f149c",
+  "host_object_sha256": "8a6ec34e76b982cf7f48a2833002aaaafbc539a4a082982a048a2ef98d074a25",
+  "no_embedded_GPU_object": true,
+  "loaded_GGML_resolution": [
+    "\tlibggml.so.0 => /home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/libggml.so.0 (0x00007f4910be3000)",
+    "\tlibggml-cpu.so.0 => /home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/libggml-cpu.so.0 (0x00007f491046b000)",
+    "\tlibggml-hip.so.0 => /home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/libggml-hip.so.0 (0x00007f4908000000)",
+    "\tlibggml-base.so.0 => /home/llm-server/.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate/libggml-base.so.0 (0x00007f4910ae6000)"
+  ],
+  "candidate_HIP_sha256": "9d811cd8301212ae9b3ddf8664b4d897349d30506c57e41bfac7ffafb20a508a",
+  "fn_shape_F32": [
+    20480,
+    24
+  ],
+  "fn_contiguous_nb": [
+    4,
+    81920,
+    1966080,
+    1966080
+  ],
+  "fn_payload_bytes": 1966080,
+  "base_payload_bytes": 96,
+  "scale_payload_bytes": 12,
+  "GPU_executed": false
+}

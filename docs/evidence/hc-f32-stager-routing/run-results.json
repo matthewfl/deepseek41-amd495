@@ -1,0 +1,20 @@
+[
+  {
+    "arm": "off",
+    "returncode": 1,
+    "seconds": 6.027266979217529,
+    "pins_equal": true,
+    "binary_sha256": "0e8c31d627435dd1aafa71eee30379341fbca5018f32fd5bb6ce4bf11b0f149c",
+    "boundary31_complete": false,
+    "log_sha256": "1365cf4c486503bd2e5fedd9261defa7fe158c87ddfdf685e0b186dd8d8f9473"
+  },
+  {
+    "arm": "on",
+    "returncode": 1,
+    "seconds": 4.2248499393463135,
+    "pins_equal": true,
+    "binary_sha256": "0e8c31d627435dd1aafa71eee30379341fbca5018f32fd5bb6ce4bf11b0f149c",
+    "boundary31_complete": false,
+    "log_sha256": "589b8579e153e4d74107d703e3fc453c765b30fe0ca0e9a4e79ebdfba57c3ebc"
+  }
+]
