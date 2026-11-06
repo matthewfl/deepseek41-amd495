@@ -1,6 +1,6 @@
 # Exact attention/indexer reuse: architectural source gate
 
-This source-only review found no new exact attention reuse mechanism supported as a large system improvement. There is one concrete removable indexer computation: candidate-reader sources score rows that their existing candidate mask later excludes. It is worth preserving as a bounded option, but neither it nor the entire attention/indexer family can close the current gap to 1,000 tokens/s alone. No implementation, build or GPU test accompanies this review.
+This source-only review found no new exact attention reuse mechanism supported as a large system improvement. There is one concrete removable indexer computation: candidate-reader sources score rows that their existing candidate mask later excludes. However, the current checkpoint0/decoder-cut20 causal plan executes very few full-query rows at those sources. They represent only5.14% of indexer rectangle pairs. Defer implementation and even a dedicated model capture for the current1,000 tokens/s goal; this is a retained design option for a workload with a larger reader share. No implementation, build or GPU test accompanies this review.
 
 ## Existing reuse and closed alternatives
 
@@ -20,11 +20,27 @@ At a reader, only 2048 blocks of eight rows, at most 16,384 distinct rows per qu
 
 Moving the mask before scoring can preserve mathematical semantics without changing activation precision. Preserving current numerical and deterministic tie behavior requires an explicit oracle: do not aggregate queries before ReLU, change head reduction order, substitute a different score sentinel, or silently deduplicate multiplicities. Per-query candidate lists also destroy some shared rectangular B-tile reuse; an eightfold pair-count reduction is not an eightfold runtime forecast. A whole-query candidate gather owner, score owner and top-k implementation would need their own capacity/capture accounting.
 
-## Work bounds and scope
+## Current causal-plan weighting: the decisive gate
+
+The authoritative [per-layer dot budget](../evidence/prefill-dot-budget/estimate.json) is per-stream fresh131071 rows, checkpoint0, chunk2048 and decoder-cut20. It does **not** execute every source on every prompt row. Sources2/8/14 each contribute4,360,958,977 rectangular pairs; source20 contributes532,543,489. Reader sources are:
+
+| Reader source | Full query rows | Rectangle pairs |
+|---:|---:|---:|
+| 24 | 2175 | 284,817,409 |
+| 28 | 1663 | 217,971,073 |
+| 32 | 1151 | 150,862,721 |
+| 36 | 639 | 83,754,369 |
+| Total readers | 5628 | 737,405,572 |
+
+All sources total14,352,825,992 rectangle pairs. Reader share is **5.1377%**, not the approximately47% figure from the hypothetical full-layer model below. Four streams multiply numerator and denominator equally. At16384 candidate rows per reader query, the direct restricted rectangle has92,209,152 pairs; the nominal deleted645,196,420 pairs are4.4953% of all indexer rectangles, before packed-union padding or setup work.
+
+As an explicitly non-measured equal-service-per-pair illustration,5.1377% of43.271 seconds is2.223 seconds; the nominal deletion would save about1.945 seconds, or0.1845% of the1054.520-second old traced wall. Unequal reader kernel service can change these transfers; actual per-source profile attribution would be needed for a timing bound. The unconditional43.271-second whole-family deletion bound remains valid but is far too loose to motivate this path. Current workload weighting therefore rejects a dedicated candidate capture/control as the next campaign. The source/fixture plans below are deferred, not a request to launch them.
+
+## Hypothetical full-layer work bounds; not the current run
 
 For one late ratio1 reader at128K history, full backing has131072 rows and eligibility has at most16384: up to87.5% of its score pairs can be avoided. At64K the corresponding maximum is75%. If most blocks are still causally invisible or repeated, the eligible unique count can be smaller; if history fits the candidate capacity, no work is saved. These are pair-count bounds, not timing bounds.
 
-For the checkpoint's source schedule (2/8/14 at ratio2 and20/24/28/32/36 at ratio1), late128K full scoring covers `3*65536 + 5*131072 = 851968` rows per query across sources. Eliminating excluded rows in the four readers removes up to `4*(131072-16384) = 458752`, or53.85% of those rectangular pairs. A simplified all-query causal work integral over0..131072, with no cone pruning and constant membership, gives47.12% fewer source-score pairs: the baseline is `3.25*L²`, and removed work is `2*(L-16384)²`. Actual finite chunks, score padding, early identity prefixes, model cones and member scheduling differ; neither percentage is a measured full-run FLOP or time reduction.
+For the checkpoint's source schedule (2/8/14 at ratio2 and20/24/28/32/36 at ratio1), late128K full scoring covers `3*65536 + 5*131072 = 851968` rows per query across sources. Eliminating excluded rows in the four readers removes up to `4*(131072-16384) = 458752`, or53.85% of those rectangular pairs. A hypothetical simplified all-query causal work integral over0..131072, with no cone pruning and constant membership, gives47.12% fewer source-score pairs: the baseline is `3.25*L²`, and removed work is `2*(L-16384)²`. Actual finite chunks, score padding, early identity prefixes, model cones and member scheduling differ; neither percentage is a measured full-run FLOP or time reduction.
 
 The [old traced ledger](../prefill-stage-ledger.md) assigns118.981 seconds to attention and43.271 seconds to indexer scoring in1054.520 seconds. Deleting **all** indexer scoring would save at most4.10% of that serial wall; deleting both entire families would save15.39%. Actual candidate-reader scoring savings must be below that total-family ceiling, absent unrelated changes. Do not multiply the47.12% work model into43.271 seconds and label it a runtime estimate, or rescale these traced fractions onto the differently scoped current573.333 tokens/s run.
 
@@ -52,7 +68,7 @@ Report both exact block-union size and **original128-row physical-tile occupancy
 
 No suitable actual candidate-block capture was found in the inspected retained artifacts. The real `indexer64k-real-capture/metadata.json` has one ratio2 query, keys, row map and scores, but no candidate blocks. The `wmma-final-blocks4096.json` fixture has an empty capture field and synthetic three-query inputs. Existing64K final-selection captures deliberately export only512 rows. Parent also identified a layer20 selection file from a4066-token prompt, below the16384-row candidate threshold; neither its name nor byte size establishes a valid candidate carrier. No density or coherence claim can be inferred from these files.
 
-The minimum missing evidence is a bounded source20 carrier export **after** block publication: I32 `[2048,T]`, explicit strides and positions for at least512 consecutive same-stream queries at64K/128K, ratio, frontier, layer/request/bank provenance and payload hash. Capture the candidate portion of the carrier, not its preceding512 final selections. Export only after graph completion and while the owner is retained; this diagnostic must not introduce I/O into timed inference. No model restart is justified just for this audit; attach it to an otherwise authorized run.
+If a different workload makes this worthwhile, the minimum missing evidence is a bounded source20 carrier export **after** block publication: I32 `[2048,T]`, explicit strides and positions for at least512 consecutive same-stream queries at64K/128K, ratio, frontier, layer/request/bank provenance and payload hash. Capture the candidate portion of the carrier, not its preceding512 final selections. Export only after graph completion and while the owner is retained; this diagnostic must not introduce I/O into timed inference. No model restart is justified just for this audit; attach it to an otherwise authorized run.
 
 Offline analysis should validate unique/range-correct blocks and pinned-newest membership, then report g16/g32 union row counts, tile-rounded counts, physical128-row occupancy, mask density, p50/p95/max, group-boundary effects and per-reader frontier validity. This establishes whether exact sparse-block WMMA has a useful work envelope before implementation.
 
