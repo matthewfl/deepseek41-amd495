@@ -1,0 +1,7 @@
+# Native raw packet/exponent prefetch discriminator
+
+Source preparation follows the [current postpacket ATT](../native-packet-current1024-att/README.md). This isolates load placement, not a new decoder or geometry. Generate with `python3 bench/prepare_native_raw_prefetch.py --build /home/llm-server/ds41-adaptive-runtime/build/server --output ~/.cache/ds41-runs/native-raw-prefetch`.
+
+Only qualified BM64 native GU changes. Each256-thread CTA covers64weight rows with two row groups/thread; four named uint2 values retain gate/up packet+raw exponent for both groups, eight nominal payload VGPR. They load in existing `load_regs(nextK64)` before current WMMA; the exact levels/sign/scale/BF16-rounding decoder consumes them in later LDS publication. Activation loads, BM64/BN128/WTM32/WTN32, accumulator order and36,864B LDS remain unchanged. Current164VGPR allocation plus payload/address/control overhead is expected around176–192, but actual compiler allocation decides. Original alignment/dimension/full-M guards and original loader fallback remain.
+
+Required gates before GPU: scratch/private0; actual raw packet/exponent loads before current WMMA without an immediate dependent drain; decode and canonical LDS stores after current matrix; record allocation/residency changes without clamps. Only if supported: full canonical outputs/FP64 spots and current fixture fullpipeline uniform/hot/disjoint/Q1024 ABBA. No performance claim from source preparation.
