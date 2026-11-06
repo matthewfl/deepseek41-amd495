@@ -85,6 +85,10 @@ VGPRs each, with unchanged LDS and no spills. All 255 non-native bodies are
 preserved after verified constant relocations. This implementation is closed
 before GPU qualification, with no integration or speedup/slowdown claim. This
 is not a universal rejection of exact direct BF16 encoding.
+A separate packed-register-table source gate also passed all 65536 pair/exponent
+CPU cases, but its charged straightforward operation budget did not establish
+the required reduction. It was closed without compilation or GPU execution;
+see [the packed source receipt](evidence/native-packed-bf16-source-gate/README.md).
 
 ## Current PREP diagnostic qualification
 
