@@ -1,0 +1,11 @@
+{
+  "original_handle": 51584,
+  "returncode": 0,
+  "fullFFN_GDB_processes": 24,
+  "decode_GDB_processes": 1,
+  "prepost_pins_pass": true,
+  "STOP_requested": true,
+  "STOP_outcome": "Final child already running; all24processes finished normally; no restart",
+  "GPU_lock_released": true,
+  "integration_gate_pass": false
+}

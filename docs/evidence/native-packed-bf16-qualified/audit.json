@@ -1,0 +1,160 @@
+{
+  "baseline_module": "/home/llm-server/.cache/ds41-runs/iq2-selector-production-integration-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out",
+  "baseline_sha256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+  "candidate_sha256": "391143d8d702db5de92ea9786c3355cbf335a77a1600687802a6597017765649",
+  "function_count": 259,
+  "raw_identical_functions": 247,
+  "differences": [
+    {
+      "name": "_ZN12_GLOBAL__N_116mmb_dense_kernelILi128ELi256ELi64ELi64ELi61EEEvPKhPKtPfPtbiii",
+      "baseline_bytes": 37948,
+      "candidate_bytes": 37948,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_116mmb_dense_kernelILi128ELi128ELi32ELi64ELi61EEEvPKhPKtPfPtbiii",
+      "baseline_bytes": 21440,
+      "candidate_bytes": 21440,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi61ELb1EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline_bytes": 25048,
+      "candidate_bytes": 25048,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi64ELi32ELi32ELi61ELb1EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline_bytes": 15908,
+      "candidate_bytes": 15908,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi61ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline_bytes": 23468,
+      "candidate_bytes": 23468,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi64ELi32ELi32ELi61ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_",
+      "baseline_bytes": 15112,
+      "candidate_bytes": 15112,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi64ELi128ELi32ELi32ELi61ELb0EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "baseline_bytes": 28004,
+      "candidate_bytes": 28004,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi64ELi64ELi16ELi32ELi61ELb0EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+      "baseline_bytes": 19936,
+      "candidate_bytes": 19936,
+      "native": false
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi128ELi32ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+      "baseline_bytes": 37600,
+      "candidate_bytes": 45476,
+      "native": true
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi64ELi16ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+      "baseline_bytes": 19544,
+      "candidate_bytes": 22144,
+      "native": true
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi128ELi32ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+      "baseline_bytes": 10332,
+      "candidate_bytes": 11632,
+      "native": true
+    },
+    {
+      "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi64ELi16ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+      "baseline_bytes": 7480,
+      "candidate_bytes": 8820,
+      "native": true
+    }
+  ],
+  "resources": {
+    "baseline": [
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi128ELi32ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+        "vgpr_count": 190,
+        "sgpr_count": 68,
+        "group_segment_fixed_size": 36864,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi64ELi16ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+        "vgpr_count": 102,
+        "sgpr_count": 60,
+        "group_segment_fixed_size": 27648,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi128ELi32ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+        "vgpr_count": 115,
+        "sgpr_count": 52,
+        "group_segment_fixed_size": 27648,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi64ELi16ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+        "vgpr_count": 85,
+        "sgpr_count": 48,
+        "group_segment_fixed_size": 18432,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      }
+    ],
+    "candidate": [
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi128ELi32ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+        "vgpr_count": 190,
+        "sgpr_count": 70,
+        "group_segment_fixed_size": 36864,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_gate_upILi64ELi16ELi32EEEvPKmPKhPKtPtPKfPKiSB_SB_PKjiiif",
+        "vgpr_count": 102,
+        "sgpr_count": 62,
+        "group_segment_fixed_size": 27648,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi128ELi32ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+        "vgpr_count": 119,
+        "sgpr_count": 52,
+        "group_segment_fixed_size": 27648,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      },
+      {
+        "name": "_ZN12_GLOBAL__N_124ds41_bulk_native_projectILi2ELi64ELi16ELi32EEEvPKmPKhPKtPfPKiS9_S9_PKjiii",
+        "vgpr_count": 89,
+        "sgpr_count": 48,
+        "group_segment_fixed_size": 18432,
+        "private_segment_fixed_size": 0,
+        "vgpr_spill_count": 0,
+        "sgpr_spill_count": 0
+      }
+    ]
+  },
+  "scope": "raw body differences include PC-relative constant relocations; not normalized as equivalent without proof"
+}

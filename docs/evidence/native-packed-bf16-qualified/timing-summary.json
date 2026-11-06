@@ -1,0 +1,180 @@
+{
+  "correctness": "24 fullFFN GDB processes normal; tinydecode all524288words; baseline/candidate fullhidden/final SHA identity; split/packed/replay and referenced-weight immutability;64FP64spots firstbaseline/candidate eachsize",
+  "gate": "at least1.20x completepackedFFN bothnativeheavyuniform q128/q341 and bothrounds",
+  "gate_pass": false,
+  "integration": "closed: no integration or variants",
+  "timings": [
+    {
+      "T": 256,
+      "packed_rows": 1024,
+      "scenario": 0,
+      "routing": "native-heavy-uniform48",
+      "rounds": [
+        {
+          "baseline_ms": 30.5866405,
+          "candidate_ms": 28.934061,
+          "speedup": 1.0571153665570832
+        },
+        {
+          "baseline_ms": 30.827799499999998,
+          "candidate_ms": 29.516959999999997,
+          "speedup": 1.0444097054710242
+        }
+      ],
+      "speedup": 1.050699182825224
+    },
+    {
+      "T": 256,
+      "packed_rows": 1024,
+      "scenario": 1,
+      "routing": "native-heavy-hot8",
+      "rounds": [
+        {
+          "baseline_ms": 30.993638500000003,
+          "candidate_ms": 29.426759500000003,
+          "speedup": 1.0532467395874834
+        },
+        {
+          "baseline_ms": 31.20806,
+          "candidate_ms": 29.9183785,
+          "speedup": 1.0431066643534843
+        }
+      ],
+      "speedup": 1.048134701447657
+    },
+    {
+      "T": 256,
+      "packed_rows": 1024,
+      "scenario": 2,
+      "routing": "native-heavy-uniform48",
+      "rounds": [
+        {
+          "baseline_ms": 31.628597,
+          "candidate_ms": 30.844140000000003,
+          "speedup": 1.0254329347487074
+        },
+        {
+          "baseline_ms": 30.752879,
+          "candidate_ms": 30.305999999999997,
+          "speedup": 1.0147455619349304
+        }
+      ],
+      "speedup": 1.0201362744222662
+    },
+    {
+      "T": 682,
+      "packed_rows": 2728,
+      "scenario": 0,
+      "routing": "native-heavy-uniform48",
+      "rounds": [
+        {
+          "baseline_ms": 82.8428615,
+          "candidate_ms": 76.7782595,
+          "speedup": 1.0789885319033572
+        },
+        {
+          "baseline_ms": 81.001118,
+          "candidate_ms": 75.4198915,
+          "speedup": 1.0740020489157027
+        }
+      ],
+      "speedup": 1.0765175425817097
+    },
+    {
+      "T": 682,
+      "packed_rows": 2728,
+      "scenario": 1,
+      "routing": "native-heavy-hot8",
+      "rounds": [
+        {
+          "baseline_ms": 81.0269585,
+          "candidate_ms": 77.89088050000001,
+          "speedup": 1.040262454087934
+        },
+        {
+          "baseline_ms": 80.8485945,
+          "candidate_ms": 79.98444,
+          "speedup": 1.0108040326343473
+        }
+      ],
+      "speedup": 1.0253379216417806
+    },
+    {
+      "T": 682,
+      "packed_rows": 2728,
+      "scenario": 2,
+      "routing": "native-heavy-uniform48",
+      "rounds": [
+        {
+          "baseline_ms": 84.452221,
+          "candidate_ms": 79.764839,
+          "speedup": 1.058765015497618
+        },
+        {
+          "baseline_ms": 85.4150545,
+          "candidate_ms": 81.52825949999999,
+          "speedup": 1.047674205531151
+        }
+      ],
+      "speedup": 1.0531589824967
+    },
+    {
+      "T": 2048,
+      "packed_rows": 8192,
+      "scenario": 0,
+      "routing": "mixed-original",
+      "rounds": [
+        {
+          "baseline_ms": 200.2433855,
+          "candidate_ms": 202.2510375,
+          "speedup": 0.9900734650125095
+        },
+        {
+          "baseline_ms": 208.14529399999998,
+          "candidate_ms": 202.5265575,
+          "speedup": 1.0277432084431692
+        }
+      ],
+      "speedup": 1.0089211570615708
+    },
+    {
+      "T": 2048,
+      "packed_rows": 8192,
+      "scenario": 1,
+      "routing": "mixed-original",
+      "rounds": [
+        {
+          "baseline_ms": 271.225815,
+          "candidate_ms": 258.74411,
+          "speedup": 1.0482395715210677
+        },
+        {
+          "baseline_ms": 264.4108735,
+          "candidate_ms": 266.829025,
+          "speedup": 0.9909374495521991
+        }
+      ],
+      "speedup": 1.019147769986379
+    },
+    {
+      "T": 2048,
+      "packed_rows": 8192,
+      "scenario": 2,
+      "routing": "mixed-original",
+      "rounds": [
+        {
+          "baseline_ms": 214.8278965,
+          "candidate_ms": 221.2240145,
+          "speedup": 0.9710875963694258
+        },
+        {
+          "baseline_ms": 219.32901750000002,
+          "candidate_ms": 213.8034595,
+          "speedup": 1.025844100057698
+        }
+      ],
+      "speedup": 0.9979988390342447
+    }
+  ],
+  "scope": "complete model-free FFN syntheticactivations/routes;48authenticnativepayloads; owners all384retained. Events before externalhash/FP64 checks are qualified only after all pass. No serving speed or physical bandwidth claim."
+}

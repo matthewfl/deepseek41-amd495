@@ -1,0 +1,32 @@
+{
+  "T256-1-candidate-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  },
+  "T2048-1-candidate-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  },
+  "T682-0-baseline-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  },
+  "T2048-0-baseline-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  },
+  "T256-0-baseline-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  },
+  "T682-1-candidate-FP64.json": {
+    "scope": "64 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+    "NMSE": 0.0,
+    "maxabs": 0.0
+  }
+}

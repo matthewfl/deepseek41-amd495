@@ -1,0 +1,47 @@
+--- 
++++ 
+@@ -132,6 +132,26 @@
+ // raw-packet register prefetch. Keep the existing direct loader source intact:
+ // extracting its decoder changes unrelated SMALL/down compiler schedules.
+ __device__ __forceinline__ uint4 mmb_decode_native_fp4_packet(uint32_t packet, unsigned exponent) {
++    if (exponent>=2 && exponent<=252) {
++        const uint32_t base=exponent<<7;
++        const uint32_t t0=(base-128)<<16;
++        const uint32_t t1=base|((base|64)<<16);
++        const uint32_t t2=(base+128)|(((base+128)|64)<<16);
++        const uint32_t t3=(base+256)|(((base+256)|64)<<16);
++        uint32_t pairs[4];
++#pragma unroll
++        for(int j=0;j<4;++j) {
++            const unsigned p=(packet>>(8*j))&255;
++            const uint32_t sel=((p&3)*0x202u)|((p&0x30)*0x202000u)|0x01000100u;
++            const uint32_t low=__builtin_amdgcn_perm(t1,t0,sel);
++            const uint32_t high=__builtin_amdgcn_perm(t3,t2,sel);
++            const uint32_t mask=(p&4?0x0000ffffu:0u)|(p&64?0xffff0000u:0u);
++            const uint32_t signs=((p&8)<<12)|((p&128)<<24);
++            pairs[j]=((low&~mask)|(high&mask))^signs;
++        }
++        return make_uint4(pairs[0],pairs[1],pairs[2],pairs[3]);
++    }
++
+     constexpr float levels[8] = {0, .5f, 1, 1.5f, 2, 3, 4, 6};
+     const float scale=__uint_as_float(exponent==255?0x7fc00000u:exponent?exponent<<23:0x00400000u);
+     uint32_t pairs[4];
+@@ -162,16 +182,7 @@
+                 const int k = ks * MMB_BK + column;
+                 const uint32_t packet = *reinterpret_cast<const uint32_t *>(weights + size_t(row) * (K / 2) + k / 2);
+                 const unsigned exponent = scales[size_t(row) * (K / 32) + k / 32];
+-                const float scale = __uint_as_float(exponent == 255 ? 0x7fc00000u : exponent ? exponent << 23 : 0x00400000u);
+-                uint32_t pairs[4];
+-    #pragma unroll
+-                for (int j = 0; j < 4; ++j) {
+-                    const unsigned a = (packet >> (8*j)) & 15, b = (packet >> (8*j+4)) & 15;
+-                    const float x = scale * ((a & 8) ? -levels[a & 7] : levels[a & 7]);
+-                    const float y = scale * ((b & 8) ? -levels[b & 7] : levels[b & 7]);
+-                    pairs[j] = uint32_t(q4x_f2bf(x)) | (uint32_t(q4x_f2bf(y)) << 16);
+-                }
+-                result = make_uint4(pairs[0], pairs[1], pairs[2], pairs[3]);
++                result = mmb_decode_native_fp4_packet(packet, exponent);
+             }
+             *reinterpret_cast<uint4 *>(tile + row * MMB_LDS_STRIDE + column) = result;
+         }
