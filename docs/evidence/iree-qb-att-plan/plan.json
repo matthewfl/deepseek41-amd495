@@ -4,7 +4,7 @@
     "python3",
     "/home/llm-server/ds41-prep-packet/bench/capture_iree_qb_att.py"
   ],
-  "output": "/home/llm-server/.cache/ds41-runs/iree-qb-att-v1",
+  "output": "/home/llm-server/.cache/ds41-runs/iree-qb-att-v2",
   "kernel_regex": "^qb_dispatch_0_matmul_like_2048x32768x1280_bf16xbf16xf32$",
   "matching_iteration": 1,
   "grid": [
@@ -31,7 +31,7 @@
     "within_stage_WMMA": 32
   },
   "pins": {
-    "/home/llm-server/ds41-prep-packet/bench/capture_iree_qb_att.py": "7b52df4855e2bc8072ced63824113c8a6f813bca55bbe9b13df198e971150da5",
+    "/home/llm-server/ds41-prep-packet/bench/capture_iree_qb_att.py": "15b35209c3c455f2d5408cac2652204ffae45efafb4ee07ae74c103a8310e8ad",
     "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host": "b7952212df4d46d1463a749faa81e86f869037f60d8a79a11d8b31f8ab88ff9e",
     "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/host.cpp": "81fb42d734a31c7f27305f7d1eeb8cee4b64d4bd5575debf9c1b9e35d57ceea6",
     "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.hsaco": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
@@ -47,5 +47,7 @@
   "GPU_execution": false,
   "selection_closure": "minimum exactmatchingCSV Dispatch_Id equals sole UItrace dispatchID; CSVroworder notassumed",
   "independent_review": "architecture_reset CLEAR after minimum-ID selectionclosure correction",
-  "prelaunch_syntax_repair": "One indentation error in selectionclosure caught beforeexecution; noGPUattempt/artifactcreated. CorrectedandPythoncompilePASS."
+  "prelaunch_syntax_repair": "One indentation error in selectionclosure caught beforeexecution; noGPUattempt/artifactcreated. CorrectedandPythoncompilePASS.",
+  "SDK_tool_pin": "Versionedlibrocprofiler-sdk-tool.so.1, qualifiedSHA0e6f506e; noSDKmutation",
+  "preparation_v1_failure": "Pinlookupunversionedtoolaliasabsentbeforelocks/GPU; preservedv1preparation-failure.json"
 }

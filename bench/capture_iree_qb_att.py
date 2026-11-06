@@ -2,10 +2,10 @@
 """One reviewed first-generated-dispatch ATT diagnostic. No VM or rebuild."""
 import pathlib,json,hashlib,subprocess,os,time,signal,fcntl,re,threading,struct
 p=pathlib.Path.home()/'.cache/ds41-runs/iree-qb-compile-v2';sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest();gate=json.load(open(p/'compile-gate.json'));assert gate['gate']=='PASS_COMPILE_SOURCE_ONLY_NO_GPU';assert json.load(open(p/'host-build-result.json'))['exit']==0
-out=p.parent/'iree-qb-att-v1';out.mkdir(exist_ok=False);code=next((p/'dump').glob('*.hsaco'));pins={**gate['pins'],str(p/'host'):sha(p/'host'),str(p/'host.cpp'):sha(p/'host.cpp'),str(pathlib.Path(__file__)):sha(__file__)}
+out=p.parent/'iree-qb-att-v2';out.mkdir(exist_ok=False);code=next((p/'dump').glob('*.hsaco'));pins={**gate['pins'],str(p/'host'):sha(p/'host'),str(p/'host.cpp'):sha(p/'host.cpp'),str(pathlib.Path(__file__)):sha(__file__)}
 libs={n:pathlib.Path(f).resolve()for n,f in [('HIP','/opt/rocm/lib/libamdhip64.so.7'),('HSA','/opt/rocm/lib/libhsa-runtime64.so.1'),('hipBLAS','/opt/rocm/lib/libhipblas.so.3'),('rocBLAS','/opt/rocm/lib/librocblas.so.5'),('CPU_BLAS','/usr/lib/libopenblas.so.0')]};pins.update({str(f):sha(f)for f in libs.values()})
 sdk=pathlib.Path.home()/'.cache/ds41-sdk-attach-7.14';provider=p.parent/'iq2-gu-att/provider';aql=p.parent/'prefill-gu-counters/provider'
-for f in [sdk/'bin/rocprofv3',provider/'librocprof-trace-decoder.so',aql/'libhsa-amd-aqlprofile64.so',sdk/'lib/librocprofiler-sdk.so.1',sdk/'lib/rocprofiler-sdk/librocprofiler-sdk-tool.so',sdk/'lib/librocprofiler-sdk-roctx.so.1']:
+for f in [sdk/'bin/rocprofv3',provider/'librocprof-trace-decoder.so',aql/'libhsa-amd-aqlprofile64.so',sdk/'lib/librocprofiler-sdk.so.1',sdk/'lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1',sdk/'lib/librocprofiler-sdk-roctx.so.1']:
  pins[str(f)]=sha(f)
 def pincheck():
  for f,h in pins.items():assert sha(f)==h,(f,'changed')
