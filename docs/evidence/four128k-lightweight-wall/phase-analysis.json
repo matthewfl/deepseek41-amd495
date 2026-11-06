@@ -1,0 +1,169 @@
+{
+  "scope": "CPU-wall spans at existing synchronous boundaries; no GPU busy measurement",
+  "http_wall_s": 914.4565536779992,
+  "target_wall_s": 524.288,
+  "required_wall_saving_seconds": 390.16855367799917,
+  "proportional_allocation_is_forecast": false,
+  "rows": [
+    {
+      "phase": "Cohort begin/setup",
+      "seconds": 4.871892,
+      "http_wall_fraction": 0.005327636376386563,
+      "proportional_1000tps_seconds": 2.7932158205029585,
+      "maximum_saving_if_eliminated_seconds": 4.871892,
+      "fraction_of_required_saving_if_eliminated": 0.012486634184313856,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Member prepare",
+      "seconds": 494.064072,
+      "http_wall_fraction": 0.5402816241108936,
+      "proportional_1000tps_seconds": 283.26317214185224,
+      "maximum_saving_if_eliminated_seconds": 494.064072,
+      "fraction_of_required_saving_if_eliminated": 1.2662836800726498,
+      "can_reach_target_by_this_phase_alone": true,
+      "required_phase_speedup_if_others_unchanged": 4.755393495114576
+    },
+    {
+      "phase": "Packed graph build",
+      "seconds": 0.057027999999999995,
+      "http_wall_fraction": 6.236272217704597e-05,
+      "proportional_1000tps_seconds": 0.03269602688475908,
+      "maximum_saving_if_eliminated_seconds": 0.057027999999999995,
+      "fraction_of_required_saving_if_eliminated": 0.00014616247122535773,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Packed graph allocation",
+      "seconds": 0.126744,
+      "http_wall_fraction": 0.00013860035175014933,
+      "proportional_1000tps_seconds": 0.07266650121838229,
+      "maximum_saving_if_eliminated_seconds": 0.126744,
+      "fraction_of_required_saving_if_eliminated": 0.0003248442213121053,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Packed FFN graph compute",
+      "seconds": 386.476723,
+      "http_wall_fraction": 0.4226299450155039,
+      "proportional_1000tps_seconds": 221.57980861228853,
+      "maximum_saving_if_eliminated_seconds": 386.476723,
+      "fraction_of_required_saving_if_eliminated": 0.9905378569256865,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Member finish",
+      "seconds": 23.923724,
+      "http_wall_fraction": 0.026161684668098605,
+      "proportional_1000tps_seconds": 13.716257331268082,
+      "maximum_saving_if_eliminated_seconds": 23.923724,
+      "fraction_of_required_saving_if_eliminated": 0.06131638179058358,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Packed graph retirement",
+      "seconds": 0.15227600000000002,
+      "http_wall_fraction": 0.0001665207596659861,
+      "proportional_1000tps_seconds": 0.08730483604376052,
+      "maximum_saving_if_eliminated_seconds": 0.15227600000000002,
+      "fraction_of_required_saving_if_eliminated": 0.00039028260623400043,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Member advance",
+      "seconds": 0.101225,
+      "http_wall_fraction": 0.00011069415992795609,
+      "proportional_1000tps_seconds": 0.05803561972030823,
+      "maximum_saving_if_eliminated_seconds": 0.101225,
+      "fraction_of_required_saving_if_eliminated": 0.00025943915532346983,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Other cohort step control",
+      "seconds": 4.223948,
+      "http_wall_fraction": 0.004619080024098496,
+      "proportional_1000tps_seconds": 2.421728227674552,
+      "maximum_saving_if_eliminated_seconds": 4.223948,
+      "fraction_of_required_saving_if_eliminated": 0.010825957038777572,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Cohort cleanup",
+      "seconds": 0.007939,
+      "http_wall_fraction": 8.681659033519816e-06,
+      "proportional_1000tps_seconds": 0.004551689651366037,
+      "maximum_saving_if_eliminated_seconds": 0.007939,
+      "fraction_of_required_saving_if_eliminated": 2.0347616242163764e-05,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "Between-call scheduler/other gap",
+      "seconds": 0.137997,
+      "http_wall_fraction": 0.00015090602111709713,
+      "proportional_1000tps_seconds": 0.07911821599944062,
+      "maximum_saving_if_eliminated_seconds": 0.137997,
+      "fraction_of_required_saving_if_eliminated": 0.00035368560254060624,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    },
+    {
+      "phase": "HTTP time outside cohort residency",
+      "seconds": 0.3129846779991112,
+      "http_wall_fraction": 0.00034226303780126905,
+      "proportional_1000tps_seconds": 0.17944440356275174,
+      "maximum_saving_if_eliminated_seconds": 0.3129846779991112,
+      "fraction_of_required_saving_if_eliminated": 0.0008021781228874053,
+      "can_reach_target_by_this_phase_alone": false,
+      "required_phase_speedup_if_others_unchanged": null
+    }
+  ],
+  "complete_report": {
+    "clock": "steady_cpu_wall",
+    "gpu_busy": "unmeasured",
+    "status": "complete",
+    "members": "4",
+    "cancelled_mask": "0",
+    "steps": "2560",
+    "not_ready_yields": "0",
+    "prepared_rows": "10608992",
+    "packed_rows": "10608992",
+    "wall_ms": "914143.569",
+    "begin_ms": "4871.892",
+    "step_ms": "909125.740",
+    "cleanup_ms": "7.939",
+    "scheduler_or_other_gap_ms": "137.997",
+    "prepare_ms": "494064.072",
+    "build_ms": "57.028",
+    "allocate_ms": "126.744",
+    "compute_ms": "386476.723",
+    "finish_ms": "23923.724",
+    "retire_ms": "152.276",
+    "advance_ms": "101.225",
+    "control_ms": "4223.948",
+    "calls_prepare": "10240",
+    "calls_build": "1305",
+    "calls_allocate": "1305",
+    "calls_compute": "1305",
+    "calls_finish": "5220",
+    "calls_retire": "1305",
+    "calls_advance": "5220",
+    "accounting_valid": "1"
+  },
+  "other_reports": [],
+  "limitations": [
+    "Prepare/compute/finish include existing API and synchronization work, not isolated GPU kernels.",
+    "Do not add step_ms or wall_ms to their constituent phases again.",
+    "Engram not-ready yields are counts, not I/O-wait durations.",
+    "A proportional target allocation is accounting, not a demonstrated feasible speedup.",
+    "Single-phase speedup bounds hold all other durations fixed; they do not predict overlap or contention."
+  ]
+}

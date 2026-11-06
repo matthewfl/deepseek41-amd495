@@ -1,5 +1,7 @@
 # Four-stream128K prefill: current stage ledger
 
+A completed [lightweight untraced wall profile](evidence/four128k-lightweight-wall/README.md) measured **573.333 TPS / 914.457 seconds**: member preparation 54.03%, packed FFN graph compute 42.26%, member finish 2.62%. These macro CPU-wall spans differ from the traced kernel-family attribution below. Preparation includes GPU execution, not just CPU setup. The previous timer-free control below remains the same-binary tracing comparison.
+
 The latest completed **untraced** control achieves **571.497 aggregate fresh
 tokens/s**, taking **917.393s** for four fresh131072-token prompts (524288total,
 zero cached). [Completed same-binary control](evidence/four128k-untraced-control/README.md).

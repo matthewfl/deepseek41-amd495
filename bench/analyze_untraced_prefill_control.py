@@ -78,11 +78,12 @@ def summarize(run):
         assert hashlib.sha256((run / "runtime" / name).read_bytes()).hexdigest() == expected, name
     initial = read(run / "initial-metrics.json")
     final = read(run / "final-metrics.json")
-    observations = []
-    for metrics in [initial, final]:
-        observations.append(metrics["backend"]["owner"]["route_observations"])
-    delta = {key: observations[1][key] - observations[0][key] for key in ["native", "total"]}
-    delta["native_fraction"] = delta["native"] / delta["total"] if delta["total"] else None
+    observations = [metrics["backend"].get("owner", {}).get("route_observations")
+                    for metrics in [initial, final]]
+    delta = None
+    if all(observations):
+        delta = {key: observations[1][key] - observations[0][key] for key in ["native", "total"]}
+        delta["native_fraction"] = delta["native"] / delta["total"] if delta["total"] else None
     pid = read(run / "control-result.json")["native_pid"]
     return {
         "artifact": str(run), "runtime_commit": snapshot["runtime_production_commit"],
@@ -92,6 +93,8 @@ def summarize(run):
         "request_message_hashes": [digest(s["request_messages"]) for s in streams],
         "telemetry": telemetry(run, start, end, pid),
         "journal_observation_delta": delta,
+        "journal_delta_unavailable_reason": (
+            "Missing initial or final owner observation; no zero baseline assumed" if delta is None else None),
         "baseline_experts": final["backend"]["baseline"],
         "final_optional_expert_bytes": final["backend"]["owner"]["optional_physical_bytes"],
     }
