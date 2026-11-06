@@ -80,8 +80,13 @@ compile has preserved BF16 operands, F32 accumulation and canonical BF16 output
 rounding in one fused dispatch, with actual gfx1151 WMMA instructions and no
 global F32 intermediate or separate transpose kernel. The generated code uses
 239 VGPRs and 18 KiB LDS without spills. A standalone, numerical-first native HIP
-comparison against rocBLAS is prepared; its CPU reference, physical layouts and
-launch ABI have passed independent source review. GPU timing is still pending.
+comparison against rocBLAS completed with full pre/post CPU-reference, FP64
+spot, guard and immutable-input checks passing. The default generated kernel
+measured 11.799 ms (14.560 TFLOP/s), versus rocBLAS at 7.097 ms
+(24.209 TFLOP/s), using 171.799 GFLOPs per call. Both paired rounds were slower
+(speedups 0.603x and 0.600x), failing the 1.20x component gate. It is not
+integrated. This rejects this default configuration, not all IREE tuning or
+compiler backends.
 See the [compile evidence](evidence/iree-qb-compile-first/compile-gate.json). No engine port,
 throughput gain or general IQ2 decoder fusion is established. Q_B alone is too
 small to close the system gap; this probes whether a different compiler can
