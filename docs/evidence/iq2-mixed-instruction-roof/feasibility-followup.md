@@ -16,7 +16,15 @@ Directly reusing the original decode expression with opaque runtime q/half value
 
 The live set also changes: canonical eight q+half packets nominally occupy24 scalar register words before pointers/address state and B staging, versus the old toy's two grid words/sign/F32scale. A source-only calculation cannot guarantee the same allocation class or zero scratch when adding these to the raw128-accumulator/64-operand-word kernel. Do not use padding, a register clamp or fake instructions to force a match. A faithful **register-only** whole-production mix diagnostic is therefore unavailable from this minimal repair; no same-resource or numerical qualification is claimed.
 
-## A narrower interpretable comparison, not authorized here
+## A narrower interpretable comparison: subsequently completed
+
+**Current status:** The proposed same-kernel weight-only control below was later
+implemented and measured. See [the completed experiment](../iq2-weight-only-runtime-arm/README.md):
+2.928120 ms full versus 2.040700 ms reuse (1.435x) in its synthetic fixture,
+with independent numerical checks and paired instruction traces. This historical
+proposal is not a pending task and must not trigger another implementation.
+It does not establish a deployable speedup or current production attribution.
+
 
 If a subsequent measurement is worthwhile, use a single runtime-arm canonical helper to compare weight-delivery+decode enabled versus first decoded Ag/Au tile reused, with a synthetic valid IQ2 matrix whose K64 weight tiles repeat exactly. Retain actual varying activation loads/stores, LDS fragments, ascending K16 WMMA, barriers, epilogue and output contract in both arms. Only subsequent weight load/decode/publication would be skipped. Both arms would be the **same compiled kernel**, hence share static resource allocation; inspect actual ISA/resources rather than assume successful lowering. Full output equivalence follows only after independent decode/matrix checks on the repeated-weight fixture. Branch cost and compiler movement remain explicit confounds.
 
