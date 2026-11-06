@@ -1,0 +1,510 @@
+{
+  "scope": "Offline only. Selected WGP1/SIMD0, first uniform candidate dispatch8. Shader ticks; realtime frequency0. Cached API/writer schema correspondence validated earlier, exact installed source commit unproven. No crossrun wall attribution.",
+  "span_ticks": 3989817,
+  "recorded_target_occupancy_matches_all_observed_waves": true,
+  "observed_waves": 16,
+  "WMMA_histogram": {
+    "5120": 16
+  },
+  "captured_text_note_equal_frozen": {
+    "text": true,
+    "note": true
+  },
+  "static_resource": {
+    "candidate_logical_VGPR": 256,
+    "private_bytes": 8,
+    "VGPR_spill_count": 1,
+    "baseline_logical_VGPR": 253,
+    "baseline_private_bytes": 0,
+    "LDS_bytes": 55296
+  },
+  "spilled_value": "wm*WTM = ((threadIdx.x>>5)&3)<<5, the epilogue M-row base; stored in prologue, reloaded after all80K64 steps. Not a raw32 scale or K-loop operand.",
+  "PCs": {
+    "0x53dff0": {
+      "instruction": "v_bfe_u32 v15, v0, 5, 2",
+      "hits": 16,
+      "decoder_stall_sum": 29,
+      "decoder_duration_sum": 45
+    },
+    "0x53e064": {
+      "instruction": "v_lshlrev_b32_e32 v17, 5, v15",
+      "hits": 16,
+      "decoder_stall_sum": 0,
+      "decoder_duration_sum": 16
+    },
+    "0x53ee14": {
+      "instruction": "scratch_store_b32 off, v17, off",
+      "hits": 16,
+      "decoder_stall_sum": 0,
+      "decoder_duration_sum": 16
+    },
+    "0x540d18": {
+      "instruction": "scratch_load_b32 v131, off, off",
+      "hits": 16,
+      "decoder_stall_sum": 0,
+      "decoder_duration_sum": 16
+    },
+    "0x540d2c": {
+      "instruction": "s_waitcnt vmcnt(0)",
+      "hits": 16,
+      "decoder_stall_sum": 7818,
+      "decoder_duration_sum": 7834
+    },
+    "0x540d30": {
+      "instruction": "v_add_nc_u32_e32 v135, s27, v131",
+      "hits": 16,
+      "decoder_stall_sum": 0,
+      "decoder_duration_sum": 16
+    },
+    "0x53f3ec": {
+      "instruction": "s_waitcnt lgkmcnt(3)",
+      "hits": 5120,
+      "decoder_stall_sum": 250832,
+      "decoder_duration_sum": 255952
+    },
+    "0x53f458": {
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[65:72], v[153:160], v[169:176], v[65:72]",
+      "hits": 5120,
+      "decoder_stall_sum": 217452,
+      "decoder_duration_sum": 222572
+    },
+    "0x53f608": {
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[1:8], v[153:160], v[169:176], v[1:8]",
+      "hits": 5120,
+      "decoder_stall_sum": 212932,
+      "decoder_duration_sum": 218052
+    }
+  },
+  "wave_scratch_lifetimes": [
+    {
+      "slot": 0,
+      "wave": 0,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 1353430,
+      "reload_wait_successful_issue": 1353774,
+      "reload_wait_stall": 344
+    },
+    {
+      "slot": 0,
+      "wave": 1,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 2371697,
+      "reload_wait_successful_issue": 2372192,
+      "reload_wait_stall": 495
+    },
+    {
+      "slot": 0,
+      "wave": 2,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 3335724,
+      "reload_wait_successful_issue": 3336074,
+      "reload_wait_stall": 350
+    },
+    {
+      "slot": 0,
+      "wave": 3,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 4291088,
+      "reload_wait_successful_issue": 4291983,
+      "reload_wait_stall": 895
+    },
+    {
+      "slot": 1,
+      "wave": 0,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 1353481,
+      "reload_wait_successful_issue": 1353775,
+      "reload_wait_stall": 294
+    },
+    {
+      "slot": 1,
+      "wave": 1,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 2371700,
+      "reload_wait_successful_issue": 2372193,
+      "reload_wait_stall": 493
+    },
+    {
+      "slot": 1,
+      "wave": 2,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 3335725,
+      "reload_wait_successful_issue": 3336067,
+      "reload_wait_stall": 342
+    },
+    {
+      "slot": 1,
+      "wave": 3,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 4291091,
+      "reload_wait_successful_issue": 4291985,
+      "reload_wait_stall": 894
+    },
+    {
+      "slot": 2,
+      "wave": 0,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 1353584,
+      "reload_wait_successful_issue": 1353957,
+      "reload_wait_stall": 373
+    },
+    {
+      "slot": 2,
+      "wave": 1,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 2367274,
+      "reload_wait_successful_issue": 2367626,
+      "reload_wait_stall": 352
+    },
+    {
+      "slot": 2,
+      "wave": 2,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 3340747,
+      "reload_wait_successful_issue": 3341410,
+      "reload_wait_stall": 663
+    },
+    {
+      "slot": 2,
+      "wave": 3,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 4290954,
+      "reload_wait_successful_issue": 4291427,
+      "reload_wait_stall": 473
+    },
+    {
+      "slot": 3,
+      "wave": 0,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 1353585,
+      "reload_wait_successful_issue": 1353951,
+      "reload_wait_stall": 366
+    },
+    {
+      "slot": 3,
+      "wave": 1,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 2367271,
+      "reload_wait_successful_issue": 2367624,
+      "reload_wait_stall": 353
+    },
+    {
+      "slot": 3,
+      "wave": 2,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 3340749,
+      "reload_wait_successful_issue": 3341409,
+      "reload_wait_stall": 660
+    },
+    {
+      "slot": 3,
+      "wave": 3,
+      "scratch_store_hits": 1,
+      "scratch_load_hits": 1,
+      "K_loop_WMMA": 5120,
+      "store_precedes_all_WMMA": true,
+      "reload_follows_all_WMMA": true,
+      "reload_wait_first_attempt": 4290957,
+      "reload_wait_successful_issue": 4291428,
+      "reload_wait_stall": 471
+    }
+  ],
+  "scratch_reload_wait_union": {
+    "ticks": 3422,
+    "intervals": 6,
+    "longest": [
+      {
+        "begin": 4290954,
+        "end": 4291985,
+        "ticks": 1031
+      },
+      {
+        "begin": 3340747,
+        "end": 3341410,
+        "ticks": 663
+      },
+      {
+        "begin": 1353430,
+        "end": 1353957,
+        "ticks": 527
+      },
+      {
+        "begin": 2371697,
+        "end": 2372193,
+        "ticks": 496
+      },
+      {
+        "begin": 2367271,
+        "end": 2367626,
+        "ticks": 355
+      },
+      {
+        "begin": 3335724,
+        "end": 3336074,
+        "ticks": 350
+      }
+    ]
+  },
+  "all_currently_resident_in_scratch_reload_wait": {
+    "ticks": 525,
+    "intervals": 2,
+    "longest": [
+      {
+        "begin": 4291091,
+        "end": 4291427,
+        "ticks": 336
+      },
+      {
+        "begin": 1353585,
+        "end": 1353774,
+        "ticks": 189
+      }
+    ]
+  },
+  "all_currently_resident_in_other_vmem_wait": {
+    "ticks": 59624,
+    "intervals": 947,
+    "longest": [
+      {
+        "begin": 330653,
+        "end": 343698,
+        "ticks": 13045
+      },
+      {
+        "begin": 1412448,
+        "end": 1421627,
+        "ticks": 9179
+      },
+      {
+        "begin": 3362895,
+        "end": 3366803,
+        "ticks": 3908
+      },
+      {
+        "begin": 2406999,
+        "end": 2410354,
+        "ticks": 3355
+      },
+      {
+        "begin": 1423747,
+        "end": 1425347,
+        "ticks": 1600
+      },
+      {
+        "begin": 347447,
+        "end": 348722,
+        "ticks": 1275
+      },
+      {
+        "begin": 345126,
+        "end": 346045,
+        "ticks": 919
+      },
+      {
+        "begin": 1361745,
+        "end": 1362331,
+        "ticks": 586
+      }
+    ]
+  },
+  "all_currently_resident_in_LGKM_or_WMMA_stall": {
+    "ticks": 44222,
+    "intervals": 6257,
+    "longest": [
+      {
+        "begin": 325626,
+        "end": 326852,
+        "ticks": 1226
+      },
+      {
+        "begin": 326877,
+        "end": 327623,
+        "ticks": 746
+      },
+      {
+        "begin": 327912,
+        "end": 328579,
+        "ticks": 667
+      },
+      {
+        "begin": 1388300,
+        "end": 1388902,
+        "ticks": 602
+      },
+      {
+        "begin": 3353413,
+        "end": 3353511,
+        "ticks": 98
+      },
+      {
+        "begin": 2385437,
+        "end": 2385534,
+        "ticks": 97
+      },
+      {
+        "begin": 4307448,
+        "end": 4307538,
+        "ticks": 90
+      },
+      {
+        "begin": 3447506,
+        "end": 3447576,
+        "ticks": 70
+      }
+    ]
+  },
+  "no_decoded_successful_issue": {
+    "ticks": 2444971,
+    "intervals": 361007,
+    "longest": [
+      {
+        "begin": 1162348,
+        "end": 1218597,
+        "ticks": 56249
+      },
+      {
+        "begin": 330653,
+        "end": 343698,
+        "ticks": 13045
+      },
+      {
+        "begin": 1412448,
+        "end": 1421627,
+        "ticks": 9179
+      },
+      {
+        "begin": 2393685,
+        "end": 2402233,
+        "ticks": 8548
+      },
+      {
+        "begin": 1223586,
+        "end": 1229843,
+        "ticks": 6257
+      },
+      {
+        "begin": 3362895,
+        "end": 3366803,
+        "ticks": 3908
+      },
+      {
+        "begin": 2406999,
+        "end": 2410354,
+        "ticks": 3355
+      },
+      {
+        "begin": 1370099,
+        "end": 1372588,
+        "ticks": 2489
+      }
+    ]
+  },
+  "event_type_counts": {
+    "7": 2,
+    "16": 22,
+    "12": 489,
+    "13": 489,
+    "9": 1,
+    "10": 1
+  },
+  "trace_stall_markers_cached_schema": [
+    {
+      "byte_offset": 0,
+      "flags": 0,
+      "kind": "event",
+      "me_id": 0,
+      "payload": 0,
+      "pipe_id": 0,
+      "time": 1223493,
+      "type": 9
+    },
+    {
+      "byte_offset": 0,
+      "flags": 0,
+      "kind": "event",
+      "me_id": 0,
+      "payload": 0,
+      "pipe_id": 0,
+      "time": 1229826,
+      "type": 10
+    }
+  ],
+  "realtime_frequency": 0,
+  "fixture_differences": [
+    "Raw32 capture uses varying synthetic IQ2 weights, BF16 hidden output, candidate WTYPE148, first numerical uniform call after one baseline call.",
+    "New weight-reuse paired capture uses repeated-K64 weights, one runtime-arm diagnostic kernel and F32 output; it is not a matched baseline for this old candidate.",
+    "Old baseline ATT is another binary/process with baseline-only override and different dispatch/cache history; no fixedclock control.",
+    "16MiB old capture buffer versus64MiB new pairedcapture; old trace contains cached-schema TTstall begin/end and DIDTstall events.",
+    "Warm matched timing remains uniform1.0177x/hot0.9925x with spillincluded."
+  ],
+  "decision": "No evidence that this once-per-wave epilogue reload masked a large repeated-prefetch benefit. No new no-spill repair or GPU test justified.",
+  "metadata_sanity_caveat": "Cached writer duplicates num_insts/num_stitched; separate entry/end/PC/codeobject/WMMA/occupancy/CSV checks used.",
+  "sha256": {
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/ui_output_agent_49988_dispatch_8/code.json": "d7ecd070202f10261b8d550aa9878de05b1c4c32b64c87bf10d0f68c4318e008",
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/ui_output_agent_49988_dispatch_8/occupancy.json": "43177d6431571beba0f596ec1c382d2a0964a7e4a0fe899737e456cb229c6c16",
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-att/candidate_gfx1151_code_object_id_2.out": "34cb5dbe263ce2c79191e1db72f6623baff039f50629a9320def5e54bf12a6f2",
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-gu-control/gfx1151.hsaco": "34cb5dbe263ce2c79191e1db72f6623baff039f50629a9320def5e54bf12a6f2",
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-gu-control/gu-control.cu": "d4025532efa8738b7a7b3c377f7a18c7f8bf61e2f66d4c3b2926ec7d99e9f9da",
+    "/home/llm-server/.cache/ds41-runs/iq2-raw32scale-sroa-gu-control/raw32-isa.txt": "d7f6739924806574de885653c27ff8b41edaf6637f1965b567ed7600ad624135"
+  }
+}
