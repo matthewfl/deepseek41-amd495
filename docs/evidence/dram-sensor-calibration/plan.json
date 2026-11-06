@@ -1,0 +1,19 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "--save-temps",
+    "/home/llm-server/.cache/ds41-runs/dram-sensor-calibration-v1/probe.cu",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/dram-sensor-calibration-v1/probe"
+  ],
+  "source_sha256": "9c2950fbc32aae4b598edf5fde0fab5858d261442b744cfcd33f68d5c4befd5f",
+  "binary_sha256": "3c70fb757b2f6ffa6810e363a4106f6b68b32d41d8d45edfc972aeab5c215f59",
+  "codeobject_sha256": "d39d4df070bda81ff1f6c43ef660f1572e1399e50014160473f78c82bbf78fce",
+  "baseline_binary_sha256": "47eaaaec90e88b457ef093664a7d4aea131ffbc699ea327820b8fd5c8b2d15bd",
+  "device_text_sha256": "b2bfa07cbe453624f09cca5ca777dcb9f21e7ac4cf28d036d832068952773974",
+  "device_text_equal": true,
+  "GPU_executed": false
+}
