@@ -38,16 +38,19 @@ These tests use existing model-free fixtures and the current runtime, without lo
 
 ### Routed FFN: 8192 synthetic rows, 48 native / 336 compact experts
 
+These current measurements resolve the FFN libraries from the frozen 464.515 TPS runtime. They supersede the older fixture counter table; they do not establish the full-run mixture's bandwidth.
+
 |Stage|Read GB|Write GB|Counter-pass ms|Useful TFLOP|Request GB/s|Useful TFLOP/s|
 |---|---:|---:|---:|---:|---:|---:|
-|compact_gu|10.089|0.236|114.328|2.0294|90.3|17.75|
-|native_gu|3.346|0.032|29.973|0.2899|112.7|9.67|
-|compact_down|7.537|0.880|63.010|1.0147|133.6|16.10|
-|native_down|0.487|0.125|14.155|0.1450|43.2|10.24|
+|compact_gu|10.35850|0.235764|114.8902|2.029372|92.212|17.664|
+|native_gu|3.872752|0.029754|20.92776|0.289910|186.475|13.853|
+|compact_down|7.519907|0.879676|64.25396|1.014686|130.725|15.792|
+|native_down|0.465991|0.124875|9.78320|0.144955|60.396|14.817|
+|Sum of these four samples|22.217150|1.270069|209.85512|3.478923|111.921|16.578|
 
-All fixture correctness checks passed. These rows do not approach the **245.314 GB/s** validated streaming read reference. Thus they do not demonstrate DDR saturation, and simply prefetching more bytes is not yet justified. Native GU/down achieve substantially less arithmetic throughput than compact GU/down, despite lower or similar request rates: operand decoding, instruction dependencies, LDS delivery, occupancy and padding are candidate explanations. Counters alone cannot choose between them.
+The total rate divides total requested bytes by total sampled duration; it does not add rates. All fixture correctness checks passed. The read-only **245.314 GB/s** streaming reference is not a mixed read/write roof. These request counts do not prove DDR saturation or establish idle fractions. Native GU requested reads increased relative to the historical sample even while its measured duration fell; the packet loader's instruction reduction must not be described as a demonstrated traffic reduction. See the [current four-stage receipts](evidence/routed-ffn-current-bc393/README.md) for separate read/write rates, exact dispatch selection, provenance and limitations.
 
-### Attention: 2048 queries, 64 heads, dimension 512, 640 attended entries
+### Historical two-pass attention: 2048 queries, 64 heads, dimension 512, 640 attended entries
 
 |Stage|Read GB|Write GB|Counter-pass ms|Useful GFLOP|Request GB/s|
 |---|---:|---:|---:|---:|---:|
@@ -56,7 +59,7 @@ All fixture correctness checks passed. These rows do not approach the **245.314 
 |Softmax|0.336|0.168|4.550|not counted|110.6|
 |PV|1.274|0.268|11.612|85.899|132.7|
 
-Total requests are **4.116 GB in 33.106 ms**, or **124.3 GB/s**. This is a late-context representative case, not the entire mixed attention schedule. Softmax and pack have real arithmetic despite no dot FLOPs being charged here. A representative Q_B counter pass subsequently measured 589.619 MB read and 134.218 MB write in 6.654 ms: 108.77 GB/s of requests and 25.82 useful TFLOP/s. This is below the streaming reference and far below the 2684.355 MB logical tiled-read estimate. Correction: exact full-symbol comparison shows all four selected serving Q_B samples use the SAME SIA1/SU32/SUM0/SUS256/MKFGSU256 implementation; prior SIA3/SUM256 prose was wrong. Actual GGML Q_B first-op control subsequently passed full67,108,864-element equality and64 FP64 samples, and measured596.473MB read/133.857MB write in6.737840ms (108.392GB/s requests,25.498TF/s) on dispatch5. Its geometry/precision/symbol match the selected serving Q_B, but legacy-pool/cache/power context remains model-free. This does not establish global dense/server DDR bandwidth. See current128k-dense-role-audit/qb-gcea-result.json. Other dense/indexer roles still require their own scope-specific receipts.
+This historical table does not measure the current fused attention implementation. Total requests are **4.116 GB in 33.106 ms**, or **124.3 GB/s**. This is a late-context representative case, not the entire mixed attention schedule. Softmax and pack have real arithmetic despite no dot FLOPs being charged here. A representative Q_B counter pass subsequently measured 589.619 MB read and 134.218 MB write in 6.654 ms: 108.77 GB/s of requests and 25.82 useful TFLOP/s. This is below the streaming reference and far below the 2684.355 MB logical tiled-read estimate. Correction: exact full-symbol comparison shows all four selected serving Q_B samples use the SAME SIA1/SU32/SUM0/SUS256/MKFGSU256 implementation; prior SIA3/SUM256 prose was wrong. Actual GGML Q_B first-op control subsequently passed full67,108,864-element equality and64 FP64 samples, and measured596.473MB read/133.857MB write in6.737840ms (108.392GB/s requests,25.498TF/s) on dispatch5. Its geometry/precision/symbol match the selected serving Q_B, but legacy-pool/cache/power context remains model-free. This does not establish global dense/server DDR bandwidth. See current128k-dense-role-audit/qb-gcea-result.json. Other dense/indexer roles still require their own scope-specific receipts.
 
 ## Stage targets for 1000 aggregate tokens/s
 
