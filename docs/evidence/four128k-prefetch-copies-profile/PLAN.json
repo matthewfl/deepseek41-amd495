@@ -1,0 +1,30 @@
+{
+  "status": "running: server startup, controller waiting for readiness",
+  "reference": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1",
+  "scope": "same four fresh131072-token diverse prompts, capacity401408/fourstreams, member2048, 524288 fresh tokens, zero cached",
+  "activation_precision": "unchanged",
+  "power_policy": "unchanged balanced",
+  "threads": 32,
+  "diagnostic_payload_readbacks": false,
+  "timing": "same kernel+marker instrumentation as baseline; no HIP API trace overhead added",
+  "launch_gate": "All intended production changes reviewed, maintained stager gates passed, final main build terminal0, immutable executable/DSO snapshot hashes and source commit recorded; no pending GPU jobs",
+  "intended_changes": [
+    "qualified aligned CONCAT GPU copy",
+    "qualified direct indexer score topk input",
+    "native BIG packet prefetch ONLY if final production ISA/stager gates pass",
+    "fresh HC collapse CONT removal ONLY if stager gate passes"
+  ],
+  "not_authorized_by_plan": "Do not start from mutable build output or write a launch/snapshot receipt before actually freezing it",
+  "excluded_changes": {
+    "generic_CPY": "deferred: no remaining source-qualified current large contiguous CPY caller after eliminating scorer and HC collapse CONT; original CPY implementation restored",
+    "FP32_HC_Lt": "library-only candidate not serving-qualified, unchanged"
+  },
+  "runtime_commit": "bfbfe6421bc57c90a27349ad46dbfbac5ebad7ad",
+  "build_session": 94621,
+  "combined_stager_session": 92142,
+  "launcher_session": 8441,
+  "controller_session": 40715,
+  "sampler_session": 29591,
+  "analysis_session": 44750,
+  "native_pid": 495714
+}
