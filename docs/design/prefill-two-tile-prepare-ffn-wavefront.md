@@ -191,3 +191,9 @@ wavefront serving merely because the aggregate max illustration approaches1000.
 If it wins, the next gate is an actual two-tile/two-layer state+journal/reference
 fixture, followed by complete phase-owner sizing; no full model load is needed
 for those gates. No current result proves the overlap or admission.
+
+## First necessary concurrency control completed
+
+The [complete packed FFN plus four current fused64 attention control](../evidence/ffn-current-fused64-overlap/README.md) now passes full serial/concurrent output, journal, input-immutability, attention FP64 and allocation-refund checks. Two windows per arm give 402.215 ms serial versus 377.782 ms concurrent (1.0647x). This is a modest packet-level observation, not the near-perfect overlap assumed in the 993 TPS illustration. Independent streams alone do not prove concurrent wave execution; kernel-interval attribution is pending a separately scoped trace.
+
+This pair omits dense projections, indexer, HC, Engram and chronological state updates, and its controlled native-route fraction differs from the serving run. It therefore does not qualify the full-PREP wavefront or prove its impossibility. No serving scheduler rewrite is justified by this result alone. The next step is a bounded trace of the same diagnostic binary to distinguish limited temporal overlap from interference during overlapping intervals, preserving untraced timing as the performance evidence.
