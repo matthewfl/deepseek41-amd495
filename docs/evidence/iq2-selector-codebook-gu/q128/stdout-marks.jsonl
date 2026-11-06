@@ -1,0 +1,57 @@
+{"mono_ns": 201585078062772, "line": ""}
+{"mono_ns": 201585078160812, "line": "This GDB supports auto-downloading debuginfo from the following URLs:"}
+{"mono_ns": 201585078176222, "line": "  <https://debuginfod.archlinux.org>"}
+{"mono_ns": 201585078184602, "line": "Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]"}
+{"mono_ns": 201585078192122, "line": "Debuginfod has been disabled."}
+{"mono_ns": 201585078198392, "line": "To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit."}
+{"mono_ns": 201585094861552, "line": "[Thread debugging using libthread_db enabled]"}
+{"mono_ns": 201585094879702, "line": "Using host libthread_db library \"/usr/lib/libthread_db.so.1\"."}
+{"mono_ns": 201586187625969, "line": "RESOURCE arm0 threads256 registers253 LDS55296 private0"}
+{"mono_ns": 201586187733199, "line": "RESOURCE arm1 threads256 registers253 LDS55296 private0"}
+{"mono_ns": 201586197495799, "line": "CHECK canonical_vs_selector_F32_poisoned bytes9437184 bitexact1"}
+{"mono_ns": 201586200046989, "line": "CHECK F32_vs_CPUdecoded_BF16_GEMM_poisoned bytes9437184 bitexact1"}
+{"mono_ns": 201586208424769, "line": "CHECK canonical_vs_selector_full_hidden bytes4718592 bitexact1"}
+{"mono_ns": 201586208915739, "line": "CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes4718592 bitexact1"}
+{"mono_ns": 201586209898679, "line": "CHECK hidden_phasebefore_timing words2359296 finite1 nonzero2359296 no_NaN_poison1"}
+{"mono_ns": 201586213081999, "line": "CHECK FP64spots32 NMSE3.12956613583e-10 CPUdecoded_words188743680 queries128"}
+{"mono_ns": 201586235046428, "line": "IMMUTABLE gate bytes24330240 fnv1a649a1707d10b3e4138 exact1"}
+{"mono_ns": 201586256201537, "line": "IMMUTABLE up bytes24330240 fnv1a64c8c9c29281cb9b2d exact1"}
+{"mono_ns": 201586329587835, "line": "IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1"}
+{"mono_ns": 201586332204755, "line": "IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1"}
+{"mono_ns": 201586332225925, "line": "IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1"}
+{"mono_ns": 201586332243225, "line": "IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1"}
+{"mono_ns": 201586332263745, "line": "IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1"}
+{"mono_ns": 201586332272365, "line": "BEGIN phasewarmup arm0 window-1 queries128"}
+{"mono_ns": 201589351460865, "line": "WINDOW phasewarmup arm0 window-1 queries128 launches1100 elapsed_ms3002.52577 mean_ms2.72956888 hidden_only1"}
+{"mono_ns": 201589351504495, "line": "BEGIN phasewarmup arm1 window-1 queries128"}
+{"mono_ns": 201592371724725, "line": "WINDOW phasewarmup arm1 window-1 queries128 launches1224 elapsed_ms3001.58522 mean_ms2.45227551 hidden_only1"}
+{"mono_ns": 201592371763495, "line": "BEGIN phasetiming arm0 window0 queries128"}
+{"mono_ns": 201593378076555, "line": "WINDOW phasetiming arm0 window0 queries128 launches368 elapsed_ms1001.06397 mean_ms2.72028252 hidden_only1"}
+{"mono_ns": 201593378096265, "line": "BEGIN phasetiming arm1 window1 queries128"}
+{"mono_ns": 201594384279485, "line": "WINDOW phasetiming arm1 window1 queries128 launches416 elapsed_ms1000.60753 mean_ms2.40530656 hidden_only1"}
+{"mono_ns": 201594384297295, "line": "BEGIN phasetiming arm1 window2 queries128"}
+{"mono_ns": 201595390494265, "line": "WINDOW phasetiming arm1 window2 queries128 launches416 elapsed_ms1000.35345 mean_ms2.40469579 hidden_only1"}
+{"mono_ns": 201595390511495, "line": "BEGIN phasetiming arm0 window3 queries128"}
+{"mono_ns": 201596397827955, "line": "WINDOW phasetiming arm0 window3 queries128 launches368 elapsed_ms1002.22101 mean_ms2.72342665 hidden_only1"}
+{"mono_ns": 201596397844715, "line": "BEGIN phasetiming arm0 window4 queries128"}
+{"mono_ns": 201597404139775, "line": "WINDOW phasetiming arm0 window4 queries128 launches377 elapsed_ms1001.13269 mean_ms2.65552437 hidden_only1"}
+{"mono_ns": 201597404157435, "line": "BEGIN phasetiming arm1 window5 queries128"}
+{"mono_ns": 201598412582015, "line": "WINDOW phasetiming arm1 window5 queries128 launches389 elapsed_ms1002.54029 mean_ms2.5772244 hidden_only1"}
+{"mono_ns": 201598412626545, "line": "BEGIN phasetiming arm1 window6 queries128"}
+{"mono_ns": 201599418487195, "line": "WINDOW phasetiming arm1 window6 queries128 launches403 elapsed_ms1000.51017 mean_ms2.48265551 hidden_only1"}
+{"mono_ns": 201599418504835, "line": "BEGIN phasetiming arm0 window7 queries128"}
+{"mono_ns": 201600425437475, "line": "WINDOW phasetiming arm0 window7 queries128 launches377 elapsed_ms1001.72278 mean_ms2.6570896 hidden_only1"}
+{"mono_ns": 201600426204545, "line": "CHECK canonical_vs_selector_full_hidden bytes4718592 bitexact1"}
+{"mono_ns": 201600426838435, "line": "CHECK hidden_vs_CPUdecoded_BF16_GEMM bytes4718592 bitexact1"}
+{"mono_ns": 201600427923545, "line": "CHECK hidden_phaseafter_timing words2359296 finite1 nonzero2359296 no_NaN_poison1"}
+{"mono_ns": 201600449072304, "line": "IMMUTABLE gate bytes24330240 fnv1a649a1707d10b3e4138 exact1"}
+{"mono_ns": 201600470479774, "line": "IMMUTABLE up bytes24330240 fnv1a64c8c9c29281cb9b2d exact1"}
+{"mono_ns": 201600544414461, "line": "IMMUTABLE activation bytes83886080 fnv1a64ef08c8d8b62fbeab exact1"}
+{"mono_ns": 201600547095521, "line": "IMMUTABLE src bytes4096 fnv1a64fd6b69c4ec4959ce exact1"}
+{"mono_ns": 201600547114571, "line": "IMMUTABLE dst bytes4096 fnv1a64b132ca6ceb3d4c25 exact1"}
+{"mono_ns": 201600547144051, "line": "IMMUTABLE bounds bytes36 fnv1a647c5dd472c0c49fa9 exact1"}
+{"mono_ns": 201600547163011, "line": "IMMUTABLE desc bytes32 fnv1a6466b04c3323ce3f25 exact1"}
+{"mono_ns": 201600547169551, "line": "PASS canonical IQ2 GU same BM128 BN128 WTM32 WTN64 q128 hiddenBF16 nonzero immutable1"}
+{"mono_ns": 201600577652860, "line": "[Inferior 1 (process 565183) exited normally]"}
+{"mono_ns": 201600578388640, "line": "From                To                  Syms Read   Shared Object Library"}
+{"mono_ns": 201600578408010, "line": "0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2"}

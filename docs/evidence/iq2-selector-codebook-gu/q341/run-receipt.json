@@ -1,0 +1,34 @@
+{
+  "queries": 341,
+  "command": [
+    "timeout",
+    "--kill-after=5s",
+    "120s",
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "run",
+    "-ex",
+    "info sharedlibrary",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/fixture",
+    "341"
+  ],
+  "returncode": 0,
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/fixture": "280bc3c76cc30f41835dae8747d7697b7c50463ebc44b5220dbf147fd2c86766",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/selector-gu.cu": "f7a8a1da8ec18e016aadfabe3bad1d85480401904c59f57dff1a57032634da84",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/fixture.inc": "c09f5461eb045544ff90eb83fe32db3e99d3f00f5d132e8dc720aa39e8e8c303",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/selector-codebooks.inc": "8a26ca3843acfc9cd577e1377138bc525d30ca77c91be938fc479e08cfc5d729",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/selector-gu-hip-amdgcn-amd-amdhsa-gfx1151.out": "a9afaa2c5476660583f1931f65e1635f737213ff7f5c5d6de273bf6fa64faca1",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/libggml-base.so.0": "a4b3036b657a7e386cb53a2673a3cf5fd03f93427fa15d01a16491b33cfda889",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-codebook-gu-v2/libggml-hip.so.0": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987"
+  }
+}
