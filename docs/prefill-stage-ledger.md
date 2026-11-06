@@ -474,3 +474,21 @@ run, extra profile or fence variants follow. Removing these unnecessary global
 fence obligations does not deliver a material runtime gain in this control.
 Original runner76087 is terminal; frozen receipts are in
 `~/.cache/ds41-runs/iq2-routed-local-barrier-host-v2`. Production is unchanged.
+
+### Independent dense Q_B filtered-read measurement
+
+One model-free production-shaped BF16 Q_B operation (M32768,N2048,K1280;
+F32 accumulation/BF16 output) ran eight ten-GEMM packets, with two-second
+start spacing and quiet response windows. All67,108,864 output words,64FP64
+spots and weight/input immutability checks pass; original38060 exited normally.
+The low-range read-integral/background/recovery/sample-resolution gates pass.
+
+The firmware-read estimate is145.621MB/GEMM, with observed-background/edge
+range101.792–169.501MB. Mean event duration is7.171113ms/GEMM, yielding
+20.307GB/s readmetric divided by active time (14.195–23.637GB/s range) and
+23.957 useful TFLOP/s. The2.684GB logical tiled-read census is not external
+DDR bytes. Writes are unmeasured, and spaced synthetic execution/cache/clocks
+differ from serving; this does not replace the detailed server dense row or
+prove total-memory bandwidth utilization. It does undermine a strategy based
+solely on treating that logical-read census as saturated physical DDR.
+Frozen raw samples/receipts: `~/.cache/ds41-runs/qb-sensor-integral-v1`.
