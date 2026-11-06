@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate one pinned libstrix-derived DS41 compile/resource probe. No GPU."""
 import argparse,pathlib,json,hashlib,subprocess
-p=argparse.ArgumentParser();p.add_argument('--external',type=pathlib.Path,default=pathlib.Path('/home/llm-server/.cache/ds41-external/libstrix'));p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');p.add_argument('--pv-schedule-fence',action='store_true');p.add_argument('--qk-schedule-fence',action='store_true');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
+p=argparse.ArgumentParser();p.add_argument('--external',type=pathlib.Path,default=pathlib.Path('/home/llm-server/.cache/ds41-external/libstrix'));p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--compile',action='store_true');p.add_argument('--pv-schedule-fence',action='store_true');p.add_argument('--qk-schedule-fence',action='store_true');p.add_argument('--packet-key-first',action='store_true');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
 assert subprocess.check_output(['git','-C',str(a.external),'rev-parse','HEAD'],text=True).strip()=='ecdd961291f8bc15ff62d239afd409ef3d42713c'
 s=(a.external/'csrc/attn/qsa_union_bf16.hip').read_text();start=s.index('template <int D, int G, int BN, int ROWS, typename XT, bool F16 = false>');end=s.index('\n}  // namespace',start);s=s[start:end]
 start=s.index('    uint16_t* __restrict__ out');s='extern "C" __global__ __launch_bounds__(512,1) void ds41_fused_union_probe(\n'+s[start:]
@@ -27,6 +27,11 @@ if a.pv_schedule_fence:
 if a.qk_schedule_fence:
  needle='s[j] = wmma_f16(kf, qf[kk], s[j]);'
  assert needle in s;s=s.replace(needle,needle+'\n        __builtin_amdgcn_sched_barrier(0); // Same scoped-fragment scheduling gate for QK.')
+if a.packet_key_first:
+ old='const int koff = ch / (D / 8), kd = (ch % (D / 8)) * 8;'
+ assert old in s;s=s.replace(old,'const int koff = ch % BN, kd = (ch / BN) * 8;')
+ old='const int kkey = ch / (D / 8), kd = (ch % (D / 8)) * 8;'
+ assert old in s;s=s.replace(old,'const int kkey = ch % BN, kd = (ch / BN) * 8;')
 common=a.external/'csrc/strix_common.h';source=a.output/'probe.cu';source.write_text('// SPDX-License-Identifier: MIT\n// Derived from pinned libstrix; see accompanying LICENSE/plan. DS41 private probe.\n#include "'+str(common)+'"\nusing namespace strix;\n'+s+'\n')
 (a.output/'LICENSE').write_text((a.external/'LICENSE').read_text())
 cmd=['/opt/rocm/bin/hipcc','-O3','-std=c++17','--offload-arch=gfx1151','-c',str(source),'-o',str(a.output/'probe.o')]

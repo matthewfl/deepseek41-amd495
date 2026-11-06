@@ -1,0 +1,45 @@
+{
+  "artifact": "/home/llm-server/.cache/ds41-runs/ds41-union-key-first",
+  "normal0_sessions": {
+    "numeric_compile": 83502,
+    "numeric_GDB": 79603,
+    "matched_compile": 23587,
+    "matched_GDB": 89152
+  },
+  "resource": {
+    "VGPR": 193,
+    "SGPR": 28,
+    "LDS": 57632,
+    "private": 0,
+    "spills": 0,
+    "actual_scratch": 0
+  },
+  "matched_consumer_instruction_words_equal_resource": true,
+  "kernel_codeobject_sha256": "e41c869902fe79bce203050a4e5145e38a92575c71c6297d641cd657b24c7a01",
+  "source_sha256": "f8c8845dbdaff7148e5fcb36e55c305e071d81f53ea10089c83bacbb2a5c9f39",
+  "old_source_sha256": "7b506a646df7b05e65dd2e1b33326a8ccb0c784f51fe94bba0172ee771739518",
+  "numeric_lines": [
+    "OLD_IDENTITY actualpair words65536 mismatches0",
+    "CASE actualpair rows2 selected512 union0921 magnitude0.08 sink-4 output_words65536 globalF16P_NMSE1.87852780047e-08 maxabs1.47800892591e-06 FP64full_NMSE2.07756674401e-08 maxabs1.20671013362e-06 finite1 owner_bytes34087300",
+    "OLD_IDENTITY singlequery words32768 mismatches0",
+    "CASE singlequery rows1 selected512 union0640 magnitude0.08 sink-4 output_words32768 globalF16P_NMSE1.99735780014e-08 maxabs1.42298085848e-06 FP64full_NMSE2.02092177616e-08 maxabs1.11772195126e-06 finite1 owner_bytes33889668",
+    "OLD_IDENTITY oddtail words98304 mismatches0",
+    "CASE oddtail rows3 selected512 union0921 magnitude0.08 sink-4 output_words98304 globalF16P_NMSE2.10347547773e-08 maxabs1.61188654602e-06 FP64full_NMSE2.00970841235e-08 maxabs1.24459586879e-06 finite1 owner_bytes34292232",
+    "OLD_IDENTITY partialcompressed words65536 mismatches0",
+    "CASE partialcompressed rows2 selected7 union0139 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.75416557309e-08 maxabs4.16114926338e-06 FP64full_NMSE2.11636165443e-08 maxabs2.74797724153e-06 finite1 owner_bytes34087300",
+    "OLD_IDENTITY rawonly words65536 mismatches0",
+    "CASE rawonly rows2 selected0 union0129 magnitude0.1 sink-4 output_words65536 globalF16P_NMSE1.57746976166e-08 maxabs4.68941289e-06 FP64full_NMSE1.78503712435e-08 maxabs3.15680653998e-06 finite1 owner_bytes34087300",
+    "OLD_IDENTITY logitstress words65536 mismatches0",
+    "CASE logitstress rows2 selected512 union0921 magnitude0.8 sink-1e+03 output_words65536 globalF16P_NMSE3.8171944935e-08 maxabs2.32085585594e-05 FP64full_NMSE4.26819605807e-08 maxabs1.6409334517e-05 finite1 owner_bytes34087300",
+    "OLD_IDENTITY sinkdominated words65536 mismatches0",
+    "CASE sinkdominated rows2 selected512 union0921 magnitude0.8 sink1e+03 output_words65536 globalF16P_NMSE0 maxabs0 FP64full_NMSE0 maxabs0 finite1 owner_bytes34087300"
+  ],
+  "matched_lines": [
+    "CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 words16777216 full_NMSE1.92736979453e-08 maxabs2.1243467927e-06 union_membership_exact1",
+    "FP64 spots32 baseline_NMSE1.23267113682e-08 candidate_NMSE1.62213349659e-08 maxabs4.8659441097e-07/6.11794679511e-07",
+    "RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-3-source-2-frontier-65536.i32 T512 base_ms5.92398024 candidate_with_GPUunion_ms5.5392673 speedup1.06945195 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1",
+    "CHECK file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 words16777216 full_NMSE1.89498072979e-08 maxabs2.05938704312e-06 union_membership_exact1",
+    "FP64 spots32 baseline_NMSE1.7100610529e-08 candidate_NMSE2.05217249709e-08 maxabs6.05778373403e-07/6.15115279942e-07",
+    "RESULT file/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-2-source-14-frontier-65536.i32 T512 base_ms5.64686203 candidate_with_GPUunion_ms6.75725985 speedup0.835673359 coexist_owner_bytes332180736 commonQpack_postRoPE_excluded1 no_prod_admission1"
+  ]
+}

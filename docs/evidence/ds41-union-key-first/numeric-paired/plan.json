@@ -1,0 +1,30 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-std=c++17",
+    "-march=native",
+    "--offload-arch=gfx1151",
+    "/home/llm-server/.cache/ds41-runs/ds41-union-key-first/numeric-paired/control.cu",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/ds41-union-key-first/numeric-paired/control"
+  ],
+  "kernel_source_sha256": "f8c8845dbdaff7148e5fcb36e55c305e071d81f53ea10089c83bacbb2a5c9f39",
+  "host_sha256": "603480b38abf802ba04ff14d6b551126eddcf0cbd12b1c391be95fd3533fb130",
+  "selection": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-2-frontier-65536.i32",
+  "selection_sha256": "4c70b5b892c5ac5260626bdc2090e77b9b031bb669d81c6c6a8b706767ce0294",
+  "scope": "numeric only;online F16Preorder allowed;fullFP64+globalF16P refs;inverseRoPE outside rawcontextkernel",
+  "gdb": [
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "run",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/ds41-union-key-first/numeric-paired/control",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/selections/stream-0-source-2-frontier-65536.i32"
+  ],
+  "gate": "full device.text identity withresourceobject beforeGPU;no production quality/TPS claim"
+}
