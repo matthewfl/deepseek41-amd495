@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Single semantic diagnostic: strict per-arm structure; cross-arm neural choices reported."""
+import argparse,pathlib,subprocess,json,hashlib
+p=argparse.ArgumentParser();p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();out=a.output.resolve();repo=pathlib.Path(__file__).resolve().parents[1];subprocess.run(['python3',str(repo/'bench/prepare_hc_f32_stager_structural.py'),'--output',str(out)],check=True)
+def edit(p,x,y):
+ s=p.read_text();assert s.count(x)==1,(str(p),x);p.write_text(s.replace(x,y))
+g=out/'graph-observed.cpp'
+helper=r'''
+#include "ggml-ds41-bulk.h"
+static int hc_semantic_phase=0;
+static std::vector<uint8_t>hc_semantic_formats;
+static std::string hc_semantic_key(const AdaptivePrefillLayerBoundary&b){return std::to_string(hc_semantic_phase)+"-"+std::to_string(b.request_hash)+"-"+std::to_string(b.layer)+"-"+std::to_string(b.position);}
+static void hc_semantic_export(const AdaptivePrefillLayerBoundary&b,const char*label,const void*data,size_t bytes){
+ const char*root=getenv("DS41_HC_STAGER_REFERENCE_ROOT");const char*arm=getenv("LUCE_DS41_HC_F32_RMS_DOT");std::ofstream f(std::string(root)+"/choice-arm"+arm+"-"+hc_semantic_key(b)+"-"+label+".bin",std::ios::binary);f.write((const char*)data,bytes);GGML_ASSERT(f.good());
+}
+static void hc_semantic_capture(const DeepSeek4Weights&w,const AdaptivePrefillLayerBoundary&b,ggml_tensor*completion){
+ auto*t=completion->src[2];const int rows=t->ne[1],routes=t->ne[0];GGML_ASSERT(rows==b.rows&&routes==6&&w.n_expert==6);std::vector<int32_t>ids(rows*routes);std::vector<float>weights(ids.size());hc_semantic_formats.resize(w.n_expert);ggml_backend_tensor_get(t,ids.data(),0,ids.size()*4);ggml_backend_tensor_get(completion->src[3],weights.data(),0,weights.size()*4);ggml_backend_tensor_get(completion->src[5],hc_semantic_formats.data(),0,hc_semantic_formats.size());
+ for(int row=0;row<rows;++row){double sum=0;unsigned seen=0;for(int k=0;k<routes;++k){const int i=row*routes+k,e=ids[i];GGML_ASSERT(e>=0&&e<w.n_expert&&!(seen&(1u<<e)));seen|=1u<<e;GGML_ASSERT(std::isfinite(weights[i])&&weights[i]>=0);sum+=weights[i];}GGML_ASSERT(seen==63&&sum>0&&sum<=w.expert_weight_scale*(1+2e-6));}
+ hc_semantic_export(b,"expert_ids",ids.data(),ids.size()*4);hc_semantic_export(b,"routing_weights",weights.data(),weights.size()*4);std::vector<uint8_t>journal(ggml_nbytes(b.journal));ggml_backend_tensor_get(b.journal,journal.data(),0,journal.size());hc_semantic_export(b,"journal",journal.data(),journal.size());
+ auto*bulk=completion->src[0];while(bulk->view_src)bulk=bulk->view_src;GGML_ASSERT(bulk->op==GGML_OP_DS41_BULK_FFN);int inter;memcpy(&inter,bulk->op_params,4);const int n=bulk->ne[1],count=n*routes;auto layout=ggml_ds41_bulk_layout(bulk->ne[0],inter,routes,n,w.n_expert);auto*s=bulk->src[5];std::vector<int32_t>full(count),src(count),dst(count),bounds(w.n_expert+1);ggml_backend_tensor_get(bulk->src[1],full.data(),0,count*4);ggml_backend_tensor_get(s,src.data(),layout.ids_src,count*4);ggml_backend_tensor_get(s,dst.data(),layout.ids_dst,count*4);ggml_backend_tensor_get(s,bounds.data(),layout.bounds,bounds.size()*4);GGML_ASSERT(bounds[0]==0&&bounds.back()==count);std::vector<uint8_t>seen(count);for(int e=0;e<w.n_expert;++e){GGML_ASSERT(bounds[e]<=bounds[e+1]);for(int i=bounds[e];i<bounds[e+1];++i){GGML_ASSERT(src[i]>=0&&src[i]<n&&dst[i]>=0&&dst[i]<count&&dst[i]/routes==src[i]&&full[dst[i]]==e&&!seen[dst[i]]);seen[dst[i]]=1;}}for(auto v:seen)GGML_ASSERT(v);
+}
+'''
+needle='static thread_local std::function<void(ggml_backend_t,const AdaptivePrefillLayerBoundary&,ggml_tensor*)> ds41_test_prefill_finished_observer;';edit(g,needle,needle+helper)
+needle='    auto &post = cache.layer_range_cache->prefill_hc_post_graph;';edit(g,needle,'#if defined(DS41_PREFILL_METADATA_OWNER_TEST)\n    hc_semantic_capture(w,b,completion);\n#endif\n'+needle)
+h=out/'prefill/hc_f32_stager_boundary_fixture.h';edit(h,'static int hc_stager_phase=0;','static int &hc_stager_phase=hc_semantic_phase;')
+# All cross-arm learned choices reported; input-independent identities remain fatal.
+edit(h,'if(strict)need(!changed,"actual route counters and journal identities");','if(strict&&std::strcmp(label,"expert_ids")&&std::strcmp(label,"selected_ids"))need(!changed,"actual route counters and journal identities");else if(changed){++hc_structural_numeric_failures;printf("QUALITY_CHOICE_DIFFERENCE field%s differing_bytes%zu\\n",label,changed);}')
+edit(h,'for(const auto&record:tail->records){discrete','for(const auto&record:tail->records){if(record.sequence){unsigned seen=0;double sum=0;for(int k=0;k<6;++k){const int id=record.ids[k];need(id>=0&&id<w.n_expert&&!(seen&(1u<<id)),"sample valid unique experts");seen|=1u<<id;need(record.formats[k]==hc_semantic_formats[id],"sample format per arm authority");need(std::isfinite(record.routing[k])&&record.routing[k]>=0,"sample finite nonnegative route");sum+=record.routing[k];}need(sum>0&&sum<=w.expert_weight_scale*(1+2e-6),"sample routing gain bound");}discrete')
+# Sample format is now validated independently, not compared to other arm's learned ID choice.
+edit(h,'discrete("sample_formats",record.formats,sizeof(record.formats),true);','discrete("sample_formats",record.formats,sizeof(record.formats),false);')
+needle='discrete("selected_ids",ids.data(),ids.size()*4,true);';new=r'''const int top=selected->ne[0],ratio=w.compress_ratios[b.layer];need(w.idx_src[b.layer]==b.layer&&ratio==2&&top==2&&w.candidate_source_layer<0,"bounded fixture ordinary selection contract");need(b.cache->layer_range_cache->index_selection_generation==b.cache->layer_range_cache->index_selection.generation,"selection generation bound");for(int row=0;row<b.rows;++row){int visible=(b.position+row+1)/ratio;for(int k=0;k<top;++k){int id=ids[row*top+k];need(id>=0&&id<std::max(top,visible),"selected range and causal eligibility");for(int j=0;j<k;++j)need(id!=ids[row*top+j],"selected unique");if(visible<=top)need(id==k,"identity prefix selected contract");}}hc_semantic_export(b,"selected_ids",ids.data(),ids.size()*4);discrete("selected_ids",ids.data(),ids.size()*4,true);''';edit(h,needle,new)
+# Serial-vs-cohort learned route ID/order is also quality, not ownership.
+edit(h,'need(!std::memcmp(&u,&v,4*8)&&!std::memcmp(u.ids,v.ids,sizeof(u.ids))&&!std::memcmp(u.formats,v.formats,sizeof(u.formats)),"journal sample identities exact");','need(!std::memcmp(&u,&v,4*8),"journal sample identity exact");if(std::memcmp(u.ids,v.ids,sizeof(u.ids))||std::memcmp(u.formats,v.formats,sizeof(u.formats))){++hc_structural_numeric_failures;puts("QUALITY_CHOICE_DIFFERENCE serial_journal_expert_or_format");}')
+# refresh exact generated source pins
+j=json.loads((out/'plan.json').read_text());j['generated_pins']={f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()for f in j['generated_pins']};j['scope']='SEMANTIC STRUCTURAL DIAGNOSTIC with unchanged reported numerical/choice failures; no model-quality acceptance';(out/'plan.json').write_text(json.dumps(j,indent=2)+'\n');print(out/'plan.json')
