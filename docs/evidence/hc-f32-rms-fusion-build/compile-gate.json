@@ -1,0 +1,22 @@
+{
+  "status": "PASS private two-TU compile/link; resource/ISA audit pending; NO GPU",
+  "records": [
+    {
+      "command": 0,
+      "returncode": 0
+    },
+    {
+      "command": 1,
+      "returncode": 0
+    },
+    {
+      "command": 2,
+      "returncode": 0
+    }
+  ],
+  "seconds": 7.466391324996948,
+  "candidate_HIP_DSO_sha256": "9d811cd8301212ae9b3ddf8664b4d897349d30506c57e41bfac7ffafb20a508a",
+  "baseline_HIP_DSO_sha256": "3408def8749023d0b2383e769744afa4277299a14b2c1ce1054455a8f98da987",
+  "all_unchanged_pins_equal": true,
+  "GPU_executed": false
+}

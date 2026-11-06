@@ -1,0 +1,16 @@
+{
+  "ds4_hc_f32_partial": {
+    "bytes": 6768,
+    "qualified_bytes": 6768,
+    "machinebytes_equal": true,
+    "sha256": "5f81c808fcd89e946888c737460aa894f365481df5c447dab09cb409f167e7b9",
+    "qualified_sha256": "5f81c808fcd89e946888c737460aa894f365481df5c447dab09cb409f167e7b9"
+  },
+  "ds4_hc_f32_finish": {
+    "bytes": 1136,
+    "qualified_bytes": 1136,
+    "machinebytes_equal": true,
+    "sha256": "90569718ab6c23d2819904776edb90d8a4f6efa6bb47506e966fdf02f18363f4",
+    "qualified_sha256": "90569718ab6c23d2819904776edb90d8a4f6efa6bb47506e966fdf02f18363f4"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "original_function_count": 23,
+  "machinebytes_equal_count": 23,
+  "different_names": [],
+  "missing_names": [],
+  "new_names": [
+    "ds4_hc_f32_finish",
+    "ds4_hc_f32_partial"
+  ]
+}
