@@ -1,0 +1,1979 @@
+{
+  "windows": [
+    {
+      "window": 0,
+      "mode": 0,
+      "packets": [
+        7,
+        8,
+        9
+      ],
+      "bulk_span_ms": 322.534271,
+      "gu_sum_ms": 153.05950233333334,
+      "down_sum_ms": 86.68731733333333,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "stage_ms": {
+        "GUodd_BIG": 137.94760966666666,
+        "GUodd_SMALL": 15.111892666666666,
+        "DownOdd_BIG": 77.471598,
+        "DownOdd_SMALL": 9.215719333333332
+      },
+      "native_sum_ms": 62.33839866666666,
+      "shared_gemm_sum_ms": 29.074492333333332
+    },
+    {
+      "window": 1,
+      "mode": 1,
+      "packets": [
+        10,
+        11,
+        12
+      ],
+      "bulk_span_ms": 327.0453336666667,
+      "gu_sum_ms": 157.68035733333332,
+      "down_sum_ms": 86.95762466666667,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "stage_ms": {
+        "GUeven_BIG": 69.547132,
+        "GUeven_SMALL": 7.7091199999999995,
+        "GUodd_BIG": 72.68811866666667,
+        "GUodd_SMALL": 7.735986666666666,
+        "DownEven_BIG": 39.53369266666667,
+        "DownEven_SMALL": 4.798893333333333,
+        "DownOdd_BIG": 37.901479333333334,
+        "DownOdd_SMALL": 4.723559333333333
+      },
+      "native_sum_ms": 61.922226,
+      "shared_gemm_sum_ms": 28.55692
+    },
+    {
+      "window": 2,
+      "mode": 2,
+      "packets": [
+        13,
+        14,
+        15
+      ],
+      "bulk_span_ms": 307.512715,
+      "gu_sum_ms": 188.684435,
+      "down_sum_ms": 104.619463,
+      "oddGU_evenDown_intersection_ms": 64.084758,
+      "stage_ms": {
+        "GUeven_BIG": 66.33550466666667,
+        "GUeven_SMALL": 7.203106666666667,
+        "GUodd_BIG": 107.89217033333334,
+        "GUodd_SMALL": 7.253653333333333,
+        "DownEven_BIG": 58.18821166666667,
+        "DownEven_SMALL": 5.896546333333333,
+        "DownOdd_BIG": 35.99710566666666,
+        "DownOdd_SMALL": 4.5375993333333335
+      },
+      "native_sum_ms": 58.34259866666667,
+      "shared_gemm_sum_ms": 27.833999
+    },
+    {
+      "window": 3,
+      "mode": 2,
+      "packets": [
+        16,
+        17,
+        18
+      ],
+      "bulk_span_ms": 314.80619566666667,
+      "gu_sum_ms": 194.06162233333333,
+      "down_sum_ms": 108.818731,
+      "oddGU_evenDown_intersection_ms": 67.67155866666667,
+      "stage_ms": {
+        "GUeven_BIG": 67.89463866666667,
+        "GUeven_SMALL": 7.438519666666666,
+        "GUodd_BIG": 111.30203766666666,
+        "GUodd_SMALL": 7.426426333333334,
+        "DownEven_BIG": 60.268385333333335,
+        "DownEven_SMALL": 7.403173333333333,
+        "DownOdd_BIG": 36.62653266666666,
+        "DownOdd_SMALL": 4.520639666666667
+      },
+      "native_sum_ms": 59.52509233333333,
+      "shared_gemm_sum_ms": 28.194119333333333
+    },
+    {
+      "window": 4,
+      "mode": 1,
+      "packets": [
+        19,
+        20,
+        21
+      ],
+      "bulk_span_ms": 307.86400533333335,
+      "gu_sum_ms": 147.234036,
+      "down_sum_ms": 81.92551733333333,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "stage_ms": {
+        "GUeven_BIG": 66.03382466666667,
+        "GUeven_SMALL": 7.0958266666666665,
+        "GUodd_BIG": 66.864198,
+        "GUodd_SMALL": 7.240186666666666,
+        "DownEven_BIG": 36.718732333333335,
+        "DownEven_SMALL": 4.588906333333333,
+        "DownOdd_BIG": 36.181212333333335,
+        "DownOdd_SMALL": 4.436666333333333
+      },
+      "native_sum_ms": 58.78626533333333,
+      "shared_gemm_sum_ms": 27.70917233333333
+    },
+    {
+      "window": 5,
+      "mode": 0,
+      "packets": [
+        22,
+        23,
+        24
+      ],
+      "bulk_span_ms": 317.17411366666664,
+      "gu_sum_ms": 151.55154333333334,
+      "down_sum_ms": 83.847771,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "stage_ms": {
+        "GUodd_BIG": 136.745264,
+        "GUodd_SMALL": 14.806279333333334,
+        "DownOdd_BIG": 74.79459833333333,
+        "DownOdd_SMALL": 9.053172666666667
+      },
+      "native_sum_ms": 60.881106,
+      "shared_gemm_sum_ms": 29.649345333333333
+    }
+  ],
+  "scope": "kernel dispatch duration/overlap on recorded Stream_Id; not CTA co-residency or wave placement; profiled durations are not unprofiled speed predictions",
+  "packet_count": 25,
+  "mode_counts": {
+    "0": 9,
+    "1": 8,
+    "2": 8
+  },
+  "median_timing_packets": {
+    "0": {
+      "bulk_span_ms": 322.221973,
+      "gu_sum_ms": 152.74703649999998,
+      "down_sum_ms": 84.9632175,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 152.74703649999998,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 84.9632175,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 152.74703649999998,
+      "timed_packets": 6
+    },
+    "1": {
+      "bulk_span_ms": 311.27803300000005,
+      "gu_sum_ms": 149.41323699999998,
+      "down_sum_ms": 82.8103775,
+      "gu_even_ms": 74.5285185,
+      "gu_odd_ms": 74.9300185,
+      "down_even_ms": 42.067439,
+      "down_odd_ms": 40.9006185,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 116.91379749999999,
+      "timed_packets": 6
+    },
+    "2": {
+      "bulk_span_ms": 308.107897,
+      "gu_sum_ms": 189.172375,
+      "down_sum_ms": 105.9535165,
+      "gu_even_ms": 73.828338,
+      "gu_odd_ms": 115.46687700000001,
+      "down_even_ms": 65.332818,
+      "down_odd_ms": 40.4886985,
+      "oddGU_evenDown_intersection_ms": 65.332818,
+      "oddGU_evenDown_union_ms": 115.46687700000001,
+      "timed_packets": 6
+    }
+  },
+  "packets": [
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          38.8242
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.21144
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.95784
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          22.0702
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21956
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.4894,
+        11.00552,
+        9.9672
+      ],
+      "packet": 0,
+      "mode": 0,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 340.555798,
+      "gu_sum_ms": 163.444159,
+      "down_sum_ms": 90.723559,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 163.444159,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 90.723559,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 163.444159,
+      "family_durations_ms": {
+        "GU_BIG": [
+          147.024599
+        ],
+        "GU_SMALL": [
+          16.41956
+        ],
+        "DOWN_BIG": [
+          80.993919
+        ],
+        "DOWN_SMALL": [
+          9.72964
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 147.024599,
+        "GUodd_SMALL": 16.41956,
+        "DownOdd_BIG": 80.993919,
+        "DownOdd_SMALL": 9.72964
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          39.109519
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.21076
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.979879
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          22.03188
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21804
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.53312,
+        11.281359,
+        9.94304
+      ],
+      "packet": 1,
+      "mode": 1,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 347.258232,
+      "gu_sum_ms": 167.454636,
+      "down_sum_ms": 93.003598,
+      "gu_even_ms": 83.468558,
+      "gu_odd_ms": 83.986078,
+      "down_even_ms": 47.357359,
+      "down_odd_ms": 45.646239,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 131.343437,
+      "family_durations_ms": {
+        "GU_BIG": [
+          75.073078,
+          75.761198
+        ],
+        "GU_SMALL": [
+          8.39548,
+          8.22488
+        ],
+        "DOWN_BIG": [
+          42.263799,
+          40.667079
+        ],
+        "DOWN_SMALL": [
+          5.09356,
+          4.97916
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 75.073078,
+        "GUeven_SMALL": 8.39548,
+        "GUodd_BIG": 75.761198,
+        "GUodd_SMALL": 8.22488,
+        "DownEven_BIG": 42.263799,
+        "DownEven_SMALL": 5.09356,
+        "DownOdd_BIG": 40.667079,
+        "DownOdd_SMALL": 4.97916
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          38.615399
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.2136
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.93064
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.64212
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21828
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.65188,
+        11.01544,
+        9.87604
+      ],
+      "packet": 2,
+      "mode": 2,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 343.571957,
+      "gu_sum_ms": 212.521158,
+      "down_sum_ms": 117.830799,
+      "gu_even_ms": 82.499599,
+      "gu_odd_ms": 130.021559,
+      "down_even_ms": 72.563839,
+      "down_odd_ms": 45.26696,
+      "oddGU_evenDown_intersection_ms": 72.563839,
+      "oddGU_evenDown_union_ms": 130.021559,
+      "family_durations_ms": {
+        "GU_BIG": [
+          74.307399,
+          121.791639
+        ],
+        "GU_SMALL": [
+          8.1922,
+          8.22992
+        ],
+        "DOWN_BIG": [
+          65.695479,
+          40.22992
+        ],
+        "DOWN_SMALL": [
+          6.86836,
+          5.03704
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 74.307399,
+        "GUeven_SMALL": 8.1922,
+        "GUodd_BIG": 121.791639,
+        "GUodd_SMALL": 8.22992,
+        "DownEven_BIG": 65.695479,
+        "DownEven_SMALL": 6.86836,
+        "DownOdd_BIG": 40.22992,
+        "DownOdd_SMALL": 5.03704
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          38.418519
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.2096
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.91176
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.823999
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21632
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.17608,
+        11.02432,
+        9.8662
+      ],
+      "packet": 3,
+      "mode": 0,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 337.854949,
+      "gu_sum_ms": 161.877955,
+      "down_sum_ms": 90.411917,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 161.877955,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 90.411917,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 161.877955,
+      "family_durations_ms": {
+        "GU_BIG": [
+          145.600116
+        ],
+        "GU_SMALL": [
+          16.277839
+        ],
+        "DOWN_BIG": [
+          80.827677
+        ],
+        "DOWN_SMALL": [
+          9.58424
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 145.600116,
+        "GUodd_SMALL": 16.277839,
+        "DownOdd_BIG": 80.827677,
+        "DownOdd_SMALL": 9.58424
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          38.82424
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.21144
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.94952
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          22.20304
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21808
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.72416,
+        10.865679,
+        9.84348
+      ],
+      "packet": 4,
+      "mode": 0,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 340.438638,
+      "gu_sum_ms": 162.882159,
+      "down_sum_ms": 91.145039,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 162.882159,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 91.145039,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 162.882159,
+      "family_durations_ms": {
+        "GU_BIG": [
+          146.530319
+        ],
+        "GU_SMALL": [
+          16.35184
+        ],
+        "DOWN_BIG": [
+          81.376319
+        ],
+        "DOWN_SMALL": [
+          9.76872
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 146.530319,
+        "GUodd_SMALL": 16.35184,
+        "DownOdd_BIG": 81.376319,
+        "DownOdd_SMALL": 9.76872
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          37.758879
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20548
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.8518
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.32756
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21416
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.18464,
+        10.773959,
+        9.52428
+      ],
+      "packet": 5,
+      "mode": 1,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 336.103593,
+      "gu_sum_ms": 161.792036,
+      "down_sum_ms": 89.648318,
+      "gu_even_ms": 80.370878,
+      "gu_odd_ms": 81.421158,
+      "down_even_ms": 45.636879,
+      "down_odd_ms": 44.011439,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 127.058037,
+      "family_durations_ms": {
+        "GU_BIG": [
+          72.552438,
+          73.430358
+        ],
+        "GU_SMALL": [
+          7.81844,
+          7.9908
+        ],
+        "DOWN_BIG": [
+          40.594799,
+          39.092959
+        ],
+        "DOWN_SMALL": [
+          5.04208,
+          4.91848
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 72.552438,
+        "GUeven_SMALL": 7.81844,
+        "GUodd_BIG": 73.430358,
+        "GUodd_SMALL": 7.9908,
+        "DownEven_BIG": 40.594799,
+        "DownEven_SMALL": 5.04208,
+        "DownOdd_BIG": 39.092959,
+        "DownOdd_SMALL": 4.91848
+      }
+    },
+    {
+      "window": null,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          36.344559
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.19868
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.75508
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.61728
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20132
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.96324,
+        10.48796,
+        9.36564
+      ],
+      "packet": 6,
+      "mode": 2,
+      "phase": "gate_or_warmup",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 327.327314,
+      "gu_sum_ms": 203.627597,
+      "down_sum_ms": 115.310398,
+      "gu_even_ms": 78.676399,
+      "gu_odd_ms": 124.951198,
+      "down_even_ms": 73.324919,
+      "down_odd_ms": 41.985479,
+      "oddGU_evenDown_intersection_ms": 73.324919,
+      "oddGU_evenDown_union_ms": 124.951198,
+      "family_durations_ms": {
+        "GU_BIG": [
+          70.984479,
+          117.370758
+        ],
+        "GU_SMALL": [
+          7.69192,
+          7.58044
+        ],
+        "DOWN_BIG": [
+          66.048519,
+          37.242119
+        ],
+        "DOWN_SMALL": [
+          7.2764,
+          4.74336
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 70.984479,
+        "GUeven_SMALL": 7.69192,
+        "GUodd_BIG": 117.370758,
+        "GUodd_SMALL": 7.58044,
+        "DownEven_BIG": 66.048519,
+        "DownEven_SMALL": 7.2764,
+        "DownOdd_BIG": 37.242119,
+        "DownOdd_SMALL": 4.74336
+      }
+    },
+    {
+      "window": 0,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          38.092279
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20932
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.90784
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.7332
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21344
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.564839,
+        9.70244,
+        8.86768
+      ],
+      "packet": 7,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 326.231591,
+      "gu_sum_ms": 151.602556,
+      "down_sum_ms": 90.135517,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 151.602556,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 90.135517,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 151.602556,
+      "family_durations_ms": {
+        "GU_BIG": [
+          136.323917
+        ],
+        "GU_SMALL": [
+          15.278639
+        ],
+        "DOWN_BIG": [
+          80.582878
+        ],
+        "DOWN_SMALL": [
+          9.552639
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 136.323917,
+        "GUodd_SMALL": 15.278639,
+        "DownOdd_BIG": 80.582878,
+        "DownOdd_SMALL": 9.552639
+      }
+    },
+    {
+      "window": 0,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          37.453879
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.2062
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.83224
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.148039
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20704
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.019279,
+        10.4518,
+        9.43856
+      ],
+      "packet": 8,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 328.073829,
+      "gu_sum_ms": 157.356955,
+      "down_sum_ms": 87.247677,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 157.356955,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 87.247677,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 157.356955,
+      "family_durations_ms": {
+        "GU_BIG": [
+          141.781395
+        ],
+        "GU_SMALL": [
+          15.57556
+        ],
+        "DOWN_BIG": [
+          77.950797
+        ],
+        "DOWN_SMALL": [
+          9.29688
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 141.781395,
+        "GUodd_SMALL": 15.57556,
+        "DownOdd_BIG": 77.950797,
+        "DownOdd_SMALL": 9.29688
+      }
+    },
+    {
+      "window": 0,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          35.569839
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.195
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.71792
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.32808
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20088
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.7862,
+        10.116199,
+        9.27648
+      ],
+      "packet": 9,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 313.297393,
+      "gu_sum_ms": 150.218996,
+      "down_sum_ms": 82.678758,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 150.218996,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 82.678758,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 150.218996,
+      "family_durations_ms": {
+        "GU_BIG": [
+          135.737517
+        ],
+        "GU_SMALL": [
+          14.481479
+        ],
+        "DOWN_BIG": [
+          73.881119
+        ],
+        "DOWN_SMALL": [
+          8.797639
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 135.737517,
+        "GUodd_SMALL": 14.481479,
+        "DownOdd_BIG": 73.881119,
+        "DownOdd_SMALL": 8.797639
+      }
+    },
+    {
+      "window": 1,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          37.693199
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.21172
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.90448
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          21.99792
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.21132
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.2618,
+        9.82708,
+        8.7748
+      ],
+      "packet": 10,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 334.702131,
+      "gu_sum_ms": 160.665756,
+      "down_sum_ms": 89.519638,
+      "gu_even_ms": 75.925478,
+      "gu_odd_ms": 84.740278,
+      "down_even_ms": 45.414639,
+      "down_odd_ms": 44.104999,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 130.154917,
+      "family_durations_ms": {
+        "GU_BIG": [
+          67.919358,
+          76.661838
+        ],
+        "GU_SMALL": [
+          8.00612,
+          8.07844
+        ],
+        "DOWN_BIG": [
+          40.201159,
+          39.132719
+        ],
+        "DOWN_SMALL": [
+          5.21348,
+          4.97228
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 67.919358,
+        "GUeven_SMALL": 8.00612,
+        "GUodd_BIG": 76.661838,
+        "GUodd_SMALL": 8.07844,
+        "DownEven_BIG": 40.201159,
+        "DownEven_SMALL": 5.21348,
+        "DownOdd_BIG": 39.132719,
+        "DownOdd_SMALL": 4.97228
+      }
+    },
+    {
+      "window": 1,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          37.84528
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20684
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.84648
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.86268
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20816
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.69552,
+        10.29916,
+        8.9466
+      ],
+      "packet": 11,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 332.716996,
+      "gu_sum_ms": 160.928598,
+      "down_sum_ms": 88.162598,
+      "gu_even_ms": 79.989279,
+      "gu_odd_ms": 80.939319,
+      "down_even_ms": 45.03176,
+      "down_odd_ms": 43.130838,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 125.971079,
+      "family_durations_ms": {
+        "GU_BIG": [
+          72.203719,
+          73.085919
+        ],
+        "GU_SMALL": [
+          7.78556,
+          7.8534
+        ],
+        "DOWN_BIG": [
+          40.30188,
+          38.5454
+        ],
+        "DOWN_SMALL": [
+          4.72988,
+          4.585438
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 72.203719,
+        "GUeven_SMALL": 7.78556,
+        "GUodd_BIG": 73.085919,
+        "GUodd_SMALL": 7.8534,
+        "DownEven_BIG": 40.30188,
+        "DownEven_SMALL": 4.72988,
+        "DownOdd_BIG": 38.5454,
+        "DownOdd_SMALL": 4.585438
+      }
+    },
+    {
+      "window": 1,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.864399
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.19232
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.677
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.84864
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19624
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.73216,
+        10.05556,
+        9.07808
+      ],
+      "packet": 12,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 313.716874,
+      "gu_sum_ms": 151.446718,
+      "down_sum_ms": 83.190638,
+      "gu_even_ms": 75.853999,
+      "gu_odd_ms": 75.592719,
+      "down_even_ms": 42.551359,
+      "down_odd_ms": 40.639279,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 118.144078,
+      "family_durations_ms": {
+        "GU_BIG": [
+          68.518319,
+          68.316599
+        ],
+        "GU_SMALL": [
+          7.33568,
+          7.27612
+        ],
+        "DOWN_BIG": [
+          38.098039,
+          36.026319
+        ],
+        "DOWN_SMALL": [
+          4.45332,
+          4.61296
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 68.518319,
+        "GUeven_SMALL": 7.33568,
+        "GUodd_BIG": 68.316599,
+        "GUodd_SMALL": 7.27612,
+        "DownEven_BIG": 38.098039,
+        "DownEven_SMALL": 4.45332,
+        "DownOdd_BIG": 36.026319,
+        "DownOdd_SMALL": 4.61296
+      }
+    },
+    {
+      "window": 2,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.451079
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.19828
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.61356
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.60164
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19752
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.200879,
+        9.99772,
+        8.66192
+      ],
+      "packet": 13,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 306.445071,
+      "gu_sum_ms": 188.085555,
+      "down_sum_ms": 103.274636,
+      "gu_even_ms": 73.141558,
+      "gu_odd_ms": 114.943997,
+      "down_even_ms": 62.942998,
+      "down_odd_ms": 40.331638,
+      "oddGU_evenDown_intersection_ms": 62.942998,
+      "oddGU_evenDown_union_ms": 114.943997,
+      "family_durations_ms": {
+        "GU_BIG": [
+          66.078038,
+          107.717397
+        ],
+        "GU_SMALL": [
+          7.06352,
+          7.2266
+        ],
+        "DOWN_BIG": [
+          57.042999,
+          35.914119
+        ],
+        "DOWN_SMALL": [
+          5.899999,
+          4.417519
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 66.078038,
+        "GUeven_SMALL": 7.06352,
+        "GUodd_BIG": 107.717397,
+        "GUodd_SMALL": 7.2266,
+        "DownEven_BIG": 57.042999,
+        "DownEven_SMALL": 5.899999,
+        "DownOdd_BIG": 35.914119,
+        "DownOdd_SMALL": 4.417519
+      }
+    },
+    {
+      "window": 2,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.702119
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18916
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.63092
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.97676
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19744
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.3146,
+        9.74176,
+        8.635759
+      ],
+      "packet": 14,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 309.128562,
+      "gu_sum_ms": 190.000555,
+      "down_sum_ms": 104.950036,
+      "gu_even_ms": 74.515118,
+      "gu_odd_ms": 115.485437,
+      "down_even_ms": 64.479638,
+      "down_odd_ms": 40.470398,
+      "oddGU_evenDown_intersection_ms": 64.479638,
+      "oddGU_evenDown_union_ms": 115.485437,
+      "family_durations_ms": {
+        "GU_BIG": [
+          67.121838,
+          108.175477
+        ],
+        "GU_SMALL": [
+          7.39328,
+          7.30996
+        ],
+        "DOWN_BIG": [
+          58.374678,
+          35.937399
+        ],
+        "DOWN_SMALL": [
+          6.10496,
+          4.532999
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 67.121838,
+        "GUeven_SMALL": 7.39328,
+        "GUodd_BIG": 108.175477,
+        "GUodd_SMALL": 7.30996,
+        "DownEven_BIG": 58.374678,
+        "DownEven_SMALL": 6.10496,
+        "DownOdd_BIG": 35.937399,
+        "DownOdd_SMALL": 4.532999
+      }
+    },
+    {
+      "window": 2,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.643999
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18932
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.642439
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.60008
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19348
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.357799,
+        9.92648,
+        8.66508
+      ],
+      "packet": 15,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 306.964512,
+      "gu_sum_ms": 187.967195,
+      "down_sum_ms": 105.633717,
+      "gu_even_ms": 72.959158,
+      "gu_odd_ms": 115.008037,
+      "down_even_ms": 64.831638,
+      "down_odd_ms": 40.802079,
+      "oddGU_evenDown_intersection_ms": 64.831638,
+      "oddGU_evenDown_union_ms": 115.008037,
+      "family_durations_ms": {
+        "GU_BIG": [
+          65.806638,
+          107.783637
+        ],
+        "GU_SMALL": [
+          7.15252,
+          7.2244
+        ],
+        "DOWN_BIG": [
+          59.146958,
+          36.139799
+        ],
+        "DOWN_SMALL": [
+          5.68468,
+          4.66228
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 65.806638,
+        "GUeven_SMALL": 7.15252,
+        "GUodd_BIG": 107.783637,
+        "GUodd_SMALL": 7.2244,
+        "DownEven_BIG": 59.146958,
+        "DownEven_SMALL": 5.68468,
+        "DownOdd_BIG": 36.139799,
+        "DownOdd_SMALL": 4.66228
+      }
+    },
+    {
+      "window": 3,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.336079
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18264
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.60428
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.9606
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20152
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.258,
+        9.83548,
+        8.74488
+      ],
+      "packet": 16,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 307.087232,
+      "gu_sum_ms": 188.344195,
+      "down_sum_ms": 106.449758,
+      "gu_even_ms": 72.895878,
+      "gu_odd_ms": 115.448317,
+      "down_even_ms": 65.942759,
+      "down_odd_ms": 40.506999,
+      "oddGU_evenDown_intersection_ms": 65.942759,
+      "oddGU_evenDown_union_ms": 115.448317,
+      "family_durations_ms": {
+        "GU_BIG": [
+          65.725759,
+          108.215478
+        ],
+        "GU_SMALL": [
+          7.170119,
+          7.232839
+        ],
+        "DOWN_BIG": [
+          58.511639,
+          36.060399
+        ],
+        "DOWN_SMALL": [
+          7.43112,
+          4.4466
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 65.725759,
+        "GUeven_SMALL": 7.170119,
+        "GUodd_BIG": 108.215478,
+        "GUodd_SMALL": 7.232839,
+        "DownEven_BIG": 58.511639,
+        "DownEven_SMALL": 7.43112,
+        "DownOdd_BIG": 36.060399,
+        "DownOdd_SMALL": 4.4466
+      }
+    },
+    {
+      "window": 3,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          36.568679
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20176
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.8022
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.83732
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.2078
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.437559,
+        9.8528,
+        8.68772
+      ],
+      "packet": 17,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 324.225834,
+      "gu_sum_ms": 200.031397,
+      "down_sum_ms": 113.733119,
+      "gu_even_ms": 77.013079,
+      "gu_odd_ms": 123.018318,
+      "down_even_ms": 71.237919,
+      "down_odd_ms": 42.4952,
+      "oddGU_evenDown_intersection_ms": 71.237919,
+      "oddGU_evenDown_union_ms": 123.018318,
+      "family_durations_ms": {
+        "GU_BIG": [
+          69.402639,
+          115.267598
+        ],
+        "GU_SMALL": [
+          7.61044,
+          7.75072
+        ],
+        "DOWN_BIG": [
+          62.888519,
+          37.89168
+        ],
+        "DOWN_SMALL": [
+          8.3494,
+          4.60352
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 69.402639,
+        "GUeven_SMALL": 7.61044,
+        "GUodd_BIG": 115.267598,
+        "GUodd_SMALL": 7.75072,
+        "DownEven_BIG": 62.888519,
+        "DownEven_SMALL": 8.3494,
+        "DownOdd_BIG": 37.89168,
+        "DownOdd_SMALL": 4.60352
+      }
+    },
+    {
+      "window": 3,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.670639
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18972
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.62608
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.99012
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19584
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.58576,
+        10.198359,
+        8.9818
+      ],
+      "packet": 18,
+      "mode": 2,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1",
+        "3"
+      ],
+      "bulk_span_ms": 313.105521,
+      "gu_sum_ms": 193.809275,
+      "down_sum_ms": 106.273316,
+      "gu_even_ms": 76.090518,
+      "gu_odd_ms": 117.718757,
+      "down_even_ms": 65.833998,
+      "down_odd_ms": 40.439318,
+      "oddGU_evenDown_intersection_ms": 65.833998,
+      "oddGU_evenDown_union_ms": 117.718757,
+      "family_durations_ms": {
+        "GU_BIG": [
+          68.555518,
+          110.423037
+        ],
+        "GU_SMALL": [
+          7.535,
+          7.29572
+        ],
+        "DOWN_BIG": [
+          59.404998,
+          35.927519
+        ],
+        "DOWN_SMALL": [
+          6.429,
+          4.511799
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 68.555518,
+        "GUeven_SMALL": 7.535,
+        "GUodd_BIG": 110.423037,
+        "GUodd_SMALL": 7.29572,
+        "DownEven_BIG": 59.404998,
+        "DownEven_SMALL": 6.429,
+        "DownOdd_BIG": 35.927519,
+        "DownOdd_SMALL": 4.511799
+      }
+    },
+    {
+      "window": 4,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.528679
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18968
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.63708
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.5156
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.1928
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.3028,
+        9.7052,
+        8.619399
+      ],
+      "packet": 19,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 308.839192,
+      "gu_sum_ms": 147.379756,
+      "down_sum_ms": 82.430117,
+      "gu_even_ms": 73.112438,
+      "gu_odd_ms": 74.267318,
+      "down_even_ms": 41.268159,
+      "down_odd_ms": 41.161958,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 115.535477,
+      "family_durations_ms": {
+        "GU_BIG": [
+          65.955118,
+          67.189518
+        ],
+        "GU_SMALL": [
+          7.15732,
+          7.0778
+        ],
+        "DOWN_BIG": [
+          36.593719,
+          36.710119
+        ],
+        "DOWN_SMALL": [
+          4.67444,
+          4.451839
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 65.955118,
+        "GUeven_SMALL": 7.15732,
+        "GUodd_BIG": 67.189518,
+        "GUodd_SMALL": 7.0778,
+        "DownEven_BIG": 36.593719,
+        "DownEven_SMALL": 4.67444,
+        "DownOdd_BIG": 36.710119,
+        "DownOdd_SMALL": 4.451839
+      }
+    },
+    {
+      "window": 4,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.719039
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20192
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.84552
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.919239
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20012
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.16852,
+        9.7656,
+        8.738759
+      ],
+      "packet": 20,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 307.302031,
+      "gu_sum_ms": 147.019316,
+      "down_sum_ms": 81.517757,
+      "gu_even_ms": 73.073478,
+      "gu_odd_ms": 73.945838,
+      "down_even_ms": 41.071238,
+      "down_odd_ms": 40.446519,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 115.017076,
+      "family_durations_ms": {
+        "GU_BIG": [
+          65.958718,
+          66.655438
+        ],
+        "GU_SMALL": [
+          7.11476,
+          7.2904
+        ],
+        "DOWN_BIG": [
+          36.605119,
+          36.005639
+        ],
+        "DOWN_SMALL": [
+          4.466119,
+          4.44088
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 65.958718,
+        "GUeven_SMALL": 7.11476,
+        "GUodd_BIG": 66.655438,
+        "GUodd_SMALL": 7.2904,
+        "DownEven_BIG": 36.605119,
+        "DownEven_SMALL": 4.466119,
+        "DownOdd_BIG": 36.005639,
+        "DownOdd_SMALL": 4.44088
+      }
+    },
+    {
+      "window": 4,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.656199
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18984
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.62292
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.74552
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.19464
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.37228,
+        9.857159,
+        8.5978
+      ],
+      "packet": 21,
+      "mode": 1,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 307.450793,
+      "gu_sum_ms": 147.303036,
+      "down_sum_ms": 81.828678,
+      "gu_even_ms": 73.203038,
+      "gu_odd_ms": 74.099998,
+      "down_even_ms": 41.583519,
+      "down_odd_ms": 40.245159,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 115.683517,
+      "family_durations_ms": {
+        "GU_BIG": [
+          66.187638,
+          66.747638
+        ],
+        "GU_SMALL": [
+          7.0154,
+          7.35236
+        ],
+        "DOWN_BIG": [
+          36.957359,
+          35.827879
+        ],
+        "DOWN_SMALL": [
+          4.62616,
+          4.41728
+        ]
+      },
+      "stage_ms": {
+        "GUeven_BIG": 66.187638,
+        "GUeven_SMALL": 7.0154,
+        "GUodd_BIG": 66.747638,
+        "GUodd_SMALL": 7.35236,
+        "DownEven_BIG": 36.957359,
+        "DownEven_SMALL": 4.62616,
+        "DownOdd_BIG": 35.827879,
+        "DownOdd_SMALL": 4.41728
+      }
+    },
+    {
+      "window": 5,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.90156
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.18048
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.648039
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          19.951
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.20536
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.3952,
+        9.93568,
+        8.678559
+      ],
+      "packet": 22,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 305.320073,
+      "gu_sum_ms": 144.967676,
+      "down_sum_ms": 81.378278,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 144.967676,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 81.378278,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 144.967676,
+      "family_durations_ms": {
+        "GU_BIG": [
+          130.756757
+        ],
+        "GU_SMALL": [
+          14.210919
+        ],
+        "DOWN_BIG": [
+          72.661959
+        ],
+        "DOWN_SMALL": [
+          8.716319
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 130.756757,
+        "GUodd_SMALL": 14.210919,
+        "DownOdd_BIG": 72.661959,
+        "DownOdd_SMALL": 8.716319
+      }
+    },
+    {
+      "window": 5,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          36.733919
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.20116
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.761
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          23.452
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.22392
+        ]
+      ],
+      "shared_gemm_ms": [
+        9.91236,
+        10.21,
+        9.135639
+      ],
+      "packet": 23,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 327.989913,
+      "gu_sum_ms": 153.891517,
+      "down_sum_ms": 88.888597,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 153.891517,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 88.888597,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 153.891517,
+      "family_durations_ms": {
+        "GU_BIG": [
+          138.630717
+        ],
+        "GU_SMALL": [
+          15.2608
+        ],
+        "DOWN_BIG": [
+          79.147958
+        ],
+        "DOWN_SMALL": [
+          9.740639
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 138.630717,
+        "GUodd_SMALL": 15.2608,
+        "DownOdd_BIG": 79.147958,
+        "DownOdd_SMALL": 9.740639
+      }
+    },
+    {
+      "window": 5,
+      "native_controls_ms": [
+        [
+          "ds41_bulk_native_gate_up<128, 32, 32>",
+          34.6098
+        ],
+        [
+          "ds41_bulk_native_gate_up<64, 16, 32>",
+          0.19104
+        ],
+        [
+          "ds41_bulk_native_hidden",
+          3.64544
+        ],
+        [
+          "ds41_bulk_native_project<2, 128, 32, 32>",
+          20.70452
+        ],
+        [
+          "ds41_bulk_native_project<2, 64, 16, 32>",
+          0.23408
+        ]
+      ],
+      "shared_gemm_ms": [
+        10.7572,
+        11.077359,
+        9.846039
+      ],
+      "packet": 24,
+      "mode": 0,
+      "phase": "timing",
+      "main_stream": "1",
+      "compact_streams": [
+        "1"
+      ],
+      "bulk_span_ms": 318.212355,
+      "gu_sum_ms": 155.795437,
+      "down_sum_ms": 81.276438,
+      "gu_even_ms": 0.0,
+      "gu_odd_ms": 155.795437,
+      "down_even_ms": 0.0,
+      "down_odd_ms": 81.276438,
+      "oddGU_evenDown_intersection_ms": 0.0,
+      "oddGU_evenDown_union_ms": 155.795437,
+      "family_durations_ms": {
+        "GU_BIG": [
+          140.848318
+        ],
+        "GU_SMALL": [
+          14.947119
+        ],
+        "DOWN_BIG": [
+          72.573878
+        ],
+        "DOWN_SMALL": [
+          8.70256
+        ]
+      },
+      "stage_ms": {
+        "GUodd_BIG": 140.848318,
+        "GUodd_SMALL": 14.947119,
+        "DownOdd_BIG": 72.573878,
+        "DownOdd_SMALL": 8.70256
+      }
+    }
+  ]
+}
