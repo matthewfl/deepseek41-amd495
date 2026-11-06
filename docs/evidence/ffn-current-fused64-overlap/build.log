@@ -1,0 +1,101 @@
+In file included from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp:8784,
+                 from /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:2:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_fused_verify.inc: In function ‘bool luce::common::ds4_build_fused_verify_graph(DeepSeek4FusedDecodeCache&, DeepSeek4FusedDecodeGraph&, Ds4FusedVerifyCache::Extra&, ggml_backend_t, const DeepSeek4Weights&, DeepSeek4Cache*, const std::vector<HcLayerWeightsCpu>&, const HcWeightsCpu&, const std::vector<HashRoutingTableCpu>&, int, int, bool, const std::vector<int>&, MoeHybridStorage*, bool, std::vector<long int>&&, DeepSeek4PagedCache*, const std::vector<std::vector<DeepSeek4GatheredLaneRows> >*, bool, const std::function<void(long unsigned int)>&, const DeepSeek4PagedPrefixSnapshots*, Ds4VerificationSizingContext*, const uint8_t*, bool, bool, const std::vector<const std::vector<DeepSeek4GatheredLaneRows>*>*, const DeepSeek4PagedCohortGraphInputs*)’:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_fused_verify.inc:1048:19: warning: unused variable ‘lane_kv_start’ [-Wunused-variable]
+ 1048 |         const int lane_kv_start = kv_start + lane_start;
+      |                   ^~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/common/mandatory_workspace_cuda_provider.h:4,
+                 from /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:8:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/common/fixed_signature_resource.h: In member function ‘virtual void luce::common::FixedSignatureResource::do_deallocate(void*, size_t, size_t)’:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/common/fixed_signature_resource.h:38:13: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   38 |             if(span.bytes!=bytes)std::terminate();span={};return;
+      |             ^~
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/common/fixed_signature_resource.h:38:51: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   38 |             if(span.bytes!=bytes)std::terminate();span={};return;
+      |                                                   ^~~~
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp: In destructor ‘Weights::~Weights()’:
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:25:13: warning: ‘throw’ will always call ‘terminate’ [-Wterminate]
+   25 |             throw std::runtime_error(hipGetErrorString(hip_status_result));                        \
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:184:13: note: in expansion of macro ‘HC’
+  184 |             HC(hipFree(ptrs[a]));
+      |             ^~
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:25:13: note: in C++11 destructors default to ‘noexcept’
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:184:13: note: in expansion of macro ‘HC’
+  184 |             HC(hipFree(ptrs[a]));
+      |             ^~
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp: In constructor ‘Attn::Attn(ggml_backend_t, int)’:
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:341:34: warning: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int64_t’ {aka ‘long int’} [-Wsign-compare]
+  341 |         for (size_t off = 0; off < ggml_nelements(kv); off += h.size()) {
+      |                              ~~~~^~~~~~~~~~~~~~~~~~~~
+In file included from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/sequence_quality_ggml_allocation.h:2,
+                 from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp:38:
+In constructor ‘luce::common::ScopedPinnedGgmlEnvironment::ScopedPinnedGgmlEnvironment(ggml_backend_t, std::shared_ptr<luce::common::PinnedOwnerPool>)’,
+    inlined from ‘void std::_Construct(_Tp*, _Args&& ...) [with _Tp = luce::common::ScopedPinnedGgmlEnvironment; _Args = {ggml_backend*&, shared_ptr<luce::common::PinnedOwnerPool>}]’ at /usr/include/c++/16/bits/stl_construct.h:133:7,
+    inlined from ‘constexpr void std::_Optional_payload_base<_Tp>::_M_construct(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment]’ at /usr/include/c++/16/optional:316:19,
+    inlined from ‘constexpr void std::_Optional_base<_Tp, <anonymous>, <anonymous> >::_M_construct(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment; bool <anonymous> = false; bool <anonymous> = false]’ at /usr/include/c++/16/optional:573:27,
+    inlined from ‘std::enable_if_t<((bool)is_constructible_v<_Tp, _Args ...>), _Tp&> std::optional<_Tp>::emplace(_Args&& ...) [with _Args = {ggml_backend*&, std::shared_ptr<luce::common::PinnedOwnerPool>}; _Tp = luce::common::ScopedPinnedGgmlEnvironment]’ at /usr/include/c++/16/optional:1158:22,
+    inlined from ‘bool luce::common::create_deepseek4_cache(ggml_backend_t, const DeepSeek4Weights&, int, DeepSeek4Cache&, int)’ at /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp:16535:61:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/../common/pinned_ggml_context.h:23:33: warning: storing the address of local variable ‘pinned_context_environment’ in ‘luce::common::pinned_ggml_environment’ [-Wdangling-pointer=]
+   23 |         pinned_ggml_environment = &environment_;
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp: In function ‘bool luce::common::create_deepseek4_cache(ggml_backend_t, const DeepSeek4Weights&, int, DeepSeek4Cache&, int)’:
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp:16534:48: note: ‘pinned_context_environment’ declared here
+16534 |     std::optional<ScopedPinnedGgmlEnvironment> pinned_context_environment;
+      |                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/../common/pinned_ggml_context.h:13:44: note: ‘luce::common::pinned_ggml_environment’ declared here
+   13 | inline thread_local PinnedGgmlEnvironment *pinned_ggml_environment = nullptr;
+      |                                            ^~~~~~~~~~~~~~~~~~~~~~~
+In static member function ‘static void Weights::decorate(std::vector<unsigned char>&, int, int, size_t)’,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:122:25:
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:155:42: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  155 |             v[at + (role == 2 ? 17 : 3)] ^= uint8_t(e >> 8);
+In file included from /usr/include/c++/16/x86_64-pc-linux-gnu/bits/c++allocator.h:33,
+                 from /usr/include/c++/16/bits/allocator.h:46,
+                 from /usr/include/c++/16/bits/alloc_traits.h:39,
+                 from /usr/include/c++/16/ext/alloc_traits.h:36,
+                 from /usr/include/c++/16/bits/hashtable_policy.h:40,
+                 from /usr/include/c++/16/bits/hashtable.h:37,
+                 from /usr/include/c++/16/bits/unordered_map.h:33,
+                 from /usr/include/c++/16/unordered_map:43,
+                 from /usr/include/c++/16/functional:80,
+                 from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/adaptive_prefill_stager.h:2,
+                 from /home/llm-server/ds41-ffn-attention-overlap/runtime/src/deepseek4/deepseek4_graph.cpp:1:
+In member function ‘_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = unsigned char]’,
+    inlined from ‘static _Tp* std::allocator_traits<std::allocator<_Tp1> >::allocate(allocator_type&, size_type) [with _Tp = unsigned char]’ at /usr/include/c++/16/bits/alloc_traits.h:638:28,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:389:33,
+    inlined from ‘void std::_Vector_base<_Tp, _Alloc>::_M_create_storage(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:407:44,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::_Vector_base(std::size_t, const allocator_type&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:341:26,
+    inlined from ‘std::vector<_Tp, _Alloc>::vector(const std::vector<_Tp, _Alloc>&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:623:61,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:121:35:
+/usr/include/c++/16/bits/new_allocator.h:162:75: note: at offset 9223372036854775807 into destination object of size [1, 9223372036854775807] allocated by ‘operator new’
+  162 |           return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                           ^
+In static member function ‘static void Weights::decorate(std::vector<unsigned char>&, int, int, size_t)’,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:122:25:
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:155:42: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  155 |             v[at + (role == 2 ? 17 : 3)] ^= uint8_t(e >> 8);
+In member function ‘_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = unsigned char]’,
+    inlined from ‘static _Tp* std::allocator_traits<std::allocator<_Tp1> >::allocate(allocator_type&, size_type) [with _Tp = unsigned char]’ at /usr/include/c++/16/bits/alloc_traits.h:638:28,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:389:33,
+    inlined from ‘void std::_Vector_base<_Tp, _Alloc>::_M_create_storage(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:407:44,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::_Vector_base(std::size_t, const allocator_type&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:341:26,
+    inlined from ‘std::vector<_Tp, _Alloc>::vector(const std::vector<_Tp, _Alloc>&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:623:61,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:121:35:
+/usr/include/c++/16/bits/new_allocator.h:162:75: note: at offset -9223372036854775808 into destination object of size [1, 9223372036854775807] allocated by ‘operator new’
+  162 |           return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                           ^
+In static member function ‘static void Weights::decorate(std::vector<unsigned char>&, int, int, size_t)’,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:122:25:
+/home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:155:42: warning: writing 1 byte into a region of size 0 [-Wstringop-overflow=]
+  155 |             v[at + (role == 2 ? 17 : 3)] ^= uint8_t(e >> 8);
+In member function ‘_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = unsigned char]’,
+    inlined from ‘static _Tp* std::allocator_traits<std::allocator<_Tp1> >::allocate(allocator_type&, size_type) [with _Tp = unsigned char]’ at /usr/include/c++/16/bits/alloc_traits.h:638:28,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:389:33,
+    inlined from ‘void std::_Vector_base<_Tp, _Alloc>::_M_create_storage(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:407:44,
+    inlined from ‘std::_Vector_base<_Tp, _Alloc>::_Vector_base(std::size_t, const allocator_type&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:341:26,
+    inlined from ‘std::vector<_Tp, _Alloc>::vector(const std::vector<_Tp, _Alloc>&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]’ at /usr/include/c++/16/bits/stl_vector.h:623:61,
+    inlined from ‘void Weights::initialize(const std::string&)’ at /home/llm-server/ds41-ffn-attention-overlap/bench/check_ffn_fused64_overlap.cpp:121:35:
+/usr/include/c++/16/bits/new_allocator.h:162:75: note: at offset -9223372036854775807 into destination object of size [1, 9223372036854775807] allocated by ‘operator new’
+  162 |           return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                           ^

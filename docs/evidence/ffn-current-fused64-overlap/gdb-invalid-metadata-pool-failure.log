@@ -1,0 +1,14 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+FAIL invalid pinned owner pool capacity
+[Inferior 1 (process 544701) exited with code 01]
+From                To                  Syms Read   Shared Object Library
+0x00007ffff7fbe000  0x00007ffff7fff000  No          /lib64/ld-linux-x86-64.so.2

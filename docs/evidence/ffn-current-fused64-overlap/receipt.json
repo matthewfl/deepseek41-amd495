@@ -1,0 +1,92 @@
+{
+  "build_session": 61345,
+  "build_exit": 0,
+  "GDB_session": 12828,
+  "GDB_exit": 0,
+  "source_base": "bfbfe642",
+  "CPU_archive_build": "31c025ca/97382",
+  "windows": [
+    {
+      "members": 1,
+      "concurrent": false,
+      "packets": 1,
+      "GPU_ms": 321.249084,
+      "wall_ms": 321.299151
+    },
+    {
+      "members": 1,
+      "concurrent": true,
+      "packets": 1,
+      "GPU_ms": 319.817902,
+      "wall_ms": 319.84797
+    },
+    {
+      "members": 1,
+      "concurrent": true,
+      "packets": 1,
+      "GPU_ms": 322.791779,
+      "wall_ms": 322.82582
+    },
+    {
+      "members": 1,
+      "concurrent": false,
+      "packets": 1,
+      "GPU_ms": 335.165283,
+      "wall_ms": 335.21775
+    },
+    {
+      "members": 4,
+      "concurrent": false,
+      "packets": 1,
+      "GPU_ms": 409.75882,
+      "wall_ms": 409.819237
+    },
+    {
+      "members": 4,
+      "concurrent": true,
+      "packets": 1,
+      "GPU_ms": 379.59021,
+      "wall_ms": 379.627129
+    },
+    {
+      "members": 4,
+      "concurrent": true,
+      "packets": 1,
+      "GPU_ms": 375.972839,
+      "wall_ms": 376.005219
+    },
+    {
+      "members": 4,
+      "concurrent": false,
+      "packets": 1,
+      "GPU_ms": 394.671265,
+      "wall_ms": 394.720968
+    }
+  ],
+  "summary": {
+    "1": {
+      "serial_mean_ms": 328.2071835,
+      "concurrent_mean_ms": 321.3048405,
+      "speedup": 1.02148222538216,
+      "saved_ms": 6.9023429999999735
+    },
+    "4": {
+      "serial_mean_ms": 402.2150425,
+      "concurrent_mean_ms": 377.78152450000005,
+      "speedup": 1.0646763179653587,
+      "saved_ms": 24.433517999999935
+    }
+  },
+  "native_routes": 9425,
+  "total_routes": 49152,
+  "peak_booked_bytes": 15055470592,
+  "opaque_bytes": 1073741824,
+  "physical_charges_upper_bounded": true,
+  "all_refunds": true,
+  "all_full_outputs_bitexact": true,
+  "all_float_references_finite_nonzero": true,
+  "attention_FP64_spots": 128,
+  "owned_eager_replay": false,
+  "graph_capture_claim": false,
+  "limit": "Complete packed FFN plus one/four current fused64 attention ops; NOT full PREP (dense/indexer/HC/Engram excluded); controlled routes19.18%native, not actual26.9%roster; no fullmodel or productionadmission claim"
+}
