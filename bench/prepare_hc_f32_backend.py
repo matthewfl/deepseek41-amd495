@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host-only backend qualification build; never runs GPU."""
 import pathlib,json,hashlib,shutil,subprocess,fcntl,time,os
-r=pathlib.Path(__file__).resolve().parents[1];p=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-backend-qualification-v2';p.mkdir(exist_ok=False);rt=p/'runtime';rt.mkdir();prior=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-rms-dot-packet-v3';base=json.load(open(prior/'plan.json'));candidate=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate';sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()
+r=pathlib.Path(__file__).resolve().parents[1];p=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-backend-qualification-v3';p.mkdir(exist_ok=False);rt=p/'runtime';rt.mkdir();prior=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-rms-dot-packet-v3';base=json.load(open(prior/'plan.json'));candidate=pathlib.Path.home()/'.cache/ds41-runs/hc-f32-rms-fusion-backend-v1/candidate';sha=lambda f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()
 commands=[]
 for cmd in base['commands']:
  cmd=[x.replace(str(prior/'fixture.o'),str(p/'fixture.o')).replace(str(prior/'fixture'),str(p/'fixture')).replace(str(prior/'runtime'),str(rt)).replace(str(r/'bench/check_hc_f32_rms_dot_packet.cpp'),str(r/'bench/check_hc_f32_backend.cpp'))for x in cmd if x!=str(prior/'hc_f32_rms_dot.o')]
