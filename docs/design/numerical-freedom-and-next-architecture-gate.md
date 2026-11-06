@@ -26,6 +26,8 @@ logits under matched prefixes and expert-content fingerprints provide a separate
 bounded quality screen. A few such samples do not prove general language quality
 or establish an end-to-end throughput improvement.
 
+## Earlier warm-expert architecture audit
+
 No new architecture is supported strongly enough to recommend a build from this audit. The warm trace strengthens the recurring weight-delivery/decode/publication diagnosis, but does not identify a currently available fast IQ2 or grouped-BF16 implementation that the engine accidentally excluded through bitwise validation. Repeating cached vendor GU or generic CK screens would ignore existing qualified negatives.
 
 This is an independent source/evidence review only. No build, GPU execution, model policy or activation precision was changed.
