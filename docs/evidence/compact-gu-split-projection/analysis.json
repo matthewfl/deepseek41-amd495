@@ -1,0 +1,88 @@
+{
+  "original_handle": 60608,
+  "sizes": {
+    "128": {
+      "windows": [
+        {
+          "arm": 0,
+          "launches": 112,
+          "elapsed_ms": 329.09433,
+          "mean_ms": 2.93834233
+        },
+        {
+          "arm": 1,
+          "launches": 106,
+          "elapsed_ms": 330.671265,
+          "mean_ms": 3.11954021
+        },
+        {
+          "arm": 1,
+          "launches": 106,
+          "elapsed_ms": 320.071838,
+          "mean_ms": 3.01954556
+        },
+        {
+          "arm": 0,
+          "launches": 122,
+          "elapsed_ms": 328.262421,
+          "mean_ms": 2.6906755
+        }
+      ],
+      "mean_baseline_ms": 2.8145089150000002,
+      "mean_split_sum_ms": 3.0695428849999997,
+      "baseline_over_split": 0.9169146744141353,
+      "split_latency_increase_fraction": 0.09061402102540494,
+      "CPU_BF16_words": 188743680,
+      "FP64_NMSE": 3.12956613583e-10,
+      "gate_F32_temporary_bytes": 9437184,
+      "temporary_clear_required": false,
+      "gate_and_up_charged_inside_same_event_window": true
+    },
+    "341": {
+      "windows": [
+        {
+          "arm": 0,
+          "launches": 42,
+          "elapsed_ms": 325.943726,
+          "mean_ms": 7.7605648
+        },
+        {
+          "arm": 1,
+          "launches": 40,
+          "elapsed_ms": 328.237976,
+          "mean_ms": 8.20594978
+        },
+        {
+          "arm": 1,
+          "launches": 41,
+          "elapsed_ms": 318.012634,
+          "mean_ms": 7.75640583
+        },
+        {
+          "arm": 0,
+          "launches": 48,
+          "elapsed_ms": 359.65625,
+          "mean_ms": 7.49283838
+        }
+      ],
+      "mean_baseline_ms": 7.62670159,
+      "mean_split_sum_ms": 7.981177805,
+      "baseline_over_split": 0.9555859769496765,
+      "split_latency_increase_fraction": 0.04647831186482798,
+      "CPU_BF16_words": 188743680,
+      "FP64_NMSE": 2.52179057776e-10,
+      "gate_F32_temporary_bytes": 25141248,
+      "temporary_clear_required": false,
+      "gate_and_up_charged_inside_same_event_window": true
+    }
+  },
+  "decision": "Natural-resource-qualified sequential projection control loses complete operation. No serving integration, variant or trace justified.",
+  "sha256": {
+    "gdb-q341.log": "3eb3adeb51d311d18dcc72be5034c330031b56d20ae9c1acad3bdc910d0c067c",
+    "run-result.json": "dc593fafdd57de924806927b852b7dd070a513c265d67b21c0509e53bfd7f079",
+    "plan.json": "05c8899da563cda118a3a2fd7d207443c04a7251393578155641b11c56d6fa7b",
+    "compile-gate.json": "f8980b77dc273874f6fde66ce08b56d194a6fe530ef4186d3b67a3076b36c7d4",
+    "build.log": "5d79de061a697fafaa117537c7222ed94b3d705b09b0aeebc1b1898c35c61af0",
+    "gdb-q128.log": "29f011aa19677dd42d83fd9699b76bbe421162f6a7b58b8c5f163ac0da345901"
+  }
+}

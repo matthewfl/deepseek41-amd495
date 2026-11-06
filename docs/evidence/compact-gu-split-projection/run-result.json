@@ -1,0 +1,59 @@
+{
+  "runs": [
+    {
+      "queries": 128,
+      "returncode": 0,
+      "elapsed_s": 2.6685118675231934,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "90s",
+        "gdb",
+        "--return-child-result",
+        "-q",
+        "-batch",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "run",
+        "-ex",
+        "thread apply all bt 8",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-gu-split-projection-v1/fixture",
+        "128"
+      ]
+    },
+    {
+      "queries": 341,
+      "returncode": 0,
+      "elapsed_s": 2.667400598526001,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "90s",
+        "gdb",
+        "--return-child-result",
+        "-q",
+        "-batch",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "run",
+        "-ex",
+        "thread apply all bt 8",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/compact-gu-split-projection-v1/fixture",
+        "341"
+      ]
+    }
+  ],
+  "elapsed_s": 5.336231708526611
+}
