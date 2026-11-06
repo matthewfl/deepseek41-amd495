@@ -31,6 +31,7 @@ for name in ['libggml.so.0', 'libggml-base.so.0', 'libggml-cpu.so.0']:
 qualified = Path.home()/'.cache/ds41-runs/iq2-selector-codebook-gu-v1'
 qualified_plan = json.loads((qualified/'plan.json').read_text())
 assert sha(qualified/'selector-codebooks.inc') == qualified_plan['codebooks_sha256']
+assert sha(qualified/'selector-gu.cu') == qualified_plan['source_sha256']
 qualified_source = (qualified/'selector-gu.cu').read_text()
 # Slice the already-qualified helper, not its standalone contiguous/default-stream wrapper.
 helper_name = qualified_source.index('void selector_codebook_tile_gemm_glu(')
