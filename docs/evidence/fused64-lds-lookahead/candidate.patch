@@ -1,0 +1,50 @@
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
+index 30831112..cb3c5845 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
+@@ -346,13 +346,18 @@ __global__ __launch_bounds__(512,1) void kernel(float*out,const uint16_t*q,const
+ #pragma unroll
+     for (int j = 0; j < NS; ++j) {
+       s[j] = f32x8{};
++      bf16x16 kf = load_frag_bf16(s_k + j * 16 * kPK + half * kHalf, kPK, lane);
+ #pragma unroll
+-      for (int kk = 0; kk < kHalf / 16; ++kk) {
+-        const bf16x16 kf =
+-            load_frag_bf16(s_k + j * 16 * kPK + half * kHalf + kk * 16, kPK, lane);
++      for (int kk = 0; kk < kHalf / 16 - 1; ++kk) {
++        const bf16x16 next_kf = load_frag_bf16(
++            s_k + j * 16 * kPK + half * kHalf + (kk + 1) * 16, kPK, lane);
++        __builtin_amdgcn_sched_barrier(0); // Issue next LDS fragment before current matrix work.
+         s[j] = wmma_f16(kf, qf[kk], s[j]);
+-        __builtin_amdgcn_sched_barrier(0); // Same scoped-fragment scheduling gate for QK.
++        __builtin_amdgcn_sched_barrier(0);
++        kf = next_kf;
+       }
++      s[j] = wmma_f16(kf, qf[kHalf / 16 - 1], s[j]);
++      __builtin_amdgcn_sched_barrier(0);
+ #pragma unroll
+       for (int e = 0; e < 8; ++e) s[j][e] *= scale_log2;
+     }
+@@ -402,13 +407,18 @@ __global__ __launch_bounds__(512,1) void kernel(float*out,const uint16_t*q,const
+         pf[2 * e] = static_cast<short>(pk & 0xffffu);
+         pf[2 * e + 1] = static_cast<short>(pk >> 16);
+       }
++      bf16x16 vf = load_frag_bf16(s_vt + half * kHalf * kPV + j * 16, kPV, lane);
+ #pragma unroll
+-      for (int dt = 0; dt < kHalf / 16; ++dt) {
+-        const bf16x16 vf =
+-            load_frag_bf16(s_vt + (half * kHalf + dt * 16) * kPV + j * 16, kPV, lane);
++      for (int dt = 0; dt < kHalf / 16 - 1; ++dt) {
++        const bf16x16 next_vf = load_frag_bf16(
++            s_vt + (half * kHalf + (dt + 1) * 16) * kPV + j * 16, kPV, lane);
++        __builtin_amdgcn_sched_barrier(0); // Issue next LDS fragment before current matrix work.
+         o_acc[dt] = wmma_f16(vf, pf, o_acc[dt]);
+-        __builtin_amdgcn_sched_barrier(0); // Compiler schedule fence, not a CTA barrier.
++        __builtin_amdgcn_sched_barrier(0);
++        vf = next_vf;
+       }
++      o_acc[kHalf / 16 - 1] = wmma_f16(vf, pf, o_acc[kHalf / 16 - 1]);
++      __builtin_amdgcn_sched_barrier(0);
+     }
+     l_loc += xor_shuffle_f32(l_loc, 16);
+     l_run = l_run * alpha + l_loc;
