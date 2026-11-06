@@ -1,0 +1,9 @@
+{
+  "asm_sha256": "fb8bd2f9049f2d2733a2512c6cfcc9c8f2902a249d76c84a192b447361207b1f",
+  "logical_VGPR": 21,
+  "wavefront_size": 64,
+  "group_segment_bytes": 0,
+  "private_segment_bytes": 0,
+  "matrix_instruction": "v_wmma_f32_16x16x16_bf16 v[17:20], v[1:8], v[9:16], v[17:20]",
+  "GPU_executed": false
+}
