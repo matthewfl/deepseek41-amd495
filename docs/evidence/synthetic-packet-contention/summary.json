@@ -1,0 +1,61 @@
+{
+  "scope": "Synthetic register-packet sensitivity, not canonical decoder issue-only cost or production roof",
+  "returncode": 0,
+  "warmup_excluded": {
+    "packet_arm": 1,
+    "mean_ms": 6.072583904,
+    "useful_TFps": 28.290871656
+  },
+  "windows": [
+    {
+      "packet_arm": 0,
+      "mean_ms": 4.724981368,
+      "useful_TFps": 36.35965488
+    },
+    {
+      "packet_arm": 1,
+      "mean_ms": 6.110924339,
+      "useful_TFps": 28.11337243
+    },
+    {
+      "packet_arm": 1,
+      "mean_ms": 6.137168174,
+      "useful_TFps": 27.993153678
+    },
+    {
+      "packet_arm": 0,
+      "mean_ms": 4.836761997,
+      "useful_TFps": 35.519360256
+    },
+    {
+      "packet_arm": 0,
+      "mean_ms": 4.850458153,
+      "useful_TFps": 35.419064844
+    },
+    {
+      "packet_arm": 1,
+      "mean_ms": 6.204499186,
+      "useful_TFps": 27.689372934
+    },
+    {
+      "packet_arm": 1,
+      "mean_ms": 6.316999187,
+      "useful_TFps": 27.196250427
+    },
+    {
+      "packet_arm": 0,
+      "mean_ms": 4.955394784,
+      "useful_TFps": 34.669022213
+    }
+  ],
+  "baseline_median_ms": 4.843610075,
+  "mixed_median_ms": 6.170833679999999,
+  "mixed_over_baseline_latency": 1.2740153696207677,
+  "native_wmma_per_dispatch": 20971520,
+  "matrix_output_words_checked_per_arm": 2621440,
+  "all_matrix_numeric_checks_pass": true,
+  "all_thread_packet_checksums_exact": true,
+  "bitexact_matrix_claim": false,
+  "clock_power_sampled": false,
+  "production_source_changed": false
+}

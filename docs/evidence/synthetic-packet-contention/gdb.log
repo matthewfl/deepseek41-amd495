@@ -1,0 +1,80 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffed1ff6c0 (LWP 542607) (id 2)]
+[New Thread 0x7fffec9fe6c0 (LWP 542608) (id 3)]
+[New Thread 0x7fffebeff6c0 (LWP 542609) (id 4)]
+[Thread 0x7fffebeff6c0 (LWP 542609) (id 4) exited]
+WARMUP_BEGIN
+MAP entropy=1 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=1 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=1
+END entropy=1 event_ms=1001.976344109
+NUMERIC entropy=1 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=1 all_words_pass=1
+RESULT entropy=1 mean_ms=6.072583904 TFps=28.290871656 repeats=165 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+WARMUP_END
+MAP entropy=0 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=0 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=0
+END entropy=0 event_ms=302.398807526
+NUMERIC entropy=0 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=0 all_words_pass=1
+RESULT entropy=0 mean_ms=4.724981368 TFps=36.359654880 repeats=64 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=1 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=1 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=1
+END entropy=1 event_ms=305.546216965
+NUMERIC entropy=1 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=1 all_words_pass=1
+RESULT entropy=1 mean_ms=6.110924339 TFps=28.113372430 repeats=50 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=1 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=1 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=1
+END entropy=1 event_ms=300.721240520
+NUMERIC entropy=1 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=1 all_words_pass=1
+RESULT entropy=1 mean_ms=6.137168174 TFps=27.993153678 repeats=49 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=0 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=0 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=0
+END entropy=0 event_ms=304.716005802
+NUMERIC entropy=0 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=0 all_words_pass=1
+RESULT entropy=0 mean_ms=4.836761997 TFps=35.519360256 repeats=63 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=0 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=0 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=0
+END entropy=0 event_ms=300.728405476
+NUMERIC entropy=0 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=0 all_words_pass=1
+RESULT entropy=0 mean_ms=4.850458153 TFps=35.419064844 repeats=62 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=1 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=1 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=1
+END entropy=1 event_ms=304.020460129
+NUMERIC entropy=1 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=1 all_words_pass=1
+RESULT entropy=1 mean_ms=6.204499186 TFps=27.689372934 repeats=49 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=1 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=1 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=1
+END entropy=1 event_ms=303.215960979
+NUMERIC entropy=1 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=1 all_words_pass=1
+RESULT entropy=1 mean_ms=6.316999187 TFps=27.196250427 repeats=48 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+MAP entropy=0 checked_words=1024 maxabs=5.96046447754e-08
+RESOURCE entropy=0 lane_stride=32 vgpr=208 private=0 static_lds=0 dynamic_lds=55296 API_active_blocks=1
+BEGIN entropy=0
+END entropy=0 event_ms=302.279081821
+NUMERIC entropy=0 maxabs=3.0517578125e-05 nmse=3.81399737947e-18 maxulp=908066817 nonexact_words=51200 full_exact=0
+CHECKSUM arm=0 all_words_pass=1
+RESULT entropy=0 mean_ms=4.955394784 TFps=34.669022213 repeats=61 native_wmma=20971520 checked_words=2621440 full_reference_pass=1
+[Thread 0x7fffed1ff6c0 (LWP 542607) (id 2) exited]
+[Thread 0x7fffec9fe6c0 (LWP 542608) (id 3) exited]
+[Inferior 1 (process 542603) exited normally]
