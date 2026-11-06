@@ -1,0 +1,116 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7fff9ce00000 bytes=16384 buffer_bytes=49280
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7fff9ce12000 bytes=32768 buffer_bytes=82048
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7fff9ce12000 bytes=131072 buffer_bytes=278656
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7ffe8ac00000 bytes=1048576 buffer_bytes=2113664
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7fff9cec6200 bytes=32768 buffer_bytes=680576
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+OWNER mapped=0 score_type=2 ptr_host=(nil) ptr_device=0x7ffe47c40000 bytes=536870912 buffer_bytes=1132732416
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+TIME mapped=0 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=107.176239 CPU_wall_ms=107.215877
+TIME mapped=0 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=103.87088 CPU_wall_ms=103.880917
+TIME mapped=0 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=103.227875 CPU_wall_ms=103.242587
+TIME mapped=0 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=106.332687 CPU_wall_ms=106.345627
+TIME mapped=0 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=111.681473 CPU_wall_ms=111.693776
+TIME mapped=0 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=100.827797 CPU_wall_ms=100.841257
+TIME mapped=0 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=98.6321106 CPU_wall_ms=98.644737
+TIME mapped=0 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=103.936668 CPU_wall_ms=103.949967
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7fffecc38000 ptr_device=0x7fffecc38000 bytes=16384 buffer_bytes=49280
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=1024 T=4 selected_words=2048 score_immutable_words=4096 second_consumer_words=4 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7fffe1ce0000 ptr_device=0x7fffe1ce0000 bytes=32768 buffer_bytes=82048
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7fffe1c80000 ptr_device=0x7fffe1c80000 bytes=131072 buffer_bytes=278656
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=8192 T=4 selected_words=2048 score_immutable_words=32768 second_consumer_words=4 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7ffe8ae00000 ptr_device=0x7ffe8ae00000 bytes=1048576 buffer_bytes=2113664
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=65536 T=4 selected_words=2048 score_immutable_words=262144 second_consumer_words=4 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7fff9d192200 ptr_device=0x7fff9d192200 bytes=32768 buffer_bytes=680576
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=0 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+CHECK arm=1 N=2048 T=4 selected_words=2048 score_immutable_words=8192 second_consumer_words=4 bitexact=1
+OWNER mapped=1 score_type=1 ptr_host=0x7ffe47440000 ptr_device=0x7ffe47440000 bytes=536870912 buffer_bytes=1132732416
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+TIME mapped=1 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=107.642479 CPU_wall_ms=107.828037
+TIME mapped=1 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=102.668083 CPU_wall_ms=102.677327
+TIME mapped=1 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=102.857162 CPU_wall_ms=102.871767
+TIME mapped=1 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=106.608841 CPU_wall_ms=106.615197
+TIME mapped=1 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=106.432671 CPU_wall_ms=106.447337
+TIME mapped=1 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=100.75808 CPU_wall_ms=100.766207
+TIME mapped=1 arm=direct N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=105.126083 CPU_wall_ms=105.132077
+TIME mapped=1 arm=cont N=65536 T=2048 whole_score_topk_plus_second_consumer_GPU_ms=106.837959 CPU_wall_ms=106.851396
+CHECK arm=0 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+CHECK arm=1 N=65536 T=2048 selected_words=1048576 score_immutable_words=134217728 second_consumer_words=2048 bitexact=1
+PASS all graph selections/source immutability/capture replays; no production edit
+[Inferior 1 (process 488773) exited normally]
