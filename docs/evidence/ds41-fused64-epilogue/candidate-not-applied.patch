@@ -1,0 +1,52 @@
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
+index 30831112..e783f763 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn-ds41-fused64.cuh
+@@ -236,7 +236,7 @@ __device__ __forceinline__ int acc_col(int lane) { return lane % 16; }
+ namespace ds41_prefill_fused64 {
+ using namespace ds41_fused64_detail;
+ __global__ __launch_bounds__(512,1) void kernel(float*out,const uint16_t*q,const uint16_t*kc,
+- const int32_t*uni,const int32_t*ulen,const int32_t*bt,int rows,int nkv,float scale_log2,const float*sinks){
++ const int32_t*uni,const int32_t*ulen,const int32_t*bt,int rows,int nkv,float scale_log2,const float*sinks,const float*inverse_coeff){
+  const int64_t u_cap=512,sq_t=512,sq_h=int64_t(rows)*512,so_t=64*512,so_h=512;
+   constexpr int D=512,BN=16,ROWS=1;constexpr bool F16=true;using XT=float;
+   constexpr int kHalf = 128, W = D / kHalf;  // waves per head group
+@@ -424,8 +424,19 @@ __global__ __launch_bounds__(512,1) void kernel(float*out,const uint16_t*q,const
+     for (int dt = 0; dt < kHalf / 16; ++dt)
+ #pragma unroll
+       for (int e = 0; e < 8; ++e)
+-        orow[dt * 16 + 2 * e + hi] =
+-            o_acc[dt][e] * inv;
++      {
++        float v = o_acc[dt][e] * inv;
++        // Preserve the old F32 output-store boundary before inverse RoPE.
++        asm volatile("" : "+v"(v));
++        if (inverse_coeff && half == 3 && dt >= 4) {
++          const float peer = xor_shuffle_f32(v, 16);
++          const int j = (dt * 16 + 2 * e - 64) / 2;
++          const float c = inverse_coeff[size_t(row) * 64 + 2 * j];
++          const float sn = inverse_coeff[size_t(row) * 64 + 2 * j + 1];
++          v = hi == 0 ? v*c-peer*sn : peer*sn+v*c;
++        }
++        orow[dt * 16 + 2 * e + hi] = v;
++      }
+   }
+ }
+ 
+diff --git a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu
+index c26b0257..b3825579 100644
+--- a/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu
++++ b/runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu
+@@ -3954,10 +3954,8 @@ static bool ggml_cuda_ds4_flash_attn_d512_f32(
+                     ds41_prefill_fused64::kernel<<<n_tokens,512,0,stream>>>(
+                         (float*)dst->data,(const uint16_t*)packed,(const uint16_t*)K->data,
+                         indexed_rows,indexed_counts,visibility_bounds,n_tokens,n_kv,
+-                        scale*1.4426950408889634f,(const float*)sinks->data);
+-                    if(inverse_rope.enabled)
+-                        ds41_prefill_fused64::inverse_rope<<<(size_t(n_tokens)*64*32+255)/256,256,0,stream>>>(
+-                            (float*)dst->data,inverse_rope_coefficients,n_tokens);
++                        scale*1.4426950408889634f,(const float*)sinks->data,
++                        inverse_rope.enabled ? inverse_rope_coefficients : nullptr);
+                     CUDA_CHECK(cudaGetLastError());
+                     ++g_mla_stream_topk_launch_count;
+                     ++g_mla_prefill_fused64_launch_count;

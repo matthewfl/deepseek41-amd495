@@ -1,0 +1,23 @@
+[
+  "/opt/rocm/bin/hipcc",
+  "-O2",
+  "-UNDEBUG",
+  "-std=c++20",
+  "-DGGML_USE_HIP",
+  "--offload-arch=gfx1151",
+  "-DDS41_TWO_PASS_TOKENS=2048",
+  "-DDS41_TWO_PASS_FORWARD_ROPE=0",
+  "-I/home/llm-server/ds41-output-a-strided/runtime/deps/llama.cpp/ggml/include",
+  "-I/home/llm-server/ds41-output-a-strided/runtime/deps/llama.cpp/ggml/src",
+  "-I/home/llm-server/ds41-output-a-strided/runtime/src",
+  "/home/llm-server/ds41-output-a-strided/bench/check_prefill_fused64_operator.cpp",
+  "-L/home/llm-server/.cache/ds41-runs/ds41-fused64-epilogue/baseline/lib",
+  "-L/home/llm-server/.cache/ds41-runs/ds41-fused64-epilogue/baseline/lib/ggml-hip",
+  "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/ds41-fused64-epilogue/baseline/lib",
+  "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/ds41-fused64-epilogue/baseline/lib/ggml-hip",
+  "-lggml",
+  "-lggml-base",
+  "-lggml-hip",
+  "-o",
+  "/home/llm-server/.cache/ds41-runs/ds41-fused64-epilogue/operator-2048-inverse-baseline/check"
+]

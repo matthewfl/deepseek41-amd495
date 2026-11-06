@@ -109,6 +109,7 @@ int main(int argc,char**argv){
     assert(ggml_backend_graph_compute(backend,owner->graph)==GGML_STATUS_SUCCESS);assert(launches()==count+1);
     ggml_backend_tensor_get(owner->out,expected.data(),0,expected.size()*4);
     setenv("GGML_CUDA_DS41_PREFILL_FUSED64","1",1);count=fused_launches();assert(ggml_backend_graph_compute(backend,owner->graph)==GGML_STATUS_SUCCESS);assert(fused_launches()==count+1);ggml_backend_tensor_get(owner->out,actual.data(),0,actual.size()*4);
+    if(const char*dump=std::getenv("DS41_FUSED64_OUTPUT_DUMP")){char name[4096];std::snprintf(name,sizeof(name),"%s-p%d-t%d-r%d.bin",dump,prior,int(token_major),round);FILE*f=std::fopen(name,"wb");assert(f);assert(std::fwrite(actual.data(),4,actual.size(),f)==actual.size());assert(std::fclose(f)==0);}
     double e=0,power=0,maxabs=0;for(size_t j=0;j<actual.size();j++){assert(std::isfinite(actual[j]));double d=actual[j]-expected[j];e+=d*d;power+=double(expected[j])*expected[j];maxabs=std::max(maxabs,std::abs(d));}printf("FULL_BACKEND prior%d tokenmajor%d round%d T%d NMSE%.12g maxabs%.12g fused_dispatch1 pack_postRoPE_included1\n",prior,int(token_major),round,T,e/std::max(power,1e-30),maxabs);assert(e/std::max(power,1e-30)<1e-5&&maxabs<1e-3);references.push_back(actual);
    }
    if(prior==128&&!token_major){

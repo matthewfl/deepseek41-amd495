@@ -1,0 +1,50 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[cuda-admitted-arena] graphs=1 transient=540663808 retained=0 admitted_backing=540663808 physical=0
+[cuda-admitted-arena] materialized_backing=540663808 cap=540663808 graphs=1
+FULL_BACKEND prior128 tokenmajor0 round0 T2048 NMSE2.24251049748e-08 maxabs6.77863135934e-06 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior128 tokenmajor0 round1 T2048 NMSE1.34990593158e-08 maxabs1.40317715704e-05 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior128 tokenmajor0 round2 T2048 NMSE1.37832170693e-08 maxabs1.34091824293e-05 fused_dispatch1 pack_postRoPE_included1
+TIMING T2048 rep0 fused0 HIP_ms32.2157822 CPU_ms32.218819 full_attention_pack_postRoPE_included1
+TIMING T2048 rep0 fused1 HIP_ms21.2890358 CPU_ms21.2905354 full_attention_pack_postRoPE_included1
+TIMING T2048 rep1 fused1 HIP_ms21.8761272 CPU_ms21.8777774 full_attention_pack_postRoPE_included1
+TIMING T2048 rep1 fused0 HIP_ms30.6973457 CPU_ms30.698917 full_attention_pack_postRoPE_included1
+TIMING T2048 rep2 fused0 HIP_ms30.6606712 CPU_ms30.6621652 full_attention_pack_postRoPE_included1
+TIMING T2048 rep2 fused1 HIP_ms20.2123451 CPU_ms20.2138914 full_attention_pack_postRoPE_included1
+TIMING T2048 rep3 fused1 HIP_ms20.2087078 CPU_ms20.2102914 full_attention_pack_postRoPE_included1
+TIMING T2048 rep3 fused0 HIP_ms30.4650879 CPU_ms30.466577 full_attention_pack_postRoPE_included1
+REPLAY_DIAGNOSTIC captures=1 replays=2 fallbacks=0 last=none
+ORACLE prior=128 NMSE=3.70757149e-08 maxabs=5.47572467e-06 n=32
+PASS token_major=0 prior=128 largest=503840768 pool=540663808 peak=540663808 captures=1 replays=2 fallbacks=0 actual_fused64=1 full_output_replay_and_Qlayouts_exact=1
+[cuda-admitted-arena] materialized_backing=540663808 cap=540663808 graphs=51
+FULL_BACKEND prior128 tokenmajor1 round0 T2048 NMSE2.24251049748e-08 maxabs6.77863135934e-06 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior128 tokenmajor1 round1 T2048 NMSE1.34990593158e-08 maxabs1.40317715704e-05 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior128 tokenmajor1 round2 T2048 NMSE1.37832170693e-08 maxabs1.34091824293e-05 fused_dispatch1 pack_postRoPE_included1
+REPLAY_DIAGNOSTIC captures=1 replays=2 fallbacks=0 last=none
+ORACLE prior=128 NMSE=3.70757149e-08 maxabs=5.47572467e-06 n=32
+PASS token_major=1 prior=128 largest=503840768 pool=540663808 peak=540663808 captures=1 replays=2 fallbacks=0 actual_fused64=1 full_output_replay_and_Qlayouts_exact=1
+[cuda-admitted-arena] materialized_backing=540663808 cap=540663808 graphs=61
+FULL_BACKEND prior0 tokenmajor0 round0 T2048 NMSE2.21277386624e-08 maxabs6.42822124064e-06 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior0 tokenmajor0 round1 T2048 NMSE1.6601200585e-08 maxabs3.44254076481e-05 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior0 tokenmajor0 round2 T2048 NMSE1.2032653852e-08 maxabs2.146884799e-05 fused_dispatch1 pack_postRoPE_included1
+REPLAY_DIAGNOSTIC captures=1 replays=2 fallbacks=0 last=none
+ORACLE prior=0 NMSE=2.84516374e-08 maxabs=5.03998764e-06 n=32
+PASS token_major=0 prior=0 largest=503840768 pool=540663808 peak=540663808 captures=1 replays=2 fallbacks=0 actual_fused64=1 full_output_replay_and_Qlayouts_exact=1
+[cuda-admitted-arena] materialized_backing=540663808 cap=540663808 graphs=71
+FULL_BACKEND prior0 tokenmajor1 round0 T2048 NMSE2.21277386624e-08 maxabs6.42822124064e-06 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior0 tokenmajor1 round1 T2048 NMSE1.6601200585e-08 maxabs3.44254076481e-05 fused_dispatch1 pack_postRoPE_included1
+FULL_BACKEND prior0 tokenmajor1 round2 T2048 NMSE1.2032653852e-08 maxabs2.146884799e-05 fused_dispatch1 pack_postRoPE_included1
+REPLAY_DIAGNOSTIC captures=1 replays=2 fallbacks=0 last=none
+ORACLE prior=0 NMSE=2.84516374e-08 maxabs=5.03998764e-06 n=32
+PASS token_major=1 prior=0 largest=503840768 pool=540663808 peak=540663808 captures=1 replays=2 fallbacks=0 actual_fused64=1 full_output_replay_and_Qlayouts_exact=1
+[cuda-eager-replay-summary] device=0 captures=4 replays=8 warmups=4 evictions=4 key_misses=4 fallbacks=0 scope_eligible=16 graph_nodes=2 last_fallback=none last_eviction=arena_retired hip_nodes_last=6 hip_nodes_max=6 hip_nodes_current=0 hip_nodes_peak=6 live_execs_current=0 live_execs_peak=1 signature_bytes_current=0 signature_bytes_peak=3101 signature_capacity_current=0 signature_capacity_peak=3101 evicted_signatures_lru=0 evicted_execs_lru=0 evicted_signatures_range=4 evicted_execs_range=4 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0
+PASS optin fused64 actualGGML provider/capture/strides/partial-selection/FP64 qualification
+[Inferior 1 (process 452991) exited normally]

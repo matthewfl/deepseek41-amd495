@@ -24,7 +24,7 @@ for label in ('baseline','candidate'):
 line=subprocess.check_output(['ninja','-C',str(build),'-t','commands','runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so.0.9.11'],text=True).strip().splitlines()[-1]
 assert line.startswith(': && ') and line.endswith(' && :');link=shlex.split(line[5:-5]);link[link.index(old_obj)]=str(obj)
 hip=out/'candidate/lib/ggml-hip';variant=hip/'libggml-hip.so.0.9.11';link[link.index('-o')+1]=str(variant)
-manifest={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'compile':command,'link':link,'cwd':str(build),'source_files':{str(f.relative_to(root)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [source,source.with_name('fattn-ds41-two-pass.cuh'),source.parent.parent/'ggml-ds41-prefill-two-pass.h']}}
+manifest={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'compile':command,'link':link,'cwd':str(build),'source_files':{str(f.relative_to(root)):hashlib.sha256(f.read_bytes()).hexdigest() for f in [source,source.with_name('fattn-ds41-fused64.cuh'),source.with_name('fattn-ds41-two-pass.cuh'),source.parent.parent/'ggml-ds41-prefill-two-pass.h']}}
 (out/'build.json').write_text(json.dumps(manifest,indent=2)+'\n')
 for cmd,file,cwd in [(command,'compile.log',entry['directory']),(link,'link.log',build)]:
  with (out/file).open('w') as f:subprocess.run(cmd,cwd=cwd,stdout=f,stderr=subprocess.STDOUT,check=True)
