@@ -1,5 +1,5 @@
 {
-  "status": "running: server startup, controller waiting for readiness",
+  "status": "completed: launcher/controller/sampler/analysis/stage-analysis all terminal0",
   "reference": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1",
   "scope": "same four fresh131072-token diverse prompts, capacity401408/fourstreams, member2048, 524288 fresh tokens, zero cached",
   "activation_precision": "unchanged",
@@ -26,5 +26,15 @@
   "controller_session": 40715,
   "sampler_session": 29591,
   "analysis_session": 44750,
-  "native_pid": 495714
+  "native_pid": 495714,
+  "formation_proof": "[ds41-prefill-cohort] formed=1 members=4 prefixes=131071,131071,131071,131071 member_rows=2048 history=131072",
+  "preflight_proof": "[ds41-prefill-preflight] members=4 prefix=131071 selected_rows=2048 cap=2617647104 cache_hit=0 cpu_ms=4874.465",
+  "stage_analysis_session": 14043,
+  "result": {
+    "aggregate_fresh_tps": 497.18169403782605,
+    "wall_s": 1054.519919553,
+    "kernel_count": 663363,
+    "fresh_tokens": 524288,
+    "cached_tokens": 0
+  }
 }

@@ -80,7 +80,7 @@ FAMILY_RULES = [
     ('moe_ffn', 'explicit MoE/expert kernel', r'(?:_moe|\bmoe|expert)'),
     ('attention', 'flash/indexed attention kernel', r'(?:flash_attn|ds4_?indexed_?attn)'),
     ('hc', 'HC kernel namespace/prefix', r'(?:hc_boundary|(?:^|::|[ <])hc_)'),
-    ('copy_fill', 'copy/fill kernel', r'(?:copybuffer|fillbuffer|(?:^|::|[ <])(?:copy|cpy|fill)[_<])'),
+    ('copy_fill', 'copy/fill kernel', r'(?:copybuffer|fillbuffer|concat_outer1_uint4|(?:^|::|[ <])(?:copy|cpy|fill)[_<])'),
     ('quantization', 'quantize/dequantize kernel', r'(?:dequant|quantize)'),
     ('routing_indexing', 'softmax/router/topk/indexer kernel', r'(?:softmax|router|top_?k|indexer)'),
     ('other_linear', 'other matrix/GEMM/BLAS kernel', r'(?:mul_mat|gemm|hipblas)'),

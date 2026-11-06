@@ -10,6 +10,7 @@ s=s.replace('command=config.command(binary)',"env.pop('LUCE_DS41_PREFILL_ROSTER_
 s=(profile/'control.py').read_text().replace("'--context-tokens','16384'","'--context-tokens','131072'").replace("'--deadline','900'","'--deadline','3600'").replace("'control16k'","'control128k'").replace('short diagnostic complete; stop native server cleanly','four fresh128K profile complete; stop authenticated native cleanly')
 (out/'control.py').write_text(s)
 s=(profile/'analyze.py').read_text().replace('control16k','control128k').replace('cohort-prefill16k4','cohort-prefill128k4').replace('Actual four fresh16k prompts, instrumented synchronized2048 shared-arena serving path; not128kqualification','Actual four fresh128K prompts, instrumented synchronized2048 shared-arena path; profile overhead not yet quantified')
+s=s.replace("r'copy|cpy|fill'","r'copy|cpy|fill|concat_outer1_uint4'")
 (out/'analyze.py').write_text(s)
 # Snapshot is an explicit later light-IO action after parent releases current GPU test.
 (out/'snapshot.py').write_text('''import pathlib,json,hashlib,shutil,subprocess

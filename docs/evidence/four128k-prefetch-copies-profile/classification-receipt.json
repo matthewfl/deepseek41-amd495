@@ -1,0 +1,16 @@
+{
+  "scope": "Offline classification only; no benchmark rerun. Frozen runtime and raw trace unchanged.",
+  "moved_kernel": "concat_outer1_uint4",
+  "moved_dispatches": 14939,
+  "moved_kernel_seconds": 5.723164412,
+  "old_family": "other_unclassified",
+  "new_family": "copy_fill",
+  "wall_s_unchanged": 1054.519919553,
+  "global_kernel_union_s_unchanged": 1007.186374667,
+  "all_noncopy_family_dispatch_counts_equal_prior_fullrun": true,
+  "scripts_sha256": {
+    "analyze.py": "61116546d81ad74febb19cf6983bc5f5b1c83c8f9555a23f34cd0d1c0632609c",
+    "analyze_bands.py": "d77a29f39903a50cfffaac73a2bc17989cb58a137ed0b4cfe75d79322b299139",
+    "summarize_stage_targets.py": "12386a22c63e8f9f182b3ebbd047aa55ca795fd0b034b40c0819117748d50ded"
+  }
+}
