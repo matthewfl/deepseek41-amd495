@@ -1,0 +1,89 @@
+{
+  "GPU_runs": 2,
+  "original_handle": 58091,
+  "sizes": {
+    "128": {
+      "windows": [
+        {
+          "arm": 0,
+          "launches": 112,
+          "elapsed_ms": 330.648285,
+          "mean_ms": 2.95221686
+        },
+        {
+          "arm": 1,
+          "launches": 113,
+          "elapsed_ms": 323.582184,
+          "mean_ms": 2.86355925
+        },
+        {
+          "arm": 1,
+          "launches": 116,
+          "elapsed_ms": 325.127289,
+          "mean_ms": 2.8028214
+        },
+        {
+          "arm": 0,
+          "launches": 118,
+          "elapsed_ms": 318.321991,
+          "mean_ms": 2.697644
+        }
+      ],
+      "mean_of_window_means_baseline_ms": 2.82493043,
+      "mean_of_window_means_candidate_ms": 2.833190325,
+      "ratio_baseline_over_candidate": 0.9970845957904365,
+      "candidate_both_inside_baseline_endpoints": true,
+      "FP64_NMSE": 3.12956613583e-10,
+      "full_F32_bytes": 9437184,
+      "full_BF16_bytes": 4718592,
+      "CPU_BF16_words": 188743680,
+      "binary_sha256": "4e5eeb3c7f19a69e49c1fec66cb9519da9b27b155cc12fda61c2f8acf3b85688"
+    },
+    "341": {
+      "windows": [
+        {
+          "arm": 0,
+          "launches": 42,
+          "elapsed_ms": 330.031128,
+          "mean_ms": 7.85788393
+        },
+        {
+          "arm": 1,
+          "launches": 44,
+          "elapsed_ms": 334.16449,
+          "mean_ms": 7.59464741
+        },
+        {
+          "arm": 1,
+          "launches": 45,
+          "elapsed_ms": 337.884918,
+          "mean_ms": 7.5085535
+        },
+        {
+          "arm": 0,
+          "launches": 45,
+          "elapsed_ms": 332.551666,
+          "mean_ms": 7.39003706
+        }
+      ],
+      "mean_of_window_means_baseline_ms": 7.623960495,
+      "mean_of_window_means_candidate_ms": 7.551600455,
+      "ratio_baseline_over_candidate": 1.0095820800413362,
+      "candidate_both_inside_baseline_endpoints": true,
+      "FP64_NMSE": 2.52179057776e-10,
+      "full_F32_bytes": 25141248,
+      "full_BF16_bytes": 12570624,
+      "CPU_BF16_words": 188743680,
+      "binary_sha256": "4e5eeb3c7f19a69e49c1fec66cb9519da9b27b155cc12fda61c2f8acf3b85688"
+    }
+  },
+  "decision": "Qualified no-material-gain control; no servingintegration, followupvariant ortrace justified by these windows.",
+  "sha256": {
+    "gdb-q341.log": "400fd200535742b3939721bc9dbf5ce7082366e8e992cb1b7a4f4018476ea059",
+    "run-result.json": "20854d310605d7880d490b4ecb492f3017e42b0bcf143b30f81b29aa70e64d33",
+    "plan.json": "f2d6d577bf090f30cc47e2efb5154e598fc63c839f20d2f5b6d62b81f4bfd3d4",
+    "compile-gate.json": "d6ad6d6d7a0015e49450287f92c0a6873970f17da4b0b7e2a1ab48508c007fbc",
+    "build.log": "680db4e29af828f5c313fae0b5e9f601ad478476d36d9f1685df2df12b195827",
+    "gdb-q128.log": "107aa99de660c3d3acc8d4eb51d5533e57d0a540f8d43e05f46cb012142cd4e9"
+  }
+}
