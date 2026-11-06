@@ -2,7 +2,7 @@
 """Compare finalized JSON analyses only; never reads growing SDK CSVs or launches work."""
 import argparse,collections,hashlib,json,pathlib,re,statistics
 
-ATTENTION={'attention','attention_Qpack','attention_QK','attention_softmax','attention_PV'}
+ATTENTION={'attention','attention_Qpack','attention_QK','attention_softmax','attention_PV','attention_fused','attention_inverseRoPE'}
 def read(p):return json.loads(p.read_text())
 def workload(summary):
  rows=summary['results']
@@ -92,7 +92,8 @@ def selftest():
  try:workload({'accepted':True,'results':[dict(r,cached_prefix_tokens=1)]*4})
  except AssertionError:pass
  else:raise AssertionError('cached work accepted')
- assert group('attention_PV')=='attention_total' and group('indexer')=='indexer'
+ assert all(group(k)=='attention_total' for k in ['attention_PV','attention_fused','attention_inverseRoPE'])
+ assert group('indexer')=='indexer'
  print('PASS exact workload/cached rejection/family grouping')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--old',type=pathlib.Path);p.add_argument('--new',type=pathlib.Path);p.add_argument('--output',type=pathlib.Path);p.add_argument('--selftest',action='store_true');a=p.parse_args()

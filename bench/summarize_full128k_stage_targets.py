@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Finalized stage allocation arithmetic; proxies and conditional limits are not forecasts."""
 import argparse,json,pathlib
-p=argparse.ArgumentParser();p.add_argument('--comparison',type=pathlib.Path,required=True);p.add_argument('--audit',type=pathlib.Path,required=True);p.add_argument('--budget',type=pathlib.Path,required=True);p.add_argument('--legacy-bytes',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--comparison',type=pathlib.Path,required=True);p.add_argument('--audit',type=pathlib.Path,required=True);p.add_argument('--budget',type=pathlib.Path,required=True);p.add_argument('--legacy-bytes',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--attention-proxy-bytes',type=float,help='Explicit current source-byte estimate; not physical DDR');a=p.parse_args()
 x=json.loads(a.comparison.read_text());n=x['new'];s=n['stages_union_s'];c=json.loads(a.budget.read_text())['components'];legacy=json.loads(a.legacy_bytes.read_text());audit=json.loads(a.audit.read_text())
 flops={k:v['four_stream_flops'] for k,v in c.items()};dense=sum(v for k,v in flops.items() if k not in {'routed_FFN','attention_QK_PV','indexer_causal_dots','indexer_rectangle_dots'})
 target_wall=524288/1000;scale=target_wall/n['wall_s'];routed=sum(s[k] for k in ['expert_GU','expert_down','native_FFN','expert_prep_combine'])
 old_index=legacy['rows'][3]['bytes_low'];index_proxy=old_index-248*audit['m32_launched_rectangle_pairs']['cached']
-data=[('Routed FFN including prep/combine',routed,flops['routed_FFN'],legacy['rows'][0]['bytes_low'],'LEGACY: changed native packet/route mix; not measured current traffic'),('Dense GEMMs',s['dense_GEMM'],dense,legacy['rows'][1]['bytes_low'],'Representative BF16128x128 source proxy; shapes unchanged, mixed-role/codec limitations'),('Attention',s['attention_total'],flops['attention_QK_PV'],legacy['rows'][2]['bytes_low'],'Qualified two-pass source proxy; fallback approximation'),('Indexer scoring',s['indexer'],flops['indexer_causal_dots'],index_proxy,'HYBRID: old rectangle proxy minus248B for each actual CACHE_Btrue rectangle pair; other variants retain legacy approximation')]
+attention_bytes=legacy['rows'][2]['bytes_low'];attention_scope='Qualified two-pass source proxy; fallback approximation'
+if n.get('families_union_s',{}).get('attention_fused',0)>0:
+ attention_bytes=None;attention_scope='UNKNOWN: fused attention changes operand reuse; legacy two-pass bytes not applied'
+if a.attention_proxy_bytes is not None:
+ assert a.attention_proxy_bytes>=0
+ attention_bytes=a.attention_proxy_bytes;attention_scope='Explicit current source proxy; not physical DDR'
+data=[('Routed FFN including prep/combine',routed,flops['routed_FFN'],legacy['rows'][0]['bytes_low'],'LEGACY: changed native packet/route mix; not measured current traffic'),('Dense GEMMs',s['dense_GEMM'],dense,legacy['rows'][1]['bytes_low'],'Representative BF16128x128 source proxy; shapes unchanged, mixed-role/codec limitations'),('Attention',s['attention_total'],flops['attention_QK_PV'],attention_bytes,attention_scope),('Indexer scoring',s['indexer'],flops['indexer_causal_dots'],index_proxy,'HYBRID: old rectangle proxy minus248B for each actual CACHE_Btrue rectangle pair; other variants retain legacy approximation')]
 known=sum(v[1] for v in data);data += [('Other GPU operations',n['gpu_union_s']-known,None,None,'unknown bytes/work'),('Outside GPU kernel union',n['outside_kernel_union_s'],None,None,'not device idle; untraced DMA possible')]
 rows=[]
 for name,t,f,b,scope in data:
