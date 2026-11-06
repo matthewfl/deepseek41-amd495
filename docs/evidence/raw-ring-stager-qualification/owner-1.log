@@ -1,0 +1,14 @@
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+COHORT_ATTENTION_METADATA single=117440512 retired_duplicates=352321536 ordinary_unchanged=1
+COHORT_PACKED_FAMILY uniform_rows_min=6 uniform_rows_max=2048 member_count_min=1 member_count_max=4 metadata_classes=1 measured_graphs=8211
+COHORT_CONTROL members=16384 coordinator=4096 packed_metadata=33554432 boundary_metadata=7776
+COHORT_OWNER_COMPONENTS complete=1 configured=401408 history=131072 total_rows=8192 histories_selections=2118877184 member_transport=846446592 retained_boundary=168558592 serial_attention=3849904128 packed_ffn=2954981376 shared_phase=3849904128 native=7426973696 host=664578048 metadata=467558400 kernel=541216768 reason=
+COHORT_EXECUTION complete=1 floor=13347409920 kernel=541216768 cohort_prefill=7331057664 ordinary_prefill=4619415552 selected_prefill=7331057664 shared_hc=315265024 fallback=3817172992 engram=520192 platform=1073741824 replay=268435456 packed_arena=2617647104 packed_nodes=94 generation_retirement_fence=1
