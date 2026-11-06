@@ -50,6 +50,31 @@ shared gate/up 26.471 s, Engram projections 20.646 s and shared down 12.068 s.
 Remaining dense roles and the 16 unresolved tiny calls are preserved in the
 [census](evidence/current-selector-dense-role-census/README.md).
 
+## Representative current expert-kernel measurements
+
+A separate model-free fixture uses the current production module and one retained
+late-context four-member route histogram. Inputs and compact weights are synthetic;
+per-token route assignments are reconstructed. These are BIG kernels only, not a
+whole-FFN or full-server performance prediction. Each row uses its own single
+GCEA counter dispatch; rates are not normalized using another pass's duration.
+
+| BIG expert stage | Duration ms | Useful TFLOPs | Read request GB | Write request GB | Read request GB/s | Useful TFLOP/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Compact gate/up | 93.827 | 1.6830 | 6.1327 | 0.1872 | 65.36 | 17.94 |
+| Compact down | 57.899 | 0.8415 | 5.6040 | 0.7299 | 96.79 | 14.53 |
+| Native gate/up | 33.186 | 0.4601 | 4.4522 | 0.0470 | 134.16 | 13.86 |
+| Native down | 16.758 | 0.2301 | 0.6399 | 0.1992 | 38.19 | 13.73 |
+
+GCEA request bytes are not independently proven physical DDR bytes. These rows
+come from separate instrumented executions, so they do not form one measured
+201.7 ms critical path. Source-derived logical traffic is a separate domain.
+The [compact-GU receipt](evidence/current-hist-selector-gu-counters/README.md)
+preserves useful versus issued work and the balanced-route comparison.
+The lower native rates motivate a matched rocBLAS control: the earlier complete
+native-vendor comparison used hipBLASLt, while existing pure-BF16 controls found
+rocBLAS faster. Expansion, gathering and native precision conversions must all be
+charged before declaring that alternative an improvement.
+
 ## What this changes about the next work
 
 The current profile does not reveal a large missing dispatch overlap. Erasing
