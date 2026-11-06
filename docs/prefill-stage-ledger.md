@@ -26,6 +26,22 @@ Current durations below come from the finalized post-optimization run. Useful do
 
 **Do not add active GB/s or TFLOP/s, and do not sum these proxies as measured current server traffic.** Family GPU unions close within microsecond-scale overlap; global GPU union is1035.977s and outside-kernel time92.701s. Outside-kernel time can include DMA and synchronization, not automatically removable CPU work.
 
+### Breakdown of Other GPU work
+
+The complete symbol census now closes the185.643s Other GPU bucket; these rows are **subsets of that bucket**, not extra time to add to the major-stage table. See the [exact count and source audit](evidence/fused64-other-gpu-audit/README.md).
+
+|Operation family|Seconds|Fraction of full wall|Dispatches|
+|---|---:|---:|---:|
+|Precision/layout conversion|64.122|5.68%|236138|
+|Hyperconnections|39.636|3.51%|42744|
+|Copies and fills|30.382|2.69%|1537527|
+|Normalization|27.837|2.47%|35413|
+|Selection|15.199|1.35%|6814|
+|Other RoPE|3.785|0.34%|18936|
+|Unclassified|4.682|0.41%|55350|
+
+The large dispatch count is not a fill storm: fill takes0.011s/284calls. Named runtime copies plus contiguous F32→F16 copies total16.946s/1507046calls, but their attribution to individual graph boundaries is incomplete. The per-row raw-ring publication loop is a source-grounded batching candidate; only a matched graph/host measurement can establish its contribution to the92.701s outside-kernel interval. The HC same-call candidate failed [actual-caller numerical gates](evidence/hc-same-call-stager/README.md) and stays unmerged. A separate [scalar indexer-query audit](evidence/current-index-query-audit/README.md) bounds its already-qualified library alternative at roughly5.1s potential saving, so it is not the main1000TPS strategy.
+
 Historical388→450TPS comparison: native FFN time falls162.776→106.509s, indexer49.560→40.733s, dense270.082→258.000s and conversion72.301→64.611s. Outside-kernel union falls195.216→92.936s; this102.281s reduction is an observed multi-change difference, not a direct estimate of output-A API savings. Attention rises148.304→150.958s. Kernel counts for native GU/down remain1305 each and QK/PV4540 each.
 
 The preceding450TPS profile selected `DIRECT_B=true,CACHE_B=true,F16_Q=false` for700 dispatches /34.755s;92 narrower/earlier uncached M32 calls take5.250s, with other scorer variants making up the remaining0.728s. The **old22.276TB indexer proxy is historical** and must not be applied to this run. The current hybrid9.525TB proxy subtracts248 source bytes for each of51,413,778,432 actual cached rectangle pairs: cached8B keys+128B query+4B score vs uncached256+128+4. The direct M32 census yields9.501TB; the remaining0.024TB retains the legacy other-variant approximation. Fragment replication, masks, head weights and cache effects remain qualifications; these are not physical requests.
