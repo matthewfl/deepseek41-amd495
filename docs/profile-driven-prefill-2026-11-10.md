@@ -67,3 +67,30 @@ and improve the actual four-stream workload before changing the headline TPS.
 
 The aim is a material reduction in the critical path, not a tile sweep justified
 only by a theoretical peak or a long list of individually small gains.
+
+## New bounded discriminators prepared during the trace
+
+The preserved Gufo container contains a coherent ROCm 7.14 math/runtime stack,
+whereas the engine's ordinary math calls use system 7.2.4. The previous vendor
+screen did not test this library population. A [matched version comparison](design/rocm714-vendor-comparison.md)
+uses identical frozen synthetic BF16 fixtures for Q_B, output-B, output-A and
+shared GU, separate process arms and actual dependency-map checks. It charges
+identical conversions and applies predeclared numerical gates. No installation,
+service update or inference precision change is made. AMD's
+[gfx1151 tuning change](https://github.com/ROCm/rocm-libraries/pull/7468) is source
+motivation, not a result on our hardware.
+
+A separate sizing discriminator checks task-specific 131200-token capacity
+(131072 prompt plus output room), rather than the legacy 401408 capacity. Exact
+fixed-plane source arithmetic saves 3.221 GiB. Production currently gates the
+packed coordinator on the old capacity and 2048-row maximum; changing a TOML
+value alone would lose that path. A private diagnostic is completing current
+4096-row metadata families and fallback sizing. This is not runtime admission
+or evidence that larger batches will be faster. Existing larger-N negatives
+remain applicable and any candidate must beat the current complete FFN.
+
+Repeated current GU/down ATT, local fences, raw-load address spaces and wave64
+were rejected as next experiments after checking their existing receipts: the
+questions were already answered. Installed counters also lack a qualified
+ready-wave predicate. We will not mislabel aggregate wave-wait counters as
+GPU-global idle or invent a ready-wave utilization number.

@@ -1,8 +1,8 @@
 # Current four-stream 128K profile
 
-**Paused at the user’s request on 6 November 2026.** See the
-[performance handoff](performance-handoff.md) and the original
-[stop status](status-at-pause-2026-11-06.md).
+**Historical completed profile, 6 November 2026.** Performance work resumed on
+10 November with a fresh capture; see the [active profiling record](profile-driven-prefill-2026-11-10.md).
+The data below remain the previous qualified observations until the new run is finalized.
 
 The 1000 aggregate prefill tokens/s goal remains unmet. The latest validated
 untraced run is **569.632 tokens/s** (920.398 s); the previous best is 573.333.
