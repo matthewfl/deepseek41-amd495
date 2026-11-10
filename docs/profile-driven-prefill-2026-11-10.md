@@ -133,3 +133,16 @@ zero UMC counters through CPUID and Linux does not expose that PMU. It reads fou
 documented MSRs only: no programming, reserved-bit access or power-policy change.
 Readable registers would still require a separate saved/restored calibrated
 counting experiment before reporting physical DDR bytes.
+
+The [adjacent-histogram larger-cohort test](evidence/adjacent-hist-ffn/README.md)
+completed with full-output bitwise checks, replay/guard and payload-immutability
+checks passing. Across four observed format populations, larger-cohort routed
+operator gains were only 2–9%; neither primary population met the predeclared
+10% gate in both rounds. Halving captured nodes did not halve runtime. Production
+cohort admission remains unchanged; the sizing result alone is not justification
+to widen it.
+
+The user ran the read-only UMC probe successfully: all four documented endpoint
+MSRs were readable and zero. This does not prove counting support. A bounded
+response test using only documented control registers is being prepared for
+review; no counter programming or reserved HWCR access has occurred.
