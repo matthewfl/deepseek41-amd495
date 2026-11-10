@@ -17,6 +17,7 @@ static void print_usage(const char *prog) {
                  "  --max-concurrency N  Active sequences (1..4; qualification pending)\n"
                  "  --ds41-cohort-hilo POLICY  native_only (default) or experimental_q12_hilo\n"
                  "  --draft PATH       Prepared MTP checkpoint (serial only)\n"
+                 "  --mmproj PATH      Prepared V4.1 vision encoder (loaded on demand)\n"
                  "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..8)\n"
                  "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
                  prog);
@@ -79,6 +80,9 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         } else if (key == "--draft") {
             valid = !value.empty();
             if (valid) backend.draft_path = value;
+        } else if (key == "--mmproj") {
+            valid = !value.empty();
+            if (valid) backend.mmproj_path = value;
         } else if (key == "--prefix-cache-slots") {
             // Serial uses one live alias; paged serving retains bounded shared-page prefixes.
             valid = integer(value, server.prefix_cache_cap, 0, DEEPSEEK4_MAX_PREFIX_CHECKPOINTS);

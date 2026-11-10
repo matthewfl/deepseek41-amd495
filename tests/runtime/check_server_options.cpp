@@ -9,6 +9,12 @@ static int parse(std::vector<std::string> values, ModelOptions &options) {
     return parse_model_options(static_cast<int>(argv.size()), argv.data(), options);
 }
 int main() {
+    ModelOptions images;
+    assert(parse({"server", "unused.gguf", "--max-concurrency", "2",
+                  "--mmproj", "vision.gguf"}, images) == 0);
+    assert(images.bargs.mmproj_path && *images.bargs.mmproj_path == "vision.gguf");
+    ModelOptions empty_projector;
+    assert(parse({"server", "unused.gguf", "--mmproj", ""}, empty_projector) == 2);
     ModelOptions default_hilo;
     assert(parse({"server", "unused.gguf"}, default_hilo) == 0);
     assert(default_hilo.bargs.ds41_hilo_policy == Ds41HiloPolicy::NativeOnly);
