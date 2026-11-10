@@ -189,9 +189,14 @@ PreprocessStatus resize_and_pad(
                 static_cast<double>(input_width) / input_height * output_height));
         }
     }
-    if (contained_width <= 0 || contained_height <= 0) {
-        return fail(PreprocessError::ResizePlanFailed,
-                    "ImageOps.contain produced an empty dimension");
+    if (contained_width == 0 || contained_height == 0) {
+        // Pillow 13 contain returns an empty image when a very thin source
+        // rounds to zero pixels. Pasting it leaves the padding canvas intact.
+        output.assign(static_cast<std::size_t>(output_width) * output_height * 3, 127);
+        return ok();
+    }
+    if (contained_width < 0 || contained_height < 0) {
+        return fail(PreprocessError::ResizePlanFailed, "negative contained dimension");
     }
 
     std::vector<std::uint8_t> contained;

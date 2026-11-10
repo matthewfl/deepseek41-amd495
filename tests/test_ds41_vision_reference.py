@@ -20,7 +20,7 @@ for w,h in plans:
  assert got[2]*got[3]<=9216
 with tempfile.TemporaryDirectory()as tmp:
  tmp=pathlib.Path(tmp)
- for i,(w,h)in enumerate([(31,17),(544,544),(673,411),(400,50000),(50000,400)]):
+ for i,(w,h)in enumerate([(31,17),(544,544),(673,411),(400,50000),(50000,400),(1,65535),(65535,1)]):
   image=np.random.default_rng(i).integers(0,256,size=(h,w,3),dtype=np.uint8);raw=tmp/'input.raw';image.tofile(raw);out=tmp/'out'
   subprocess.run([str(a.binary),'--rgb',str(w),str(h),str(raw),str(out)],check=True)
   lh,lw,bh,bw=ns['plan_image_grid'](w,h,args);expected=np.asarray(ImageOps.pad(Image.fromarray(image),(bw,bh),color=(127,127,127)))
@@ -29,4 +29,4 @@ with tempfile.TemporaryDirectory()as tmp:
   x=normalized.transpose(2,0,1).reshape(3,bh//14,14,bw//14,14).transpose(1,3,0,2,4).reshape(-1)
   u=x.view(np.uint32);reference=((u+np.uint32(0x7fff)+((u>>16)&1))>>16).astype(np.uint16)
   got=np.fromfile(str(out)+'.bf16',np.uint16);assert np.array_equal(got,reference),(w,h,'BF16')
-print(f'PASS official plans/layouts={len(plans)}, Pillow RGB+all BF16 patch words=5 cases, extreme-aspect and <=9216 patch bound')
+print(f'PASS official plans/layouts={len(plans)}, Pillow RGB+all BF16 patch words=7 cases, extreme-aspect and <=9216 patch bound')

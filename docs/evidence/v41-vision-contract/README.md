@@ -46,3 +46,17 @@ Reproduction sources: tests/runtime/check_ds41_vision_encoder.cpp and
 `/opt/rocm/lib`, and `.cache/ds41-sdk-attach-7.14/lib`. No packages were installed.
 Runtime hashes before and after execution matched runtime-sha256.txt. Raw logs
 and stages remain in `.cache/ds41-runs/v41-vision-encoder-qualification/`.
+
+Maximum-boundary case (original handle 60036) also exited normally under
+GDB/shared flock with the same before/after DSO hashes. A 3×3063 patch grid is
+9189 patches and exactly 1024 image-block tokens (1021 embeddings + three
+markers). Both full encodes completed; the first was 19.34 s and the second
+18.59 s. Final features/embeddings were finite, BF16-valued and correctly shaped;
+markers validated. Actual scratch including Lt workspace was 1,677,695,744 bytes,
+below the unchanged 2 GiB cap. No max-grid PyTorch parity was measured. This
+extreme-aspect stress case is not a typical image latency claim.
+
+The CPU RGB differential was extended to seven cases, adding 1×65535 and
+65535×1. Pillow 13 can round the contained image to zero width/height for such
+sources; its pad is then entirely RGB127. The V4.1 path now preserves that
+behavior rather than rejecting an otherwise valid image.
