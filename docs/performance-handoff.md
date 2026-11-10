@@ -25,18 +25,19 @@ replay and the qualified compact cached-selector decoder. The last phase was
 primarily measurement and rejection of candidates, not new production speedups.
 The default configuration has not been changed to enable rejected experiments.
 
-The [current profile report](current-four-stream-profile.md) is authoritative for
-the latest component breakdown. The [stage ledger](prefill-stage-ledger.md)
+The [10 November profile receipt](evidence/current-four128k-20261110/README.md)
+is authoritative for the latest component breakdown; the
+[previous profile report](current-four-stream-profile.md) preserves earlier attribution. The [stage ledger](prefill-stage-ledger.md)
 records the broader investigation. The [November 6 stop record](status-at-pause-2026-11-06.md)
 preserves the state before repository cleanup; its old worktree paths are historical.
 
 ## Where time goes
 
 The completed instrumented server run attributes approximately 34% of HTTP wall
-to routed expert matrix kernels, 26% to dense GEMMs and 11% to attention plus
+to routed expert matrix kernels, 25% to dense GEMMs and 11% to attention plus
 packing/inverse RoPE. Conversions, HC operations, indexing and orchestration
 consume the remainder. Instrumentation changed clock and memory-pressure history;
-its 489.630 TPS is not a regression against the untraced 569.632 TPS result.
+its 502.444 TPS is not a regression against the untraced 569.632 TPS result.
 
 A separate small current-module fixture supplied these measurements:
 
@@ -119,3 +120,34 @@ If performance work resumes:
 
 The historical pause is superseded by the explicit performance-resume request.
 Benchmark jobs still start manually and use the shared GPU lock.
+
+## 10 November discriminators completed
+
+All tests below are terminal; there is no new production runtime optimization
+or new untraced headline TPS result.
+
+- Full current-build profile: 524288 fresh tokens, 663893 uniquely correlated
+  kernels, 502.444 instrumented TPS; only 4.96% outside recorded kernel union.
+- Coherent ROCm 7.14 all-algorithm screen and warm winners: output-B improves
+  20.719→24.062 TF/s, other selected roles little/no improvement. Same-trace
+  output-B scope limits its conditional system saving to about 0.69%.
+- Task-specific 131200-capacity/4096-row sizing completes, but matched adjacent
+  observed routing populations gain only 2–9% in the complete routed operator.
+  No production capacity/cohort admission extension follows.
+- Existing external WMMA load/compute pipeline: correct F32 accumulation and
+  canonical BF16 result boundary; complete operation is 1.49% slower than best
+  Lt. No tile sweep or Q_B follow-up.
+- Expert-local GU→down remains conditional: compulsory hidden roundtrip alone
+  is too small; current ATT does not establish substantial repeated DDR misses.
+  Existing three-bit/predecoded/native-bit-folding/ring/wave controls are already
+  closed; do not rediscover them from their older, weaker receipts.
+
+The user completed the read-only UMC visibility probe: four endpoint MSRs are
+readable and zero. The next [documented-control response test](design/umc-response-capability-probe.md)
+is prepared, reviewed and has 14 passing mocked failure/restoration tests.
+The user has been notified to run its root command; **GPU tests are held quiet
+until that receipt arrives**. No MSR counter programming has been performed by
+the agent. A nonzero response is not byte calibration; zero response closes this
+route without an undocumented HWCR write. Latest user instruction: use
+`~/notify-matthew.sh` when another root action is needed. The 1000-TPS goal
+remains active and unmet; do not send a completion notification.
