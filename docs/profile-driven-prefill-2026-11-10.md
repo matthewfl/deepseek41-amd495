@@ -193,3 +193,26 @@ also reconciles the current fused consumer with older negative experiments.
 It does not identify a new evidence-backed large candidate; earlier global
 score/probability fusion and typed projection edges must not be proposed
 again as if untested.
+
+## Measured request-locality gain in compiler-generated Q_B
+
+The retained IREE ATT shows long packet-readiness waits despite substantial
+prefetch lead. Its exact generated grid walks all 256 weight tiles before
+reusing one for another query tile. A [tile-address proof](evidence/iree-qb-raster-hypothesis/README.md)
+motivated one token-fast remap. The installed transpose flag is a verified
+no-op on this flattened kernel; a controlled late-IR experiment instead
+compiled baseline and remap with the same available LLVM 23 backend.
+
+The [completed comparison](evidence/iree-qb-late-raster/README.md) changes only
+two scalar shift instructions; all remaining instructions, resources and
+descriptors are identical. It passes direct bit-exact comparison of all
+67,108,864 BF16 outputs, plus the inherited CPU/FP64/guard/immutability checks.
+Kernel duration improves from 10.160 to 7.696 ms, 1.320x. This is a real
+request-locality effect, but does not isolate its cache or memory-service
+level. The same-run rocBLAS reference remains faster at 7.063 ms. No engine
+integration or new serving TPS is claimed.
+
+A paired trace of these unchanged same-resource kernels is being prepared to
+identify which packet/frontier waits improved and what remains. Any further
+pipeline change must follow that evidence; another default compiler, tile or
+prefetch-stage sweep is not implied by the isolated gain.
