@@ -160,3 +160,13 @@ The prior missing-response blocker is resolved. The next work is to prepare and
 qualify one combined GPU known-traffic calibration/current-stage suite; its GPU
 code must run unprivileged, even though the counter coordinator needs root.
 No physical-bandwidth or new engine-TPS claim follows from response alone.
+
+## Combined counter suite ready
+
+All GPU children have now passed unprivileged GDB/protocol/full numerical
+qualification. The [reviewed one-command root suite](evidence/umc-calibrated-profile-plan/README.md)
+combines known-traffic calibration, paired actual expert-storage backings and
+current dense graph/GEMM controls. Its frozen plan has six children/25 windows;
+all42 CPU tests pass. The user is being notified to run it. GPU work stays quiet
+for this invocation; inspect `state/umc-profile-v1.json` and restoration before
+any further run. No privileged calibration/stage run has occurred yet.
