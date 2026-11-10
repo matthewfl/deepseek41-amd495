@@ -229,3 +229,47 @@ def prepare_draft(checkpoint: Path, state: Path, converter: Path, threads: int =
         source = source_fingerprint(checkpoint, catalog)
         return _prepare_artifact(checkpoint, state, converter, threads, identity, revision,
                                  "ds41-mtp-native-v1", "--draft", build_draft_metadata, source)
+
+
+def prepare_vision(checkpoint: Path, state: Path) -> Path:
+    """Prepare the optional vision component independently of language weights.
+
+    All official BF16 bytes are retained. A completed receipt permits recovery
+    after publication or before the final rename without re-exporting payloads.
+    """
+    from vision_checkpoint import plan_export, write_vision_gguf, RECIPE as vision_recipe
+
+    checkpoint, state = checkpoint.resolve(), state.resolve()
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "preparation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        plan = plan_export(checkpoint)
+        target = state / "prepared" / plan["source_identity"] / vision_recipe
+        target.mkdir(parents=True, exist_ok=True)
+        output, partial = target / "vision.gguf", target / "vision.gguf.partial"
+        receipt_path, manifest_path = target / "vision.gguf.completed.json", target / "manifest.json"
+        atomic_json(target / "source.json", plan)
+        receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else None
+        if receipt is not None:
+            if receipt.get("recipe") != vision_recipe or receipt.get("source_identity") != plan["source_identity"]:
+                raise ValueError("vision completion receipt does not match source")
+            candidate = output if output.exists() else partial
+            if not candidate.exists() or artifact_record(candidate) != receipt["artifact"]:
+                raise ValueError("completed vision artifact changed")
+        else:
+            if output.exists():
+                raise ValueError("vision artifact has no completion receipt")
+            result = write_vision_gguf(checkpoint, partial, plan)
+            receipt = dict(recipe=vision_recipe, source_identity=plan["source_identity"],
+                           artifact=artifact_record(partial), **result)
+            atomic_json(receipt_path, receipt)
+        if not output.exists():
+            os.replace(partial, output)
+            directory = os.open(target, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        atomic_json(manifest_path, dict(schema="ds41-vision-preparation-v1", path=str(output),
+                                       dtype="BF16", lossless=True, **receipt))
+        return output
