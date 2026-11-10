@@ -103,6 +103,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
                 result.mtp, result.engram_immutable, result.opaque_platform, result.opaque_replay,
                 result.kernel_pool_bytes})
             result.execution_floor = workspace_add(result.execution_floor, owner);
+        add_startup_vision_workspace(result, request.images);
         result.maximum_prefill_rows = request.maximum_chunk_rows;
         result.complete = true;
     } catch (const std::exception &error) {
@@ -213,6 +214,7 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
         for(uint64_t owner:{result.prefill_native,result.prefill_host,result.prefill_metadata,
                 result.shared_hc,result.verifier,result.engram_immutable,result.opaque_platform,
                 result.opaque_replay,result.kernel_pool_bytes})result.execution_floor=workspace_add(result.execution_floor,owner);
+        add_startup_vision_workspace(result, request.images);
         result.maximum_prefill_rows=rows;result.complete=true;
     }catch(const std::exception &error){result={};result.reason=error.what();}
     return result;
@@ -301,6 +303,7 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
         proof.members=4;proof.history_ceiling=131072;proof.member_rows=member_rows;
         out.maximum_prefill_rows=512;
         out.prefill_cohort_members=4;out.prefill_cohort_history=131072;out.prefill_cohort_member_rows=member_rows;
+        add_startup_vision_workspace(out, ordinary_request.images);
         out.complete=true;
     }catch(const std::exception &e){out={};out.reason=e.what();}
     return proof;

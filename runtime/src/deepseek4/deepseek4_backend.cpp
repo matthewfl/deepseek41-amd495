@@ -1531,6 +1531,10 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         w_.admitted_execution_floor = floor;
         w_.admitted_workspace_capacity = capacity;
         w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+        w_.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
+        if (execution.vision_workspace_bytes)
+            std::fprintf(stderr,"[ds41-vision-workspace] physical_readmission_bank_bytes=%llu external_future_bytes=0\n",
+                (unsigned long long)execution.vision_workspace_bytes);
         w_.admitted_prefill_max_rows = execution.maximum_prefill_rows;
         w_.admitted_prefill_cohort_members = execution.prefill_cohort_members;
         w_.admitted_prefill_cohort_history = execution.prefill_cohort_history;

@@ -321,6 +321,7 @@ struct DeepSeek4Weights {
     uint64_t admitted_kernel_pool_bytes = 0;
     // Exact producer-derived floor used to re-admit before any workspace owner exists.
     uint64_t admitted_execution_floor = 0;
+    uint64_t admitted_vision_workspace_bytes = 0;
     uint64_t admitted_future_nonworkspace_bytes = 0;
     // Internal startup-plan ceiling; never an independent user memory knob.
     int admitted_prefill_max_rows = 8192;

@@ -2935,6 +2935,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         quality.inside_mandatory_bank?quality.workspace_bytes:0)});
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
+                out.admitted_vision_workspace_bytes=execution.vision_workspace_bytes;
                 out.admitted_cohort_rows=execution.cohort_rows;
                 out.admitted_cohort_phase_handoff=execution.phase_exclusive_saved>0;
                 out.admitted_cohort_mxfp8_hilo_allocation=execution.cohort_hilo_allocation_complete;
@@ -2972,6 +2973,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         quality.inside_mandatory_bank ? quality.workspace_bytes : 0)});
                 out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
                 out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+                out.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
                 std::fprintf(stderr,
                     "[ds41-execution-plan] floor=%llu pool=%llu prefill_rows=%d "
                     "prefill_native=%llu prefill_host=%llu prefill_metadata=%llu "
@@ -3011,6 +3013,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         quality.inside_mandatory_bank?quality.workspace_bytes:0)});
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
+                out.admitted_vision_workspace_bytes=execution.vision_workspace_bytes;
                 out.admitted_prefill_cohort_members = execution.prefill_cohort_members;
                 out.admitted_prefill_cohort_history = execution.prefill_cohort_history;
                 out.admitted_prefill_cohort_member_rows = execution.prefill_cohort_member_rows;
@@ -3119,6 +3122,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         {true, floors[selected]});
                     out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
                     out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
+                out.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
                     std::fprintf(stderr,
                         "[ds41-startup-topology] rows=%d floor=%llu pool=%llu available=%llu baseline_first=1\n",
                         execution.maximum_prefill_rows, (unsigned long long)workspace.execution_floor,
@@ -3137,6 +3141,9 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 out.admitted_workspace_capacity = workspace.capacity;
                 out.admitted_execution_floor = workspace.derived_execution_complete
                     ? workspace.execution_floor : 0;
+                if (out.admitted_vision_workspace_bytes)
+                    std::fprintf(stderr,"[ds41-vision-workspace] additive_bank_bytes=%llu external_future_bytes=0\n",
+                        (unsigned long long)out.admitted_vision_workspace_bytes);
                 out.admitted_future_nonworkspace_bytes = luce::deepseek4::workspace_add(
                     session_quota, luce::deepseek4::workspace_add(quality.teacher_bytes,
                         quality.additional_workspace_bytes()));

@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <array>
 #include <string>
+#include <stdexcept>
+#include <limits>
 namespace luce::common {
 class PreparedModelDescriptors;
 class PreparedDSparkDescriptors;
@@ -11,6 +13,7 @@ struct StartupExecutionWorkingSet {
     bool complete = false;
     std::string reason;
     uint64_t execution_floor = 0, kernel_pool_bytes = 0;
+    uint64_t vision_workspace_bytes = 0;
     int maximum_prefill_rows = 0;
     uint64_t prefill_cohort_phase_arena_bytes = 0, prefill_cohort_packed_arena_bytes = 0;
     uint32_t prefill_cohort_members = 0, prefill_cohort_history = 0, prefill_cohort_member_rows = 0;
@@ -23,6 +26,17 @@ struct StartupExecutionWorkingSet {
     bool cohort_hilo_allocation_complete = false;
     uint64_t cohort_hilo_pool_request = 0, cohort_hilo_pool_charge = 0;
 };
+// Conservative additive allowance in the SAME mandatory bank: retained
+// BF16 encoder weights, encoder arena, host image/graph staging and workspace.
+// No phase-exclusive credit and no second external physical promise.
+inline void add_startup_vision_workspace(StartupExecutionWorkingSet &result, bool images) {
+    if (!images) return;
+    constexpr uint64_t bytes = uint64_t(4) << 30;
+    if (result.vision_workspace_bytes || result.execution_floor > std::numeric_limits<uint64_t>::max()-bytes)
+        throw std::overflow_error("duplicate or overflowing vision execution allowance");
+    result.vision_workspace_bytes = bytes;
+    result.execution_floor += bytes;
+}
 // Authenticated, payload-free normal DS4.1/DSpark execution ownership.
 // Canonical paged KV, checkpoints, session windows/target rollback and immutable
 // target/draft weights are separate startup-plan buckets. Extra graph-cache
