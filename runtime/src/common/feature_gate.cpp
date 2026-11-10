@@ -58,18 +58,18 @@ std::string check_feature_compatibility(
 
     // ── vision projector × architecture / placement
     if (args.mmproj_path.has_value()) {
-        if ((arch != "deepseek4" && arch != "qwen35") || args.device.is_layer_split() ||
+        if ((!arch_is_deepseek4_family(arch) && arch != "qwen35") || args.device.is_layer_split() ||
             args.device.is_tensor_parallel() || args.remote_target_shard.enabled() ||
-            (arch == "deepseek4" && args.max_concurrency != 1 && !args.paged_attention)) {
+            (arch_is_deepseek4_family(arch) && args.max_concurrency != 1 && !args.paged_attention)) {
             return "--mmproj requires a local DeepSeek4 or Qwen3.5 backend that is not split "
                    "across GPUs by layer or tensor (DeepSeek4 batching needs --paged-attention)";
         }
-        if (arch == "deepseek4" && target_backend != PlacementBackend::Hip) {
+        if (arch_is_deepseek4_family(arch) && target_backend != PlacementBackend::Hip) {
             return "--mmproj with DeepSeek4 requires a HIP backend";
         }
     }
     if (args.mmproj_device.has_value()) {
-        if (!args.mmproj_path.has_value() || arch != "deepseek4" ||
+        if (!args.mmproj_path.has_value() || !arch_is_deepseek4_family(arch) ||
             args.mmproj_device->backend != PlacementBackend::Hip ||
             args.mmproj_device->gpu == args.device.gpu) {
             return "--mmproj-device needs --mmproj, a DeepSeek4 target, and a HIP GPU "
@@ -225,14 +225,14 @@ std::string check_feature_compatibility(
         (args.draft_device.backend == PlacementBackend::Auto || args.draft_device.gpu == args.device.gpu) &&
         !args.remote_draft.enabled() && !args.remote_target_shard.enabled() &&
         !args.device.is_layer_split() && !args.device.is_tensor_parallel() &&
-        !args.cluster.enabled() && !args.mmproj_path && args.expert_placement.empty() &&
+        !args.cluster.enabled() && args.expert_placement.empty() &&
         !admission.pflash_enabled &&
         args.max_concurrency >= 1 && args.max_concurrency <= 4 &&
         args.draft_block_size == 0;
     if (arch == "deepseek41" && args.paged_attention && args.draft_path &&
         (!concurrent_ds41_mtp || admission.draft_residency == DraftResidencyPolicy::RequestScoped)) {
-        return "DeepSeek V4.1 paged MTP requires retained, same-device local HIP text serving "
-               "with 1..4 slots; distributed, remote, vision and request-scoped draft modes are unsupported";
+        return "DeepSeek V4.1 paged MTP requires retained, same-device local HIP serving "
+               "with 1..4 slots; distributed, remote and request-scoped draft modes are unsupported";
     }
 
     if (concurrent_local_chain &&

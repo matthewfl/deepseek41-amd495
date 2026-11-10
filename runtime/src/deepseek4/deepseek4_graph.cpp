@@ -542,17 +542,18 @@ struct DeepSeek4CachedDecodeFfnGraph {
     ggml_gallocr_t borrowed_alloc = nullptr;
     uint64_t borrowed_epoch = 0;
     ggml_tensor * hash_ids = nullptr;
+    ggml_tensor * image_bias = nullptr;
     ggml_tensor * capture_journal = nullptr;
     ggml_tensor * capture_completion = nullptr;
 
     bool valid() const {
         return owner_ctx && backend && layer_idx >= 0 && n_tokens > 0 &&
                sg.ctx && sg.gf && sg.alloc && sg.inp_embed && sg.hidden_states &&
-               (!hash_routed || hash_ids);
+               (!hash_routed || hash_ids || image_bias);
     }
 
     void free() {
-        hash_ids = nullptr;capture_journal=nullptr;capture_completion=nullptr;
+        hash_ids = nullptr;image_bias=nullptr;capture_journal=nullptr;capture_completion=nullptr;
         ds4_retire_native_graphs(backend, sg);
         if (borrowed_alloc) sg.alloc = nullptr;
         borrowed_alloc = nullptr;
@@ -779,7 +780,7 @@ static size_t ds4_cached_small_graph_meta_size() {
 static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
         const DeepSeek4Weights &w, const DeepSeek4Layer &L, int layer_idx,
         int n_tokens, bool hash_routed, ggml_tensor *capture_journal,
-        ReusableGraphMetadata *metadata = nullptr, ggml_backend_t backend = nullptr) {
+        ReusableGraphMetadata *metadata = nullptr, ggml_backend_t backend = nullptr, bool images = false) {
     out.free();
 
     const size_t ctx_size = ds4_cached_small_graph_meta_size();
@@ -807,7 +808,12 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
 
     ggml_tensor * ffn_normed = build_rms_norm(out.sg.ctx, out.sg.inp_embed, L.ffn_norm, w.rms_eps);
     ggml_tensor * ffn_out = nullptr;
-    if (hash_routed) {
+    if (images) {
+        out.image_bias=ggml_new_tensor_2d(out.sg.ctx,GGML_TYPE_F32,w.n_expert,n_tokens);
+        ggml_set_input(out.image_bias);
+        ffn_out=build_moe_ffn(out.sg.ctx,ffn_normed,w,L,layer_idx,n_tokens,
+            out.image_bias,nullptr,capture_journal,&out.capture_completion);
+    } else if (hash_routed) {
         const int n_used = ds4_effective_expert_count(w);
         out.hash_ids = ggml_new_tensor_2d(out.sg.ctx, GGML_TYPE_I32, n_used, n_tokens);
         ggml_set_input(out.hash_ids);
@@ -846,9 +852,9 @@ static bool build_cached_decode_ffn_graph(
         int n_tokens,
         bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
         ggml_tensor * capture_journal = nullptr, uint64_t borrowed_epoch = 0,
-        ReusableGraphMetadata *metadata = nullptr) {
+        ReusableGraphMetadata *metadata = nullptr, bool images = false) {
     if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal,
-                              metadata, backend))
+                              metadata, backend, images))
         return false;
 
     out.borrowed_alloc = borrowed_alloc;
@@ -11335,7 +11341,9 @@ bool deepseek4_validate_image_batch(
     if (!has_images) return true;
     // Images run through a batched sparse prefill: the single-GPU layer-major
     // path, or the two-GPU path with both expert owners materialized on GPUs.
-    if (cache.prefill_mode != PrefillAttentionMode::Sparse || count <= 4 ||
+    if ((cache.prefill_mode != PrefillAttentionMode::Sparse &&
+         !(cache.prefill_mode == PrefillAttentionMode::Dense && cache.layer_major_band &&
+           cache.layer_major_band->tentative_layer_journal)) || count <= 4 ||
         count > DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS ||
         w.layers.size() != size_t(w.n_layer) || cache.layers.size() != size_t(w.n_layer) ||
         w.compress_ratios.size() != size_t(w.n_layer))
@@ -11353,11 +11361,11 @@ bool deepseek4_validate_image_batch(
         if (!bias || bias->type != GGML_TYPE_F32 || bias->ne[0] != w.n_expert ||
             ggml_nelements(bias) != w.n_expert || !state.raw_kv)
             return fail("image decoder is missing a validated router bias or attention state");
-        if (ratio && (!layer.attn_compressor_ape || !layer.attn_compressor_kv ||
+        if (ratio && (!layer.attn_compressor_kv ||
             !layer.attn_compressor_gate || !layer.attn_compressor_norm || !state.comp_kv ||
             !state.attn_compressor.state_kv || !state.attn_compressor.state_score))
             return fail("image decoder has incomplete attention compressor state");
-        if (ratio == 4 && (!layer.indexer_compressor_ape || !layer.indexer_compressor_kv ||
+        if (ratio == 4 && layer.indexer_compressor_kv && (
             !layer.indexer_compressor_gate || !layer.indexer_compressor_norm ||
             !state.index_comp_kv || !state.indexer_compressor.state_kv ||
             !state.indexer_compressor.state_score))
@@ -12755,11 +12763,15 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     std::vector<DeepSeek4F32ArrayBinding> f32_arrays;
     ggml_tensor *store_view = nullptr, *selection = nullptr;
     size_t mask_staging = 0;
+    const vision::TokenSpan symbolic_image{uint64_t(position),uint64_t(position),
+        uint64_t(position)+uint64_t(tokens),uint64_t(position)+uint64_t(tokens)};
+    const vision::ImageSpanView sizing_images=inputs.images
+        ? vision::ImageSpanView{&symbolic_image,1} : vision::ImageSpanView{};
     auto *output = ds4_define_prefill_attention(attention.get(), graph, input, w, L,
         cache.layers[size_t(layer)], ds4_comp_cache(cache, w, layer), layer, position,
         tokens, DeepSeek4AttentionImpl::DenseFlash, store, inputs.selection_first,
         store_view, selection, i32, i32_arrays, i64_arrays, f32_arrays,
-        {}, 0, 0, &*inputs.backend_capabilities, &mask_staging);
+        sizing_images, 0, 0, &*inputs.backend_capabilities, &mask_staging);
     if (!output) throw std::runtime_error("prefill attention definition failed");
     ds4_finish_prefill_attention(attention.get(), graph, w, layer, store_view,
         selection, output, inputs.kv_only);
@@ -12798,9 +12810,10 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     if (!inputs.kv_only) {
         DeepSeek4CachedDecodeFfnGraph ffn;
         MetadataPhaseCleanup ffn_cleanup{ffn.sg};
-        if (!ds4_define_prefill_ffn(ffn, w, L, layer, tokens, hash, journal))
+        if (!ds4_define_prefill_ffn(ffn, w, L, layer, tokens, hash, journal, nullptr, nullptr, inputs.images))
             throw std::runtime_error("prefill FFN definition failed");
         result.ffn = measure(ffn.sg.ctx, ffn.sg.gf, ds4_cached_small_graph_meta_size());
+        if(inputs.images) result.ffn.host_input_bytes=size_t(w.n_expert)*size_t(tokens+2)*sizeof(float);
     }
     if (L.engram_wkv) {
         const int chunk = deepseek4_engram_apply_chunk_tokens();
@@ -12913,7 +12926,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         read_scratch = pinned(DeepSeek4EngramReadScratch::required_bytes(
             64, w.engram.layer_ids.size(), size_t(hasher.cols())));
     }
-    const bool causal = ds4_env_flag("LUCE_DS41_CAUSAL_DECODER_TAIL");
+    const bool causal = !request.images && ds4_env_flag("LUCE_DS41_CAUSAL_DECODER_TAIL");
     const bool kv_only_enabled = ds4_env_flag("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
     int decoder_cutoff = -1;
     if (causal) {
@@ -12962,6 +12975,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
             inputs.adaptive = true;
             inputs.hash_routing_loaded = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
             inputs.kv_only = kv_only;
+            inputs.images = request.images;
             inputs.selection_first = slice.first - position;
             inputs.selection_columns = chunk.rows;
             const int old_floor = cache.layers[size_t(layer)].swa_floor;
@@ -13500,7 +13514,7 @@ static bool ds4_step_layer_range_impl(
         const auto&band=*cache.layer_major_band;
         AdaptivePrefillProfile profile{w.hc_staggered_pre,cache.prefill_mode==PrefillAttentionMode::Dense,
             ds4_env_flag("LUCE_DS41_MONOLITHIC_LAYER_MAJOR"),ds4_env_flag("LUCE_DS41_MONOLITHIC_PREFILL_GPU_HC"),
-            ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL"),bool(moe_hybrid),bool(cache.cluster_rt),bool(image_spans.size)};
+            ds4_env_flag("LUCE_DS4_LAYER_MAJOR_DEVICE_RESIDUAL"),bool(moe_hybrid),bool(cache.cluster_rt),false};
         if(const char*error=ds41_stager_profile_error(profile))throw std::runtime_error(error);
         if(!band.mandatory_bank||!band.mandatory_bank->ready_for_staging()||
             !band.mandatory_bank->snapshot().stager_generation)
@@ -13525,7 +13539,8 @@ static bool ds4_step_layer_range_impl(
     std::string image_error;
     if (!deepseek4_validate_image_batch(w, cache, moe_hybrid, token_ids,
             n_tokens, kv_start, image_spans, image_batch, image_error) ||
-        (image_batch && (!embed || layer_begin != 0 || layer_end != w.n_layer ||
+        (image_batch && ((!(cache.layer_major_band && cache.layer_major_band->tentative_layer_journal) &&
+         (!embed || layer_begin != 0 || layer_end != w.n_layer)) ||
          verify_hooks || expert_runtime ||
          !vision::detail::hip_bias_workspace(backend) ||
          (moe_hybrid && moe_hybrid->cold_backend == backend)))) {
@@ -13976,7 +13991,7 @@ static bool ds4_step_layer_range_impl(
         }
     }
     // Only the two batched prefill paths know about image rows.
-    if (image_batch && !heterogeneous_batched_prefill) {
+    if (image_batch && !heterogeneous_batched_prefill && !monolithic_layer_band) {
         std::fprintf(stderr, "[deepseek4] image prefill has no batched path for this configuration\n");
         return false;
     }
@@ -15538,7 +15553,7 @@ static bool ds4_step_layer_range_impl(
                 }
                 ffn_deferred = defer_ffn && slot->cold.pending();
             } else {
-                if (hash_routed) {
+                if (hash_routed && !image_batch) {
                     const int n_used = n_expert_used;
                     hash_expert_ids_host.resize((size_t)n_used * (size_t)n_tokens);
                     for (int ti = 0; ti < n_tokens; ti++) {
@@ -15574,11 +15589,11 @@ static bool ds4_step_layer_range_impl(
                     cached.layer_idx != il ||
                     cached.n_tokens != n_tokens ||
                     cached.n_expert_used != n_expert_used ||
-                    cached.hash_routed != hash_routed || cached.capture_journal != tentative_journal) {
+                    cached.hash_routed != hash_routed || bool(cached.image_bias) != image_batch || cached.capture_journal != tentative_journal) {
                     const auto ffn_build_t0 = Ds4TimingClock::now();
                     if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal,
                             borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0,
-                            borrowed && serial_metadata_reuse ? &ds4_prefill_metadata_owner(cache) : nullptr)) {
+                            borrowed && serial_metadata_reuse ? &ds4_prefill_metadata_owner(cache) : nullptr, image_batch)) {
                         std::fprintf(stderr, "[deepseek4] cached ffn graph alloc failed layer %d\n", il);
                         return false;
                     }
@@ -15591,6 +15606,25 @@ static bool ds4_step_layer_range_impl(
                 } else {
                     ggml_backend_tensor_set(cached.sg.inp_embed, ffn_working.data(), 0,
                                             sizeof(float) * ffn_working.size());
+                }
+                if (cached.image_bias) {
+                    std::vector<float> image(w.n_expert), text(w.n_expert,0), bias(size_t(w.n_expert)*n_tokens);
+                    ggml_backend_tensor_get(L.ffn_gate_bias_vl,image.data(),0,image.size()*sizeof(float));
+                    if (!hash_routed && L.ffn_exp_probs_b)
+                        ggml_backend_tensor_get(L.ffn_exp_probs_b,text.data(),0,text.size()*sizeof(float));
+                    for (int t=0;t<n_tokens;++t) {
+                        float *row=bias.data()+size_t(t)*w.n_expert;
+                        if (vision::image_block_at(image_spans,uint64_t(kv_start)+t)) {
+                            std::copy(image.begin(),image.end(),row); continue;
+                        }
+                        std::copy(text.begin(),text.end(),row);
+                        if (hash_routed) {
+                            const auto *ids=hash_routing_row(hash_routing_tables_range[size_t(il)],token_ids[t],w.n_expert_used);
+                            if (!ids) return false;
+                            for (int k=0;k<w.n_expert_used;++k) row[ids[k]]=1.e4f;
+                        }
+                    }
+                    ggml_backend_tensor_set(cached.image_bias,bias.data(),0,bias.size()*sizeof(float));
                 }
                 if (cached.hash_ids) {
                     ggml_backend_tensor_set(cached.hash_ids, hash_expert_ids_host.data(), 0,

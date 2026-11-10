@@ -21,6 +21,12 @@ struct AdaptivePrefillGeneration {
 };
 // ONE owner-thread prefill executor. A successful step runs exactly one layer
 // of one bounded chunk, then fences before yielding to admitted decoders.
+struct AdaptivePrefillImages {
+    std::shared_ptr<const void> owner;
+    vision::ImageSpanView spans;
+    std::function<bool(size_t,size_t,std::string &)> ready;
+    std::function<bool(size_t,size_t,float *,std::string &)> embed;
+};
 class AdaptivePrefillStager {
   public:
     enum class Progress { Yielded, Checkpoint, Complete, Failed };
@@ -36,7 +42,8 @@ class AdaptivePrefillStager {
     static size_t control_payload_bytes() { return sizeof(AdaptivePrefillStager); }
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
                std::string &error, int checkpoint = 0,
-               const DeepSeek4PagedTargetCapturePlan *capture = nullptr);
+               const DeepSeek4PagedTargetCapturePlan *capture = nullptr,
+               AdaptivePrefillImages images = {});
     Progress step(bool decoders, std::string &error);
     DeepSeek4Cache *completed_cache() noexcept { return complete_ ? &cache_ : nullptr; }
     DeepSeek4Cache *checkpoint_cache() noexcept { return checkpoint_ready_?&cache_:nullptr; }
@@ -53,7 +60,8 @@ class AdaptivePrefillStager {
     friend struct ::ds41_fixture::PrefillCohortFixtureAccess;
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
-        std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0);
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0,
+        AdaptivePrefillImages images = {});
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0,
         DeepSeek4StepTelemetry * = nullptr, bool *kv_only_observed = nullptr);
@@ -101,6 +109,7 @@ class AdaptivePrefillStager {
     bool causal_tail_ = false, kv_only_enabled_ = false;
     int decoder_cut_ = -1;
     float *hc_pre_ = nullptr, *hc_split_ = nullptr;
+    AdaptivePrefillImages images_;
     uint64_t request_hash_ = 0;
     int prefix_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
     int maximum_chunk_rows_ = 0;

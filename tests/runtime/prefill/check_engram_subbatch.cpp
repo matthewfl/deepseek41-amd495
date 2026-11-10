@@ -11,8 +11,12 @@ int main(){
  for(int start:{0,17,65534})for(int count:{6,63,64,65,512,8192}){
   DeepSeek4EngramTokens ctx;for(int p=std::max(0,start-64);p<start;p++)ctx.put(p,(p*13)%257);
   std::vector<int32_t>tokens(count);for(int t=0;t<count;t++)tokens[t]=(t*37+11)%257;
+  // Image marker crosses the 64-row reader boundary; marker hashing must
+  // match the explicit dead-mask reference without a persistent span handle.
+  std::vector<uint8_t> dead(count,0);
+  for(int t=0;t<count;t++)if(t%67>=61){tokens[t]=257+(t%5);dead[t]=1;}
   auto history=[&](const DeepSeek4EngramTokens&c,int pos){DeepSeek4EngramHistory x;for(int j=0;j<7&&pos-1-j>=0;j++)x.tail[j]=h.compress(c.at(pos-1-j));return x;};
-  std::vector<uint32_t>full(count*28),split(count*28);auto x=history(ctx,start);h.hash(x,tokens.data(),nullptr,count,full.data());
+  std::vector<uint32_t>full(count*28),split(count*28);auto x=history(ctx,start);h.hash(x,tokens.data(),dead.data(),count,full.data());
   for(int o=0;o<count;o+=64){int n=std::min(64,count-o);auto y=history(ctx,start+o);h.hash(y,tokens.data()+o,nullptr,n,split.data()+o*28);for(int t=0;t<n;t++)ctx.put(start+o+t,tokens[o+t]);}
   assert(full==split);
  }

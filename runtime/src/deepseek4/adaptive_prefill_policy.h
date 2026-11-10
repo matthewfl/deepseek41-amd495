@@ -18,8 +18,8 @@ inline const char *ds41_stager_profile_error(const AdaptivePrefillProfile &p) no
     if (!p.gpu_hc || !p.device_residual)
         return "resumable device handoff requires GPU HC AND device residual; CPU fallback is "
                "unsupported";
-    if (p.hybrid || p.cluster || p.images)
-        return "adaptive staged prefill initially supports local text-only monolithic execution";
+    if (p.hybrid || p.cluster)
+        return "adaptive staged prefill initially supports local monolithic execution";
     return nullptr;
 }
 inline bool ds41_stager_selection_slice_valid(int columns, int ceiling, int first, int count) {

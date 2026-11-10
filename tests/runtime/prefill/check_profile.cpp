@@ -21,7 +21,8 @@ int main(){
 AdaptivePrefillProfile p{true,true,true,true,true};assert(!ds41_stager_profile_error(p));
  p.gpu_hc=false;assert(ds41_stager_profile_error(p));p.gpu_hc=true;p.device_residual=false;assert(ds41_stager_profile_error(p));
  p.device_residual=true;p.dense=false;assert(ds41_stager_profile_error(p));p.dense=true;p.hybrid=true;assert(ds41_stager_profile_error(p));
- puts("PASS profileguard BEFOREallocation");
+ p.hybrid=false;p.images=true;assert(!ds41_stager_profile_error(p));
+ puts("PASS profileguard BEFOREallocation including local image handoff");
  for (int maximum : {2048, 4096, 6144, 8192}) {
    for (int prefix : {64, 2049, 4097, 6145, 8193, 65553, 73727}) {
      for (int cut : {0, 6, 13, 2048, 8193, 60000}) {

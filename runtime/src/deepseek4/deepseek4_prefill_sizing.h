@@ -15,6 +15,7 @@ struct DeepSeek4PrefillSizingInputs {
     bool kv_only = false;
     int selection_first = 0;
     int selection_columns = 0;
+    bool images = false;
 };
 struct DeepSeek4PrefillPhaseEstimate {
     GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();

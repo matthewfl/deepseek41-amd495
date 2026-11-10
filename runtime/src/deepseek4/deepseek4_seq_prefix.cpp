@@ -143,6 +143,11 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
         return event;
     sequence.pending_capture = {};
     event.ticket = ticket;
+    if (slot_has_images_.at(size_t(slot))) {
+        event.status=PrefixStoreEvent::Status::failed;
+        event.error="image prefixes require image-bound cache identity";
+        return event;
+    }
     const auto started = std::chrono::steady_clock::now();
     try {
         if (position != ticket.checkpoint.tokens || position > sequence.cur_pos)
@@ -201,7 +206,7 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
 int DeepSeek4SeqEngine::completion_prefix_tokens(
         int slot, const std::vector<int32_t> &delivered) const {
     if (!adaptive_paged_ || slot < 0 || slot >= slots_.slot_count() ||
-        !slots_.is_active(slot)) return 0;
+        !slots_.is_active(slot) || slot_has_images_.at(size_t(slot))) return 0;
     const auto &sequence = slots_.slot(slot);
     return delivered_completion_prefix_tokens(sequence.cur_pos,
         sequence.original_prompt_len, sequence.sample_history, delivered);

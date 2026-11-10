@@ -33,7 +33,14 @@ int main() {
     assert(!check().empty());
     args.draft_device.gpu = 0;
     args.mmproj_path = "/unused/vision.gguf";
-    assert(!check().empty());
+    assert(check().empty()); // Image-capable server retains MTP for text requests.
+    args.draft_path.reset();
+    assert(check().empty()); // Image requests themselves use AR.
+    args.device.backend = PlacementBackend::Cuda;
+    assert(!check_feature_compatibility(args, admission, "deepseek41", PlacementBackend::Cuda,
+                                        PlacementBackend::Cuda).empty());
+    args.device.backend = PlacementBackend::Hip;
+    args.draft_path = "/unused/draft.gguf";
     args.mmproj_path.reset();
     args.cluster.size = 2;
     args.cluster.rank = 0;

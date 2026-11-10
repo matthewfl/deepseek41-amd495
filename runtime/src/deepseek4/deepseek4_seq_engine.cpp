@@ -165,7 +165,8 @@ bool DeepSeek4SeqEngine::cohort_mtp_configured() const {
 bool DeepSeek4SeqEngine::cohort_mtp_eligible(const std::vector<StepInput> &inputs) const {
     if (!cohort_mtp_configured() || inputs.empty() || inputs.size()>4) return false;
     for (const auto &input:inputs) {
-        if (input.slot<0 || input.slot>=slots_.slot_count() || input.max_new_tokens<1) return false;
+        if (input.slot<0 || input.slot>=slots_.slot_count() || input.max_new_tokens<1 ||
+            slot_has_images_.at(size_t(input.slot))) return false;
         const int position=slots_.slot(input.slot).cur_pos;
         const int width=input.allow_speculation?std::min(3,input.max_new_tokens):1;
         if (position<0 || uint64_t(position)<b_.w_.admitted_cohort_min_context ||
@@ -340,7 +341,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
     adaptive_paged_=bool(b_.w_.adaptive_runtime);
     if(adaptive_paged_) {
         if(pool.max_sequences()>4 || b_.moe_hybrid_)
-            throw std::invalid_argument("adaptive paged profile supports text-only 1..4 slots");
+            throw std::invalid_argument("adaptive paged profile supports local 1..4 slots");
 #if defined(GGML_USE_HIP)
         b_.w_.adaptive_runtime->initialize_paged_journal();
         // One reusable numerical transport mapping for the entire admitted
@@ -590,7 +591,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
 }
 
 bool DeepSeek4SeqEngine::supports_images() const {
-    return !adaptive_paged_ && b_.image_capable_ && b_.vision_ && b_.cache_.buf;
+    return b_.image_capable_ && (adaptive_paged_ || (b_.vision_ && b_.cache_.buf));
 }
 
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
@@ -607,8 +608,14 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
     // token as usual.
     const int prefix = int(prompt.size()) - 1;
     if (!supports_images() || prefix < DS4_MIN_LAYER_MAJOR_PREFILL_TOKENS ||
-        prompt.size() > size_t(b_.cache_.max_ctx)) {
+        prompt.size() > size_t(adaptive_paged_ ? max_context() : b_.cache_.max_ctx)) {
         refused.error = "image support or prompt length is invalid";
+        return refused;
+    }
+    const auto spans=b_.image_spans(images);
+    if (!images || !images->matches(prompt) || !vision::valid_image_spans(spans,prompt.size()) ||
+        !spans.size || spans.data[spans.size-1].block_end>uint64_t(prefix)) {
+        refused.error="image prompt needs whole image blocks followed by a text token";
         return refused;
     }
     // Claim the slot before encoding: a busy pool defers the request and
@@ -630,10 +637,11 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
     pending.staged.request_id = request_id;
     pending.staged.prompt = prompt;
     pending.staged.prefix = prefix;
-    pending.staged.staging = b_.image_staging_cache(result.slot);
+    pending.adaptive_bulk = adaptive_paged_;
+    pending.staged.staging = adaptive_paged_ ? nullptr : b_.image_staging_cache(result.slot);
     std::string error;
-    bool ok = pending.staged.staging && b_.encode_image_request(prompt, images, error) &&
-              b_.begin_staged_prefill(pending.staged);
+    bool ok = b_.encode_image_request(prompt, images, error) &&
+              (adaptive_paged_ || (pending.staged.staging && b_.begin_staged_prefill(pending.staged)));
     SeqSlotManager::PrefillChunk seeded;
     if (ok) {
         seeded = slots_.seed_restored_prefix(result.slot, prefix);
@@ -643,6 +651,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
         ok = set_block(result.slot, seeded.first_new_block + int(i), seeded.new_blocks[i]);
     }
     if (!ok) {
+        b_.cancel_image_encode(*images);
         retire(result.slot);
         refused.error = !error.empty() ? error : !pending.staged.error.empty() ? pending.staged.error
             : "image request could not be staged";
@@ -804,6 +813,17 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             store_target_feature_tail(pending->slot, {});
             target_windows_.at(size_t(pending->slot)) = {};
         }
+        AdaptivePrefillImages image_input;
+        if (pending->staged.images) {
+            auto handle=pending->staged.images;
+            if (!b_.image_chunk_ready(handle,0,pending->staged.prefix,error)) {
+                if (!error.empty()) pending->staged.error=error;
+                return;
+            }
+            image_input.owner=handle; image_input.spans=b_.image_spans(handle);
+            image_input.ready=[this,handle](size_t pos,size_t count,std::string &e){return b_.image_chunk_ready(handle,pos,count,e);};
+            image_input.embed=[this,handle](size_t pos,size_t count,float *out,std::string &e){return b_.embed_image_chunk(handle,pos,count,out,e);};
+        }
         if (!adaptive_stager_->begin(
                 adaptive_request_hash_.at(size_t(pending->slot)), pending->staged.prompt.data(),
                 pending->staged.prefix, decoding, error,
@@ -812,7 +832,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
                             pending->staged.prefix
                     ? slots_.slot(pending->slot).pending_capture.checkpoint.tokens
                     : 0,
-                capture.layer_ids.empty() ? nullptr : &capture)) {
+                capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input))) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         adaptive_stager_slot_=pending->slot;
@@ -847,7 +867,7 @@ bool DeepSeek4SeqEngine::publish_adaptive_prefix(PendingImage &pending,
         target_windows_.at(size_t(pending.slot))=stager.take_completed_feature_window();
     }
     auto &event=prefix_events_.at(size_t(pending.slot));
-    if(!event.attempted())event=capture_prefix(pending.slot,completed,&features);
+    if(!pending.staged.images && !event.attempted())event=capture_prefix(pending.slot,completed,&features);
     return true;
 }
 bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
@@ -859,7 +879,7 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
         // before step. Admit the actual ready count without waiting for four.
         if(adaptive_stager_->waiting_for_retired_payloads())return true;
         std::array<AdaptivePrefillCohortRequest,4> requests{};size_t count=0;
-        for(auto &pending:pending_images_)if(pending.adaptive_bulk && pending.staged.error.empty() &&
+        for(auto &pending:pending_images_)if(pending.adaptive_bulk && !pending.staged.images && pending.staged.error.empty() &&
                 pending.staged.done<pending.staged.prefix) {
             if(count==4)break;
             const size_t slot=size_t(pending.slot);
@@ -1054,7 +1074,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     if (mtp_configured() && !cohort_mtp_configured()) {
         remaining_inputs.clear();
         for (const auto & input : plan.decode) {
-            if (!input.allow_speculation) {
+            if (!input.allow_speculation || slot_has_images_.at(size_t(input.slot))) {
+                // Image requests keep AR: token history cannot initialize a text drafter.
                 // Scheduler token replacement authority (budget/grammar) and
                 // capacity retries stay on the qualified q1 target. Its normal
                 // capture path keeps the tail warm for later reinitialization.
@@ -1353,7 +1374,7 @@ bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
         if (input.slot < 0 || input.slot >= slots_.slot_count() ||
             input.max_new_tokens < 1 || reserve_growth_[(size_t)input.slot] ||
             slots_.slot(input.slot).cur_pos >= slots_.max_context()) return false;
-        reserve_growth_[(size_t)input.slot] = mtp_configured() && input.allow_speculation
+        reserve_growth_[(size_t)input.slot] = mtp_configured() && input.allow_speculation && !slot_has_images_.at(size_t(input.slot))
             ? std::min({maximum_speculative_width, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
     }
     if(slots_.reserve_decode(reserve_growth_))return true;

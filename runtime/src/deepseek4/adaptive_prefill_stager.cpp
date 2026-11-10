@@ -114,6 +114,7 @@ void AdaptivePrefillStager::reset() noexcept {
     tokens_.reset();
     feature_owner_.reset();
     feature_hc_.reset();
+    images_ = {};
     capture_plan_ = {};
     feature_counts_.clear();
     feature_rows_ = feature_columns_ = 0;
@@ -128,15 +129,20 @@ void AdaptivePrefillStager::reset() noexcept {
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
-                                  const DeepSeek4PagedTargetCapturePlan *capture) {
-    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {});
+                                  const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images) {
+    if (images.owner && (!images.spans.size || !images.ready || !images.embed || checkpoint)) {
+        error="invalid image handoff or image prefix checkpoint"; return false;
+    }
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images));
 }
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
         const DeepSeek4PagedTargetCapturePlan *capture,
         std::shared_ptr<AdaptivePrefillGeneration> generation,
-        std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows) {
+        std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows,
+        AdaptivePrefillImages images) {
     reset();
+    images_ = std::move(images);
     try {
         const auto enabled = [](const char *key) {
             const char *v = std::getenv(key);
@@ -219,7 +225,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
                 allocate_paged_feature_owner(backend_, metadata_, layout.hc_scratch_bytes);
             begin_feature_endpoint(checkpoint ? checkpoint : prefix);
         }
-        causal_tail_ = enabled("LUCE_DS41_CAUSAL_DECODER_TAIL");
+        causal_tail_ = !images_.owner && enabled("LUCE_DS41_CAUSAL_DECODER_TAIL");
         kv_only_enabled_ = enabled("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");
         decoder_cut_ = -1;
         if (causal_tail_) {
@@ -247,6 +253,13 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
         rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, decoders,
                                       maximum_chunk_rows_);
+        if (images_.owner) {
+            rows_ = vision::staged_prefill_chunk(images_.spans, position_, prefix_-position_, rows_, 6);
+            if (rows_ < 6 || rows_ > maximum_chunk_rows_)
+                throw std::runtime_error("image block exceeds admitted prefill row ceiling");
+            if (!images_.ready(position_, rows_, error))
+                throw std::runtime_error(error.empty()?"image rows not ready":error);
+        }
         const auto layout = adaptive_prefill_chunk_layout(w_, rows_);
         stride_ = layout.journal_stride_words;
         const size_t embedding_bytes = layout.embedding_bytes;
@@ -284,8 +297,8 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         buffer_ = ggml_backend_alloc_ctx_tensors(ctx_, backend_);
         if (!buffer_)
             throw std::bad_alloc();
-        if (!w_.embedder.embed(static_cast<const int32_t *>(tokens_->data()) + position_, rows_,
-                               embedding_))
+        if (!(images_.owner ? images_.embed(position_, rows_, embedding_, error) :
+                w_.embedder.embed(static_cast<const int32_t *>(tokens_->data()) + position_, rows_, embedding_)))
             throw std::runtime_error("adaptive staged embedding failed");
         ggml_backend_tensor_set(initial_input, embedding_, 0, embedding_bytes);
         if (!ggml_backend_cuda_ds41_init_prefill_hc(backend_, initial_input, initial_residual))
@@ -595,7 +608,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
                     backend_, device_, w_, cache_, unused,
                     layer_ ? nullptr : embedding_ + size_t(offset)*w_.n_embd,
                     slice.count, slice.first, layer_, layer_ + 1, nullptr,
-                    static_cast<const int32_t *>(tokens_->data()) + slice.first, telemetry);
+                    static_cast<const int32_t *>(tokens_->data()) + slice.first, telemetry,
+                    true, nullptr, nullptr, nullptr, nullptr, images_.spans);
             }
             ggml_backend_synchronize(backend_);
             if (boundary && ok)

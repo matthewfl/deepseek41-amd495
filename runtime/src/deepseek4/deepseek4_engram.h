@@ -82,7 +82,10 @@ public:
 
     int32_t compress(int32_t token) const {
         const size_t size=immutable_owner_?pinned_token_count_:token_map_.size();
-        if (token < 0 || (size_t) token >= size) return pad_id_;
+        if (token < 0) return pad_id_;
+        // Image markers live above the language vocabulary. Preserve a dead
+        // n-gram slot through both prefill and retained paged token history.
+        if ((size_t) token >= size) return DeepSeek4EngramHistory::kDead;
         return (immutable_owner_?pinned_token_map_:token_map_.data())[(size_t) token];
     }
 
