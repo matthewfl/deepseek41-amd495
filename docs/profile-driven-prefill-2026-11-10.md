@@ -212,7 +212,18 @@ request-locality effect, but does not isolate its cache or memory-service
 level. The same-run rocBLAS reference remains faster at 7.063 ms. No engine
 integration or new serving TPS is claimed.
 
-A paired trace of these unchanged same-resource kernels is being prepared to
-identify which packet/frontier waits improved and what remains. Any further
-pipeline change must follow that evidence; another default compiler, tile or
-prefetch-stage sweep is not implied by the isolated gain.
+The [paired instruction traces](evidence/iree-qb-raster-independent.md) now
+close on 206 baseline and 205 mapped complete waves. Median K32-frontier
+duration falls from 6307 to 1588 raw ticks. The first packet-readiness gate's
+mean extra wait falls from 3146 to 727 ticks despite shorter load-to-gate lead
+(4561 to 4066 ticks). Per-wave matrix-issue cadence does not improve. This
+supports improved operand readiness from locality, rather than a faster
+arithmetic instruction sequence. The remaining delays mix packet tails, LDS
+publication and operand delivery; they are not all removable idle time.
+
+The next [whole-operator compile gate](evidence/mxfp8-whole-operator-source-gate/README.md)
+tests compressed MXFP8 tile decoding directly into the matmul's on-chip operand
+path and canonical BF16-round-to-F32 output stores. It targets intermediate
+traffic and launches, retaining the existing BF16 input conversion and numerical
+boundaries. The first gate is compiler feasibility and actual resource usage,
+not a GPU tuning sweep. No production change or speedup is claimed yet.
