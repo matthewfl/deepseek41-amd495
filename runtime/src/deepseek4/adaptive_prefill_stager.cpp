@@ -256,7 +256,8 @@ bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
         rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, decoders,
                                       maximum_chunk_rows_);
         if (images_.owner) {
-            rows_ = vision::staged_prefill_chunk(images_.spans, position_, prefix_-position_, rows_, 6);
+            rows_ = vision::staged_prefill_chunk(images_.spans, position_, prefix_-position_, rows_, 6,
+                                                maximum_chunk_rows_);
             if (rows_ < 6 || rows_ > maximum_chunk_rows_)
                 throw std::runtime_error("image block exceeds admitted prefill row ceiling");
             if (!images_.ready(position_, rows_, error))

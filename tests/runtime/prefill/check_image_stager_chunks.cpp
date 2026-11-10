@@ -19,5 +19,19 @@ int main(){
  }
  vision::TokenSpan invalid{0,0,1024,1025};
  assert(!vision::valid_image_spans({&invalid,1},1025));
+ // Exercise every image offset around the 1280-row tier, including the
+ // former overflow: 256 text + 1024 image + 1 tail must take 256 then 1025.
+ for(int before=0;before<=1300;++before)for(int tail=1;tail<=10;++tail){
+  vision::TokenSpan image{uint64_t(before),uint64_t(before),uint64_t(before+1023),uint64_t(before+1024)};
+  const int total=before+1024+tail;int pos=0;
+  while(pos<total){
+   const int n=vision::staged_prefill_chunk({&image,1},pos,total-pos,1280,6,1280);
+   assert(n>=6&&n<=1280&&pos+n<=total);
+   assert(!(pos<image.block_end&&pos+n>image.block_begin)||
+          (pos<=image.block_begin&&pos+n>=image.block_end));
+   pos+=n;
+  }
+  assert(pos==total);
+ }
  puts("PASS V4.1 whole image block chunks, 512/1024/2048 budgets, no dropped rows");
 }
