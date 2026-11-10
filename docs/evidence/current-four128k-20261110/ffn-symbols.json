@@ -1,0 +1,55 @@
+{
+  "scope": "Full HTTP-window matrix family symbol census; launch capacity is not active work",
+  "artifact": "/home/llm-server/ds41-benchmarks/prefill1000/profile-driven-20261110-v1",
+  "rows": [
+    {
+      "family": "compact_GU",
+      "kernel": "void (anonymous namespace)::mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "calls": 1305,
+      "seconds": 117.274015707
+    },
+    {
+      "family": "compact_GU",
+      "kernel": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "calls": 1305,
+      "seconds": 37.424641655
+    },
+    {
+      "family": "native_GU",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_gate_up<64, 16, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+      "calls": 1305,
+      "seconds": 0.243247158
+    },
+    {
+      "family": "native_GU",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_gate_up<128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, unsigned short*, float const*, int const*, int const*, int const*, unsigned int const*, int, int, int, float)",
+      "calls": 1305,
+      "seconds": 63.821792373
+    },
+    {
+      "family": "compact_down",
+      "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 128, 32, 64, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "calls": 1305,
+      "seconds": 77.455774
+    },
+    {
+      "family": "compact_down",
+      "kernel": "void (anonymous namespace)::mmb_routed_kernel<128, 64, 32, 32, 42, false>(unsigned char const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, unsigned char const*)",
+      "calls": 1305,
+      "seconds": 22.174236868
+    },
+    {
+      "family": "native_down",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_project<2, 128, 32, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+      "calls": 1305,
+      "seconds": 38.623611057
+    },
+    {
+      "family": "native_down",
+      "kernel": "void (anonymous namespace)::ds41_bulk_native_project<2, 64, 16, 32>(unsigned long const*, unsigned char const*, unsigned short const*, float*, int const*, int const*, int const*, unsigned int const*, int, int, int)",
+      "calls": 1305,
+      "seconds": 0.241420894
+    }
+  ],
+  "source_sha256": "655e24f3e40a503d439ea2d221fbdf82afee67e26613760c45b73e247b932531"
+}

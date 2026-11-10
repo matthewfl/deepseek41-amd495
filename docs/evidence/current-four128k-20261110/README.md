@@ -118,3 +118,27 @@ The fixed external WMMA output-B test preserved F32 accumulation and the
 canonical BF16 result boundary. It reached 24.60 useful TF/s in raw GEMM, but
 required transport made its complete operation 8.697 ms versus best Lt's
 8.570 ms. It is closed without production integration or a follow-on tile sweep.
+
+## Expert symbol scope for the counter fixtures
+
+The [same-window symbol census](ffn-symbols.json) closes exactly to each of
+the four expert matrix families above. Each listed dispatch class occurs1305
+times. The selected BIG-only counter fixtures cover the first, third, fifth
+and seventh entries below; their measured traffic must not be assigned to the
+SMALL class or multiplied into a complete-engine traffic claim.
+
+|Class|Seconds|
+|---|---:|
+|mmb_iq2_selector_routed_glu_kernel<128, 128, 32, 64, 48, true>|117.274016|
+|mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>|37.424642|
+|ds41_bulk_native_gate_up<64, 16, 32>|0.243247|
+|ds41_bulk_native_gate_up<128, 32, 32>|63.821792|
+|mmb_routed_kernel<128, 128, 32, 64, 42, false>|77.455774|
+|mmb_routed_kernel<128, 64, 32, 32, 42, false>|22.174237|
+|ds41_bulk_native_project<2, 128, 32, 32>|38.623611|
+|ds41_bulk_native_project<2, 64, 16, 32>|0.241421|
+
+The route histogram, valid descriptor counts, sentinel capacity and useful
+versus padded dot counts remain separate. Counter tests will also distinguish
+ordinary native allocations from the actual pinned noncoherent expert-storage
+owner; equal DDR hardware does not prove equal GPU cache behavior.
