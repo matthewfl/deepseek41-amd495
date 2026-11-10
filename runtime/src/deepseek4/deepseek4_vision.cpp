@@ -1,6 +1,7 @@
 #include "deepseek4_vision.h"
 #include "common/gguf_bounds.h"
 #include "common/gguf_mmap.h"
+#include "common/vision_workspace_policy.h"
 #include "ggml.h"
 #include "ggml-alloc.h"
 #include "gguf.h"
@@ -15,7 +16,7 @@
 namespace luce::vision {
 namespace {
 using Tensor = ggml_tensor;
-constexpr size_t MAX_SCRATCH = size_t(2) * 1024 * 1024 * 1024;
+constexpr size_t MAX_SCRATCH = common::DS41_VISION_SCRATCH_LIMIT_BYTES;
 Tensor * rounded(ggml_context * c, Tensor * x) {
     return ggml_cast(c, ggml_cast(c, x, GGML_TYPE_BF16), GGML_TYPE_F32);
 }
@@ -337,6 +338,9 @@ struct VisionRuntime::Impl {
         for(int i=0;i<ggml_graph_n_nodes(g.graph);++i)
             require(ggml_backend_supports_op(backend,ggml_graph_node(g.graph,i)),"backend does not support vision graph operation");
         require(ggml_gallocr_reserve(allocator,g.graph),"scratch reservation failed");
+        const size_t allocated = ggml_gallocr_get_buffer_size(allocator, 0);
+        require(allocated <= MAX_SCRATCH-external,
+                "materialized vision scratch exceeds admitted 2 GiB bound");
         require(ggml_gallocr_alloc_graph(allocator,g.graph),"scratch allocation failed");
         ggml_backend_tensor_set(input,values.data(),0,values.size()*sizeof(float));
         if(cosine) {
@@ -384,8 +388,14 @@ bool VisionRuntime::load(const std::string & path,ggml_backend_t backend,int dim
         auto candidate=std::make_unique<Impl>();
         candidate->backend=backend;
         candidate->weights=meta.c; meta.c=nullptr;
+        const size_t weight_allocation = ggml_backend_alloc_ctx_tensors_from_buft_size(
+            candidate->weights, ggml_backend_get_default_buffer_type(backend));
+        require(weight_allocation <= common::DS41_VISION_WEIGHT_LIMIT_BYTES,
+                "vision weights exceed admitted 1 GiB bound");
         candidate->buffer=ggml_backend_alloc_ctx_tensors(candidate->weights,backend);
         require(candidate->buffer!=nullptr,"projector weight allocation failed");
+        require(ggml_backend_buffer_get_size(candidate->buffer) <= common::DS41_VISION_WEIGHT_LIMIT_BYTES,
+                "materialized vision weights exceed admitted 1 GiB bound");
         ggml_backend_buffer_set_usage(candidate->buffer,GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
         const auto * bytes=static_cast<const uint8_t *>(mapped.data());
         for(int64_t i=0;i<gguf_get_n_tensors(meta.g);++i) {

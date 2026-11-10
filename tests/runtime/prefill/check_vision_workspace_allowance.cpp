@@ -10,12 +10,12 @@ int main() {
         add_startup_vision_workspace(text,false);
         add_startup_vision_workspace(image,true);
         assert(text.execution_floor==ordinary && text.vision_workspace_bytes==0);
-        assert(image.execution_floor==ordinary+4*GiB && image.vision_workspace_bytes==4*GiB);
+        assert(image.execution_floor==ordinary+3*GiB && image.vision_workspace_bytes==3*GiB);
         // Derived cohort tiers inherit exactly one allowance; changing their
         // graph phases must not subtract or repeat the retained vision charge.
         auto cohort=image;
         cohort.execution_floor-=GiB;
-        assert(cohort.execution_floor==ordinary+3*GiB && cohort.vision_workspace_bytes==4*GiB);
+        assert(cohort.execution_floor==ordinary+2*GiB && cohort.vision_workspace_bytes==3*GiB);
         bool refused=false;
         try { add_startup_vision_workspace(cohort,true); } catch(...) { refused=true; }
         assert(refused);

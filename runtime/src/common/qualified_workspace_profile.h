@@ -1,4 +1,5 @@
 #pragma once
+#include "vision_workspace_policy.h"
 #include <cstddef>
 #include <cstdint>
 namespace luce::common {
@@ -23,7 +24,7 @@ inline QualifiedWorkspaceProfile
 qualify_workspace_profile(const QualifiedWorkspaceProfileInput &i) noexcept {
     if (!i.native_hip_bound || !i.adaptive_ds41 || !i.monolithic_local)
         return {0, "requires bound native HIP adaptive DS4.1 monolithic local model", false};
-    if (i.vision_requested && i.admitted_vision_workspace < (size_t(4) << 30))
+    if (i.vision_requested && i.admitted_vision_workspace < DS41_VISION_WORKSPACE_BYTES)
         return {0, "image owners require a complete admitted encoder workspace", false};
     if (i.pflash_live)
         return {0, "PFlash scratch transfer is not qualified", false};

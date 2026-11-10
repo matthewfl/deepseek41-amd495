@@ -1,5 +1,6 @@
 #pragma once
 #include "ggml-backend.h"
+#include "common/vision_workspace_policy.h"
 #include <cstdint>
 #include <cstddef>
 #include <array>
@@ -27,11 +28,12 @@ struct StartupExecutionWorkingSet {
     uint64_t cohort_hilo_pool_request = 0, cohort_hilo_pool_charge = 0;
 };
 // Conservative additive allowance in the SAME mandatory bank: retained
-// BF16 encoder weights, encoder arena, host image/graph staging and workspace.
+// BF16 encoder weights and bounded encoder arena/workspace. CPU image staging
+// remains under the existing host guard.
 // No phase-exclusive credit and no second external physical promise.
 inline void add_startup_vision_workspace(StartupExecutionWorkingSet &result, bool images) {
     if (!images) return;
-    constexpr uint64_t bytes = uint64_t(4) << 30;
+    constexpr uint64_t bytes = DS41_VISION_WORKSPACE_BYTES;
     if (result.vision_workspace_bytes || result.execution_floor > std::numeric_limits<uint64_t>::max()-bytes)
         throw std::overflow_error("duplicate or overflowing vision execution allowance");
     result.vision_workspace_bytes = bytes;

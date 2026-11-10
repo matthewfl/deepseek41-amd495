@@ -2179,7 +2179,7 @@ bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
             // Its planned bank reserve already protects those physical bytes;
             // adding them as a future external owner would double-charge them.
             const bool bank_admitted = mandatory_workspace_bound_ &&
-                w_.admitted_vision_workspace_bytes >= (4ull << 30) &&
+                w_.admitted_vision_workspace_bytes >= DS41_VISION_WORKSPACE_BYTES &&
                 (cfg_.mmproj_gpu < 0 || cfg_.mmproj_gpu == cfg_.device.gpu);
             registry->begin_optional_owner_control_transition(bank_admitted ? 0 : (4ull << 30));
             transition = true;

@@ -1,4 +1,25 @@
-# Additive vision allowance in the mandatory bank
+# Current allowance: 3 GiB, with enforced component bounds
+
+The initial additive 4 GiB proposal below was deliberately conservative. Real
+HTTP testing showed that this profile could exceed the full expert-baseline
+headroom: four correct image responses took 27.5–117.0 seconds, and the retained
+baseline counters reached 137 GB of demand-loaded payload. This is a rejected
+performance configuration, not a vision performance claim.
+
+The current GPU allowance is 3 GiB: at most 1 GiB for the fixed BF16 weight
+buffer and at most 2 GiB for graph scratch plus retained Lt workspace. The loader
+checks predicted and actual weight allocation sizes; execution checks predicted
+and materialized arena sizes. The rotary temporary runs after patch-arena
+retirement and before transformer graphs. The existing kernel-pool/platform
+allowances remain intact, and there is no model/encoder phase-overlap credit.
+CPU patches, encoded rows and graph metadata are ordinary bounded host staging,
+protected by the existing 8 GiB host guard rather than claimed as GPU tickets.
+Startup producer and coverage consumer share one constant in
+`common/vision_workspace_policy.h`.
+
+The original proposal and its producer-wiring validation follow for provenance.
+
+# Initial additive vision allowance in the mandatory bank
 
 Complete startup execution producers now add 4 GiB when their authenticated
 model descriptors include image router biases. `vision_workspace_bytes` reports

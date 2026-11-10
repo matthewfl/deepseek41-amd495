@@ -12,7 +12,7 @@ int main() {
     assert(result.no_receipt_profile && result.coverage == 48);
     input.vision_requested = true;
     assert(!qualify_workspace_profile(input).coverage);
-    input.admitted_vision_workspace = size_t(4) << 30;
+    input.admitted_vision_workspace = DS41_VISION_WORKSPACE_BYTES;
     assert(qualify_workspace_profile(input).coverage == 48);
     input.admitted_vision_workspace -= 1;
     assert(!qualify_workspace_profile(input).coverage);
