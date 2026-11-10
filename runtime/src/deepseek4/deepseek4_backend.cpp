@@ -1989,6 +1989,30 @@ bool DeepSeek4Backend::materialize_images(const std::shared_ptr<const DeepSeek4I
                                          const DaemonIO & io, std::string & error) {
     const DeepSeek4ImagePrompt & images = *handle;
     if (io.is_cancelled()) return false;
+    if (lazy_vision_) {
+        if (images.owner_ != this || parked_) {
+            error = "image binding does not belong to the active backend";
+            return false;
+        }
+        if (images.complete()) return true;
+        if (!ensure_vision_loaded(error)) return false;
+        struct ReleaseEncoderScratch {
+            vision::VisionRuntime & runtime;
+            ~ReleaseEncoderScratch() { runtime.release_scratch(); }
+        } scratch{*vision_};
+        vision::ImageRows rows;
+        if (!vision::materialize_image_rows(images.prepared_.images, image_sentinels_, size_t(w_.n_embd),
+                [this](const vision::PromptImage & image, vision::ImageRaster & raster,
+                       std::string & encode_error) { return encode_one_image(image, raster, encode_error); },
+                [&] { return io.is_cancelled(); }, rows, error)) return false;
+        {
+            std::lock_guard<std::mutex> lock(images.stream_mutex_);
+            images.materialized_ = std::move(rows);
+            images.ready_ = images.materialized_.size();
+        }
+        vision_last_used_ = std::chrono::steady_clock::now();
+        return true;
+    }
     if (images.owner_ != this || !vision_ || parked_) {
         error = "image binding does not belong to the loaded backend";
         return false;
@@ -2088,6 +2112,15 @@ bool DeepSeek4Backend::materialize_images(const std::shared_ptr<const DeepSeek4I
 // check that the image scratch still fits.
 bool DeepSeek4Backend::init_single_gpu_vision() {
     if (cfg_.mmproj_path.empty()) return true;
+    if (lazy_vision_) {
+        std::string error;
+        if (!vision::VisionRuntime::validate_artifact(cfg_.mmproj_path, w_.n_embd, w_.n_vocab, error)) {
+            std::fprintf(stderr, "[deepseek4] vision artifact rejected: %s\n", error.c_str());
+            return false;
+        }
+        image_capable_ = true;
+        return true; // Metadata only: text requests keep all encoder memory free.
+    }
     if (!load_vision()) return false;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     hipDeviceProp_t properties{};
@@ -2112,6 +2145,68 @@ bool DeepSeek4Backend::init_single_gpu_vision() {
 #else
     return false;
 #endif
+}
+
+// Called only by the serialized inference owner. Encoded rows are request-owned,
+// so residency is needed during encoding, not for the lifetime of image KV.
+bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
+    if (vision_) {
+        vision_last_used_ = std::chrono::steady_clock::now();
+        return true;
+    }
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto registry = w_.adaptive_runtime;
+    bool transition = false;
+    try {
+        ggml_backend_synchronize(backend_);
+        if (registry) {
+            // Covers BF16 weights, bounded encoder arena and library workspace.
+            registry->begin_optional_owner_control_transition(4ull << 30);
+            transition = true;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (!registry->mtp_transition_quiescent()) {
+                if (std::chrono::steady_clock::now() >= deadline)
+                    throw std::runtime_error("vision allocation could not drain maintenance owners");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            registry->prepare_optional_materialization();
+        }
+        if (!load_vision()) throw std::runtime_error("vision encoder load failed");
+        if (transition) registry->finish_optional_owner_control_transition();
+        transition = false;
+        vision_resident_bytes_.store(vision_->weight_bytes());
+        ++vision_loads_;
+        vision_last_used_ = std::chrono::steady_clock::now();
+        return true;
+    } catch (const std::exception & exception) {
+        error = exception.what();
+        vision_.reset();
+        if (transition) {
+            try { registry->finish_optional_owner_control_transition(); }
+            catch (...) { registry->poison_inference(); }
+        }
+        return false;
+    }
+#else
+    error = "on-demand vision requires HIP";
+    return false;
+#endif
+}
+
+bool DeepSeek4Backend::maintain_vision_residency() {
+    if (!lazy_vision_ || !vision_) return false;
+    const bool expired = std::chrono::steady_clock::now() - vision_last_used_ >= std::chrono::seconds(60);
+    bool pressure = false;
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (w_.adaptive_runtime) pressure = w_.adaptive_runtime->maintenance_snapshot().memory_decision.severe;
+#endif
+    if (!expired && !pressure) return false;
+    ggml_backend_synchronize(vision_backend_ ? vision_backend_ : backend_);
+    release_vision();
+    vision_resident_bytes_.store(0);
+    ++vision_unloads_;
+    std::fprintf(stderr, "[deepseek4] released idle vision encoder (%s)\n", pressure ? "memory pressure" : "idle");
+    return true;
 }
 
 bool DeepSeek4Backend::load_vision() {
@@ -2196,8 +2291,8 @@ bool DeepSeek4Backend::validate_model_features() const {
         unsupported = "the fused verifier's F16 K/V";
     } else if (cfg_.device.is_layer_split()) {
         unsupported = "layer split";
-    } else if (!cfg_.mmproj_path.empty()) {
-        unsupported = "--mmproj";
+    } else if (!cfg_.mmproj_path.empty() && !lazy_vision_) {
+        unsupported = "--mmproj outside adaptive paged serving";
     }
     if (!w_.protected_experts.empty() && !w_.moe_hybrid) {
         std::fprintf(stderr, "[deepseek4] --ds4-protected-experts applies on the host routing of the "
@@ -3298,9 +3393,10 @@ bool DeepSeek4Backend::init() {
     // execution scratch. Vision and distributed owners remain separate paths.
     const char * adaptive_mixed = std::getenv("LUCE_DS41_ADAPTIVE_MIXED_FFN");
     const bool adaptive_paged=cfg_.paged_attention && adaptive_mixed && std::strcmp(adaptive_mixed,"1")==0;
+    lazy_vision_ = adaptive_paged && !cfg_.mmproj_path.empty();
     if(adaptive_paged && (cfg_.max_concurrency<1 || cfg_.max_concurrency>4 ||
-        cfg_.cluster.enabled() || !cfg_.mmproj_path.empty())) {
-        std::fprintf(stderr,"[deepseek4] adaptive concurrent serving supports local text-only AR/MTP, 1..4 slots; vision and distributed execution are unsupported\n");
+        cfg_.cluster.enabled())) {
+        std::fprintf(stderr,"[deepseek4] adaptive concurrent serving supports local AR/MTP, 1..4 slots; distributed execution is unsupported\n");
         return false;
     }
     if (cfg_.cluster.enabled() && !set_cluster(&cfg_.cluster, nullptr)) return false;
@@ -3579,7 +3675,7 @@ bool DeepSeek4Backend::init() {
         }
         cache_.cluster_rt = cluster_.get();
     }
-    image_capable_ = vision_ != nullptr;
+    image_capable_ = lazy_vision_ || vision_ != nullptr;
     publish_foreground_handle();
     try {
         configure_sequence_quality();
@@ -5682,6 +5778,10 @@ luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int l
 
 std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
+    out["vision"] = {{"enabled", image_capable_}, {"on_demand", lazy_vision_},
+        {"resident_weight_bytes", vision_resident_bytes_.load()},
+        {"loads", vision_loads_.load()}, {"unloads", vision_unloads_.load()},
+        {"idle_timeout_seconds", 60}};
     out["cohort_mxfp8_hilo"] = {
         {"policy", ds41_hilo_policy_name(w_.ds41_hilo_policy)},
         {"effective_admission", w_.admitted_cohort_mxfp8_hilo},

@@ -29,6 +29,8 @@ class ServerConfig:
     chunk: int = 8192
     threads: int = 32
     concurrency: int = 2
+    vision: bool = True
+    vision_model: Path | None = None
     mtp: bool = True
     speculation_min_probability_ratio: float = 1.0
     cohort_mxfp8_hilo: str = "native_only"
@@ -43,7 +45,7 @@ class ServerConfig:
         with path.open("rb") as stream:
             data = tomllib.load(stream)
         allowed = {
-            "model": {"checkpoint", "prepared_model", "hot_index", "mtp", "cohort_mxfp8_hilo", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
+            "model": {"checkpoint", "prepared_model", "hot_index", "vision", "mtp", "cohort_mxfp8_hilo", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
         }
@@ -73,6 +75,10 @@ class ServerConfig:
                 raise ValueError(f"{key} must be an integer in {minimum}..{maximum}")
             return value
 
+        vision = model.get("vision", True)
+        if type(vision) is not bool:
+            raise ValueError("model.vision must be a boolean")
+
         mtp = model.get("mtp", True)
         if type(mtp) is not bool:
             raise ValueError("model.mtp must be a boolean")
@@ -96,6 +102,7 @@ class ServerConfig:
             raise ValueError("model.indexer_lookup must be binary or exact")
 
         config = cls(
+            vision=vision,
             mtp=mtp,
             cohort_mxfp8_hilo=cohort_mxfp8_hilo,
             speculation_min_probability_ratio=float(ratio),
@@ -120,11 +127,14 @@ class ServerConfig:
         return config
 
     def prepared(self, converter: Path) -> ServerConfig:
-        from prepare_checkpoint import prepare, prepare_draft
+        from prepare_checkpoint import prepare, prepare_draft, prepare_vision
         config = self
         if config.prepared_model is None:
             model, index = prepare(self.checkpoint, self.state, converter, self.threads)
             config = replace(config, prepared_model=model, hot_index=index)
+        if config.vision:
+            projector = prepare_vision(self.checkpoint, self.state)
+            config = replace(config, vision_model=projector)
         if config.mtp:
             draft = prepare_draft(self.checkpoint, self.state, converter, self.threads)
             config = replace(config, draft_model=draft)
@@ -139,6 +149,7 @@ class ServerConfig:
             raise ValueError("MTP requires completed draft preparation")
         return [
             str(binary), str(self.prepared_model),
+            *(["--mmproj", str(self.vision_model)] if self.vision_model else []),
             "--host", self.host, "--port", str(self.port),
             "--target-device", "hip:0", "--max-ctx", str(self.context),
             "--ds4-prefill", "dense", "--chunk", str(self.chunk),

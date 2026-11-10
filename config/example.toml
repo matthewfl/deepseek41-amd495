@@ -8,6 +8,8 @@ hot_index = ""
 # Qualified fast profile: DSpark speculation with two serving slots.
 # The server prepares the draft from the same official checkpoint.
 mtp = true
+# Prepare the official vision artifact; encoder weights load only on image requests.
+vision = true
 # Experimental approximate greedy acceptance; 1.0 preserves exact greedy.
 # E.g. 0.95 accepts a draft with >=95% of the top token's probability.
 # Requires mtp=true; only applies to greedy requests, never sampled requests.

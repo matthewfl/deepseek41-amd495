@@ -246,6 +246,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')
+        config = replace(config, vision=False)
         converter=Path('/converter'); draft=Path('/prepared/mtp.gguf')
         with patch('prepare_checkpoint.prepare') as main, patch('prepare_checkpoint.prepare_draft', return_value=draft) as prepare:
             prepared=config.prepared(converter)
@@ -257,6 +258,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_official_mtp_startup_prepares_main_before_draft(self):
         config = self.load('[model]\ncheckpoint="weights"\nmtp=true\n')
+        config = replace(config, vision=False)
         converter = Path('/converter')
         calls = []
         def main(checkpoint, state, executable, threads):
@@ -286,10 +288,24 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_ar_does_not_prepare_or_launch_draft(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=false\n')
+        config = replace(config, vision=False)
         with patch('prepare_checkpoint.prepare_draft') as prepare:
             prepared=config.prepared(Path('/converter'))
         prepare.assert_not_called()
         self.assertNotIn('--draft',prepared.command(Path('/server')))
+
+    def test_vision_preparation_and_transport_are_default_on(self):
+        config = self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=false\n')
+        self.assertTrue(config.vision)
+        projector = Path('/prepared/vision.gguf')
+        with patch('prepare_checkpoint.prepare_vision', return_value=projector) as prepare:
+            prepared = config.prepared(Path('/converter'))
+        prepare.assert_called_once_with(config.checkpoint, config.state)
+        command = prepared.command(Path('/server'))
+        self.assertEqual(command[command.index('--mmproj') + 1], str(projector))
+        self.assertNotIn('--mmproj', replace(prepared, vision=False, vision_model=None).command(Path('/server')))
+        with self.assertRaisesRegex(ValueError, 'vision'):
+            self.load('[model]\ncheckpoint="weights"\nvision=1\n')
 
     def test_gpu_lock_excludes_other_launches_and_releases_on_exit(self):
         with tempfile.TemporaryDirectory() as tmp:

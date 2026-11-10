@@ -197,6 +197,7 @@ void DeepSeek4Backend::cancel_sequence_quality() {
 }
 bool DeepSeek4Backend::run_idle_maintenance(
     const std::function<bool()> &should_cancel) {
+  if ((!should_cancel || !should_cancel()) && maintain_vision_residency()) return true;
   auto state = sequence_quality_;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
   auto registry = w_.adaptive_runtime;
