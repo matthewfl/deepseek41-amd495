@@ -61,3 +61,29 @@ collectively occupy about 6.1% of the instrumented full-server wall time,
 and eliminating all of them is not feasible merely by changing Q_B. The large
 quantized FFN scheduling problem remains unresolved; measured headroom is not
 a demonstrated deployable architecture.
+
+## Physical arithmetic intensity of these fixtures
+
+The following ratios divide useful dot FLOPs by observed physical read-plus-write
+bytes from the same measurement. Background traffic is included, so these
+are not exact algorithmic minima. They do not include non-dot operations.
+
+|Fixture, device-backed control|Physical GB/call|Useful GFLOP/call|Useful FLOP/physical byte|
+|---|---:|---:|---:|
+|native_payload_compactGU_BIG|1.39585|1683.027|1205.7|
+|native_payload_compactDOWN_BIG|1.55946|841.514|539.6|
+|native_payload_nativeGU_BIG|0.28388|460.110|1620.8|
+|native_payload_nativeDOWN_BIG|0.29537|230.055|778.9|
+|query_b_native_gemm|0.30779|171.799|558.2|
+|output_b_native_gemm|0.23427|171.799|733.3|
+
+These roughly 540–1,620 FLOP/byte ratios are well above the arithmetic
+intensity at which a 20–40 TF/s matrix engine would exhaust a 240 GB/s
+streaming link (about 83–167 FLOP/byte). That comparison is conditional: the
+streaming read control is not a calibrated mixed-traffic roof, and an
+independent matrix kernel is not a sustained whole-server compute ceiling.
+Nevertheless the measured rates themselves already show substantial aggregate
+DDR headroom. Instruction issue, dependencies, cache/LDS delivery and
+resource occupancy remain relevant; arithmetic intensity alone does not
+distinguish them. These ratios must not be substituted for changing-layer
+whole-server traffic or a proof that 1000 TPS is attainable.
