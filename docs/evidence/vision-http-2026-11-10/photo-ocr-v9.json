@@ -1,0 +1,94 @@
+[
+  {
+    "name": "natural-photo",
+    "fixture": "coco-cats.png",
+    "sha256": "cf6f3c4befa148732c7453e0de5afab00f682427435fead2d88b07a9615cdac2",
+    "prompt": "What animals are visible, how many, and what household objects are beside them? Reply briefly.",
+    "seconds": 4.808848485932685,
+    "reply": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "content": "Two cats are visible. Beside them are two remote controls.",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1794292684,
+      "id": "chatcmpl_000000000000000e",
+      "model": "ds41",
+      "object": "chat.completion",
+      "usage": {
+        "accept_rate": 0.0,
+        "completion_tokens": 14,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 229,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": false,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 1220.3,
+          "decode_tokens_per_sec": 11.5,
+          "effective_prompt_tokens": 229,
+          "prefill_ms": 3552.1,
+          "prefilled_tokens": 229
+        },
+        "total_tokens": 243
+      }
+    }
+  },
+  {
+    "name": "standard-font-ocr",
+    "fixture": "ocr-font.png",
+    "sha256": "bbeb6920d432f08b95d17f872826ca4325be99c03aac6b01bcae29cc482ef590",
+    "prompt": "Read all the printed text. Reply with just the text.",
+    "seconds": 3.768868507933803,
+    "reply": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "content": "HELLO 123",
+            "role": "assistant"
+          }
+        }
+      ],
+      "created": 1794292688,
+      "id": "chatcmpl_000000000000000f",
+      "model": "ds41",
+      "object": "chat.completion",
+      "usage": {
+        "accept_rate": 0.0,
+        "completion_tokens": 6,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens": 218,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "spec_decode_ran": false,
+        "timings": {
+          "agent_turn_cache_hit": false,
+          "cache_hit": false,
+          "cached_prefix_tokens": 0,
+          "decode_ms": 439.8,
+          "decode_tokens_per_sec": 13.6,
+          "effective_prompt_tokens": 218,
+          "prefill_ms": 3318.2,
+          "prefilled_tokens": 218
+        },
+        "total_tokens": 224
+      }
+    }
+  }
+]

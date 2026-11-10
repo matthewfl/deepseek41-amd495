@@ -1,0 +1,5 @@
+{
+  "commit": "eaa7e48c63aa5e3c1aa9ceffc86ddd4d760b4eda",
+  "server_sha256": "1751030e4c712d4883b1ae0b387b884cdf52cfcfad652e2d50ac3eb585690af8",
+  "config": "[model]\ncheckpoint = \"/home/llm-server/llm-lab/models/DeepSeek-V4.1-Flash-1017\"\nprepared_model = \"/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/model.gguf\"\nhot_index = \"/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/official-experts.json\"\nmtp = true\nvision = true\n[server]\nhost = \"127.0.0.1\"\nport = 8142\ncontext = 73728\nchunk = 2048\nthreads = 32\nconcurrency = 2\n[adaptive]\nstate = \"/home/llm-server/ds41-adaptive-runtime/state\"\n"
+}

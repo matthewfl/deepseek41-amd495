@@ -25,9 +25,15 @@ retain activation precision, adaptive policy and balanced power mode.
 [Current profile](docs/current-four-stream-profile.md) ·
 [Performance status and next steps](docs/performance-handoff.md).
 
-V4.1 image support is being integrated and qualified. Checkpoint preparation,
-encoder execution and lazy residency are implemented; full HTTP image serving
-is still under test. See [vision status](docs/vision.md) for current limits.
+V4.1 PNG/JPEG image inputs are implemented and tested through the HTTP API.
+The BF16 encoder loads on demand and unloads after 60 idle seconds. Typical
+512-pixel image answers took 3.2–3.8 seconds; streamed image descriptions ran
+at about 13 tokens/s. Image requests use autoregressive decoding.
+[Image usage, results and limits](docs/vision.md).
+
+The text throughput results above predate image support and used `model.vision = false`.
+Enabling images reserves additional workspace and can change the selected prefill tier;
+those historical text rates are not a benchmark of the image-enabled default.
 
 ## Quick start
 
@@ -41,7 +47,7 @@ scripts/build.sh
 cp config/example.toml config/local.toml
 ```
 
-Edit the checkpoint path. The public defaults select the qualified profile: `model.mtp = true`, `server.concurrency = 2`, exact indexing and `speculation_min_probability_ratio = 1.0`.
+Edit the checkpoint path. The public defaults enable images and select the two-slot profile: `model.mtp = true`, `server.concurrency = 2`, exact indexing and `speculation_min_probability_ratio = 1.0`.
 
 ```sh
 scripts/serve.sh --check

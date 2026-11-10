@@ -5,13 +5,16 @@ complete official checkpoint directory, then run `scripts/serve.sh`. Paths are
 relative to the configuration file; `~` is expanded. The local configuration is
 ignored by Git. `--check` checks the schema without loading a model.
 
-The defaults select the measured fast profile. A minimal configuration needs
+The defaults enable image support with the two-slot MTP text profile. Historical
+text throughput measurements used `model.vision = false`; the extra image workspace
+can select a smaller prefill tier. See [image qualification](vision.md). A minimal configuration needs
 only the official checkpoint path; MTP and two serving slots are enabled unless
 explicitly changed. Startup prepares and validates both target and draft data.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `model.checkpoint` | Required | Official safetensors directory, retained for native expert upgrades. |
+| `model.vision` | `true` | Prepare the official BF16 image artifact. Load encoder weights on demand and retire after 60 image-free seconds; image requests use AR. |
 | `model.mtp` | `true` | DSpark speculative decoding; `false` selects autoregressive execution. |
 | `model.vocab_lookup` | `"binary"` | Binary shortlist of 1,024 rows, reranked with original BF16 weights. `"exact"` evaluates the full head. |
 | `model.indexer_lookup` | `"exact"` | Exact compressed-history scoring. `"binary"` is an explicit experimental alternative. |
@@ -20,7 +23,7 @@ explicitly changed. Startup prepares and validates both target and draft data.
 | `model.prepared_model`, `model.hot_index` | Empty | Explicit prepared imports; ordinary startup owns preparation from the checkpoint. |
 | `server.host`, `server.port` | `"127.0.0.1"`, `8142` | HTTP listen address. Use a trusted network or an authenticated reverse proxy when exposing it. |
 | `server.context` | `73728` | Per-sequence capacity, including generated tokens. |
-| `server.chunk` | `8192` | Requested prefill chunk ceiling; admission can select a smaller execution chunk. |
+| `server.chunk` | `8192` | Requested prefill chunk ceiling; admission can select a smaller execution chunk. The image example requests 2048 and may admit a 1280-row fallback. |
 | `server.threads` | `32` | CPU thread limit. |
 | `server.concurrency` | `2` | Configured serving slots; supported range 1–4. Published rates use one active request. |
 | `adaptive.state` | `"../state"` | Server-owned prepared artifacts, checkpoint catalog and expert candidates. |

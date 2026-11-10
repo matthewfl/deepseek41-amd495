@@ -29,7 +29,7 @@ indexer_candidates = 16384
 host = "127.0.0.1"
 port = 8142
 context = 73728
-chunk = 8192
+chunk = 2048
 threads = 32
 concurrency = 2 # Throughput measurements use one active request in two slots.
 

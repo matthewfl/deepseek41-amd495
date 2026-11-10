@@ -1,5 +1,12 @@
 # Current status
 
+Image support is now implemented on `develop` and qualified on 10 November 2026:
+PNG/JPEG HTTP inputs, BF16 encoder preparation, lazy load, idle unload/reload,
+concurrency, streaming and cancellation recovery. See [image results](vision.md).
+The text benchmark history below predates the image workspace allowance and
+should be reproduced with `model.vision = false`. `master` has not been updated
+with the image work.
+
 The public `master` tree is the maintained DS4.1 runtime. The default configuration
 selects the qualified strict MTP/two-slot/exact-indexer profile. A fixed suite of
 four freshly prefilled 64K contexts measured **17.0245 pooled decode tokens/s**
