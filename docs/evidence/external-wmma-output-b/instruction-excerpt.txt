@@ -1,0 +1,92 @@
+	s_sub_i32 s18, s6, s8
+	ds_load_b128 v[105:108], v128 offset:36864
+	ds_load_b128 v[109:112], v128 offset:36880
+	ds_load_b128 v[135:138], v129
+	ds_load_b128 v[139:142], v129 offset:16
+	ds_load_b128 v[143:146], v129 offset:2304
+	ds_load_b128 v[147:150], v129 offset:2320
+	v_add_nc_u32_e32 v97, s18, v130
+	buffer_load_b128 v[97:100], v97, s[8:11], 0 offen
+	s_setprio 1
+	s_waitcnt lgkmcnt(2)
+	v_wmma_f32_16x16x16_bf16 v[89:96], v[135:142], v[105:112], v[89:96]
+	s_setprio 0
+	s_sub_i32 s20, s14, s0
+	ds_load_b128 v[113:116], v128 offset:39168
+	ds_load_b128 v[117:120], v128 offset:39184
+	v_add_nc_u32_e32 v101, s20, v130
+	buffer_load_b128 v[101:104], v101, s[0:3], 0 offen
+	s_setprio 1
+	s_waitcnt lgkmcnt(2)
+	v_wmma_f32_16x16x16_bf16 v[41:48], v[143:150], v[105:112], v[41:48]
+	s_setprio 0
+	v_add_nc_u32_e32 v105, s18, v133
+	buffer_load_b128 v[105:108], v105, s[8:11], 0 offen
+	s_setprio 1
+	s_waitcnt lgkmcnt(0)
+	v_wmma_f32_16x16x16_bf16 v[33:40], v[143:150], v[113:120], v[33:40]
+	s_setprio 0
+	v_add_nc_u32_e32 v109, s20, v133
+	ds_load_b128 v[151:154], v128 offset:41472
+	ds_load_b128 v[155:158], v128 offset:41488
+	buffer_load_b128 v[109:112], v109, s[0:3], 0 offen
+	s_setprio 1
+	v_wmma_f32_16x16x16_bf16 v[81:88], v[135:142], v[113:120], v[81:88]
+	s_setprio 0
+	v_add_nc_u32_e32 v113, s18, v132
+	buffer_load_b128 v[113:116], v113, s[8:11], 0 offen
+	s_setprio 1
+	s_waitcnt lgkmcnt(0)
+	v_wmma_f32_16x16x16_bf16 v[73:80], v[135:142], v[151:158], v[73:80]
+	s_setprio 0
+	v_add_nc_u32_e32 v117, s20, v132
+	ds_load_b128 v[159:162], v128 offset:43776
+	ds_load_b128 v[163:166], v128 offset:43792
+	buffer_load_b128 v[117:120], v117, s[0:3], 0 offen
+	s_setprio 1
+	v_wmma_f32_16x16x16_bf16 v[25:32], v[143:150], v[151:158], v[25:32]
+	s_setprio 0
+	v_add_nc_u32_e32 v121, s18, v134
+	buffer_load_b128 v[121:124], v121, s[8:11], 0 offen
+	s_setprio 0
+	s_setprio 1
+	s_waitcnt lgkmcnt(0)
+	v_wmma_f32_16x16x16_bf16 v[1:8], v[143:150], v[159:166], v[1:8]
+	s_setprio 0
+	s_setprio 1
+	v_wmma_f32_16x16x16_bf16 v[49:56], v[151:158], v[159:166], v[49:56]
+	s_setprio 0
+	s_add_i32 s13, s13, 64
+	s_add_u32 s6, s6, 0x80
+	s_addc_u32 s7, s7, 0
+	s_add_u32 s14, s14, 0x80
+	s_addc_u32 s15, s15, 0
+	s_cmp_ge_i32 s13, s12
+	s_waitcnt vmcnt(0)
+	s_barrier
+	ds_store_b128 v131, v[105:108] offset:9216
+	ds_store_b128 v131, v[113:116] offset:18432
+	ds_store_b128 v131, v[121:124] offset:27648
+	ds_store_b128 v131, v[101:104] offset:36864
+	ds_store_b128 v131, v[109:112] offset:46080
+	ds_store_b128 v131, v[97:100]
+	ds_store_b128 v131, v[117:120] offset:55296
+	s_waitcnt lgkmcnt(0)
+	s_barrier
+	s_cbranch_scc0 .LBB0_6
+.LBB0_7:
+	ds_load_b128 v[97:100], v128 offset:36864
+; TotalNumSgprs: 33
+; NumVgprs: 167
+; ScratchSize: 0
+; MemoryBound: 0
+; FloatMode: 240
+; IeeeMode: 1
+; LDSByteSize: 64512 bytes/workgroup (compile time only)
+; SGPRBlocks: 0
+; VGPRBlocks: 21
+; NumSGPRsForWavesPerEU: 33
+; NumVGPRsForWavesPerEU: 169
+; Occupancy: 8
+; WaveLimiterHint : 0
+; COMPUTE_PGM_RSRC2:SCRATCH_EN: 0

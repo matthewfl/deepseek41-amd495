@@ -1,0 +1,188 @@
+{
+  "scope": "single upstream recommended F32acc outputB instance, model-free synthetic operands; no Q_B or serving result",
+  "source_commit": "ea3aa74fc984b9d1ef7c48b86cdcc45c93b732b2",
+  "full_checks": [
+    {
+      "external": "0",
+      "words": "10485760",
+      "full_NMSE": "3.29971594916e-09",
+      "maxabs": "0.0078125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.63743291548e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "10485760",
+      "full_NMSE": "3.9299562755e-09",
+      "maxabs": "0.0078125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.63743291548e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "0",
+      "words": "10485760",
+      "full_NMSE": "3.29971594916e-09",
+      "maxabs": "0.0078125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.63743291548e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "10485760",
+      "full_NMSE": "3.9299562755e-09",
+      "maxabs": "0.0078125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.63743291548e-06",
+      "guards": "pass"
+    }
+  ],
+  "results": [
+    {
+      "arm": "0",
+      "raw_ms": "8.44828033",
+      "all_ms": "10.066052",
+      "useful_TFps": "20.3353446",
+      "raw_total_ms": "1784.55121",
+      "all_total_ms": "3593.93719",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "41943552",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "1",
+      "raw_ms": "7.10274553",
+      "all_ms": "8.56959009",
+      "useful_TFps": "24.1876456",
+      "raw_total_ms": "1824.76617",
+      "all_total_ms": "3577.64551",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "41943552",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "2",
+      "raw_ms": "6.98382473",
+      "all_ms": "8.69740582",
+      "useful_TFps": "24.5995137",
+      "raw_total_ms": "1782.77625",
+      "all_total_ms": "3585.24854",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "41943552",
+      "unchanged_BF16_operands": "1"
+    }
+  ],
+  "raw_windows": [
+    {
+      "pass": "0",
+      "roc_ms": "8.50496197",
+      "lt_ms": "7.08719349",
+      "external_ms": "6.98382473"
+    },
+    {
+      "pass": "1",
+      "roc_ms": "8.44828033",
+      "lt_ms": "7.11132383",
+      "external_ms": "7.01741886"
+    },
+    {
+      "pass": "2",
+      "roc_ms": "8.42160988",
+      "lt_ms": "7.10274553",
+      "external_ms": "6.97259426"
+    }
+  ],
+  "all_cost_windows": [
+    {
+      "pass": "0",
+      "roc_ms": "10.066824",
+      "lt_ms": "8.65866375",
+      "external_ms": "8.68525028"
+    },
+    {
+      "pass": "1",
+      "roc_ms": "10.06528",
+      "lt_ms": "8.56260109",
+      "external_ms": "8.72313499"
+    },
+    {
+      "pass": "2",
+      "roc_ms": "10.0462065",
+      "lt_ms": "8.62849331",
+      "external_ms": "8.7308445"
+    },
+    {
+      "pass": "3",
+      "roc_ms": "10.0092478",
+      "lt_ms": "8.53119469",
+      "external_ms": "8.69630814"
+    },
+    {
+      "pass": "4",
+      "roc_ms": "10.0825434",
+      "lt_ms": "8.51980019",
+      "external_ms": "8.69850349"
+    },
+    {
+      "pass": "5",
+      "roc_ms": "10.1329641",
+      "lt_ms": "8.57657909",
+      "external_ms": "8.67879295"
+    }
+  ],
+  "best_vendor_over_external_all_cost": 0.9853041547508243,
+  "material_gate_1_20_pass": false,
+  "resource": {
+    "logical_vgpr": 167,
+    "allocation_vgpr": 169,
+    "sgpr": 33,
+    "LDS_bytes": 64512,
+    "private_bytes": 0,
+    "VGPR_spills": 0,
+    "SGPR_spills": 0,
+    "threads": 512,
+    "CTA_tile": [
+      256,
+      192,
+      64
+    ],
+    "grid": [
+      220,
+      1,
+      1
+    ],
+    "F32_WMMA": true,
+    "wavefront": 32,
+    "CU_mode": true,
+    "compiled_occupancy_comment": 8,
+    "actual_occupancy_unmeasured": true
+  },
+  "filtered_telemetry_after_warmup": {
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": {
+      "samples": 327,
+      "raw_min": 1988000000.0,
+      "raw_median": 2105000000.0,
+      "raw_max": 2183000000.0,
+      "unit": "Hz"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": {
+      "samples": 327,
+      "raw_min": 53962000.0,
+      "raw_median": 54001000.0,
+      "raw_max": 54077000.0,
+      "unit": "uW"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_input": {
+      "samples": 327,
+      "raw_min": 53962000.0,
+      "raw_median": 54001000.0,
+      "raw_max": 54077000.0,
+      "unit": "uW"
+    }
+  }
+}

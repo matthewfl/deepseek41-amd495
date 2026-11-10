@@ -1,0 +1,35 @@
+{
+  "status": "terminal0",
+  "start": 1794332964.744496,
+  "source_sha256": "4ff5555870aac8e76fe5d9f68395a33e28de4f44a2653599a9c593259628ad9b",
+  "binary_sha256": "699acb70d916331882a6a281e9de472f134dfb42a37580e843889109bd30c15e",
+  "cases": [
+    {
+      "role": "out_b",
+      "rows": 2048,
+      "algo_id": 898,
+      "start": 1794332964.7455847,
+      "argv": [
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-x",
+        "/home/llm-server/.cache/ds41-runs/rocm714-vendor-plan-v2/capture-maps.gdb",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/external-output-b",
+        "out_b",
+        "2048"
+      ],
+      "exit_code": 0,
+      "end": 1794333013.259554
+    }
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/bf16-compute-roofline:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "scope": "30s three-arm whole-operation warmup, six final target600ms windows per arm, no power/clock changes",
+  "end": 1794333013.2603467,
+  "binary_sha256_after": "699acb70d916331882a6a281e9de472f134dfb42a37580e843889109bd30c15e"
+}

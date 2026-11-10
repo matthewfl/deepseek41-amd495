@@ -15,3 +15,8 @@ LodePNG decoder: https://github.com/lvandeve/lodepng.
 Pinned revision and hashes: third_party/lodepng/ORIGIN.json.
 Its zlib license is retained at third_party/lodepng/LICENSE.
 JPEG decoding links the system libjpeg implementation (libjpeg-turbo on the tested host).
+
+Optional benchmark-only external WMMA kernel:
+https://github.com/adelj88/rocm_wmma_gemm, commit ea3aa74fc984b9d1ef7c48b86cdcc45c93b732b2.
+Copyright (c) 2024 Adel Johar, MIT; license retained at
+third_party/licenses/rocm-wmma-gemm-MIT.txt. No external kernel is enabled in serving.

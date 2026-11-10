@@ -1,0 +1,106 @@
+{
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_loader.hpp": {
+    "bytes": 6771,
+    "sha256": "937753595f42cda7b214631e07c2089c4049a87bffcb4145f08ce8269b3f38e0"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_launcher.hpp": {
+    "bytes": 5804,
+    "sha256": "fd9aed3bd783ad2d72a588e9e0eef95e10e2a57e269aa364c8c29e2fa218ce20"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_lookup.hpp": {
+    "bytes": 1897,
+    "sha256": "0eb103f0d789874b4d1b365d52cc2feea29949fa9d438b81a77baf1ddc77edbf"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/gemm.hpp": {
+    "bytes": 17198,
+    "sha256": "32d01b8cada609bce701bc99a1b06c4e0b7a0d3bc2601fe1485959a67edf0f76"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/load.hpp": {
+    "bytes": 29328,
+    "sha256": "069e4ec0a20428ea1695d8555cb6f1619576c3db4e7d77679fc23e4b4e0c1369"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/kernel.hpp": {
+    "bytes": 32185,
+    "sha256": "f4a07b3bf62b429a8aa23c3b8f8ce8facca65018dbe8533798a9bf5757d972b6"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/mapping.hpp": {
+    "bytes": 11837,
+    "sha256": "ea0cd395b3765e8712a10c9b6e9fc75df53dcb23e36c0005660f474d35fd22e5"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/wmma.hpp": {
+    "bytes": 3674,
+    "sha256": "ff1304e144fb5da378b99a0d3bc0f2ed37eb002995706f6fa8afa01863507c12"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/fragment.hpp": {
+    "bytes": 14233,
+    "sha256": "3a15c52f18afd5046fd028ae2996633cd090d11aee50aed45011ad6e685edb44"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/common.hpp": {
+    "bytes": 2623,
+    "sha256": "1ed4451a30227fddfb41d7b53895b5ccb48876bda2efaed5765b0ee66f3fa624"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/LICENSE": {
+    "bytes": 1066,
+    "sha256": "3da9e043c19cd0e35384d8e04f5beee3b69dabe1f160b2c92bc31feed9f1da33"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/config/gemm_config_gfx1151_f32.json": {
+    "bytes": 63880,
+    "sha256": "fb7661811d16fbf3504a0bb794c1938090b025af83bd5e8af396bdf882b3ac05"
+  },
+  "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/config/generate_config.py": {
+    "bytes": 20274,
+    "sha256": "d65ca413d4e44b5c12bad9421c5de52686d5575ce078f3957e200768c1ae5e4b"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-source-v1/kernel.s": {
+    "bytes": 103249,
+    "sha256": "9a806ae9b21ec498173f5a110a2826d30e8cb882867a5f9a8a61098481df12f5"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-source-v1/compile.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-source-v1/compile.json": {
+    "bytes": 1051,
+    "sha256": "3db4d3c79f3a7d91a5fed3fa822a0b63c273d267850cec7bf016b19b215b8856"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/out_b-2048.log": {
+    "bytes": 16889,
+    "sha256": "c5e96e0fc81d0fcdb5081f41a7b59ba2b58fdfa884aa879d6ce29e86b816a800"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/host.o": {
+    "bytes": 88168,
+    "sha256": "0ee6272174ed90a288a86ad93699ef3ec6057889b3beb2d64a28333f41634419"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/execution.json": {
+    "bytes": 1917,
+    "sha256": "dac21c65ac5dc716d437f08b869e0ecf2286624550c34a1f3105fc7b1d046ee8"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/build.log": {
+    "bytes": 925,
+    "sha256": "8f48368b91b7e51088d6631de5e1953d2e9f9ee7912e169475df795f2f9567ca"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/kernel.o": {
+    "bytes": 30408,
+    "sha256": "f436de06d74417b4c61d69c37a8275a187dd3bb13b145046303c865a93d4b81d"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/build.json": {
+    "bytes": 3492,
+    "sha256": "cf689201529c83b406634c4a8816df1006f464b4d6daa35972ebb8cf9fe5e4f3"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/out_b-2048.maps": {
+    "bytes": 44881,
+    "sha256": "da2512099da19deebba4a21850983b9d710f5208c3a47880737f5f9ee340bb11"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/external-output-b": {
+    "bytes": 96304,
+    "sha256": "699acb70d916331882a6a281e9de472f134dfb42a37580e843889109bd30c15e"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/out_b-2048.events.jsonl": {
+    "bytes": 33361,
+    "sha256": "27b0e1b9b04eecbc6d3670046b2eb51e4a95cd31dda979931fc16886d0add562"
+  },
+  "/home/llm-server/.cache/ds41-runs/external-wmma-outputB-v1/out_b-2048.telemetry.jsonl": {
+    "bytes": 243929,
+    "sha256": "c4e10b115dee1c76647cc935a226100131912fab1e5b75eb1c633ad0891d237a"
+  }
+}
