@@ -14,7 +14,7 @@ benchmark prompt length. The user service remains stopped during GPU tests.
 
 ## Measurement first
 
-A fresh current-build trace is running at
+A fresh current-build trace completed at
 `~/ds41-benchmarks/prefill1000/profile-driven-20261110-v1/`. It freezes the current
 server and GGML libraries, reuses the previously qualified concurrent-request
 barrier, identical diverse prompts and the HIP/kernel/ROCTX correlation protocol.
@@ -84,7 +84,7 @@ A separate sizing discriminator checks task-specific 131200-token capacity
 (131072 prompt plus output room), rather than the legacy 401408 capacity. Exact
 fixed-plane source arithmetic saves 3.221 GiB. Production currently gates the
 packed coordinator on the old capacity and 2048-row maximum; changing a TOML
-value alone would lose that path. A private diagnostic is completing current
+value alone would lose that path. A private diagnostic checks current
 4096-row metadata families and fallback sizing. This is not runtime admission
 or evidence that larger batches will be faster. Existing larger-N negatives
 remain applicable and any candidate must beat the current complete FFN.
@@ -94,3 +94,10 @@ were rejected as next experiments after checking their existing receipts: the
 questions were already answered. Installed counters also lack a qualified
 ready-wave predicate. We will not mislabel aggregate wave-wait counters as
 GPU-global idle or invent a ready-wave utilization number.
+
+## Completed current-build trace
+
+The [fresh profile receipt](evidence/current-four128k-20261110/README.md) records
+502.444 instrumented TPS, 663893 uniquely correlated kernels, and the current
+component table. Matrix work remains dominant; outside-kernel time is 4.96%.
+No new untraced performance improvement is claimed.
