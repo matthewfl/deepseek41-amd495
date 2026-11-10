@@ -1,11 +1,11 @@
 # Current status
 
-Image support is now implemented on `develop` and qualified on 10 November 2026:
+Image support is implemented on `master` and qualified on 10 November 2026:
 PNG/JPEG HTTP inputs, BF16 encoder preparation, lazy load, idle unload/reload,
 concurrency, streaming and cancellation recovery. See [image results](vision.md).
 The text benchmark history below predates the image workspace allowance and
-should be reproduced with `model.vision = false`. `master` has not been updated
-with the image work.
+should be reproduced with `model.vision = false`. The image work and preceding
+performance work have been merged into `master`.
 
 The public `master` tree is the maintained DS4.1 runtime. The default configuration
 selects the qualified strict MTP/two-slot/exact-indexer profile. A fixed suite of
@@ -41,7 +41,7 @@ full checkpoint execution. Binary history indexing and near-tie acceptance are
 explicit experiments and are not the qualified defaults. [Configuration](configuration.md)
 lists available choices; [design](design.md) explains the ownership policy.
 
-Unvalidated kernel prototypes and the detailed chronological investigation remain
-on `develop`, outside the maintained source and launch path. See
+The tree includes retained experimental diagnostics and historical performance
+evidence; these are separate from the ordinary launch path. See
 [archive access](archive/README.md) and [roadmap](roadmap.md). No daemon or autostart
 is installed; ordinary use is `scripts/serve.sh` and Ctrl-C.
