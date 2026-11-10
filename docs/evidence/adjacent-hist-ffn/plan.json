@@ -1,0 +1,112 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-UNDEBUG",
+    "-DGGML_USE_HIP",
+    "--offload-arch=gfx1151",
+    "-std=c++20",
+    "-I/home/llm-server/ds41-profile-128k-sizing/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-profile-128k-sizing/runtime/deps/llama.cpp/ggml/include",
+    "-I/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1",
+    "/home/llm-server/ds41-profile-128k-sizing/bench/adjacent_hist_ffn.cpp",
+    "-L/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib",
+    "-lggml",
+    "-lggml-base",
+    "-lggml-hip",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/fixture"
+  ],
+  "cases": [
+    {
+      "layer": 0,
+      "epoch": 8,
+      "tokens": [
+        8192,
+        8188
+      ],
+      "native_routes": [
+        9751,
+        9184
+      ],
+      "native_experts": 8
+    },
+    {
+      "layer": 8,
+      "epoch": 9,
+      "tokens": [
+        8192,
+        8188
+      ],
+      "native_routes": [
+        12051,
+        11850
+      ],
+      "native_experts": 9
+    },
+    {
+      "layer": 14,
+      "epoch": 14,
+      "tokens": [
+        8192,
+        8188
+      ],
+      "native_routes": [
+        23638,
+        22847
+      ],
+      "native_experts": 14
+    },
+    {
+      "layer": 20,
+      "epoch": 0,
+      "tokens": [
+        8192,
+        8188
+      ],
+      "native_routes": [
+        0,
+        0
+      ],
+      "native_experts": 0
+    }
+  ],
+  "pins": {
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band126976-layer0.json": "0f8ad5f3a2fd986d41689bbb2e802eb7409ad295763f7b1ff6028cbbbf646b84",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band129024-layer0.json": "4bdcf337738b9afb4622f977ea04eaff3156517b274011527f7e089b90da5370",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/layer0.bin": "836ca46474331b0fed3b7264fe5e714fce2af9da1ef5beef9dd504ae5f81b8f1",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band126976-layer8.json": "f1fa12e2d06d9a0e5999bb28a56f55fedde6550cf876bc243704c7dfc021d758",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band129024-layer8.json": "51f67c423aefe62d628d0264a0c029e09f3233f20414486bccf650ffdbc254ef",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/layer8.bin": "a85cd4134681f22c78056ac15a60d019650348996f29a91d74eeb4b0474d028e",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band126976-layer14.json": "b6e203efca03b2d30cc4721919b71fbadb224a7df6d22834f2401a82e13f4f3f",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band129024-layer14.json": "8bd7456a9c9240280cb69803ec6301293f4a9a571797ddd0b01db76347260660",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/layer14.bin": "8f07a021d6d529abecacc451578cf24b9a8e2a12560080b2b029198785df5ee6",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band126976-layer20.json": "cc4482d910c09cf248485e525db97f656d9925b227d426f73a840156403de49a",
+    "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms/band129024-layer20.json": "be3ca13cd992e3e3eb5acbbc0d23f8227b8f95e98679b1909190b59f81fb70cd",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/layer20.bin": "4a2c263dbd7ad42625a7075fe6fd163a5ae18c894fdfe93a79779c305237be36",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-hip.so": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml.so": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-base.so": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml.so.0.9.11": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-cpu.so": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-base.so.0.9.11": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-hip.so.0.9.11": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-cpu.so.0.9.11": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+    "/home/llm-server/.cache/ds41-runs/adjacent-hist-ffn-v1/lib/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c"
+  },
+  "histograms": "/home/llm-server/ds41-benchmarks/prefill1000/four128k-reuse-diagnostic-v1/route-histograms",
+  "gate": "both rounds >=1.10x layer0 and14; layer20 regression control",
+  "scope": "complete routed GGML bulk operator; precomputed shared input same; synthetic compact payload/input, authentic native payload mapping; reconstructed per-token IDs preserve historical adjacent counts, not actual activations/versions",
+  "rows": {
+    "baseline": [
+      8192,
+      8188
+    ],
+    "joined": 16380
+  },
+  "production_modified": false
+}
