@@ -1,0 +1,9 @@
+{
+  "status": "FAIL_SEMI_AFFINE_PRODUCER_TILING",
+  "GPU_execution": false,
+  "diagnostic": "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-explicit-2d-v1/configured.mlir:24:18: error: 'linalg.generic' op tiling is not supported for the semi-affine indexing map: only a single iteration dimension divided by a positive constant step can be tiled over a tiled dimension",
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-explicit-2d-v1/configured.mlir": "ed36656891e2a4e6377d2c884346c8744b92ef0784589b284d86c87f75571c4a",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-explicit-2d-v1/compile.log": "037b0ab76d34374e32c46aae4cd51a3b42113e0da4751d0fd971618210bb6c2d"
+  }
+}
