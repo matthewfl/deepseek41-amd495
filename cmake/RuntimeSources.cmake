@@ -1,5 +1,6 @@
 # Native implementation sources; one AMD495 target, no model-launch variants.
 set(DS41_RUNTIME_SOURCES
+    src/common/cpu_embedder.cpp
     src/errors.cpp
     src/qwen35/gguf_target_loader.cpp
     src/qwen35/qwen35_target_graph.cpp
