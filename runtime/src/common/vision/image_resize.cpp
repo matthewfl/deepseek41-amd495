@@ -189,17 +189,22 @@ Status resize_impl(
     int input_height,
     int output_width,
     int output_height,
-    std::vector<std::uint8_t> & output) {
+    std::vector<std::uint8_t> & output, bool pillow_order) {
     if (input_width == output_width && input_height == output_height) {
         output = input;
         return ok();
     }
 
     std::vector<std::uint8_t> intermediate;
-    const bool vertical_first =
-        static_cast<std::uint64_t>(input_height) >
-            static_cast<std::uint64_t>(input_width) * 100 &&
-        output_height < input_height;
+    // Pillow 13 chooses the pass order by absolute shrinkage. Keep the
+    // legacy policy unchanged for callers of the original entrypoint.
+    const bool vertical_first = pillow_order
+        ? (input_height > output_height &&
+           static_cast<std::int64_t>(input_height) - output_height >
+               (static_cast<std::int64_t>(input_width) - output_width) * 2)
+        : (static_cast<std::uint64_t>(input_height) >
+               static_cast<std::uint64_t>(input_width) * 100 &&
+           output_height < input_height);
     if (vertical_first) {
         if (const auto status = resize_vertical(
                 input, input_width, input_height, output_height, intermediate);
@@ -235,9 +240,9 @@ Status resize_impl(
 
 }  // namespace
 
-bool resize_rgb_bicubic(const std::vector<std::uint8_t> & input, int input_width, int input_height,
+static bool resize_rgb_bicubic_policy(const std::vector<std::uint8_t> & input, int input_width, int input_height,
                         int output_width, int output_height,
-                        std::vector<std::uint8_t> & output, std::string & error) {
+                        std::vector<std::uint8_t> & output, std::string & error, bool pillow_order) {
     error.clear();
     if (input_width <= 0 || input_height <= 0 || output_width <= 0 || output_height <= 0 ||
         input.size() != static_cast<std::size_t>(input_width) * input_height * 3) {
@@ -245,13 +250,25 @@ bool resize_rgb_bicubic(const std::vector<std::uint8_t> & input, int input_width
         return false;
     }
     try {
-        const Status status = resize_impl(input, input_width, input_height, output_width, output_height, output);
+        const Status status = resize_impl(input, input_width, input_height, output_width, output_height, output, pillow_order);
         if (!status) error = status.message;
         return bool(status);
     } catch (const std::bad_alloc &) {
         error = "resize allocation failed";
         return false;
     }
+}
+
+bool resize_rgb_bicubic(const std::vector<std::uint8_t> & input, int input_width, int input_height,
+                        int output_width, int output_height,
+                        std::vector<std::uint8_t> & output, std::string & error) {
+    return resize_rgb_bicubic_policy(input,input_width,input_height,output_width,output_height,output,error,false);
+}
+
+bool resize_rgb_bicubic_pillow(const std::vector<std::uint8_t> & input, int input_width, int input_height,
+                               int output_width, int output_height,
+                               std::vector<std::uint8_t> & output, std::string & error) {
+    return resize_rgb_bicubic_policy(input,input_width,input_height,output_width,output_height,output,error,true);
 }
 
 }  // namespace luce::vision

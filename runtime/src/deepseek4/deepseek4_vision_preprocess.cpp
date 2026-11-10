@@ -157,7 +157,7 @@ PreprocessStatus pillow_resize(
     int output_height,
     std::vector<std::uint8_t> & output) {
     std::string message;
-    if (!resize_rgb_bicubic(input, input_width, input_height, output_width, output_height, output, message)) {
+    if (!resize_rgb_bicubic_pillow(input, input_width, input_height, output_width, output_height, output, message)) {
         return fail(PreprocessError::ResizePlanFailed, message);
     }
     return ok();

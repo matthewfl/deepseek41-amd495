@@ -20,4 +20,10 @@ bool resize_rgb_bicubic(const std::vector<std::uint8_t> & input, int input_width
                         int output_width, int output_height,
                         std::vector<std::uint8_t> & output, std::string & error);
 
+// Pillow 13 pass-order policy, including extreme tall images.
+// The legacy entrypoint and its Pillow 12.3-derived policy remain unchanged.
+bool resize_rgb_bicubic_pillow(const std::vector<std::uint8_t> & input, int input_width, int input_height,
+                               int output_width, int output_height,
+                               std::vector<std::uint8_t> & output, std::string & error);
+
 }  // namespace luce::vision
