@@ -1,0 +1,150 @@
+[
+  {
+    "name": "query_b_native",
+    "argv": [
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b",
+      "--run"
+    ],
+    "environment": {
+      "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib:/opt/rocm/lib",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "DS41_QB_MAPPED": "0"
+    },
+    "pins": {
+      "/home/llm-server/ds41-rocm714-vendor/bench/dense_umc_phase.cpp": "c136c9ca2083caee71e94dad56bd72aacc6c8e689645f4fbd6bbefdb32d8198a",
+      "/home/llm-server/ds41-rocm714-vendor/bench/qb_workspace_control.h": "11d56356e2af22cfd3b1f4002fbc16b2666862ae3dfcbdcdffe16f73fe517ac5",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/deps/llama.cpp/ggml/src/ggml-cuda/common.cuh": "97d09efc0a38ba055cf90eccaaa327bf0acf12e9c21a2b5ecb478590b3417476",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/src/common/mandatory_workspace_bank.h": "3e59c506afa8d7280c26175e18b0a5dda0ad32028d685f5c68bd796a9d619e13",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b": "53c186777e7ef4784e0bae858ba77d214cac01cac4e2443d4810e27bafb0f79c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b": "84f87cad7addff01e77b8ecccc987553f2679c15cb0b11c587ea6a09013bc6b0"
+    },
+    "phases": [
+      {
+        "name": "query_b_native_graph",
+        "timeout_s": 15
+      },
+      {
+        "name": "query_b_native_gemm",
+        "timeout_s": 15
+      }
+    ],
+    "startup_timeout_s": 90,
+    "exit_timeout_s": 30
+  },
+  {
+    "name": "query_b_mapped",
+    "argv": [
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b",
+      "--run"
+    ],
+    "environment": {
+      "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib:/opt/rocm/lib",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "DS41_QB_MAPPED": "1"
+    },
+    "pins": {
+      "/home/llm-server/ds41-rocm714-vendor/bench/dense_umc_phase.cpp": "c136c9ca2083caee71e94dad56bd72aacc6c8e689645f4fbd6bbefdb32d8198a",
+      "/home/llm-server/ds41-rocm714-vendor/bench/qb_workspace_control.h": "11d56356e2af22cfd3b1f4002fbc16b2666862ae3dfcbdcdffe16f73fe517ac5",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/deps/llama.cpp/ggml/src/ggml-cuda/common.cuh": "97d09efc0a38ba055cf90eccaaa327bf0acf12e9c21a2b5ecb478590b3417476",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/src/common/mandatory_workspace_bank.h": "3e59c506afa8d7280c26175e18b0a5dda0ad32028d685f5c68bd796a9d619e13",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b": "53c186777e7ef4784e0bae858ba77d214cac01cac4e2443d4810e27bafb0f79c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b": "84f87cad7addff01e77b8ecccc987553f2679c15cb0b11c587ea6a09013bc6b0"
+    },
+    "phases": [
+      {
+        "name": "query_b_mapped_graph",
+        "timeout_s": 15
+      },
+      {
+        "name": "query_b_mapped_gemm",
+        "timeout_s": 15
+      }
+    ],
+    "startup_timeout_s": 90,
+    "exit_timeout_s": 30
+  },
+  {
+    "name": "output_b_native",
+    "argv": [
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b",
+      "--run"
+    ],
+    "environment": {
+      "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib:/opt/rocm/lib",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "DS41_QB_MAPPED": "0"
+    },
+    "pins": {
+      "/home/llm-server/ds41-rocm714-vendor/bench/dense_umc_phase.cpp": "c136c9ca2083caee71e94dad56bd72aacc6c8e689645f4fbd6bbefdb32d8198a",
+      "/home/llm-server/ds41-rocm714-vendor/bench/qb_workspace_control.h": "11d56356e2af22cfd3b1f4002fbc16b2666862ae3dfcbdcdffe16f73fe517ac5",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/deps/llama.cpp/ggml/src/ggml-cuda/common.cuh": "97d09efc0a38ba055cf90eccaaa327bf0acf12e9c21a2b5ecb478590b3417476",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/src/common/mandatory_workspace_bank.h": "3e59c506afa8d7280c26175e18b0a5dda0ad32028d685f5c68bd796a9d619e13",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b": "53c186777e7ef4784e0bae858ba77d214cac01cac4e2443d4810e27bafb0f79c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b": "84f87cad7addff01e77b8ecccc987553f2679c15cb0b11c587ea6a09013bc6b0"
+    },
+    "phases": [
+      {
+        "name": "output_b_native_graph",
+        "timeout_s": 15
+      },
+      {
+        "name": "output_b_native_gemm",
+        "timeout_s": 15
+      }
+    ],
+    "startup_timeout_s": 90,
+    "exit_timeout_s": 30
+  },
+  {
+    "name": "output_b_mapped",
+    "argv": [
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b",
+      "--run"
+    ],
+    "environment": {
+      "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib:/opt/rocm/lib",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "DS41_QB_MAPPED": "1"
+    },
+    "pins": {
+      "/home/llm-server/ds41-rocm714-vendor/bench/dense_umc_phase.cpp": "c136c9ca2083caee71e94dad56bd72aacc6c8e689645f4fbd6bbefdb32d8198a",
+      "/home/llm-server/ds41-rocm714-vendor/bench/qb_workspace_control.h": "11d56356e2af22cfd3b1f4002fbc16b2666862ae3dfcbdcdffe16f73fe517ac5",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/deps/llama.cpp/ggml/src/ggml-cuda/common.cuh": "97d09efc0a38ba055cf90eccaaa327bf0acf12e9c21a2b5ecb478590b3417476",
+      "/home/llm-server/ds41-rocm714-vendor/runtime/src/common/mandatory_workspace_bank.h": "3e59c506afa8d7280c26175e18b0a5dda0ad32028d685f5c68bd796a9d619e13",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml.so.0": "22760c24997fb054b3cdc11ca0f0976977d3ab30de739d665c38f8d99e5e0dba",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-cpu.so.0": "f313384943d125b2478337c04dc81db2003e4b71e5afecff5379b5f01e8635aa",
+      "/home/llm-server/.cache/ds41-runs/profile-128k-sizing-v1/lib/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/query_b": "53c186777e7ef4784e0bae858ba77d214cac01cac4e2443d4810e27bafb0f79c",
+      "/home/llm-server/.cache/ds41-runs/dense-umc-phase-v2/output_b": "84f87cad7addff01e77b8ecccc987553f2679c15cb0b11c587ea6a09013bc6b0"
+    },
+    "phases": [
+      {
+        "name": "output_b_mapped_graph",
+        "timeout_s": 15
+      },
+      {
+        "name": "output_b_mapped_gemm",
+        "timeout_s": 15
+      }
+    ],
+    "startup_timeout_s": 90,
+    "exit_timeout_s": 30
+  }
+]
