@@ -1,5 +1,9 @@
 # Documentation
 
+- [Performance handoff](performance-handoff.md): current results, closed experiments and how to resume.
+- [Vision preparation](vision-integration-handoff.md): existing foundations, V4.1 compatibility gaps and proposed sequence; implementation not started.
+- [Repository cleanup](repository-cleanup-2026-11-09.md): active branches, archived experiments and recovery.
+
 - [Setup](setup.md): supported platform, packages, official checkpoint download, memory locking and manual launch.
 - [Configuration](configuration.md): public settings and defaults.
 - [Benchmarks](benchmarks.md): qualified results, measurement formula and precision/workload limits.

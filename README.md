@@ -17,14 +17,18 @@ aggregate sustained decode tokens/s** (about **2.567 per stream**), with retaine
 KV and no swap or expert-load waits. Fresh cold prefill was serialized and took
 68.19 minutes for all four prompts. [Configuration, results and limits](docs/context400k-four-streams.md).
 
-The latest **four-stream 128K prefill** control measured **571.497 aggregate
-prompt tokens/s** without tracing:524,288fresh tokens in917.393seconds, zero
-cached prefix. The same frozen binary measured497.182TPS with kernel/marker
-tracing. This14.95% difference is a measurement correction, not a kernel speedup.
-Activation precision, adaptive policy and balanced power were unchanged; MTP
-was disabled. The **1000TPS target remains open** (1.750x further throughput).
-[Control evidence](docs/evidence/four128k-untraced-control/README.md) and
-[traced component timings, memory and remaining budgets](docs/prefill-stage-ledger.md).
+The latest **four-stream 128K prefill** measured **569.632 aggregate prompt
+tokens/s** without tracing: 524,288 fresh tokens in 920.398 seconds, with zero
+cached prefix. A previous run reached 573.333 tokens/s. The **1000 TPS target
+remains unmet**, and performance optimization is currently paused. These results
+retain activation precision, adaptive policy and balanced power mode.
+[Current profile](docs/current-four-stream-profile.md) ·
+[Performance status and next steps](docs/performance-handoff.md).
+
+The adaptive concurrent server currently supports **text input only**. The next
+planned phase is [V4.1 vision integration](docs/vision-integration-handoff.md);
+it has not started. The inherited vision path needs checkpoint-specific changes
+as well as adaptive-serving integration.
 
 ## Quick start
 
