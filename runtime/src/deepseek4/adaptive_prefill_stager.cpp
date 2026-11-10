@@ -130,7 +130,9 @@ void AdaptivePrefillStager::reset() noexcept {
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
                                   const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images) {
-    if (images.owner && (!images.spans.size || !images.ready || !images.embed || checkpoint)) {
+    if (bool(images.owner) != bool(images.spans.size) ||
+        (images.owner && (!images.ready || !images.embed || checkpoint || prefix < 0 ||
+         !vision::valid_image_spans(images.spans, uint64_t(prefix))))) {
         error="invalid image handoff or image prefix checkpoint"; return false;
     }
     return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images));

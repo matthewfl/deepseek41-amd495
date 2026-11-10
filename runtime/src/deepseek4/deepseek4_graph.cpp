@@ -11347,7 +11347,7 @@ bool deepseek4_validate_image_batch(
         count > DS4_MAX_LAYER_MAJOR_PREFILL_TOKENS ||
         w.layers.size() != size_t(w.n_layer) || cache.layers.size() != size_t(w.n_layer) ||
         w.compress_ratios.size() != size_t(w.n_layer))
-        return fail("image batch requires batched sparse prefill");
+        return fail("image batch requires batched sparse or admitted adaptive prefill");
     if ((hybrid || w.moe_hybrid) &&
         (!hybrid || !w.moe_hybrid || !hybrid->materialized_cold_experts ||
          hybrid->cold_backend_kind != MoeHybridColdBackend::Gpu || !hybrid->cold_backend ||
