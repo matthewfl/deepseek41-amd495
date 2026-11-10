@@ -16,7 +16,9 @@ int main(){
  bool rejected=false;try{h.bind_immutable_storage(owner,data,exact-1);}catch(const std::invalid_argument&){rejected=true;}assert(rejected&&!h.immutable_storage_pinned());
  h.bind_immutable_storage(owner,data,bytes);owner.reset();assert(!weak.expired()&&h.immutable_storage_pinned()&&h.immutable_storage_bytes()==exact);
  h.hash(b,tokens,dead,64,actual);assert(!std::memcmp(expected,actual,sizeof(expected))&&!std::memcmp(&a,&b,sizeof(a)));
- assert(h.compress(-1)==0&&h.compress(129280)==0&&h.compress(129279)==129279&&h.layer_index(14)==1&&h.rows(1)==60);
+ // Image markers are positive IDs outside the text vocabulary. They must
+ // break n-grams rather than alias the real text token zero after relocation.
+ assert(h.compress(-1)==0&&h.compress(129280)==DeepSeek4EngramHistory::kDead&&h.compress(129279)==129279&&h.layer_index(14)==1&&h.rows(1)==60);
  {auto copy=h;h=DeepSeek4EngramHasher{};assert(!weak.expired());DeepSeek4EngramHistory c;copy.hash(c,tokens,dead,64,actual);assert(!std::memcmp(expected,actual,sizeof(expected)));}
  assert(weak.expired());std::cout<<"PASS immutable tokenmap/constants exact hash/dead/history/copy lifetime bytes="<<exact<<" lockedpagecharge="<<bytes<<"\n";
 }

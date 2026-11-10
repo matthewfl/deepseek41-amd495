@@ -3523,14 +3523,16 @@ static ggml_tensor * build_mla_attention_lane_core(
                     const int prior_pos = kv_start - n_prior_rows + r;
                     bool visible = prior_pos >= min_pos;
                     if (image_spans.size && !vision::raw_key_visible(
-                            pos_i, prior_pos, w.n_swa, image_begin, image_end, visible)) return nullptr;
+                            pos_i, prior_pos, w.n_swa, image_begin, image_end, visible,
+                            w.image_bidirectional_attention)) return nullptr;
                     if (!visible) col[r] = -1e30f;
                 }
                 for (int t = 0; t < n_tokens; ++t) {
                     const int current_pos = kv_start + t;
                     bool visible = t <= i && current_pos >= min_pos;
                     if (image_spans.size && !vision::raw_key_visible(
-                            pos_i, current_pos, w.n_swa, image_begin, image_end, visible)) return nullptr;
+                            pos_i, current_pos, w.n_swa, image_begin, image_end, visible,
+                            w.image_bidirectional_attention)) return nullptr;
                     if (!visible) col[n_prior_rows + t] = -1e30f;
                 }
                 if (image_spans.size) {

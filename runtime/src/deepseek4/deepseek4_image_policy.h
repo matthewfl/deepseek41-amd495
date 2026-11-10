@@ -7,7 +7,7 @@
 
 namespace luce::vision {
 
-constexpr size_t MAX_IMAGE_EXPERTS = 256;
+constexpr size_t MAX_IMAGE_EXPERTS = 384;
 struct ImageExpertSelection {
     size_t count = 0;
     std::array<int32_t, MAX_IMAGE_EXPERTS> indices{};
@@ -24,9 +24,12 @@ bool select_image_experts(const float * scores, const float * bias, size_t exper
 
 // Only raw keys are covered. Pass (-1,-1) for no image; otherwise the range is
 // [IMAGE_START, IMAGE_END+1), excluding leading compression padding. A range
-// widens visibility only when it contains query. False means invalid arguments;
+// widens visibility only when it contains query and bidirectional_image is true.
+// V4.1 passes false: its language attention stays causal even on image rows.
+// False means invalid arguments;
 // visible is cleared on failure. No request span or compressed-row state is owned.
 bool raw_key_visible(int64_t query, int64_t key, int64_t window,
-                     int64_t image_begin, int64_t image_end, bool & visible);
+                     int64_t image_begin, int64_t image_end, bool & visible,
+                     bool bidirectional_image = true);
 
 } // namespace luce::vision

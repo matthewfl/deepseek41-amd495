@@ -39,12 +39,13 @@ bool select_image_experts(const float * scores, const float * bias, size_t exper
     return true;
 }
 bool raw_key_visible(int64_t query,int64_t key,int64_t window,
-                     int64_t image_begin,int64_t image_end,bool & visible) {
+                     int64_t image_begin,int64_t image_end,bool & visible,
+                     bool bidirectional_image) {
     visible=false;
     const bool absent=image_begin==-1 && image_end==-1;
     if (query<0 || key<0 || window<=0 || (!absent && (image_begin<0 || image_end<=image_begin))) return false;
     visible=key<=query && query-key<window;
-    if (!absent && query>=image_begin && query<image_end)
+    if (bidirectional_image && !absent && query>=image_begin && query<image_end)
         visible=visible || (key>=image_begin && key<image_end);
     return true;
 }

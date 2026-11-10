@@ -2275,6 +2275,7 @@ static bool read_deepseek4_model_metadata(gguf_context *gctx, ggml_context *meta
     // pre-mix and normalizes the HC mixes with norm_eps (model.py hc_mixes).
     out.attn_q_head_norm = !is_v41;
     out.hc_staggered_pre = is_v41;
+    out.image_bidirectional_attention = !is_v41;
     // V4.1 shares each index source's top-k with the layers after it and
     // quantizes indexer queries and keys without a Hadamard rotation.
     out.shared_index_topk = is_v41;

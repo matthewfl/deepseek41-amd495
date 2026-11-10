@@ -1,7 +1,7 @@
 # Performance work: current status and how to resume
 
-Performance optimization is paused. The next planned project is vision support,
-and further vision implementation is also paused. Partial vision changes already exist on `develop`; see the dated status below. This document is the entry point for
+Performance optimization is paused. Vision implementation and qualification have resumed on `develop`; see
+[vision status](vision.md). This document is the entry point for
 returning to performance work; detailed experimental receipts remain in `docs/evidence`.
 
 ## What is established

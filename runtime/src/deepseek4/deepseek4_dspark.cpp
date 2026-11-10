@@ -201,6 +201,7 @@ static bool read_dspark_metadata(gguf_context *g, DSparkDrafter &out) {
     w.arch = arch;
     w.attn_q_head_norm = !is_v41;
     w.hc_staggered_pre = is_v41;
+    w.image_bidirectional_attention = !is_v41;
     if (is_v41) w.hc_eps = w.rms_eps;
 
     // DSpark drafter layers have NO KV compression (DSparkAttention asserts

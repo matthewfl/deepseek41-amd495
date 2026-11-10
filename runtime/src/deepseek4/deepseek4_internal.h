@@ -433,6 +433,7 @@ struct DeepSeek4Weights {
     // name; docs/DS41.md ("One backend, behavior rules") lists them all.
     bool attn_q_head_norm = true;    // unit-RMS per query head after wq_b (V4 only)
     bool hc_staggered_pre = false;   // V4.1 pre-mix: see ds4_hc_collapse in the graph
+    bool image_bidirectional_attention = true; // V4.1 keeps the normal causal window.
     // Indexer. V4 selects per ratio-4 layer on the sparse attention paths and
     // rotates queries and keys (Hadamard) before their FP4 round trip. V4.1
     // selects at every index source on every path, hands the selection to the

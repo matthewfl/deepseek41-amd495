@@ -1,5 +1,8 @@
 # Vision support: preparation for the next phase
 
+> Historical pre-implementation handoff. Vision work has since resumed; see
+> [the current implementation and qualification status](vision.md).
+
 This is a handoff, not an implementation or a claim of working image serving.
 The adaptive concurrent server is currently text-only. Performance optimization
 remains paused while the user reviews the next direction.
