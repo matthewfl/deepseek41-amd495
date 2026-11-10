@@ -52,6 +52,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/deepseek4_image_assembly.cpp
     src/deepseek4/deepseek4_image_admission.cpp
     src/deepseek4/deepseek4_image_policy.cpp
+    src/deepseek4/deepseek4_image_validation.cpp
     src/server/image_input.cpp
     src/kv_quant.cpp
     src/delta_net_chunked.cpp
