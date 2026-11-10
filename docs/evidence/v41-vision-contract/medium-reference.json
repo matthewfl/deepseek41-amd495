@@ -1,0 +1,276 @@
+{
+  "torch": "2.13.0+git733fca1",
+  "hip": "7.2.53211",
+  "device": "cuda",
+  "attention": "SDPBackend.MATH",
+  "stages": {
+    "patch_embed": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 2.311898639977409e-10,
+      "maxabs": 0.001953125,
+      "equal_fraction": 0.9999248798076923
+    },
+    "block0.norm1": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 5.146739179215787e-10,
+      "maxabs": 0.0009765625,
+      "equal_fraction": 0.9999184592784353
+    },
+    "block0.qkv": {
+      "words": 4672512,
+      "finite": true,
+      "nmse": 1.7364506911565192e-09,
+      "maxabs": 0.015625,
+      "equal_fraction": 0.9990735176282052
+    },
+    "block0": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 8.435129866588979e-07,
+      "maxabs": 0.015625,
+      "equal_fraction": 0.9556977060733071
+    },
+    "block1": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 3.436627269644899e-06,
+      "maxabs": 0.015625,
+      "equal_fraction": 0.8544427494247205
+    },
+    "block2": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 7.790616726965099e-06,
+      "maxabs": 0.015625,
+      "equal_fraction": 0.6861966325608152
+    },
+    "block3": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 1.1488681047138106e-05,
+      "maxabs": 0.01953125,
+      "equal_fraction": 0.6084998818622617
+    },
+    "block4": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 1.6867443438418366e-05,
+      "maxabs": 0.01953125,
+      "equal_fraction": 0.5319562582182774
+    },
+    "block5": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 2.2415565135945302e-05,
+      "maxabs": 0.01953125,
+      "equal_fraction": 0.4708488710141354
+    },
+    "block6": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 2.9549612555033157e-05,
+      "maxabs": 0.01953125,
+      "equal_fraction": 0.4133954070101907
+    },
+    "block7": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 3.6984316628899034e-05,
+      "maxabs": 0.0234375,
+      "equal_fraction": 0.36759006718441817
+    },
+    "block8": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 4.564566778035108e-05,
+      "maxabs": 0.0234375,
+      "equal_fraction": 0.3196967712442472
+    },
+    "block9": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 5.4264292565860604e-05,
+      "maxabs": 0.0234375,
+      "equal_fraction": 0.28334180843195267
+    },
+    "block10": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 7.250435538592166e-05,
+      "maxabs": 0.0234375,
+      "equal_fraction": 0.24710498335798817
+    },
+    "block11": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 7.438431268879566e-05,
+      "maxabs": 0.03125,
+      "equal_fraction": 0.23893807014299803
+    },
+    "block12": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.0001896799953110861,
+      "maxabs": 1.5,
+      "equal_fraction": 0.2181349132971729
+    },
+    "block13": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00013209823918543712,
+      "maxabs": 1.1953125,
+      "equal_fraction": 0.22589412290433925
+    },
+    "block14": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.0001888458661880397,
+      "maxabs": 2.36328125,
+      "equal_fraction": 0.24354672604372124
+    },
+    "block15": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00018909125475517804,
+      "maxabs": 2.4296875,
+      "equal_fraction": 0.23203471708579881
+    },
+    "block16": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00016724118529935013,
+      "maxabs": 2.5234375,
+      "equal_fraction": 0.24104271963346482
+    },
+    "block17": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00016139158436827213,
+      "maxabs": 2.6015625,
+      "equal_fraction": 0.23568414591551612
+    },
+    "block18": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00014963342376589524,
+      "maxabs": 2.6640625,
+      "equal_fraction": 0.24002057137573965
+    },
+    "block19": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00014588535224176327,
+      "maxabs": 2.7109375,
+      "equal_fraction": 0.2368584607166338
+    },
+    "block20": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00013033618485363302,
+      "maxabs": 2.734375,
+      "equal_fraction": 0.24455153887245235
+    },
+    "block21": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012748778266081582,
+      "maxabs": 2.75,
+      "equal_fraction": 0.24309022641354372
+    },
+    "block22": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012535945746906834,
+      "maxabs": 2.78125,
+      "equal_fraction": 0.24439102564102563
+    },
+    "block23": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012318979699572116,
+      "maxabs": 2.828125,
+      "equal_fraction": 0.2415319639628534
+    },
+    "block24": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012962201261110086,
+      "maxabs": 2.84375,
+      "equal_fraction": 0.2340507632725181
+    },
+    "block25": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.0001312952611034147,
+      "maxabs": 2.796875,
+      "equal_fraction": 0.22545688486193294
+    },
+    "block26": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012080987087390098,
+      "maxabs": 2.71875,
+      "equal_fraction": 0.22996152818869164
+    },
+    "block27": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.00012184040683036485,
+      "maxabs": 2.625,
+      "equal_fraction": 0.2266286314513478
+    },
+    "block28": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 0.0001016819742931653,
+      "maxabs": 2.578125,
+      "equal_fraction": 0.24327256944444445
+    },
+    "block29": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 8.32967765136966e-05,
+      "maxabs": 2.515625,
+      "equal_fraction": 0.2605964414858646
+    },
+    "block30": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 5.926126941685058e-05,
+      "maxabs": 2.521484375,
+      "equal_fraction": 0.3083863669049967
+    },
+    "block31": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 1.8357100571017745e-05,
+      "maxabs": 26.0,
+      "equal_fraction": 0.28649043597961865
+    },
+    "features": {
+      "words": 1557504,
+      "finite": true,
+      "nmse": 8.230304860523766e-05,
+      "maxabs": 0.002471923828125,
+      "equal_fraction": 0.2563730173405654
+    },
+    "aligner.w1": {
+      "words": 865280,
+      "finite": true,
+      "nmse": 2.743208880032288e-05,
+      "maxabs": 0.00146484375,
+      "equal_fraction": 0.3157844859467456
+    },
+    "embeddings": {
+      "words": 865280,
+      "finite": true,
+      "nmse": 1.3017741054885893e-05,
+      "maxabs": 0.00390625,
+      "equal_fraction": 0.41099297337278107
+    }
+  },
+  "reference_seconds": 1.7015211299876682,
+  "finite": true
+}
