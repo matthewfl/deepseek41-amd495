@@ -2464,7 +2464,7 @@ PreparedModelDescriptors::load(const std::string &path, const std::string &catal
                                  gguf_get_tensor_size(raw, tensor), file_bytes))
             throw std::runtime_error("prepared descriptor tensor exceeds model file");
         bind_deepseek4_model_tensor(w, ggml_get_tensor(metadata, gguf_get_tensor_name(raw, tensor)),
-                                    false);
+                                    request.images);
     }
     validate_descriptor_tensors(w);
     // Match production's registry descriptor topology: one contiguous usage
@@ -2912,6 +2912,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 auto draft=PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
                     plan.ds41_checkpoint_catalog,PlacementBackend::Hip);
                 PreparedModelDescriptorRequest request;
+                request.images = plan.load_ds4_image_bias;
                 request.slots=paged_workspace.slots;request.max_context=paged_workspace.max_ctx;
                 request.physical_blocks=paged_workspace.physical_blocks;request.backend_capabilities=capabilities;
                 request.capture_layers=mtp_capture_layers;
@@ -2953,6 +2954,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 auto draft = PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
                     plan.ds41_checkpoint_catalog, PlacementBackend::Hip);
                 PreparedModelDescriptorRequest request;
+                request.images = plan.load_ds4_image_bias;
                 request.slots = paged_workspace.slots;
                 request.max_context = paged_workspace.max_ctx;
                 request.physical_blocks = paged_workspace.physical_blocks;
@@ -2988,6 +2990,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 paged_workspace.slots == 4 && paged_workspace.max_ctx == 401408 &&
                 !plan.ds41_checkpoint_catalog.empty()) {
                 PreparedModelDescriptorRequest request;
+                request.images = plan.load_ds4_image_bias;
                 request.slots = paged_workspace.slots;
                 request.max_context = paged_workspace.max_ctx;
                 request.physical_blocks = paged_workspace.physical_blocks;

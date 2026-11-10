@@ -12,6 +12,7 @@ struct PreparedModelDescriptorRequest {
     uint32_t physical_blocks = 0;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     std::vector<int> capture_layers;
+    bool images = false;
 };
 // Owned, non-executable model/cache metadata from a completed server-prepared
 // GGUF, authenticated against its official checkpoint catalog. No GPU, expert
