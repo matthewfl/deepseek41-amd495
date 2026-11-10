@@ -1,0 +1,106 @@
+{
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/build.json": {
+    "bytes": 2316,
+    "sha256": "651bbcf0e4a513dfd79a9f7d6b6397e6418d74e43ad681e31a785353e6b1467b"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/build.log": {
+    "bytes": 929,
+    "sha256": "21814e4e9b11495a11401715d2e420555d550a78f92f26556e8797d81c855d42"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/execution.json": {
+    "bytes": 2815,
+    "sha256": "2b32c603eac371632442ba226e1e48dd4571b415976b3e43664af60b4898389e"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/lt-all-bf16": {
+    "bytes": 64888,
+    "sha256": "2e024eba0d86798c13f84af5620b281041237a87c66bc5189bf7f420d1f2c4b5"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/out_b-2048.log": {
+    "bytes": 705698,
+    "sha256": "b04a61d8cedcbac95a79342b76fbecfa8b2cbd508a2a1a9d75c7713d19cb6cdb"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/out_b-2048.maps": {
+    "bytes": 44817,
+    "sha256": "57a219de4841fd26aeab8312bd1430a008f99f6f46802b22c87abf361d8871ec"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/q_b-2048.log": {
+    "bytes": 702628,
+    "sha256": "3a52602b9b3899806aa86aecaee32027a6e6fbf66232c7a3213614d3bc7f7917"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/q_b-2048.maps": {
+    "bytes": 44817,
+    "sha256": "65d7bad627ce774ae51bc05e98b7f52b026c3f05fb9e196d722332ab698ffa05"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/shared_gu-8192.log": {
+    "bytes": 706460,
+    "sha256": "36e27e008f95e8cca485c20b91a14e24a0423ca1d4fcf2d98801a35aab6a3f28"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/shared_gu-8192.maps": {
+    "bytes": 44817,
+    "sha256": "294929a90ff4ea0b79347ea4a5b587c1989129cd428b393505a569c05112fee8"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/build.json": {
+    "bytes": 2321,
+    "sha256": "fb3fab18fd16801ff26d3e1e6c74ee744ca771e45e689c34414507aa90bad42f"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/build.log": {
+    "bytes": 923,
+    "sha256": "850190e49954ee5d6c75c98297f1e9d1c4778b8ee8b4c31f6662a33d0d9c5a75"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/execution.json": {
+    "bytes": 2855,
+    "sha256": "11cb21a0da2aabdcb68197a414496e376113ea9611715ab20aa6ea25228b173c"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/lt-steady": {
+    "bytes": 65952,
+    "sha256": "2817d28b638c7af98c701db42805e338b4c0e146b9ecdc9f010a77fc05c7bb02"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/out_b-2048.events.jsonl": {
+    "bytes": 32319,
+    "sha256": "132912c4b0e54b25c89fffbd34c1748093ee0d76e4366d40e07cb2fcdc099ef1"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/out_b-2048.log": {
+    "bytes": 16117,
+    "sha256": "5fbc954088f772d5ed47ae0813e1ee3ae730f346bdfcc09c5f6530dc34127b02"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/out_b-2048.maps": {
+    "bytes": 44821,
+    "sha256": "900b61a5dd27db17162190cc64b8739114e3c22e0294f75fb287cdc9a10d66d6"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/out_b-2048.telemetry.jsonl": {
+    "bytes": 205551,
+    "sha256": "bdfd07ab5d01d46447c139c6c7c8a3a481987b33fd7dd42a3d5112ce95c23d7d"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/q_b-2048.events.jsonl": {
+    "bytes": 32382,
+    "sha256": "b52107c4b113dd59eb27a0a7dd6fcb5b625ccfe75f4147247328d6e8a733ce68"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/q_b-2048.log": {
+    "bytes": 16135,
+    "sha256": "f5465e82c8f0c9ab9536c19da132bfb3df0b227fbcf012371d3a46d243e4c39a"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/q_b-2048.maps": {
+    "bytes": 44821,
+    "sha256": "5c426dbdd653f59d6cf674f6f1ec987c582f7873407ff4ca6d1257a5bfd64d05"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/q_b-2048.telemetry.jsonl": {
+    "bytes": 205786,
+    "sha256": "80825cef57ed22ca768562c7787e8d3d138af4c765165e823dec698a714c0e70"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/shared_gu-8192.events.jsonl": {
+    "bytes": 32463,
+    "sha256": "6c17a8d95c29649ae8785d264fdcc6365f561c36cb940c05f2730c6a19f65826"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/shared_gu-8192.log": {
+    "bytes": 16216,
+    "sha256": "1fcc488c1da39137701fe7551cc709c4b1bf604da9be6f2e332f6a16d082c497"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/shared_gu-8192.maps": {
+    "bytes": 44821,
+    "sha256": "752dd2ae3f3ef0b41f3d2d5fbdc33671e5cb653635f9bbde2bfdf53d81f4a1f4"
+  },
+  "/home/llm-server/.cache/ds41-runs/rocm714-steady-v1/shared_gu-8192.telemetry.jsonl": {
+    "bytes": 202496,
+    "sha256": "8f1da9efba471b60244d931476cce2d50970f3fa203a16e6231b29392a1bb1a5"
+  }
+}

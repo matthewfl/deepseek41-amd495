@@ -1,0 +1,70 @@
+{
+  "status": "terminal0",
+  "start": 1794332118.398834,
+  "source_sha256": "1adab7e090f9a02c21d16355c7664f2d1f3f08174c820edeafb9053294d7bc70",
+  "binary_sha256": "2e024eba0d86798c13f84af5620b281041237a87c66bc5189bf7f420d1f2c4b5",
+  "environment": {
+    "LD_LIBRARY_PATH": "/home/llm-server/.cache/ds41-runs/bf16-compute-roofline:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib:/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "cases": [
+    {
+      "role": "q_b",
+      "rows": 2048,
+      "argv": [
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-x",
+        "/home/llm-server/.cache/ds41-runs/rocm714-vendor-plan-v2/capture-maps.gdb",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/lt-all-bf16",
+        "q_b",
+        "2048"
+      ],
+      "start": 1794332118.3991508,
+      "exit_code": 0,
+      "end": 1794332146.8007326
+    },
+    {
+      "role": "out_b",
+      "rows": 2048,
+      "argv": [
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-x",
+        "/home/llm-server/.cache/ds41-runs/rocm714-vendor-plan-v2/capture-maps.gdb",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/lt-all-bf16",
+        "out_b",
+        "2048"
+      ],
+      "start": 1794332146.8022184,
+      "exit_code": 0,
+      "end": 1794332178.5551198
+    },
+    {
+      "role": "shared_gu",
+      "rows": 8192,
+      "argv": [
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-x",
+        "/home/llm-server/.cache/ds41-runs/rocm714-vendor-plan-v2/capture-maps.gdb",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/rocm714-all-v1/lt-all-bf16",
+        "shared_gu",
+        "8192"
+      ],
+      "start": 1794332178.5567496,
+      "exit_code": 0,
+      "end": 1794332210.7462494
+    }
+  ],
+  "scope": "7.14 coherent math/runtime only, BF16ABCD F32acc TN; ALL eligible default solutions <=256MiB, no splitK/WGM tuning",
+  "end": 1794332210.7476537,
+  "binary_sha256_after": "2e024eba0d86798c13f84af5620b281041237a87c66bc5189bf7f420d1f2c4b5"
+}
