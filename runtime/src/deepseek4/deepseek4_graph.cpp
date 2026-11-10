@@ -12827,10 +12827,11 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         auto *residual = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_F32,
             int64_t(w.n_embd) * w.n_hc, tokens);
         auto definition = deepseek4_define_engram_apply_graph(context.get(), L,
-            w.n_embd, w.n_hc, w.rms_eps, residual, 0, std::min(tokens, chunk));
+            w.n_embd, w.n_hc, w.rms_eps, residual, 0, std::min(tokens, chunk), inputs.images);
         if (!definition.graph) throw std::runtime_error("Engram sizing definition failed");
         result.engram = measure(context.get(), definition.graph, bytes, {residual});
-        result.engram.host_input_bytes = ggml_nbytes(definition.keys);
+        result.engram.host_input_bytes = ggml_nbytes(definition.keys) +
+            (definition.text_mask ? ggml_nbytes(definition.text_mask) : 0);
     }
     result.reusable_attention_ffn_bytes = result.attention_ffn_share_arena
         ? std::max(result.attention.arena_bytes, result.ffn.arena_bytes) : 0;
@@ -14491,7 +14492,7 @@ static bool ds4_step_layer_range_impl(
             }
             if (!ds4_engram_apply_device(backend, w, il,
                                          engram_key_view, prefill_hc_post_graph.residual_hc,
-                                         n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena)) {
+                                         n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena, image_spans, kv_start)) {
                 return false;
             }
             if(engram_arena && layer_major_band && layer_major_band->phase_workspace)
@@ -14506,7 +14507,7 @@ static bool ds4_step_layer_range_impl(
         if (!engram_done_on_device && engram_key_view.count!=0 &&
             ((hc_state_backend && !use_backend_prefill_hc) ||
              !ds4_engram_apply_host(backend, w, il, engram_keys, hc_state.data(), n_tokens,
-                                    layer_range_cache.engram_apply, telemetry))) {
+                                    layer_range_cache.engram_apply, telemetry, image_spans, kv_start))) {
             if (hc_state_backend) {
                 std::fprintf(stderr, "[deepseek4] engram needs the host hyper-connection path\n");
             }

@@ -11,6 +11,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -72,7 +73,7 @@ ggml_tensor * deepseek4_build_engram_apply(ggml_context * ctx,
                                            int n_embd, int n_hc,
                                            float rms_eps,
                                            ggml_tensor ** gate_out,
-                                           ggml_tensor * kv_pre) {
+                                           ggml_tensor * kv_pre, ggml_tensor * text_mask) {
     if (!ctx || !h || !keys || !L.engram_wkv || !L.engram_q || !L.engram_k) return nullptr;
     const int64_t n_tokens = keys->ne[1];
     GGML_ASSERT(h->ne[0] == n_embd && h->ne[1] == n_hc && h->ne[2] == n_tokens);
@@ -123,6 +124,13 @@ ggml_tensor * deepseek4_build_engram_apply(ggml_context * ctx,
     ggml_tensor * mag = ggml_sqrt(ctx, ggml_clamp(ctx, ggml_abs(ctx, dot), 1e-6f, INFINITY));
     ggml_tensor * sign = ggml_scale_bias(ctx, ggml_step(ctx, ggml_neg(ctx, dot)), -2.0f, 1.0f);
     ggml_tensor * gate = ggml_sigmoid(ctx, ggml_mul(ctx, sign, mag));
+    // Official V4.1 token_mask closes the gate, not the n-gram lookup.
+    // Keep image-row residuals untouched while preserving text graph math.
+    if (text_mask) {
+        GGML_ASSERT(text_mask->type == GGML_TYPE_F32 && text_mask->ne[0] == 1 &&
+                    text_mask->ne[1] == 1 && text_mask->ne[2] == n_tokens);
+        gate = ggml_mul(ctx, gate, text_mask);
+    }
     if (gate_out) *gate_out = gate;
 
     // h_c += gate_c * value
@@ -176,18 +184,18 @@ void DeepSeek4EngramApplyRunner::release_metadata() {
 }
 
 bool DeepSeek4EngramApplyRunner::run(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd, int n_hc,
-                                     float rms_eps, float * hc, const float * keys, int n_tokens) {
-    return hc && run_chunks(backend, L, n_embd, n_hc, rms_eps, hc, nullptr, keys, n_tokens);
+                                     float rms_eps, float * hc, const float * keys, int n_tokens, vision::ImageSpanView images, int position) {
+    return hc && run_chunks(backend, L, n_embd, n_hc, rms_eps, hc, nullptr, keys, n_tokens, nullptr, images, position);
 }
 
 bool DeepSeek4EngramApplyRunner::run_device(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena) {
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
     if (!hc_dev || hc_dev->type != GGML_TYPE_F32 || !ggml_is_contiguous(hc_dev) ||
         ggml_nelements(hc_dev) != (int64_t) n_embd * n_hc * n_tokens) {
         return false;
     }
-    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens, borrowed_arena);
+    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens, borrowed_arena, images, position);
 }
 
 // The residual comes from and returns to host memory (hc_host) or is
@@ -213,7 +221,7 @@ int deepseek4_engram_apply_chunk_tokens() {
 
 DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
     ggml_context *ctx, const DeepSeek4Layer &L, int n_embd, int n_hc, float rms_eps,
-    ggml_tensor *hc_dev, int first, int count) {
+    ggml_tensor *hc_dev, int first, int count, bool masked) {
     const size_t hc_width = size_t(n_embd) * n_hc;
     const int64_t key_width = L.engram_wkv->ne[0];
     ggml_tensor * h = hc_dev
@@ -223,19 +231,21 @@ DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
     ggml_tensor * k = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, key_width, count);
     if (!hc_dev) ggml_set_input(h);
     ggml_set_input(k);
-    ggml_tensor * out = deepseek4_build_engram_apply(ctx, h, k, L, n_embd, n_hc, rms_eps);
+    auto *mask = masked ? ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 1, 1, count) : nullptr;
+    if (mask) ggml_set_input(mask);
+    ggml_tensor * out = deepseek4_build_engram_apply(ctx, h, k, L, n_embd, n_hc, rms_eps, nullptr, nullptr, mask);
     if (!out) return {};
     if (hc_dev) out = ggml_cpy(ctx, out, h);
     ggml_set_output(out);
     ggml_cgraph * gf = ggml_new_graph_custom(ctx, 64, false);
     ggml_build_forward_expand(gf, out);
-    return {h, k, out, gf};
+    return {h, k, out, mask, gf};
 }
 
 bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, float * hc_host, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena) {
-    if (!backend || !L.engram_wkv || n_tokens <= 0) return false;
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
+    if (!backend || !L.engram_wkv || n_tokens <= 0 || position < 0 || (images.size && !images.data)) return false;
     // A borrowed allocator is a call-scoped observer, never a member owner.
     // The canonical residual must survive arbitrary replanning of that arena.
     if (borrowed_arena && (!hc_dev || !hc_dev->data || !hc_dev->buffer ||
@@ -280,8 +290,14 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     const char *split = std::getenv("LUCE_DS41_ENGRAM_SPLIT_BF16");
     const int chunk_tokens = deepseek4_engram_apply_chunk_tokens();
     if (!chunk_tokens) return false;
+    std::array<float,8192> text_mask{}; // Bounded chunk policy; no heap owner.
     for (int first = 0; first < n_tokens; first += chunk_tokens) {
         const int count = std::min(chunk_tokens, n_tokens - first);
+        bool masked = false;
+        for (int t=0; images.size && t<count; ++t) {
+            text_mask[size_t(t)] = vision::image_block_at(images, uint64_t(position)+first+t) ? 0.f : 1.f;
+            masked = masked || text_mask[size_t(t)] == 0.f;
+        }
         ggml_init_params params{};
         params.mem_size = meta_owner_ ? meta_owner_->size() : meta_.size();
         params.mem_buffer = meta_owner_ ? meta_owner_->data() : meta_.data();
@@ -306,12 +322,13 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
             }
         } retirement{backend, ctx, borrowed_arena != nullptr};
         const auto definition = deepseek4_define_engram_apply_graph(
-            ctx, L, n_embd, n_hc, rms_eps, hc_dev, first, count);
+            ctx, L, n_embd, n_hc, rms_eps, hc_dev, first, count, masked);
         ggml_tensor *h = definition.hc, *k = definition.keys, *out = definition.output;
         ggml_cgraph *gf = definition.graph;
         if (!gf) return false;
         bool ok = ggml_gallocr_alloc_graph(allocator, gf);
         if (ok) {
+            if (definition.text_mask) ggml_backend_tensor_set(definition.text_mask, text_mask.data(), 0, size_t(count)*sizeof(float));
             if (!hc_dev) {
                 ggml_backend_tensor_set(h, hc_host + (size_t) first * hc_width, 0, sizeof(float) * hc_width * count);
             }
@@ -374,14 +391,14 @@ bool ds4_engram_read_keys(const DeepSeek4Weights & w, DeepSeek4EngramTokens & ct
 bool ds4_engram_apply_host(ggml_backend_t backend, const DeepSeek4Weights & w, int il,
                            const std::vector<float> & keys, float * hc_state, int n_tokens,
                            DeepSeek4EngramApplyRunner & runner,
-                           DeepSeek4StepTelemetry * telemetry) {
+                           DeepSeek4StepTelemetry * telemetry, vision::ImageSpanView images, int position) {
     const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
     const int e = engram ? engram->layer_index(il) : -1;
     if (e < 0) return true;
     const auto t0 = std::chrono::steady_clock::now();
     const float * layer_keys = keys.data() + (size_t) e * (size_t) n_tokens * engram->key_floats();
     if (!runner.run(backend, w.layers[(size_t) il], w.n_embd, w.n_hc, w.rms_eps,
-                    hc_state, layer_keys, n_tokens)) {
+                    hc_state, layer_keys, n_tokens, images, position)) {
         std::fprintf(stderr, "[deepseek4] engram apply failed at layer %d\n", il);
         return false;
     }
@@ -393,7 +410,7 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
                              DeepSeek4StepTelemetry * telemetry,
-                             ggml_gallocr * borrowed_arena) {
+                             ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
     const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
     const int e = engram ? engram->layer_index(il) : -1;
     if (e < 0) return true;
@@ -402,7 +419,7 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
         ? keys.select(e,engram->n_layers(),(size_t)n_tokens*engram->key_floats()) : nullptr;
     if(!layer_keys) {std::fprintf(stderr,"[deepseek4] invalid Engram key view at layer %d\n",il);return false;}
     if (!runner.run_device(backend, w.layers[(size_t) il], w.n_embd, w.n_hc, w.rms_eps,
-                           hc_dev, layer_keys, n_tokens, borrowed_arena)) {
+                           hc_dev, layer_keys, n_tokens, borrowed_arena, images, position)) {
         std::fprintf(stderr, "[deepseek4] engram device apply failed at layer %d\n", il);
         return false;
     }

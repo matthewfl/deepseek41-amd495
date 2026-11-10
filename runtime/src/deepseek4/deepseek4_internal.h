@@ -849,12 +849,12 @@ bool ds4_engram_read_keys(const DeepSeek4Weights & w, DeepSeek4EngramTokens & ct
 bool ds4_engram_apply_host(ggml_backend_t backend, const DeepSeek4Weights & w, int il,
                            const std::vector<float> & keys, float * hc_state, int n_tokens,
                            DeepSeek4EngramApplyRunner & runner,
-                           DeepSeek4StepTelemetry * telemetry);
+                           DeepSeek4StepTelemetry * telemetry, vision::ImageSpanView images = {}, int position = 0);
 bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w, int il,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
                              DeepSeek4StepTelemetry * telemetry,
-                             ggml_gallocr_t borrowed_arena = nullptr);
+                             ggml_gallocr_t borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0);
 
 // The Engram constants and table locations of a GGUF, without loading any
 // tensor (tools and tests).
