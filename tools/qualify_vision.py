@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small real-HTTP image screen and encoder residency check; no model startup."""
 from __future__ import annotations
-import argparse, base64, json, re, struct, time, urllib.request, zlib
+import argparse, base64, json, re, struct, time, urllib.request, urllib.error, zlib
 from pathlib import Path
 
 
@@ -45,13 +45,22 @@ def main():
     def save():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2) + '\n')
+    save()
     def ask(name, text, urls, expected):
         content = [{'type': 'text', 'text': text}]
         content += [{'type': 'image_url', 'image_url': {'url': url}} for url in urls]
         start = time.monotonic()
-        reply = request(args.url, '/v1/chat/completions', {
-            'model': 'ds41', 'messages': [{'role': 'user', 'content': content}],
-            'temperature': 0, 'max_tokens': 24, 'reasoning_effort': 'none'})
+        try:
+            reply = request(args.url, '/v1/chat/completions', {
+                'model': 'ds41', 'messages': [{'role': 'user', 'content': content}],
+                'temperature': 0, 'max_tokens': 24, 'reasoning_effort': 'none'})
+        except Exception as error:
+            detail = error.read().decode(errors='replace') if isinstance(error, urllib.error.HTTPError) else str(error)
+            result['cases'].append({'name': name, 'pass': False, 'error': detail,
+                                    'seconds': time.monotonic() - start})
+            result['screen_pass'] = False
+            save()
+            raise
         elapsed = time.monotonic() - start
         answer = reply['choices'][0]['message'].get('content', '') or ''
         positions = [re.search(r'\b' + re.escape(word) + r'\b', answer.lower()) for word in expected]
