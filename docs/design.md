@@ -352,6 +352,38 @@ regression of the default launch path. Any schedule should avoid redundant work
 where its dependency structure allows, and current-build profiles must identify
 the path actually executed before attributing a bottleneck.
 
+## Image inputs and encoder residency
+
+Image input belongs to the same server and preparation pipeline. The official
+checkpoint supplies the BF16 image encoder, aligner, image markers and per-layer
+image routing biases. Preparation retains a separate versioned vision artifact;
+starting a text server validates it without making the encoder resident.
+
+A request carries PNG/JPEG bytes through the HTTP chat content interface. The
+server decodes and preprocesses the image, replaces the image marker with its
+projected rows and delimiters, and uses those rows in image-aware layer-major
+prefill. V4.1 keeps language attention causal; image rows use the image routing
+bias and are excluded from both Engram history and its residual gate. Once
+prefill has committed, ordinary sequence KV is sufficient for autoregressive
+decode. The encoder does not need to remain resident for that sequence. Image
+prefixes must not enter a token-only cross-request cache without image identity.
+
+The execution owner serializes encoder loading, use and retirement. Actual
+weights and scratch hold physical tickets in the mandatory workspace bank, with
+an explicit conservative image allowance in its startup plan. Encoder scratch is
+released after use. Encoder weights can retire after an image-free idle interval
+or severe host pressure, then reload on the next image request. Request-owned
+encoded rows remain valid through that retirement. Optional expert upgrades can
+be retired through the existing event/worker mechanism when physical admission
+needs room; queued frees never count as already available memory.
+
+Image-bearing sequences currently use autoregressive decoding while ordinary
+text requests retain their MTP path. Separate-device asynchronous encoding and
+image-aware cross-request prefix reuse require their own ownership and quality
+qualification. [Vision usage and qualification](vision.md) records current
+results and configuration limits; this design section does not claim every
+context/concurrency profile has passed image serving.
+
 ## Why this approach is worth pursuing
 
 Uniformly aggressive quantization spends the same quality budget on every expert.
