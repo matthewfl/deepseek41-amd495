@@ -97,7 +97,12 @@ public:
 
     // ModelBackend interface
     void print_ready_banner() const override;
-    bool supports_images() const override { return image_capable_ && vision_ != nullptr; }
+    bool supports_images() const override { return image_capable_; }
+    vision::ImageSpanView image_spans(const ImagePromptHandle & images) const;
+    bool image_chunk_ready(const ImagePromptHandle & images, size_t position,
+                           size_t count, std::string & error) const;
+    bool embed_image_chunk(const ImagePromptHandle & images, size_t position,
+                           size_t count, float * output, std::string & error) const;
     std::string image_placeholder() const override { return vision::DS4V_IMAGE_PLACEHOLDER; }
     ImagePrepareStatus prepare_images(std::vector<int32_t> & tokens,
                                       std::vector<EncodedImage> images,

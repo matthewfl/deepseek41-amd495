@@ -1688,6 +1688,39 @@ ImagePrepareStatus DeepSeek4Backend::prepare_images(
     }
 }
 
+vision::ImageSpanView DeepSeek4Backend::image_spans(const ImagePromptHandle & handle) const {
+    auto images = std::dynamic_pointer_cast<const DeepSeek4ImagePrompt>(handle);
+    return images && images->owner_ == this ? images->spans() : vision::ImageSpanView{};
+}
+
+bool DeepSeek4Backend::image_chunk_ready(const ImagePromptHandle & handle, size_t position,
+                                       size_t count, std::string & error) const {
+    auto images = std::dynamic_pointer_cast<const DeepSeek4ImagePrompt>(handle);
+    if (!images || images->owner_ != this) {
+        error = "image binding does not belong to this backend";
+        return false;
+    }
+    if (images->stream_failed() || images->stream_cancelled()) {
+        error = "image encoding failed or was cancelled";
+        return false;
+    }
+    return images->images_ready(position, count);
+}
+
+bool DeepSeek4Backend::embed_image_chunk(const ImagePromptHandle & handle, size_t position,
+                                       size_t count, float * output, std::string & error) const {
+    auto images = std::dynamic_pointer_cast<const DeepSeek4ImagePrompt>(handle);
+    if (!images || images->owner_ != this || count > size_t(std::numeric_limits<int>::max())) {
+        error = "invalid image embedding binding or row count";
+        return false;
+    }
+    if (!images->embed_chunk(w_.embedder, position, int(count), output)) {
+        error = "image embedding rows are unavailable or invalid";
+        return false;
+    }
+    return true;
+}
+
 bool DeepSeek4Backend::encode_image_request(const std::vector<int32_t> & prompt,
                                             const ImagePromptHandle & handle, std::string & error) {
     auto images = std::dynamic_pointer_cast<const DeepSeek4ImagePrompt>(handle);
