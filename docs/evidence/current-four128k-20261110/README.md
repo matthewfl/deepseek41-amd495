@@ -123,8 +123,8 @@ required transport made its complete operation 8.697 ms versus best Lt's
 
 The [same-window symbol census](ffn-symbols.json) closes exactly to each of
 the four expert matrix families above. Each listed dispatch class occurs1305
-times. The selected BIG-only counter fixtures cover the first, third, fifth
-and seventh entries below; their measured traffic must not be assigned to the
+times. The selected BIG-only counter fixtures cover compact GU/down with
+128 query columns and native GU/down with 128 query columns; their measured traffic must not be assigned to the
 SMALL class or multiplied into a complete-engine traffic claim.
 
 |Class|Seconds|
