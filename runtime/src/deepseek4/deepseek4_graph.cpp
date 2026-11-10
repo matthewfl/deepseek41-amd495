@@ -13014,7 +13014,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
             post_metadata = std::max(post_metadata, pinned(phases.hc_post.metadata_bytes));
             engram_metadata = std::max(engram_metadata, pinned(phases.engram.metadata_bytes));
             chunk.attention_host_staging_bytes = std::max(chunk.attention_host_staging_bytes,
-                                                          phases.attention.host_input_bytes);
+                                                          std::max(phases.attention.host_input_bytes, phases.ffn.host_input_bytes));
             ds4_advance_comp_counters(w, cache, layer, slice.first + slice.count);
         }
         chunk.phase_native_bytes = sum({chunk.shared_attention_ffn_bytes, chunk.retained_ffn_bytes,
@@ -13129,6 +13129,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                         w.layers[size_t(layer)].ffn_gate_tid2eid;
                     inputs.selection_columns = request.maximum_chunk_rows;
                     inputs.selection_first = request.maximum_chunk_rows - rows;
+                    inputs.images = request.images;
                     const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
                         layer, position, rows, buft, inputs);
                     result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
@@ -13162,7 +13163,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     pre_metadata = std::max(pre_metadata, pinned(phase.hc_pre.metadata_bytes));
                     post_metadata = std::max(post_metadata, pinned(phase.hc_post.metadata_bytes));
                     engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
-                    attention_host = std::max(attention_host, phase.attention.host_input_bytes);
+                    attention_host = std::max(attention_host, std::max(phase.attention.host_input_bytes,phase.ffn.host_input_bytes));
                     for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
                                           &phase.hc_post, &phase.engram}) {
                         auto &scratch = result.kernel_scratch;
