@@ -1,0 +1,21 @@
+{
+  "cpu_only": true,
+  "rows": [
+    {
+      "type": "READY",
+      "phase": "cpu_serialization",
+      "traffic_kind": "idle",
+      "logical_read_bytes": 0
+    },
+    {
+      "type": "DONE",
+      "phase": "cpu_serialization",
+      "gpu_ms": 0
+    },
+    {
+      "type": "PASS",
+      "numerical_pass": true
+    }
+  ],
+  "returncode": 0
+}
