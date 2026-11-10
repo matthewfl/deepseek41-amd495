@@ -12,13 +12,13 @@ RAM admission depends on context, workspace and Linux pressure. Virtual address 
 
 ## Dependencies
 
-Tested software includes Arch Linux, ROCm 7.2.4, CMake, Ninja, a C++20 compiler and Python 3.12+ for the pinned preparation dependencies. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto and liburing development headers.
+Tested software includes Arch Linux, ROCm 7.2.4, CMake, Ninja, a C++20 compiler and Python 3.12+ for the pinned preparation dependencies. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto liburing and libjpeg-turbo development headers. PNG decoding is vendored at a pinned revision.
 
 On Arch Linux:
 
 ```sh
 sudo pacman -S --needed base-devel cmake ninja python python-pip \
-  rocm-hip-sdk hipblas hipblaslt rocblas sqlite openssl liburing
+  rocm-hip-sdk hipblas hipblaslt rocblas sqlite openssl liburing libjpeg-turbo
 export PATH="/opt/rocm/bin:$PATH"
 export CMAKE_PREFIX_PATH="/opt/rocm"
 python3 -m venv .venv

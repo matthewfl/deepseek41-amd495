@@ -96,8 +96,10 @@ def main():
         checks['idle_unloaded'] = idle.get('resident_weight_bytes') == 0 and idle.get('unloads', 0) > warm.get('unloads', 0)
         checks['reloaded'] = reloaded.get('resident_weight_bytes', 0) > 0 and reloaded.get('loads', 0) > warm.get('loads', 0)
     result['residency_checks'] = checks
-    result['screen_pass'] = (all(checks.values()) and result['passed'] >= result['total'] - 1
-                            and all(c['pass'] for c in result['cases'] if 'circle' in c['name']))
+    # OCR is a small model-quality probe, not a transport/residency exemption:
+    # every other functional case must pass, including order and text regression.
+    result['screen_pass'] = (all(checks.values())
+                            and all(c['pass'] for c in result['cases'] if c['name'] != 'ocr'))
     save()
     print('Screen', result['passed'], '/', result['total'], 'residency', checks, flush=True)
     if not result['screen_pass']:

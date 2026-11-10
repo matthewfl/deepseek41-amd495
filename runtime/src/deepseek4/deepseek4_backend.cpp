@@ -1729,9 +1729,11 @@ bool DeepSeek4Backend::encode_image_request(const std::vector<int32_t> & prompt,
         error = "image binding does not match this prompt";
         return false;
     }
-    if (vision_backend_) {
+    if (vision_backend_ && !lazy_vision_) {
         // The encoder has its own GPU: queue and return, so admission never
         // stalls the batch. Staged prefill takes each image as it lands.
+        // Adaptive lazy residency is serialized on the inference owner: its
+        // load/drain/retirement gate must also cover a separate encoder GPU.
         images->begin_stream();
         enqueue_image_encode(std::move(images));
         return true;
@@ -1989,7 +1991,7 @@ void DeepSeek4Backend::release_vision() {
 bool DeepSeek4Backend::materialize_images(const std::shared_ptr<const DeepSeek4ImagePrompt> & handle,
                                          const DaemonIO & io, std::string & error) {
     const DeepSeek4ImagePrompt & images = *handle;
-    if (io.is_cancelled()) return false;
+    if (io.is_cancelled() || images.stream_cancelled()) return false;
     if (lazy_vision_) {
         if (images.owner_ != this || parked_) {
             error = "image binding does not belong to the active backend";
@@ -2005,7 +2007,7 @@ bool DeepSeek4Backend::materialize_images(const std::shared_ptr<const DeepSeek4I
         if (!vision::materialize_image_rows(images.prepared_.images, image_sentinels_, size_t(w_.n_embd),
                 [this](const vision::PromptImage & image, vision::ImageRaster & raster,
                        std::string & encode_error) { return encode_one_image(image, raster, encode_error); },
-                [&] { return io.is_cancelled(); }, rows, error)) return false;
+                [&] { return io.is_cancelled() || images.stream_cancelled(); }, rows, error)) return false;
         {
             std::lock_guard<std::mutex> lock(images.stream_mutex_);
             images.materialized_ = std::move(rows);

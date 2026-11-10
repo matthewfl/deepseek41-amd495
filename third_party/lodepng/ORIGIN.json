@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/lvandeve/lodepng",
+  "revision": "7b2893e35891c0c85bee5595caafaf3c2044b409",
+  "sha256": {
+    "lodepng.h": "a49b98b45ea603a05e2a77bd6b0320e7535a9c6e18aef8ce904692a3e02b87ab",
+    "lodepng.cpp": "32cdd7a395b5476a3fe4615305a99066dc4d37aaea6988643cca8b4eccc352cc",
+    "LICENSE": "bdafa318b8e637d600ca1b60545e894881977a16a16b74809c95e805701621e3"
+  }
+}

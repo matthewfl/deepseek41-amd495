@@ -10,3 +10,8 @@ rocWMMA and nlohmann/json versions and licenses are under third_party/.
 Checkpoint Engram/tokenizer metadata construction is adapted from kyuz0/ds4
 (gguf-tools/deepseek41_metadata.py), which follows DeepSeek inference/engram.py.
 Its MIT license is retained at third_party/licenses/ds4-MIT.txt.
+
+LodePNG decoder: https://github.com/lvandeve/lodepng.
+Pinned revision and hashes: third_party/lodepng/ORIGIN.json.
+Its zlib license is retained at third_party/lodepng/LICENSE.
+JPEG decoding links the system libjpeg implementation (libjpeg-turbo on the tested host).

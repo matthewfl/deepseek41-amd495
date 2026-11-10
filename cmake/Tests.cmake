@@ -163,6 +163,13 @@ target_compile_definitions(ds41_engram_test_support PRIVATE LUCE_HAVE_LIBURING=1
 target_link_libraries(ds41_engram_test_support PRIVATE ${DS41_URING_LIBRARY})
 
 if(DS41_BUILD_SERVER)
+    add_executable(ds41-image-codecs tests/runtime/check_image_codecs.cpp)
+    target_compile_features(ds41-image-codecs PRIVATE cxx_std_17)
+    target_compile_options(ds41-image-codecs PRIVATE -UNDEBUG)
+    target_include_directories(ds41-image-codecs PRIVATE runtime/src)
+    target_link_libraries(ds41-image-codecs PRIVATE luce_common ds41_lodepng JPEG::JPEG)
+    add_test(NAME ds41-image-codecs COMMAND ds41-image-codecs)
+    set_tests_properties(ds41-image-codecs PROPERTIES LABELS cpu TIMEOUT 10)
     add_executable(ds41-prefix-capture-boundary tests/runtime/check_prefix_capture_boundary.cpp runtime/src/server/prefix_cache.cpp)
     target_compile_features(ds41-prefix-capture-boundary PRIVATE cxx_std_17)
     target_compile_options(ds41-prefix-capture-boundary PRIVATE -UNDEBUG)

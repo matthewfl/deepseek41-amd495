@@ -5,6 +5,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 add_subdirectory(deps/llama.cpp/ggml EXCLUDE_FROM_ALL)
 find_package(hip REQUIRED)
 find_package(OpenMP REQUIRED)
+# Keep the decoder source pinned locally so normal builds need no download.
+add_library(ds41_lodepng STATIC "${PROJECT_SOURCE_DIR}/third_party/lodepng/lodepng.cpp")
+target_include_directories(ds41_lodepng PUBLIC "${PROJECT_SOURCE_DIR}/third_party/lodepng")
 find_path(DS41_URING_INCLUDE_DIR liburing.h REQUIRED)
 find_library(DS41_URING_LIBRARY uring REQUIRED)
 get_filename_component(DS41_HIP_LIBRARY_DIR "${hip_DIR}/../.." ABSOLUTE)
@@ -42,11 +45,12 @@ target_include_directories(luce_common PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/inclu
     "${CMAKE_CURRENT_SOURCE_DIR}/deps/llama.cpp/common"
     "${DS41_URING_INCLUDE_DIR}")
 target_compile_definitions(luce_common PUBLIC LUCE_HAVE_DRAFT_TOPK=1 GGML_USE_CUDA GGML_USE_HIP
-    PRIVATE LUCE_BACKEND_HIP=1 LUCE_HAVE_LIBURING=1 LUCE_NO_IMAGE_CODECS)
+    PRIVATE LUCE_BACKEND_HIP=1 LUCE_HAVE_LIBURING=1)
 target_compile_options(luce_common PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wno-unused-parameter;-Wno-unused-function>)
 target_link_libraries(luce_common PUBLIC ggml ggml-hip ggml-base ds41_json
-    PRIVATE hip::host Threads::Threads OpenMP::OpenMP_CXX ${DS41_URING_LIBRARY} ${CMAKE_DL_LIBS})
+    PRIVATE hip::host Threads::Threads OpenMP::OpenMP_CXX ${DS41_URING_LIBRARY} ${CMAKE_DL_LIBS}
+        ds41_lodepng JPEG::JPEG)
 set_source_files_properties(
     src/deepseek4/deepseek4_hc_cuda.cu src/rms_norm_hip.cu
     src/common/geometric_draft_topk_cuda.cu src/common/specla_commit_cuda.cu

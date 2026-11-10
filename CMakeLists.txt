@@ -24,6 +24,7 @@ add_library(nlohmann_json::nlohmann_json ALIAS ds41_json)
 
 include(cmake/Checkpoint.cmake)
 if(DS41_BUILD_SERVER)
+    find_package(JPEG REQUIRED)
     include(cmake/AMD495.cmake)
     enable_language(HIP)
     add_subdirectory(runtime)
