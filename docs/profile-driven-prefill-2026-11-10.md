@@ -227,3 +227,22 @@ path and canonical BF16-round-to-F32 output stores. It targets intermediate
 traffic and launches, retaining the existing BF16 input conversion and numerical
 boundaries. The first gate is compiler feasibility and actual resource usage,
 not a GPU tuning sweep. No production change or speedup is claimed yet.
+
+The initial compiler checks expose two specific obstacles: default dispatch
+formation separates decoding from GEMM; an explicit single dispatch then fails
+to tile the blocked producer. Removing its reshape identifies an unsupported
+semi-affine packed-addressing map. These are compile-only findings, retained in
+the [dispatch/tiling receipts](evidence/mxfp8-whole-operator-explicit-dispatch/README.md),
+not GPU performance failures or proof that fused decoding is impossible.
+
+## Whole-system scale of the remaining gap
+
+The [coupled critical-path budget](design/four128k-coupled-critical-path-budget.md)
+requires a 43.04% reduction from the qualified untraced baseline. In the traced
+attribution, dense matrices plus all conversions occupy 30.62%, expert matrices
+34.24%, and the remainder 35.14%. Optimizing only the first bucket cannot close
+the target, even if it vanished. If those weights transfer to the untraced run,
+doubling both matrix/conversion buckets would yield only about 843 TPS with the
+remainder unchanged. This is a conditional budget, not a prediction. It explains
+why a valid isolated fusion must be paired with substantial expert and other
+critical-path gains before claiming a route to 1000 TPS.
