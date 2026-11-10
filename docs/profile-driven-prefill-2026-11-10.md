@@ -179,8 +179,11 @@ compilations, not model startups. It removes fourfold repeated magnitude
 construction by assigning unique groups to all lanes and using existing
 LDS padding/barriers. Compiler inspection found and corrected indexed-array
 materialization; the final register-only selector still spills six VGPRs
-and uses 28 private bytes. It therefore fails the zero-scratch gate and was
-not run on GPU or integrated. The [complete evidence](evidence/iq2-cooperative-magnitudes/README.md)
+and uses 28 private bytes. A subsequent CFG audit narrowed this to three
+reload sites within the K64 loop, so the earlier conservative scratch cutoff
+was superseded by one predeclared bounded timing run. The unchanged candidate
+passed full bit-exact/FP64/immutability checks but lost both complete-GU
+controls: 2.277→2.406 ms at q128 and 5.921→6.327 ms at q341. It was not integrated. The [complete evidence](evidence/iq2-cooperative-magnitudes/README.md)
 records every compile, actual ISA, resources and full-loop instruction counts.
 No serving gain is claimed. This closes this implementation, not every
 possible cooperative decoder architecture.

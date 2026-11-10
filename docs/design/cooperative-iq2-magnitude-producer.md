@@ -1,4 +1,10 @@
-# Cooperative IQ2 magnitude production: bounded hypothesis
+# Cooperative IQ2 magnitude production: measured negative
+
+Latest result: the unchanged final implementation passed full numerical checks
+but was slower in both complete-GU controls: 2.277→2.406 ms at q128 and
+5.921→6.327 ms at q341. No production integration follows. The sections below
+retain the source hypothesis, compiler diagnosis and pre-timing decision history.
+See [timing evidence](../evidence/iq2-cooperative-magnitudes/README.md).
 
 The calibrated UMC fixtures put compact GU at about 16–17 GB/s while the
 matched streaming read control reaches 239–241 GB/s. Existing instruction
