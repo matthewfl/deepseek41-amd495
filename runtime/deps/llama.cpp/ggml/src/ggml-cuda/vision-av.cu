@@ -13,12 +13,12 @@ bool ggml_hip_vision_av_f32_supported(int device, const ggml_tensor * op) {
     }
     const auto v = op->src[0], p = op->src[1];
     if (v->type != GGML_TYPE_F32 || p->type != GGML_TYPE_F32 ||
-        v->ne[0] != 64 || v->ne[1] != 16 || v->ne[3] != 1) {
+        v->ne[0] != 64 || (v->ne[1] < 1 || v->ne[1] > 16) || v->ne[3] != 1) {
         return false;
     }
     const int64_t n = v->ne[2];
-    return n >= 16 && n <= 4096 && p->ne[0] == n && p->ne[1] == n && p->ne[2] == 16 && p->ne[3] == 1 &&
-        op->ne[0] == 64 && op->ne[1] == n && op->ne[2] == 16 && op->ne[3] == 1 &&
+    return n >= 16 && n <= 9216 && p->ne[0] == n && p->ne[1] == n && p->ne[2] == v->ne[1] && p->ne[3] == 1 &&
+        op->ne[0] == 64 && op->ne[1] == n && op->ne[2] == v->ne[1] && op->ne[3] == 1 &&
         ggml_is_contiguous(v) && ggml_is_contiguous(p) && ggml_is_contiguous(op);
 }
 
@@ -40,10 +40,10 @@ void ggml_hip_vision_av_f32(ggml_backend_cuda_context & ctx, ggml_tensor * dst) 
     CUBLAS_CHECK(hipblasLtMatmulDescSetAttribute(op,HIPBLASLT_MATMUL_DESC_TRANSB,&transpose,sizeof(transpose)));
     // Pinned Torch 3d3aa833 Blas.cpp/CUDABlas.cpp: row-major output swaps the
     // operands, retaining V's token-major stride. Default epilogue, C equals D.
-    CUBLAS_CHECK(hipblasLtMatrixLayoutCreate(&a,HIP_R_32F,64,n,1024));
+    CUBLAS_CHECK(hipblasLtMatrixLayoutCreate(&a,HIP_R_32F,64,n,64*dst->src[0]->ne[1]));
     CUBLAS_CHECK(hipblasLtMatrixLayoutCreate(&b,HIP_R_32F,n,n,n));
     CUBLAS_CHECK(hipblasLtMatrixLayoutCreate(&c,HIP_R_32F,64,n,64));
-    const int batches = 16;
+    const int batches = int(dst->src[0]->ne[1]);
     const int64_t stride_a = 64, stride_b = n*n, stride_c = n*64;
     for (auto layout : {a,b,c}) {
         CUBLAS_CHECK(hipblasLtMatrixLayoutSetAttribute(layout,HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT,&batches,sizeof(batches)));

@@ -199,7 +199,7 @@ static inline void launch_persistent(const float * input, float * output, int wi
         input, output, width, rows);
 }
 
-// Preconditions: F32, contiguous, aligned base, width in [16,4096], rows > 0,
+// Preconditions: F32, contiguous, aligned base, width in [16,9216], rows > 0,
 // wave32, and total byte span <= INT_MAX. One launch, no allocation.
 static inline void launch(const float * input, float * output, int width, int rows, hipStream_t stream) {
     if (width > 2048) {

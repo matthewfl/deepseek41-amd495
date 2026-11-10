@@ -3413,7 +3413,7 @@ struct ggml_tensor * ggml_soft_max_vision_f32(
         struct ggml_context * ctx,
         struct ggml_tensor  * scores) {
     GGML_ASSERT(scores && scores->type == GGML_TYPE_F32);
-    GGML_ASSERT(scores->ne[0] >= 16 && scores->ne[0] <= 4096);
+    GGML_ASSERT(scores->ne[0] >= 16 && scores->ne[0] <= 9216);
     int64_t elements = scores->ne[0];
     for (int i = 1; i < GGML_MAX_DIMS; ++i) {
         GGML_ASSERT(scores->ne[i] > 0 && scores->ne[i] <= (INT_MAX/(int64_t)sizeof(float))/elements);
@@ -3433,13 +3433,13 @@ struct ggml_tensor * ggml_mul_mat_vision_av_f32(
         struct ggml_tensor  * v,
         struct ggml_tensor  * probabilities) {
     GGML_ASSERT(v && probabilities && v->type == GGML_TYPE_F32 && probabilities->type == GGML_TYPE_F32);
-    GGML_ASSERT(v->ne[0] == 64 && v->ne[1] == 16 && v->ne[3] == 1);
+    GGML_ASSERT(v->ne[0] == 64 && v->ne[1] >= 1 && v->ne[1] <= 16 && v->ne[3] == 1);
     const int64_t n = v->ne[2];
-    GGML_ASSERT(n >= 16 && n <= 4096);
+    GGML_ASSERT(n >= 16 && n <= 9216);
     GGML_ASSERT(probabilities->ne[0] == n && probabilities->ne[1] == n &&
-                probabilities->ne[2] == 16 && probabilities->ne[3] == 1);
+                probabilities->ne[2] == v->ne[1] && probabilities->ne[3] == 1);
     GGML_ASSERT(ggml_is_contiguous(v) && ggml_is_contiguous(probabilities));
-    struct ggml_tensor * result = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 64, n, 16);
+    struct ggml_tensor * result = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, 64, n, v->ne[1]);
     result->op = GGML_OP_MUL_MAT_VISION_AV_F32;
     result->src[0] = v;
     result->src[1] = probabilities;

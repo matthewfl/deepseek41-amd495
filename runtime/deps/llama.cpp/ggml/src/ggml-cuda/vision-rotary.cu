@@ -67,7 +67,7 @@ struct rotary_temporary {
 bool ggml_hip_vision_rotary(ggml_backend_cuda_context & ctx, int64_t height, int64_t width,
                           float * cosine, float * sine) {
     if (!ggml_hip_vision_norm_capable(ctx.device) || !cosine || !sine || cosine == sine ||
-        height <= 0 || width <= 0 || height > 1152 || width > 1152) {
+        height <= 0 || width <= 0 || height > 3066 || width > 3066 || height*width > 9216) {
         return false;
     }
     const size_t h = static_cast<size_t>(height), w = static_cast<size_t>(width);

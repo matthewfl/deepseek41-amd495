@@ -9,7 +9,7 @@ bool ggml_hip_vision_softmax_f32_supported(int device, const ggml_tensor * op) {
     if (device < 0 || device >= info.device_count || info.devices[device].warp_size != 32 ||
         !op || op->op != GGML_OP_SOFT_MAX_VISION_F32 || !op->src[0] ||
         op->type != GGML_TYPE_F32 || op->src[0]->type != GGML_TYPE_F32 ||
-        op->ne[0] < 16 || op->ne[0] > 4096) {
+        op->ne[0] < 16 || op->ne[0] > 9216) {
         return false;
     }
     int64_t elements = 1;
