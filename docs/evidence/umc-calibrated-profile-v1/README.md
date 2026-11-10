@@ -37,3 +37,27 @@ python3 tools/analyze_umc_profile.py docs/evidence/umc-calibrated-profile-v1/rec
 ```
 
 The output must not already exist. No root access is needed to analyze the saved receipt.
+
+## Review decision
+
+Independent FFN and dense reviews agree that the measurement does not justify
+a DDR-prefetch rewrite, an allocation-backing change or another default GEMM
+algorithm sweep. The FFN review also rejected a proposed decoder-free replay
+because existing held-K16/bypass traces already answer that causal question.
+No additional GPU test was queued merely to reproduce known headroom.
+
+A source-level dense dataflow opportunity remains: Q_B currently produces a
+canonically rounded BF16 result, promotes it to an F32 graph edge, then the
+attention packer performs F32 RoPE and stores F16. DS4.1 query-head RMS is
+disabled on this path. A BF16 carrier with BF16-to-F32 register loads in the
+packer could remove global promotion while preserving the current arithmetic
+boundaries. This is a candidate, not an implemented speedup. Output-B differs:
+its consumer performs F32 HC/residual arithmetic and cannot simply be converted
+to BF16 math. Source ownership, type propagation and complete operator cost
+must be checked before either change.
+
+This opportunity alone cannot close the throughput gap. Conversion kernels
+collectively occupy about 6.1% of the instrumented full-server wall time,
+and eliminating all of them is not feasible merely by changing Q_B. The large
+quantized FFN scheduling problem remains unresolved; measured headroom is not
+a demonstrated deployable architecture.
