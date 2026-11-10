@@ -55,6 +55,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         // Select among the existing qualified topology families; each tier
         // retains its complete producer-derived ownership allowance.
         if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048 &&
+            !(maximum_prefill_rows == 1280 && target.cache().plan.slots == 2 && request.images) &&
             !(target.cache().plan.slots == 4 && (maximum_prefill_rows == 512 ||
                 maximum_prefill_rows == 256 || maximum_prefill_rows == 128)))
             throw std::invalid_argument("unsupported startup prefill topology tier");
@@ -349,7 +350,9 @@ StartupExecutionTiers size_startup_execution_tiers(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
         ggml_backend_buffer_type_t buft) {
     StartupExecutionTiers tiers;
-    constexpr int rows[] = {4096, 3072, 2048};
+    const auto &w = target.weights();
+    const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
+        !w.layers.empty() && w.layers[0].ffn_gate_bias_vl);
     for (size_t i = 0; i < tiers.size(); ++i) {
         tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i]);
         if (!tiers[i].complete)
