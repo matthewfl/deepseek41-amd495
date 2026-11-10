@@ -146,3 +146,10 @@ The user ran the read-only UMC probe successfully: all four documented endpoint
 MSRs were readable and zero. This does not prove counting support. A bounded
 response test using only documented control registers is being prepared for
 review; no counter programming or reserved HWCR access has occurred.
+
+The external WMMA control also completed: its FP32-accumulation raw GEMM is
+only 1.7% faster than best Lt, and charging the canonical result transport makes
+it 1.49% slower. It fails the complete-cost gate; no Q_B compilation or tile
+sweep follows. The [same-trace dense-role census](evidence/current-four128k-20261110/README.md#dense-roles-in-this-same-trace)
+also limits output-B itself to 4.94% of instrumented wall. We will not mistake
+an isolated 16% GEMM gain for a 16% engine gain.

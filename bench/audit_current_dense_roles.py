@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """One-pass complete dense grid/phase census; useful FLOPs remain source-plan scope."""
 import bisect,collections,csv,hashlib,json,pathlib,re,argparse
-p=argparse.ArgumentParser();p.add_argument("artifact",type=pathlib.Path);p.add_argument("--output",type=pathlib.Path,required=True);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument("artifact",type=pathlib.Path);p.add_argument("--output",type=pathlib.Path,required=True)
+p.add_argument("--snapshot-receipt", default="baseline-snapshot-receipt.json",
+               help="Snapshot receipt basename within the artifact (resumed runs use snapshot-receipt.json)")
+args=p.parse_args()
+if pathlib.Path(args.snapshot_receipt).name != args.snapshot_receipt:
+ p.error("--snapshot-receipt must be a basename within the artifact")
+if not (args.artifact / args.snapshot_receipt).is_file():
+ p.error("Snapshot receipt is missing; select the actual artifact receipt explicitly")
 repo=pathlib.Path(__file__).resolve().parents[1];p=args.artifact;out=args.output;out.parent.mkdir(parents=True,exist_ok=True);analysis=json.loads((p/'correlated-analysis.json').read_text());lo,hi=analysis['window']['start_ns'],analysis['window']['end_ns'];phases=collections.defaultdict(list)
 assert json.loads((p/'launcher-result.json').read_text())['returncode']==0 and json.loads((p/'control-result.json').read_text())['returncode']==0
 marker=next((p/'sdk').glob('*marker_api_trace.csv'));kernel=next((p/'sdk').glob('*kernel_trace.csv'));before={str(f):(f.stat().st_size,f.stat().st_mtime_ns)for f in [marker,kernel]}
@@ -34,4 +41,4 @@ rows=[]
 for role,z in sorted(groups.items(),key=lambda kv:kv[1]['ns'],reverse=True):
  rows.append({'role':role,'count':z['count'],'seconds':z['ns']/1e9,'phase_counts':dict(z['phase_counts']),'grids':dict(z['grids']),'example':examples[role]})
 assert all((f.stat().st_size,f.stat().st_mtime_ns)==before[str(f)]for f in [marker,kernel])
-receipt={'artifact':str(p),'dense_count':total,'dense_seconds':ns/1e9,'closed_exactly_to_current_correlated_analysis':True,'rows':rows,'outside_phase_counts':dict(unassigned),'scope':'Current finalized HTTP-clipped dense census. Exact frozen source/precision/grid plus same-host-thread complete execution phase. OutputB/sharedDown separated only where phase fully contains execution; ambiguous calls retained. No FLOP proxy, power normalization or old-time scaling.','hashes':{name:hashlib.sha256((p/name).read_bytes()).hexdigest()for name in ['correlated-analysis.json','baseline-snapshot-receipt.json']},'CSV_sizes_mtimes':before};out.write_text(json.dumps(receipt,indent=2)+'\n');print('\n'.join(f'{r["role"]}: {r["count"]} / {r["seconds"]:.6f}s'for r in rows));print('outsidephase',dict(unassigned));print('CLOSURE',total,ns)
+receipt={'artifact':str(p),'dense_count':total,'dense_seconds':ns/1e9,'closed_exactly_to_current_correlated_analysis':True,'rows':rows,'outside_phase_counts':dict(unassigned),'scope':'Current finalized HTTP-clipped dense census. Exact frozen source/precision/grid plus same-host-thread complete execution phase. OutputB/sharedDown separated only where phase fully contains execution; ambiguous calls retained. No FLOP proxy, power normalization or old-time scaling.','hashes':{name:hashlib.sha256((p/name).read_bytes()).hexdigest()for name in ['correlated-analysis.json',args.snapshot_receipt]},'CSV_sizes_mtimes':before};out.write_text(json.dumps(receipt,indent=2)+'\n');print('\n'.join(f'{r["role"]}: {r["count"]} / {r["seconds"]:.6f}s'for r in rows));print('outsidephase',dict(unassigned));print('CLOSURE',total,ns)

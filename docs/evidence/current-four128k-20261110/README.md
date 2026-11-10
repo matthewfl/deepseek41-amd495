@@ -82,3 +82,39 @@ instrumentation overhead need not be uniform.
    counters remain an observability lead, not evidence of a bandwidth bottleneck.
 
 No runtime optimization or inference-policy change was introduced by this trace.
+
+## Dense roles in this same trace
+
+A CPU-only grid/phase census closes exactly to all 87647 dense kernels and
+255.978716 s above. It uses the current frozen source, source-specific kernel
+grids and complete same-host-thread execution phases. Output-B and shared-down
+are separated only by fully containing prepare/packed phases; unresolved tiny
+calls remain unassigned. See [dense role receipt](dense-roles.json).
+
+|Role|Kernel seconds|
+|---|---:|
+|output_B|51.587623|
+|output_A_8groups|45.071002|
+|Q_B|44.116204|
+|HC_true_F32|34.864960|
+|shared_gate_up|25.619140|
+|Engram_KV|19.503561|
+|shared_down|11.785006|
+|Q_A|7.652323|
+|attention_KV_and_compressors|6.262811|
+|indexer_query_BF16_to_F32|5.994916|
+|router|3.242129|
+|indexer_key_and_scalar_projection|0.278813|
+|tiny_trueF32_unresolved|0.000229|
+
+Output-B is 4.94% of this instrumented wall, rather than the whole 24.53%
+dense family. Applying the separately measured 13.89% Lt GEMM duration reduction
+to all its 51.588 s would save about 7.17 s, or 0.69% of this window. That is a
+conditional scope estimate, not an engine benchmark or guaranteed transfer
+across clocks, libraries and real model operands. It explains why this positive
+library result is not being presented as the principal 1000-TPS strategy.
+
+The fixed external WMMA output-B test preserved F32 accumulation and the
+canonical BF16 result boundary. It reached 24.60 useful TF/s in raw GEMM, but
+required transport made its complete operation 8.697 ms versus best Lt's
+8.570 ms. It is closed without production integration or a follow-on tile sweep.
