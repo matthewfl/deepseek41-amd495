@@ -1,0 +1,62 @@
+{
+  "execution": {
+    "exit": 0,
+    "reason": "normal",
+    "wall_s": 24.39916201296728,
+    "pins_before_after_equal": true,
+    "native_maps_pass": true,
+    "telemetry_errors": [],
+    "known_process_tree": [
+      1006118,
+      1006143
+    ]
+  },
+  "windows_ms": {
+    "0": [
+      7.179766708,
+      6.945569468
+    ],
+    "1": [
+      11.629360517,
+      11.528991222
+    ],
+    "2": [
+      10.214647702,
+      10.104524612
+    ],
+    "3": [
+      7.641686704,
+      7.749602424
+    ]
+  },
+  "means_ms": {
+    "0": 7.062668088000001,
+    "1": 11.5791758695,
+    "2": 10.159586157,
+    "3": 7.695644564
+  },
+  "baseline23_over_mapped23": 1.3201735179566694,
+  "rocBLAS_over_mapped23": 0.9177487381679443,
+  "integration_gate_pass": false,
+  "direct_exact_execution": {
+    "exit": 0,
+    "reason": "normal",
+    "wall_s": 3.21087833493948,
+    "pins_before_after_equal": true,
+    "native_maps_pass": true,
+    "telemetry_errors": [],
+    "known_process_tree": [
+      1006301,
+      1006326
+    ]
+  },
+  "exact_assertions": [
+    "EXACT baseline23_vs_mapped23 words67108864 phasebefore_timing PASS",
+    "EXACT baseline23_vs_mapped23 words67108864 phaseafter_timing PASS"
+  ],
+  "telemetry_entire_run_not_per_arm": {
+    "samples": 482,
+    "gfxclk_MHz_median": 2028.0
+  },
+  "scope": "warm model-free isolated Q_B only, no production/HTTP change; short timing controls, not sustained full-server roof"
+}
