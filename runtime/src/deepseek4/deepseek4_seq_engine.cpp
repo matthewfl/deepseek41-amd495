@@ -953,6 +953,9 @@ void DeepSeek4SeqEngine::fail_prefill(
 }
 
 SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
+    // The execution owner is between requests/graph slices. Encoded rows are
+    // request-owned, so retiring the idle encoder cannot invalidate a stager.
+    b_.maintain_vision_residency();
     using Clock = std::chrono::steady_clock;
     const auto phase_t0 = Clock::now();
     const char * timing_env = std::getenv("LUCE_DS4_TIMING");
