@@ -151,3 +151,12 @@ the agent. A nonzero response is not byte calibration; zero response closes this
 route without an undocumented HWCR write. Latest user instruction: use
 `~/notify-matthew.sh` when another root action is needed. The 1000-TPS goal
 remains active and unmet; do not send a completion notification.
+
+## Counter blocker resolved
+
+The user ran the response command. All16 counters responded; restoration and
+write-journal audits pass. See [the reviewed receipt](evidence/umc-response-capability/README.md).
+The prior missing-response blocker is resolved. The next work is to prepare and
+qualify one combined GPU known-traffic calibration/current-stage suite; its GPU
+code must run unprivileged, even though the counter coordinator needs root.
+No physical-bandwidth or new engine-TPS claim follows from response alone.
