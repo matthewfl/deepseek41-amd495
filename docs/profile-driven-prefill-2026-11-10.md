@@ -170,3 +170,23 @@ measure changing-layer whole-server traffic. Existing packet assembly,
 lookup and LDS dependency traces remain the relevant source of the next
 instruction/data-delivery hypothesis. No new serving TPS improvement or
 production optimization is claimed from this measurement.
+
+## Cooperative decoder compile experiment
+
+The [cooperative magnitude producer](design/cooperative-iq2-magnitude-producer.md)
+was checked with independent source/ownership review and small isolated
+compilations, not model startups. It removes fourfold repeated magnitude
+construction by assigning unique groups to all lanes and using existing
+LDS padding/barriers. Compiler inspection found and corrected indexed-array
+materialization; the final register-only selector still spills six VGPRs
+and uses 28 private bytes. It therefore fails the zero-scratch gate and was
+not run on GPU or integrated. The [complete evidence](evidence/iq2-cooperative-magnitudes/README.md)
+records every compile, actual ISA, resources and full-loop instruction counts.
+No serving gain is claimed. This closes this implementation, not every
+possible cooperative decoder architecture.
+
+The [fresh attention/indexer audit](evidence/current-attention-indexer-architecture-audit.md)
+also reconciles the current fused consumer with older negative experiments.
+It does not identify a new evidence-backed large candidate; earlier global
+score/probability fusion and typed projection edges must not be proposed
+again as if untested.
