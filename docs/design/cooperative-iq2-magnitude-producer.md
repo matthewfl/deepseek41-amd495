@@ -121,3 +121,20 @@ a measured speedup. No numerical or timing GPU experiment was run, no
 production code changed, and no throughput gain is claimed. The source and
 compiler evidence are retained so a future architecture can reuse the finding
 without repeating this sequence.
+
+## Pre-timing correction to the resource decision
+
+Inspection of the final kernel’s actual CFG shows that the spill stores occur
+before the K64 loop; only two b64 and one b32 scratch reloads occur within it.
+LDS is unchanged, and the reported 253-versus-256 VGPR counts alone do not
+prove a residency reduction. The earlier zero-private cutoff is our screening
+heuristic, not a user requirement or a measured performance failure. Rejecting
+the implementation without any timing would overstate the evidence.
+
+Before seeing timing results, permit one bounded run of the unchanged final
+fixture with its existing independent numerical/immutability checks and
+sustained alternating q128/q341 windows. All numeric thresholds and the
+predeclared 1.20x complete-GU gate in both cases remain unchanged. Charge
+all scratch, pad publication, selection, activation and output work. No
+variant, retry, model load or production change is included. This measures
+the tradeoff instead of assuming that three reloads negate saved arithmetic.
