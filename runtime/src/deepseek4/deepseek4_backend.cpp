@@ -5838,6 +5838,7 @@ luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int l
 std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
     out["vision"] = {{"enabled", image_capable_}, {"on_demand", lazy_vision_},
+        {"workspace_reserved_bytes", w_.admitted_vision_workspace_bytes},
         {"resident_weight_bytes", vision_resident_bytes_.load()},
         {"retained_backend_workspace_bytes", vision_backend_workspace_bytes_.load()},
         {"loads", vision_loads_.load()}, {"unloads", vision_unloads_.load()},

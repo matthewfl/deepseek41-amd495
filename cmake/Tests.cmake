@@ -114,7 +114,7 @@ foreach(test IN ITEMS idle_workspace execution_admission pinned_owner_pool exper
     ds41_cpu_test(ds41-${test} tests/runtime/check_${test}.cpp)
 endforeach()
 foreach(test IN ITEMS mtp_memory_admission hc_function_weights profile workspace_profile workspace_bank workspace_replay_opaque workspace_immutable
-        pinned_storage image_stager_chunks engram_immutable engram_subbatch
+        pinned_storage image_stager_chunks optional_materialization vision_workspace_allowance engram_immutable engram_subbatch
         engram_read_scratch)
     ds41_cpu_test(ds41-${test} tests/runtime/prefill/check_${test}.cpp)
 endforeach()
