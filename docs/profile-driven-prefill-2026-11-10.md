@@ -1,0 +1,69 @@
+# Profile-driven four-stream prefill work
+
+Performance work resumed on 10 November. The target is **1000 aggregate fresh
+prefill tokens/s for four independent 131072-token streams**: 524288 tokens in
+at most 524.288 seconds, measured from first request start to last first token.
+The last qualified untraced result was 569.632 TPS, not 400 TPS. No new gain is
+claimed yet.
+
+The serving service and its two-slot image configuration stay separate from this
+experiment. The benchmark uses four slots, 401408 context capacity, 2048-row
+member chunks, text-only AR, the existing exact indexer and unchanged adaptive
+expert policy, activation precision and balanced power mode. Capacity is not the
+benchmark prompt length. The user service remains stopped during GPU tests.
+
+## Measurement first
+
+A fresh current-build trace is running at
+`~/ds41-benchmarks/prefill1000/profile-driven-20261110-v1/`. It freezes the current
+server and GGML libraries, reuses the previously qualified concurrent-request
+barrier, identical diverse prompts and the HIP/kernel/ROCTX correlation protocol.
+It collects clock, power, pressure and expert-residency history. The launcher
+holds the shared GPU lock, has finite startup/request/process deadlines, and
+records terminal state before analysis. This is an instrumented attribution run,
+not an untraced performance result. No runtime optimization was added before it.
+
+We will attribute CPU/dispatch gaps separately from kernel intervals, then use
+small current-kernel fixtures to investigate exposed instruction or delivery
+frontiers. Overlapping wave stalls are not summed into device idle time. Logical
+bytes, GCEA request bytes and physical DDR traffic remain separate quantities.
+
+The first question is whether the old critical path still applies: approximately
+34% expert matrices, 26% dense matrices, 11% attention/packing and 5% outside
+recorded kernels. If it does, launch elimination alone cannot close the gap.
+
+## Decisions already supported by earlier profiles
+
+- Advertised 50 TF/s is not a sustained engine measurement. Existing varied-operand
+  raw BF16 WMMA reached about 38 TF/s in the retained power mode; ordinary GEMMs
+  reached about 20–24 TF/s. There is room between practical kernels and raw issue,
+  but it cannot all be assigned to memory stalls.
+- Useful dots at 1000 TPS require about 18.43 TF/s, before codecs, normalization,
+  activation, top-k, padding, copies, I/O and dispatch. A 25-TF/s matrix engine
+  leaves little room for those costs. Both arithmetic delivery and non-dot work
+  need improvement; no single current family supplies the whole reduction.
+- Separate-stream overlap of Q_B with expert GU and attention was measured before.
+  It produced real overlap but little complete-operation gain because participating
+  kernels slowed. Overlap is not a free bandwidth or compute multiplier.
+- Current compact-GU local barriers, scale packing, wider tiles, raw load address
+  spaces and prefetch variants already have negative complete-cost results.
+  Native raw FP4 prefetch is already integrated. These will not be repeated under
+  new names.
+- Current Q2 down-projection ATT already exposes scale-byte completion and LDS
+  handoff dependencies. Another capture of the same filtered kernel is not useful
+  unless the fresh profile reveals a distinct route/context-dependent question.
+- A native-GU rocBLAS complete-cost control remains unfinished. It is a legitimate
+  library comparison, but even a 2x isolated gain would save only about 3% of the
+  earlier profile wall. It cannot serve as the main 1000-TPS strategy.
+
+## Gate for the next implementation
+
+For each proposed change, record the measured dependency or wasted work, the
+source/ISA path, its fraction of the current critical path, and a small decisive
+test. Architectural changes must account for extra workspace and operand traffic,
+publication/cancellation ownership, precision boundaries and total completion
+cost. A promising isolated kernel must then pass numerical and ownership checks
+and improve the actual four-stream workload before changing the headline TPS.
+
+The aim is a material reduction in the critical path, not a tile sweep justified
+only by a theoretical peak or a long list of individually small gains.

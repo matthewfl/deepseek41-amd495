@@ -1,8 +1,13 @@
 # Performance work: current status and how to resume
 
-Performance optimization is paused. Vision implementation and qualification have resumed on `develop`; see
-[vision status](vision.md). This document is the entry point for
-returning to performance work; detailed experimental receipts remain in `docs/evidence`.
+Performance optimization resumed on 10 November 2026. The current target is
+1000 aggregate fresh prefill TPS for four 128K streams, with profile-driven
+selection of changes. See the [active measurement and decision record](profile-driven-prefill-2026-11-10.md).
+Vision work has been implemented and merged; its manual service configuration
+is separate from the four-stream text benchmark.
+
+This handoff preserves earlier results and closed experiments. Detailed receipts
+remain in `docs/evidence`.
 
 ## What is established
 
@@ -112,4 +117,5 @@ If performance work resumes:
    and instruction evidence. Do not turn its failure into another unconstrained
    tile sweep or assume a theoretical 50 TFLOP/s roof is a deployable engine rate.
 
-No benchmark or optimization should restart automatically during the vision work.
+The historical pause is superseded by the explicit performance-resume request.
+Benchmark jobs still start manually and use the shared GPU lock.
