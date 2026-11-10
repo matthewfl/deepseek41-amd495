@@ -146,6 +146,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::atomic<bool> mtp_transition_{false}, promotion_loading_{false};
     std::atomic<long> mtp_owner_control_tid_{0};
     std::atomic<uint64_t> &future_mtp_bytes_;
+    void publish_future_resource_reserve();
+    bool optional_owner_transition_ = false; // serialized execution owner only
+    uint64_t future_resource_reserve() const noexcept {
+        return baseline_growth_->future_reserve();
+    }
     std::atomic<uint64_t> resident_mtp_bytes_{0}, mtp_epoch_{0};
     uint64_t monitor_mtp_epoch_ = 0; // Only accessed on monitor thread.
 
@@ -469,7 +474,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         // Initially all256MiB are committed: no snapshot borrowing is possible
         // until the sole decode owner presents an actual trimmed-free receipt.
         set_mtp_decode_workspace_loans(common::pinned_shared_owner<common::OptionalWorkspaceLoans>(
-            owner_pool_, owner_pool_, size_t(256u << 20), host_reserve + future_mtp_bytes_.load(),
+            owner_pool_, owner_pool_, size_t(256u << 20), host_reserve + future_resource_reserve(),
             size_t(256u << 20)));
         try {
             check(hipEventCreateWithFlags(&last_use_, hipEventDisableTiming));
@@ -480,7 +485,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                         monitor_mtp_epoch_ = mtp_epoch_.load();
                         const auto reserve_before = unallocated_execution_reserve();
                         monitor_sample_ = common::LinuxPressureProbe{}.sample();
-                        monitor_sample_.additional_reserve = future_mtp_bytes_.load() +
+                        monitor_sample_.additional_reserve = future_resource_reserve() +
                             std::max(reserve_before, unallocated_execution_reserve());
                         return monitor_sample_;
                     },
@@ -490,7 +495,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                             return; // Never republish a pre-allocation sample.
                         auto current = decision;
                         if (std::min(monitor_sample_.available, monitor_sample_.cgroup_headroom) <
-                            host_reserve + future_mtp_bytes_.load() + unallocated_execution_reserve()) {
+                            host_reserve + future_resource_reserve() + unallocated_execution_reserve()) {
                             current.pause_promotions = true;
                             if (!current.severe) {
                                 current.reserve_only =
@@ -728,6 +733,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     // Control-thread transaction. Close admission BEFORE polling quiescence;
     // never allocate/free MTP until all maintenance/foreground leases drain.
+    // Vision and draft allocation share the same drained GPU-owner gate.
+    // Optional reservations are independent of draft residency/accounting.
+    void begin_optional_owner_control_transition(uint64_t bytes);
+    void prepare_optional_materialization();
+    void finish_optional_owner_control_transition();
     void begin_mtp_reserve_transition();
     // Only the serialized backend/daemon execution owner may use this mode.
     // Caller synchronizes ALL backend streams first. HTTP/daemon queue guards

@@ -279,7 +279,7 @@ void AdaptiveMixedRegistry::set_optional_workspace_loans(
             loans->set_shared_physical_ledger(shared_workspace_physical_);
     }
     if (loans) {
-        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_fixed_unallocated_reserve(host_reserve + future_resource_reserve());
         loans->set_reserve_transition(mtp_transition_.load());
     }
     std::atomic_store(&optional_workspace_, std::move(loans));
@@ -298,7 +298,7 @@ void AdaptiveMixedRegistry::set_quality_workspace_loans(
             loans->set_shared_physical_ledger(shared_workspace_physical_);
     }
     if (loans) {
-        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_fixed_unallocated_reserve(host_reserve + future_resource_reserve());
         loans->set_reserve_transition(mtp_transition_.load());
     }
     std::atomic_store(&quality_workspace_, std::move(loans));
@@ -317,7 +317,7 @@ void AdaptiveMixedRegistry::set_mtp_decode_workspace_loans(
             loans->set_shared_physical_ledger(shared_workspace_physical_);
     }
     if (loans) {
-        loans->set_fixed_unallocated_reserve(host_reserve + future_mtp_bytes_.load());
+        loans->set_fixed_unallocated_reserve(host_reserve + future_resource_reserve());
         loans->set_reserve_transition(mtp_transition_.load());
     }
     std::atomic_store(&mtp_decode_workspace_, std::move(loans));
@@ -328,7 +328,7 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     if (mtp_transition_.exchange(true))
         throw std::logic_error("MTP transition already active");
     mtp_owner_control_tid_ = 0;
-    if (!resident_mtp_bytes_.load())
+    if (!resident_mtp_bytes_.load() && !optional_owner_transition_)
         future_mtp_bytes_.store(mtp_reserve);
     ++mtp_epoch_;
     maintenance_state_->pressure.store(true);
@@ -346,6 +346,51 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     if (auto loans = std::atomic_load(&mtp_decode_workspace_))
         loans->set_reserve_transition(true);
     wake_maintenance();
+}
+
+void AdaptiveMixedRegistry::publish_future_resource_reserve() {
+    const auto future = future_resource_reserve();
+    if (monitor_)
+        monitor_->set_future_reserve(future);
+    for (const auto & loans : {std::atomic_load(&optional_workspace_),
+                              std::atomic_load(&quality_workspace_),
+                              std::atomic_load(&mtp_decode_workspace_)})
+        if (loans)
+            loans->set_fixed_unallocated_reserve(host_reserve + future);
+}
+
+void AdaptiveMixedRegistry::begin_optional_owner_control_transition(uint64_t bytes) {
+    // Reject before publishing optional state: an unrelated draft transition
+    // must remain untouched, including its future reservation and owner token.
+    if (bytes > (16ull << 30) || optional_owner_transition_ || mtp_transition_.load())
+        throw std::logic_error("invalid optional model reservation");
+    if (owner_ != std::thread::id{} && owner_ != std::this_thread::get_id() &&
+        !maintenance_state_->stopping.load(std::memory_order_acquire))
+        throw std::logic_error("optional control transition requires the execution owner");
+    optional_owner_transition_ = true;
+    baseline_growth_->future_optional.store(bytes);
+    try {
+        begin_mtp_owner_control_transition();
+        publish_future_resource_reserve();
+    } catch (...) {
+        baseline_growth_->future_optional.store(0);
+        optional_owner_transition_ = false;
+        throw;
+    }
+}
+
+void AdaptiveMixedRegistry::prepare_optional_materialization() {
+    if (!optional_owner_transition_)
+        throw std::logic_error("optional model reservation is not active");
+    prepare_mtp_materialization();
+}
+
+void AdaptiveMixedRegistry::finish_optional_owner_control_transition() {
+    if (!optional_owner_transition_ || !mtp_transition_quiescent() ||
+        mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
+        throw std::logic_error("optional model transition requires its drained execution owner");
+    finish_mtp_reserve_transition();
+    optional_owner_transition_ = false;
 }
 
 void AdaptiveMixedRegistry::begin_mtp_owner_control_transition() {
@@ -388,7 +433,7 @@ void AdaptiveMixedRegistry::prepare_mtp_materialization() {
         const auto sample = common::LinuxPressureProbe{}.sample();
         const auto available = std::min(sample.available, sample.cgroup_headroom);
         const auto workspace = unallocated_execution_reserve();
-        const auto future = future_mtp_bytes_.load();
+        const auto future = future_resource_reserve();
         const auto deficit = mtp_materialization_deficit(available, future, workspace, host_reserve);
         std::fprintf(stderr,
             "[ds41-mtp-handoff] available=%llu future_draft=%llu future_workspace=%llu host_guard=%llu deficit=%llu attempt=%u\n",
@@ -434,30 +479,23 @@ void AdaptiveMixedRegistry::set_mtp_materialized_bytes(uint64_t actual) {
     future_mtp_bytes_.store(future);
     ++mtp_epoch_;
     if (monitor_)
-        monitor_->set_future_reserve(future);
+        monitor_->set_future_reserve(future + baseline_growth_->future_optional.load());
     if (auto loans = std::atomic_load(&optional_workspace_))
-        loans->set_fixed_unallocated_reserve(host_reserve + future);
+        loans->set_fixed_unallocated_reserve(host_reserve + future + baseline_growth_->future_optional.load());
     if (auto loans = std::atomic_load(&quality_workspace_))
-        loans->set_fixed_unallocated_reserve(host_reserve + future);
+        loans->set_fixed_unallocated_reserve(host_reserve + future + baseline_growth_->future_optional.load());
     if (auto loans = std::atomic_load(&mtp_decode_workspace_))
-        loans->set_fixed_unallocated_reserve(host_reserve + future);
+        loans->set_fixed_unallocated_reserve(host_reserve + future + baseline_growth_->future_optional.load());
 }
 
 void AdaptiveMixedRegistry::finish_mtp_reserve_transition() {
     std::lock_guard<std::mutex> transition_lock(mtp_transition_mutex_);
     if (!mtp_transition_quiescent())
         throw std::logic_error("MTP transition not drained");
-    if (!resident_mtp_bytes_.load()) {
-        future_mtp_bytes_.store(0);
-        if (monitor_)
-            monitor_->set_future_reserve(0);
-        if (auto loans = std::atomic_load(&optional_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve);
-        if (auto loans = std::atomic_load(&quality_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve);
-        if (auto loans = std::atomic_load(&mtp_decode_workspace_))
-            loans->set_fixed_unallocated_reserve(host_reserve);
-    }
+    // Optional owner transactions neither load nor unload the draft. Preserve
+    // an existing startup draft promise even when its payload is not resident.
+    baseline_growth_->finish_owner_reservation(optional_owner_transition_, resident_mtp_bytes_.load() != 0);
+    publish_future_resource_reserve();
     ++mtp_epoch_; // Discard physical samples taken before complete allocation/free.
     {
         std::lock_guard<std::mutex> lock(mutex_);

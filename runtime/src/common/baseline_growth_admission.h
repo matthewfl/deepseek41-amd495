@@ -15,9 +15,23 @@ struct BaselineGrowthAdmission {
     bank = std::move(value);
   }
   std::atomic<uint64_t> future_mtp{0};
+  // On-demand model owners (currently vision), charged before allocation.
+  std::atomic<uint64_t> future_optional{0};
 
   explicit BaselineGrowthAdmission(bool startup_mtp = false,uint64_t startup_bytes = 8ull << 30)
       : future_mtp(startup_mtp ? startup_bytes : 0) {}
+
+  uint64_t future_reserve() const noexcept {
+    return future_mtp.load() + future_optional.load();
+  }
+  // Called only after the corresponding owner has drained allocation/free.
+  // Optional owners never consume or cancel the independent draft promise.
+  void finish_owner_reservation(bool optional_owner, bool resident_mtp) noexcept {
+    if (optional_owner)
+      future_optional.store(0);
+    else if (!resident_mtp)
+      future_mtp.store(0);
+  }
 
   uint64_t unallocated_workspace() const {
     std::shared_ptr<MandatoryWorkspaceBank> current;
@@ -36,7 +50,7 @@ struct BaselineGrowthAdmission {
       const auto before = unallocated_workspace();
       const auto sample = LinuxPressureProbe{}.sample();
       const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
-      const uint64_t reserve = (8ull << 30) + future_mtp.load() +
+      const uint64_t reserve = (8ull << 30) + future_reserve() +
                                std::max(before, unallocated_workspace());
       return available > reserve ? available - reserve : 0;
     } catch (...) {

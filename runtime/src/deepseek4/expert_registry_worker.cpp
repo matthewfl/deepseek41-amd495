@@ -112,7 +112,7 @@ void AdaptiveMixedRegistry::work() {
             const auto workspace_before = unallocated_execution_reserve();
             const auto sample = common::LinuxPressureProbe{}.sample();
             const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
-            const uint64_t reserve = host_reserve + future_mtp_bytes_.load() +
+            const uint64_t reserve = host_reserve + future_resource_reserve() +
                 std::max(workspace_before, unallocated_execution_reserve());
             const uint64_t room = available > reserve ? available - reserve : 0;
             {
