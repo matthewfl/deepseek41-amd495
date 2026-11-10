@@ -591,7 +591,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
 }
 
 bool DeepSeek4SeqEngine::supports_images() const {
-    return b_.image_capable_ && (adaptive_paged_ || (b_.vision_ && b_.cache_.buf));
+    return b_.image_capable_ && (adaptive_paged_ ? adaptive_bulk_prefill_ : (b_.vision_ && b_.cache_.buf));
 }
 
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
@@ -599,8 +599,8 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
         const SamplerCfg & sampler, const ImagePromptHandle & images) {
     AdmitResult refused;
     refused.status = AdmitResult::Status::failed;
-    // DS4V image blocks need whole-block bidirectional prefill, which the
-    // 16-row gathered graph cannot run. Admission claims a slot, starts the
+    // Keep image blocks atomic in the image-aware layer-major prefill path.
+    // V4.1 attention remains causal. Admission claims a slot, starts the
     // image encode and seeds the slot with every prompt token but the last;
     // later steps prefill that prefix into the slot's staging cache one shared
     // layer-major pass at a time, copy it into the paged slot, and the last

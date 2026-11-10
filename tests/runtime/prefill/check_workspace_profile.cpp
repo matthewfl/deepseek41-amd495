@@ -6,10 +6,17 @@
 using namespace luce::common;
 int main() {
     QualifiedWorkspaceProfileInput input;
-    input.native_hip_bound = input.adaptive_ds41 = input.monolithic_text = true;
+    input.native_hip_bound = input.adaptive_ds41 = input.monolithic_local = true;
     input.opaque_reserved = size_t(1) << 30;
     auto result = qualify_workspace_profile(input);
     assert(result.no_receipt_profile && result.coverage == 48);
+    input.vision_requested = true;
+    assert(!qualify_workspace_profile(input).coverage);
+    input.admitted_vision_workspace = size_t(4) << 30;
+    assert(qualify_workspace_profile(input).coverage == 48);
+    input.admitted_vision_workspace -= 1;
+    assert(!qualify_workspace_profile(input).coverage);
+    input.vision_requested = false;
     auto pool = PinnedOwnerPool::create();
     OptionalWorkspaceLoans sessions(pool, 1u << 20, 0, 1u << 20,
                                     OptionalWorkspaceLoans::Category::AdmittedPersistentSessions);
@@ -76,9 +83,9 @@ int main() {
     input.opaque_reserved -= 1;
     assert(!qualify_workspace_profile(input).coverage);
     ++input.opaque_reserved;
-    input.monolithic_text = false;
+    input.monolithic_local = false;
     assert(!qualify_workspace_profile(input).coverage);
-    input.monolithic_text = true;
+    input.monolithic_local = true;
     input.native_hip_bound = false;
     assert(!qualify_workspace_profile(input).coverage);
     std::cout << "PASS distinct AR/planned-paged-MTP profiles; unplanned MTP, borrowers and opaque "

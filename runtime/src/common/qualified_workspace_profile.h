@@ -6,7 +6,9 @@ namespace luce::common {
 // Native AR and metadata-planned paged MTP close distinct ownership domains.
 // Permanent separately admitted session/MTP weights are not workspace receipts.
 struct QualifiedWorkspaceProfileInput {
-    bool native_hip_bound = false, adaptive_ds41 = false, monolithic_text = false;
+    bool native_hip_bound = false, adaptive_ds41 = false, monolithic_local = false;
+    bool vision_requested = false;
+    size_t admitted_vision_workspace = 0;
     bool mtp_requested = false, mtp_live = false, pflash_live = false;
     size_t admitted_paged_mtp_workspace = 0;
     bool optional_released_workspace = false;
@@ -19,8 +21,10 @@ struct QualifiedWorkspaceProfile {
 };
 inline QualifiedWorkspaceProfile
 qualify_workspace_profile(const QualifiedWorkspaceProfileInput &i) noexcept {
-    if (!i.native_hip_bound || !i.adaptive_ds41 || !i.monolithic_text)
-        return {0, "requires bound native HIP adaptive DS4.1 text-only monolithic model", false};
+    if (!i.native_hip_bound || !i.adaptive_ds41 || !i.monolithic_local)
+        return {0, "requires bound native HIP adaptive DS4.1 monolithic local model", false};
+    if (i.vision_requested && i.admitted_vision_workspace < (size_t(4) << 30))
+        return {0, "image owners require a complete admitted encoder workspace", false};
     if (i.pflash_live)
         return {0, "PFlash scratch transfer is not qualified", false};
     if ((i.mtp_requested || i.mtp_live) && !i.admitted_paged_mtp_workspace)
@@ -39,6 +43,6 @@ qualify_workspace_profile(const QualifiedWorkspaceProfileInput &i) noexcept {
     // Required bit values are deliberately explicit to keep this pure CPU
     // policy independent of the allocator implementation and owner-pool API.
     return {16u | 32u,
-            "native text-only AR: no workspace-receipt borrowers; opaque platform bounded", true};
+            "native AR: no workspace-receipt borrowers; opaque platform bounded", true};
 }
 } // namespace luce::common

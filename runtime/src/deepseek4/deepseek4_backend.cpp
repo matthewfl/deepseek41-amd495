@@ -1391,7 +1391,11 @@ QualifiedWorkspaceProfile DeepSeek4Backend::qualified_workspace_profile()const {
     input.native_hip_bound=mandatory_workspace_bound_&&backend_&&mandatory_profile_gfx1151_;
     input.adaptive_ds41=w_.engram_runtime&&w_.engram_runtime->present()&&w_.shared_index_topk&&
         w_.n_layer==40&&w_.n_embd==5120&&w_.n_hc==4&&w_.head_dim==512&&w_.n_expert==384&&w_.n_vocab==129280;
-    input.monolithic_text=!moe_hybrid_&&!expert_backend_&&!cluster_&&!cfg_.cluster.enabled()&&cfg_.mmproj_path.empty()&&!image_capable_;
+    input.monolithic_local=!moe_hybrid_&&!expert_backend_&&!cluster_&&!cfg_.cluster.enabled()&&
+        (cfg_.mmproj_path.empty() || lazy_vision_) && !vision_backend_ &&
+        (cfg_.mmproj_gpu < 0 || cfg_.mmproj_gpu == cfg_.device.gpu);
+    input.vision_requested = !cfg_.mmproj_path.empty() || image_capable_;
+    input.admitted_vision_workspace = w_.admitted_vision_workspace_bytes;
     input.mtp_requested=spec_requested_;
     input.admitted_paged_mtp_workspace=cfg_.paged_attention ? w_.admitted_paged_mtp_workspace : 0;
     input.mtp_live=spec_enabled_||bool(spec_drafter_)||spec_backend_||spec_drafter_parked_||draft_swap_.host;
@@ -2167,7 +2171,13 @@ bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
         ggml_backend_synchronize(backend_);
         if (registry) {
             // Covers BF16 weights, bounded encoder arena and library workspace.
-            registry->begin_optional_owner_control_transition(4ull << 30);
+            // The same-device encoder uses bank tickets for weights and scratch.
+            // Its planned bank reserve already protects those physical bytes;
+            // adding them as a future external owner would double-charge them.
+            const bool bank_admitted = mandatory_workspace_bound_ &&
+                w_.admitted_vision_workspace_bytes >= (4ull << 30) &&
+                (cfg_.mmproj_gpu < 0 || cfg_.mmproj_gpu == cfg_.device.gpu);
+            registry->begin_optional_owner_control_transition(bank_admitted ? 0 : (4ull << 30));
             transition = true;
             const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
             while (!registry->mtp_transition_quiescent()) {
