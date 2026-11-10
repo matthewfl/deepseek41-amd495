@@ -1,0 +1,61 @@
+{
+  "status": "PASS_CPU_COMPILE_AND_ISA_ONLY",
+  "GPU_execution": false,
+  "compiler": [
+    "LLVM (http://llvm.org/):",
+    "  LLVM version 23.1.4",
+    "  Optimized build."
+  ],
+  "compatibility_changes": {
+    "optimizer_attribute_removed": "nocreateundeforpoison, four occurrences identically",
+    "num_records": [
+      5242880,
+      83886080,
+      134217728
+    ],
+    "num_records_proof": "positive unsigned values fit 32 bits; zero-extend i32 constants to i64 API, gfx1151 descriptor field unchanged",
+    "intrinsic_suffix": "p7.p1.i32 -> p7.p1.i64; declaration extent type i32 -> i64"
+  },
+  "mapping": "p -> ((p & 15) << 8) | (p >> 4)",
+  "ISA_differences": [
+    {
+      "line": 11,
+      "baseline": "\ts_lshr_b32 s3, s2, 1                                       // 000000001710: 85038102",
+      "mapped": "\ts_lshl_b32 s3, s2, 7                                       // 000000001710: 84038702"
+    },
+    {
+      "line": 12,
+      "baseline": "\ts_lshl_b32 s4, s2, 7                                       // 000000001714: 84048702",
+      "mapped": "\ts_lshl_b32 s4, s2, 3                                       // 000000001714: 84048302"
+    }
+  ],
+  "resources_both": {
+    "VGPR": 244,
+    "SGPR": 20,
+    "LDS_bytes": 18432,
+    "private_bytes": 0,
+    "kernarg_bytes": 24,
+    "wave": 32
+  },
+  "descriptor_words": [
+    5242880,
+    83886080,
+    134217728,
+    822243328
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/baseline.ll": "048946049d36d6aeee140a80b36ea3efc681761861321755c7bbee38ae72eec8",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/mapped.ll": "d2ce0f7f7a02c0a250887fe345f2a780c14fb34806d207b1787e211c52a0104a",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/baseline-compat.ll": "0cc7faa4cad1730c2567296879ef7bf463186053bb436a2367bd6fb32971588b",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/mapped-compat.ll": "ca2c6538945540215b415ee2e003a7bb596d9a1188eef2cfaea3a8c73e177be1",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/baseline.hsaco": "2edce540f1d2382b546a895eb29ed32db0575596282f6d7c0b5ae6d9d0dfc330",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/mapped.hsaco": "cd3b03e9f697b5473c922a0b430af51db048da66f7554886cb08f20004727e07",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/host.cpp": "959aaa1a68717fbf242099817e574109ae625b4b63542eaa3429ff248ae5ed4c",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/host": "8458aa8d7ca9bd75f23ece62a3c0002572df1dbb100b7dc18a4b227b683c6836",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/baseline.disasm": "8dfc818e23c9f1e6daa010ddc0b27abeaa1a51d6663d7d3696f8953c16c1325d",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/mapped.disasm": "4add579abfbe99c4edd1c32a3f86c10415ca760bd53fdb507c846336da78fe59",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/baseline.notes": "03fae23648be0aacfdb545b83f44a56cd80a8c90dd1d07e0ed188f88c8966549",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/mapped.notes": "03fae23648be0aacfdb545b83f44a56cd80a8c90dd1d07e0ed188f88c8966549",
+    "/home/llm-server/.cache/ds41-runs/iree-qb-late-raster-v1/host-build-result.json": "234c0f492bd210949385847a17ef5ce67af5aac30bff431f0383f9c787909197"
+  }
+}
