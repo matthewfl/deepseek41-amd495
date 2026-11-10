@@ -43,5 +43,5 @@ lists available choices; [design](design.md) explains the ownership policy.
 
 The tree includes retained experimental diagnostics and historical performance
 evidence; these are separate from the ordinary launch path. See
-[archive access](archive/README.md) and [roadmap](roadmap.md). No daemon or autostart
-is installed; ordinary use is `scripts/serve.sh` and Ctrl-C.
+[archive access](archive/README.md) and [roadmap](roadmap.md). Use `scripts/serve.sh` and Ctrl-C, or the installed [manual user service](systemd.md).
+Automatic startup is not enabled.

@@ -1,0 +1,25 @@
+[Unit]
+Description=DS41 adaptive inference server
+Documentation=file:%h/ds41-adaptive-runtime/docs/systemd.md
+StartLimitIntervalSec=30min
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=%h/ds41-adaptive-runtime
+Environment=PATH=/opt/rocm/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=%h/ds41-adaptive-runtime/scripts/serve.sh --config %h/ds41-adaptive-runtime/config/local.toml --check
+ExecStart=%h/ds41-adaptive-runtime/scripts/serve.sh --config %h/ds41-adaptive-runtime/config/local.toml
+Restart=on-failure
+RestartSec=30s
+KillSignal=SIGINT
+KillMode=control-group
+TimeoutStopSec=90s
+LimitMEMLOCK=infinity
+LimitNOFILE=524288
+UMask=0077
+SyslogIdentifier=ds41-server
+
+[Install]
+WantedBy=default.target

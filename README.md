@@ -54,7 +54,7 @@ scripts/serve.sh --check
 scripts/serve.sh
 ```
 
-First startup prepares the official safetensors checkpoint; later starts reuse compatible artifacts. Preparation is locked and restartable. No separate quantizer checkout or experiment binary is needed. `--check` validates the schema only. Serving starts manually and installs no service.
+First startup prepares the official safetensors checkpoint; later starts reuse compatible artifacts. Preparation is locked and restartable. No separate quantizer checkout or experiment binary is needed. `--check` validates the schema only. Serving starts manually. An optional [systemd user service](docs/systemd.md) wraps the same launcher; on this machine it is installed for manual starts without boot enablement.
 
 ```sh
 curl http://127.0.0.1:8142/v1/chat/completions \

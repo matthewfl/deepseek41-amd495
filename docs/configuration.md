@@ -52,4 +52,4 @@ explicit diagnostic overrides, recorded in their provenance.
 Memory residency adapts to Linux pressure; there is no fixed expert-memory
 budget to tune. The baseline remains pinned while memory allows. Under extreme
 pressure, demand loading can make a request slow instead of silently using an
-unavailable expert. No autostart service is installed.
+unavailable expert. The optional [user service](systemd.md) is installed for manual starts on this machine; automatic startup is not enabled.

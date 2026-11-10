@@ -47,7 +47,7 @@ your-user soft memlock unlimited
 your-user hard memlock unlimited
 ```
 
-Replace `your-user`. Service managers have separate limits; this project installs no service. Do not run inference as root to bypass this requirement. Startup fails clearly when process pinning is unavailable.
+Replace `your-user`. Service managers have separate limits; the optional [user service](systemd.md) sets unlimited memlock explicitly. Do not run inference as root to bypass this requirement. Startup fails clearly when process pinning is unavailable.
 
 ## Official checkpoint
 

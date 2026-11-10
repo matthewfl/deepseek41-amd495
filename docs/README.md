@@ -1,5 +1,8 @@
 # Documentation
 
+- [User service](systemd.md): manual `ds41-server` lifecycle and journal commands.
+- [Disk cleanup](disk-cleanup-2026-11-10.md): retained models, removed copies and recovered space.
+
 - [Performance handoff](performance-handoff.md): current results, closed experiments and how to resume.
 - [Image inputs](vision.md): HTTP usage, on-demand encoder residency, measured results and limits.
 - [Vision preparation archive](vision-integration-handoff.md): historical pre-implementation handoff.

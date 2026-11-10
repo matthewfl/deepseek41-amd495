@@ -93,4 +93,4 @@ Add `--jpeg-fixture /path/to/red-circle.jpg` for the optional JPEG color case. T
 - Continued requests carrying image history recompute the image prefix. The current sequence keeps its KV, but token-only cross-request prefix reuse is intentionally disabled for image prefixes until image identity is represented in the cache key.
 - Cancellation is observed between bounded encoder operations; it cannot interrupt a single in-flight encoder graph. Disconnect after first output and subsequent request recovery were tested. Severe-pressure encoder retirement is implemented but was not tested by deliberately exhausting host memory.
 
-The local manual launch configuration now selects this two-slot image profile. The previous four-slot/400K configuration is preserved at `~/.cache/ds41-runs/v41-vision-http-v1/pre-vision-local.toml`. No service or autostart was installed.
+The local manual launch configuration now selects this two-slot image profile. The previous four-slot/400K configuration is preserved at `~/.cache/ds41-runs/v41-vision-http-v1/pre-vision-local.toml`. An optional [user service](systemd.md) now wraps this configuration; automatic startup remains disabled.
