@@ -1447,6 +1447,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
             std::unique_ptr<PreparedDSparkDescriptors> draft;
             if(!draft_path.empty())draft=PreparedDSparkDescriptors::load(draft_path,catalog,PlacementBackend::Hip);
             PreparedModelDescriptorRequest request;
+            request.images = !cfg_.mmproj_path.empty();
             request.slots = cfg_.max_concurrency;
             request.max_context = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
             if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
