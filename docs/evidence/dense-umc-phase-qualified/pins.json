@@ -1,0 +1,26 @@
+{
+  "/home/llm-server/.cache/ds41-runs/dense-umc-qualification-v1/query_b_mapped.log": {
+    "sha256": "f74ab0c3f721a4cbb4a121bb2d46133459d4f4a1b49e7e137d88f4905d649c83",
+    "bytes": 8379
+  },
+  "/home/llm-server/.cache/ds41-runs/dense-umc-qualification-v1/query_b_native.log": {
+    "sha256": "90d9c885221f5570473b1f935e8b4ed041a393920ca232abb692ac1ec29fc117",
+    "bytes": 8366
+  },
+  "/home/llm-server/.cache/ds41-runs/dense-umc-qualification-v1/output_b_native.log": {
+    "sha256": "7b8f3ce71477ff3928400e7fa77c7cd21064a58f1e000ee3fa0f2eb70c29d61d",
+    "bytes": 8361
+  },
+  "/home/llm-server/.cache/ds41-runs/dense-umc-qualification-v1/receipt.json": {
+    "sha256": "61ac53e21a915d805abcaae421e97d3266138d7beb245dd3bee05b8be521c35a",
+    "bytes": 25561
+  },
+  "/home/llm-server/.cache/ds41-runs/dense-umc-qualification-v1/output_b_mapped.log": {
+    "sha256": "28fc67db162be40b2693ea6715cade0bddecf2e3a222d5dbcdfd6dd3df4c3867",
+    "bytes": 8374
+  },
+  "/home/llm-server/ds41-rocm714-vendor/bench/qualify_dense_umc_protocol.py": {
+    "sha256": "1de8338cca9d45fa4680a689e9ed86410635fb880a57f542a8a34c161a123365",
+    "bytes": 4854
+  }
+}
