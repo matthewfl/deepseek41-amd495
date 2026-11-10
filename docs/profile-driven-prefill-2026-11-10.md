@@ -101,3 +101,35 @@ The [fresh profile receipt](evidence/current-four128k-20261110/README.md) record
 502.444 instrumented TPS, 663893 uniquely correlated kernels, and the current
 component table. Matrix work remains dominant; outside-kernel time is 4.96%.
 No new untraced performance improvement is claimed.
+
+## Follow-up results and next gates
+
+The [ROCm 7.14 all-algorithm receipt](evidence/rocm714-all-bf16/README.md)
+closes the default-library selection question for three major tested shapes.
+All 676 returned algorithms were examined per shape, followed by numerical
+checks and warm winner-only timing. Output-B improves from 20.719 to
+24.062 TF/s; Q_B and shared GU show no substantial improvement. This is not a
+30-TF/s solution and no production stack/dispatch change has been made.
+
+The task-specific 131200-capacity diagnostic completed all 16403 current
+4096-row sizing graphs. Its execution floor is 15794520064 B and fixed planes
+1776361472 B: mandatory total 17570881536 B, about 949 MB less than the old
+401408-capacity/2048-row profile. This is private metadata sizing with narrowly
+checked scratch accounting, not production admission. A matched current-library
+control now compares two adjacent 8192/8188-token routed populations with a
+joined 16380-token population. It must improve complete routed-operator cost,
+including pack/scatter, before larger batches justify a coordinator change.
+
+A source review of an external WMMA implementation found genuinely different
+chunked operand-prefetch and LDS replenishment scheduling. Its published
+FP16-output/accumulation results are not our precision. Only its BF16-input,
+F32-accumulation path can be considered, charging the engine's canonical BF16
+result boundary and any layout/transport costs. Source/resource qualification
+precedes a bounded actual-shape comparison; no speed is claimed from its README.
+
+An optional [read-only UMC capability check](design/umc-readonly-capability-probe.md)
+is prepared. The user has been asked to run it as root because the CPU reports
+zero UMC counters through CPUID and Linux does not expose that PMU. It reads four
+documented MSRs only: no programming, reserved-bit access or power-policy change.
+Readable registers would still require a separate saved/restored calibrated
+counting experiment before reporting physical DDR bytes.
