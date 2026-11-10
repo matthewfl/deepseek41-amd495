@@ -1,6 +1,7 @@
 // Expert registry implementation: memory.
 #include "adaptive_mixed_registry.h"
 #include "mtp_memory_admission.h"
+#include "optional_materialization_policy.h"
 #include "../common/host_heap.h"
 
 namespace luce::deepseek4 {
@@ -380,9 +381,76 @@ void AdaptiveMixedRegistry::begin_optional_owner_control_transition(uint64_t byt
 }
 
 void AdaptiveMixedRegistry::prepare_optional_materialization() {
-    if (!optional_owner_transition_)
-        throw std::logic_error("optional model reservation is not active");
-    prepare_mtp_materialization();
+    if (!optional_owner_transition_ || !mtp_transition_quiescent() ||
+        mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)) || owner_freeze_)
+        throw std::logic_error("optional materialization requires its drained, unfrozen execution owner");
+    const auto deficit_now = [&] {
+        common::release_unused_host_heap();
+        const auto sample = common::LinuxPressureProbe{}.sample();
+        return mtp_materialization_deficit(std::min(sample.available, sample.cgroup_headroom),
+            future_resource_reserve(), unallocated_execution_reserve(), host_reserve);
+    };
+    if (!deficit_now()) return; // Do not evict hot versions on the ordinary path.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    // No publication may race a retiring descriptor. This fence also makes
+    // pre-existing retirement events collectible without binding a new owner.
+    check(hipDeviceSynchronize());
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        cancel_pending_upgrades_locked(); // READY storage is freed on worker.
+    }
+    wake_.notify_one();
+    struct Candidate { Key key; double frequency; uint64_t last; };
+    std::pmr::vector<Candidate> candidates(owner_pool_->resource());
+    for (const auto &entry : layers_)
+        for (int expert = 0; expert < experts_; ++expert)
+            if (entry.second->active[expert].storage) {
+                const auto &use = entry.second->usage[expert];
+                candidates.push_back({{entry.first, expert}, use.frequency, use.last_window});
+            }
+    std::sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) {
+        return a.frequency < b.frequency || (a.frequency == b.frequency && a.last < b.last);
+    });
+    // First remove native overlays, preserving the preferred compact version.
+    // Only a remaining physical deficit justifies the existing compact-to-
+    // baseline eviction. install() preserves event, epoch and quality guards.
+    size_t next = 0;
+    unsigned pass = 0;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (!mtp_transition_quiescent())
+            throw std::runtime_error("optional materialization lost owner quiescence");
+        collect();
+        const auto deficit = deficit_now();
+        while (pass < 2 && next == candidates.size()) { ++pass; next = 0; }
+        bool candidate = false;
+        Key key{};
+        while (pass < 2 && !candidate) {
+            key = candidates[next++].key;
+            const auto &active = layers_.at(key.layer)->active[key.expert];
+            candidate = active.storage && (pass == 0 ? active.format == 4 : active.format == 16);
+            if (!candidate && next == candidates.size()) { ++pass; next = 0; }
+        }
+        const auto action = optional_materialization_action(deficit, budget_.physical_bytes(), candidate);
+        if (action == OptionalMaterializationAction::admitted) return;
+        if (action == OptionalMaterializationAction::reclaim_baseline) {
+            prepare_mtp_materialization(); // Existing strictly measured baseline reclaim.
+            return;
+        }
+        if (action == OptionalMaterializationAction::retire_optional) {
+            auto &layer = *layers_.at(key.layer);
+            if (install(key, pass == 0 ? layer.preferred[key.expert] : layer.baseline[key.expert], true)) {
+                check(hipStreamSynchronize(stream_));
+                collect(); // Queue Storage, never unregister pinned payload here.
+            }
+        }
+        // A queued release or a retained graph/quality lease is not free RAM.
+        // Wait boundedly for the worker, then take a fresh physical sample.
+        const auto wait_until = std::min(deadline, std::chrono::steady_clock::now() + std::chrono::milliseconds(20));
+        const auto before = budget_.physical_bytes();
+        while (budget_.physical_bytes() >= before && std::chrono::steady_clock::now() < wait_until)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    throw std::runtime_error("optional model physical admission timed out after bounded payload retirement");
 }
 
 void AdaptiveMixedRegistry::finish_optional_owner_control_transition() {
