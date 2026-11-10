@@ -1,0 +1,12 @@
+{
+  "K64_stages": 80,
+  "matrices": 2,
+  "consumer_packets_checked": 163840,
+  "all_original_group_and_K256_cache_associations_match": true,
+  "unique_producer_per_group": true,
+  "GPU_executed": false,
+  "independent_byte_array_permute_checks": 16384,
+  "perm_low_second_operand_selector": "0x03020100",
+  "perm_high_first_operand_selector": "0x07060504",
+  "mag_hi_upper16_zero_by_uint16_to_uint32_cast": true
+}

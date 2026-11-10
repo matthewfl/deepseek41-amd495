@@ -1,0 +1,50 @@
+{
+  "analysis_command": "opt -passes=default<O3> -S retained-device.bc",
+  "scope": "genericO3 analysis pipeline, not exact AMDGPU backend optimized IR",
+  "candidate_allocas": 0,
+  "candidate_IR_sha256": "db4863d33c2d0f8d2b23112f6a9ac966031bb97823a0774f2d71fc3852d84ca7",
+  "actual_resources": {
+    "vgpr_count": 256,
+    "sgpr_count": 47,
+    "private_segment_fixed_size": 28,
+    "vgpr_spill_count": 6,
+    "sgpr_spill_count": 0,
+    "wavefront_size": 32,
+    "workgroup_processor_mode": 1,
+    "LDS": 55296
+  },
+  "actual_scratch_instructions": [
+    [
+      "0x40088",
+      "scratch_store_b32 off, v20, off offset:20"
+    ],
+    [
+      "0x400a8",
+      "scratch_store_b64 off, v[7:8], off"
+    ],
+    [
+      "0x400d4",
+      "scratch_store_b64 off, v[7:8], off offset:8"
+    ],
+    [
+      "0x4013c",
+      "scratch_store_b32 off, v8, off offset:16"
+    ],
+    [
+      "0x404b0",
+      "scratch_load_b64 v[129:130], off, off"
+    ],
+    [
+      "0x404b8",
+      "scratch_load_b64 v[131:132], off, off offset:8"
+    ],
+    [
+      "0x40730",
+      "scratch_load_b32 v129, off, off offset:16"
+    ],
+    [
+      "0x41208",
+      "scratch_load_b32 v131, off, off offset:20"
+    ]
+  ]
+}
