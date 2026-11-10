@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <filesystem>
 #include <stdexcept>
 #include <utility>
 
@@ -29,9 +30,9 @@ std::map<std::string, std::array<int64_t,4>> inventory() {
     auto add = [&](const std::string & n, int64_t a, int64_t b = 1) { result[n] = {a,b,1,1}; };
     add("vision.patch_embed.proj.weight",588,1024); add("vision.patch_embed.proj.bias",1024);
     add("vision.norm.weight",1024);
-    add("aligner.w1.weight",9216,4096); add("aligner.w1.bias",4096);
-    add("aligner.w2.weight",4096,4096); add("aligner.w2.bias",4096);
-    for (auto n : {"image_start","image_pad","image_newline","image_end"}) add(n,4096);
+    add("aligner.w1.weight",9216,5120); add("aligner.w1.bias",5120);
+    add("aligner.w2.weight",5120,5120); add("aligner.w2.bias",5120);
+    for (auto n : {"image_start","image_newline","image_end"}) add(n,5120);
     for (int i=0;i<32;++i) {
         const auto p = "vision.blocks." + std::to_string(i);
         add(p+".norm1.weight",1024); add(p+".norm2.weight",1024);
@@ -59,18 +60,19 @@ void validate_metadata(gguf_context * g, int dimension, int vocabulary) {
     str("general.architecture","deepseek4_vision"); str("general.type","mmproj");
     integer("general.alignment",32);
     const std::string p="deepseek4.vision.";
-    for (auto entry : std::map<std::string,uint32_t>{{"schema_version",1},{"block_count",32},
+    for (auto entry : std::map<std::string,uint32_t>{{"schema_version",2},{"block_count",32},
             {"embedding_length",1024},{"attention.head_count",16},{"attention.head_dimension",64},
             {"feed_forward_length",2816},{"patch_size",14},{"downsample_ratio",3},{"aligner_input_length",9216},
-            {"language_embedding_length",4096},{"vocabulary_size",129280},{"image.max_tokens",384},
-            {"image.min_pixels",147456},{"image.layout_version",1},{"image.compression_alignment",4},
-            {"image.sentinel_type_count",5}}) integer(p+entry.first,entry.second);
-    require(dimension==4096 && vocabulary==129280,"language model dimension/vocabulary mismatch");
+            {"language_embedding_length",5120},{"vocabulary_size",129280},{"image.max_tokens",1024},
+            {"image.min_pixels",295936},{"image.layout_version",2},{"image.compression_alignment",1},
+            {"image.sentinel_type_count",4},{"image.token_id",129264}}) integer(p+entry.first,entry.second);
+    require(dimension==5120 && vocabulary==129280,"language model dimension/vocabulary mismatch");
     real(p+"rope.freq_base",10000.f); real(p+"attention.layer_norm_rms_epsilon",1e-6f);
-    real(p+"image.max_aspect_ratio",8.f);
+    real(p+"image.max_aspect_ratio",0.f);
+    str(p+"checkpoint","DeepSeek-V4.1-Flash-1017");
     for (auto entry : std::map<std::string,const char *>{{"attention.rope_layout","2d-half-split-height-width"},
             {"image.patch_layout","channel-major"},{"image.layout","n"},
-            {"image.layout_recipe","row-pair-column-interleave"},{"image.sentinel_types","start,pad,image,newline,end"},
+            {"image.layout_recipe","row-major"},{"image.sentinel_types","start,image,newline,end"},
             {"aligner.padding","bottom-right"},{"aligner.patch_layout","channel-first-unfold"},
             {"aligner.activation","gelu-exact"}}) str(p+entry.first,entry.second);
     for (auto n : {"image.normalization_mean","image.normalization_std"}) {
@@ -79,6 +81,29 @@ void validate_metadata(gguf_context * g, int dimension, int vocabulary) {
         const auto * values = static_cast<const float *>(gguf_get_arr_data(g,id));
         require(values[0]==.5f && values[1]==.5f && values[2]==.5f,"unsupported normalization");
     }
+}
+void validate_inventory(Meta & meta,const std::string & path) {
+        auto expected=inventory();
+        require(gguf_get_n_tensors(meta.g)==int64_t(expected.size()),"wrong projector tensor count");
+        const size_t file_size=std::filesystem::file_size(path);
+        std::vector<std::pair<size_t,size_t>> ranges;
+        for(int64_t i=0;i<gguf_get_n_tensors(meta.g);++i) {
+            std::string name=gguf_get_tensor_name(meta.g,i);
+            auto it=expected.find(name);
+            require(it!=expected.end(),"unknown or duplicate tensor: "+name);
+            auto * t=ggml_get_tensor(meta.c,name.c_str());
+            require(t && t->type==GGML_TYPE_BF16,"wrong tensor dtype: "+name);
+            for(int d=0;d<4;++d) require(t->ne[d]==it->second[d],"wrong tensor shape: "+name);
+            const size_t offset=gguf_get_tensor_offset(meta.g,i),size=gguf_get_tensor_size(meta.g,i);
+            require(common::gguf_tensor_in_file(gguf_get_data_offset(meta.g),offset,size,file_size),"tensor outside file: "+name);
+            require(offset%32==0,"unaligned tensor: "+name);
+            ranges.emplace_back(offset,offset+size);
+            expected.erase(it);
+        }
+        std::sort(ranges.begin(),ranges.end());
+        for(size_t i=1;i<ranges.size();++i) require(ranges[i].first>=ranges[i-1].second,"overlapping tensor data");
+        require(expected.empty(),"missing projector tensor");
+
 }
 struct Graph {
     ggml_context * c;
@@ -190,7 +215,7 @@ Tensor * linear(ggml_context * c,Tensor * weight,Tensor * input,Tensor * bias,bo
     return rounded(c,y);
 }
 void rotary_tables(PatchGrid grid,std::vector<float> & cosine,std::vector<float> & sine,ggml_backend_t backend) {
-    require(grid.height>0 && grid.width>0 && grid.height<=1152 && grid.width<=1152,"invalid rotary grid");
+    require(grid.height>0 && grid.width>0 && grid.height<=3066 && grid.width<=3066 && int64_t(grid.height)*grid.width<=9216,"invalid rotary grid");
     const int n=grid.height*grid.width;
     if(hip_bias_workspace(backend)) {
         const size_t temporary=(32+size_t(n)*32*3)*sizeof(float);
@@ -223,6 +248,22 @@ Tensor * rotate(ggml_context * c,Tensor * x,Tensor * cosine,Tensor * sine) {
     return rounded(c,ggml_concat(c,first,second,0));
 }
 Tensor * attention(ggml_context * c,Tensor * q,Tensor * k,Tensor * v,ggml_backend_t backend) {
+    // Full V4.1 images can reach roughly 9k patches. Preserve each head's
+    // F32 SDPA arithmetic while bounding the two score planes below 1.4 GiB.
+    // Concatenation keeps completed heads live, not previous score matrices.
+    if (q->ne[2] > 4096 && q->ne[1] > 2) {
+        Tensor * result=nullptr;
+        for (int64_t head=0;head<q->ne[1];head+=2) {
+            const int64_t count=std::min<int64_t>(2,q->ne[1]-head);
+            auto slice=[&](Tensor * t) {
+                return ggml_cont(c,ggml_view_3d(c,t,t->ne[0],count,t->ne[2],
+                    t->nb[1],t->nb[2],size_t(head)*t->nb[1]));
+            };
+            auto part=attention(c,slice(q),slice(k),slice(v),backend);
+            result=result ? ggml_concat(c,result,part,0) : part;
+        }
+        return result;
+    }
     q=ggml_cont(c,ggml_permute(c,q,0,2,1,3));
     k=ggml_cont(c,ggml_permute(c,k,0,2,1,3));
     // PyTorch 2.10 Math SDPA (the source's 3D input dispatch) scales both
@@ -312,6 +353,17 @@ struct VisionRuntime::Impl {
 };
 VisionRuntime::VisionRuntime()=default;
 VisionRuntime::~VisionRuntime()=default;
+bool VisionRuntime::validate_artifact(const std::string & path,int dimension,int vocabulary,std::string & error) {
+    error.clear();
+    try {
+        Meta meta;
+        meta.g=gguf_init_from_file(path.c_str(),{true,&meta.c});
+        require(meta.g && meta.c,"could not parse vision GGUF");
+        validate_metadata(meta.g,dimension,vocabulary);
+        validate_inventory(meta,path);
+        return true;
+    } catch(const std::exception & e) { error=e.what(); return false; }
+}
 bool VisionRuntime::load(const std::string & path,ggml_backend_t backend,int dimension,int vocabulary,std::string & error) {
     error.clear();
     try {
@@ -326,27 +378,9 @@ bool VisionRuntime::load(const std::string & path,ggml_backend_t backend,int dim
         meta.g=gguf_init_from_file(path.c_str(),{true,&meta.c});
         require(meta.g && meta.c,"could not parse vision GGUF");
         validate_metadata(meta.g,dimension,vocabulary);
-        auto expected=inventory();
-        require(gguf_get_n_tensors(meta.g)==int64_t(expected.size()),"wrong projector tensor count");
+        validate_inventory(meta,path);
         common::GgufMmap mapped;
         if(!mapped.open(path,error)) throw std::runtime_error(error);
-        std::vector<std::pair<size_t,size_t>> ranges;
-        for(int64_t i=0;i<gguf_get_n_tensors(meta.g);++i) {
-            std::string name=gguf_get_tensor_name(meta.g,i);
-            auto it=expected.find(name);
-            require(it!=expected.end(),"unknown or duplicate tensor: "+name);
-            auto * t=ggml_get_tensor(meta.c,name.c_str());
-            require(t && t->type==GGML_TYPE_BF16,"wrong tensor dtype: "+name);
-            for(int d=0;d<4;++d) require(t->ne[d]==it->second[d],"wrong tensor shape: "+name);
-            const size_t offset=gguf_get_tensor_offset(meta.g,i),size=gguf_get_tensor_size(meta.g,i);
-            require(common::gguf_tensor_in_file(gguf_get_data_offset(meta.g),offset,size,mapped.size()),"tensor outside file: "+name);
-            require(offset%32==0,"unaligned tensor: "+name);
-            ranges.emplace_back(offset,offset+size);
-            expected.erase(it);
-        }
-        std::sort(ranges.begin(),ranges.end());
-        for(size_t i=1;i<ranges.size();++i) require(ranges[i].first>=ranges[i-1].second,"overlapping tensor data");
-        require(expected.empty(),"missing projector tensor");
         auto candidate=std::make_unique<Impl>();
         candidate->backend=backend;
         candidate->weights=meta.c; meta.c=nullptr;
@@ -367,14 +401,12 @@ bool VisionRuntime::encode(const std::vector<float> & patches,PatchGrid grid,Vis
     error.clear(); output={};
     try {
         require(bool(impl_),"vision runtime is not loaded");
-        require(grid.height>0 && grid.width>0 && grid.height<=1152 && grid.width<=1152,"invalid patch grid");
+        require(grid.height>0 && grid.width>0 && grid.height<=3066 && grid.width<=3066 && int64_t(grid.height)*grid.width<=9216,"invalid patch grid");
         const int64_t n=int64_t(grid.height)*grid.width;
         const int64_t aligner_height=(grid.height+2)/3, aligner_width=(grid.width+2)/3;
         const int64_t rows=aligner_height*aligner_width;
-        const int64_t padded_height=aligner_height+aligner_height%2;
-        const int64_t row_length=aligner_width+1;
-        const int64_t block_tokens=padded_height*row_length+2+(padded_height/2*row_length%2)*2;
-        require(block_tokens+3<=impl_->config.max_image_tokens,"patch grid exceeds image token budget");
+        const int64_t block_tokens=aligner_height*(aligner_width+1)+2;
+        require(block_tokens<=impl_->config.max_image_tokens,"patch grid exceeds image token budget");
         require(patches.size()==size_t(n)*588,"patch count/shape mismatch");
         require(!detail::hip_bias_workspace(impl_->backend) || n>=16,
                 "HIP source-order vision normalization requires at least 16 patches");
@@ -443,7 +475,7 @@ bool VisionRuntime::encode(const std::vector<float> & patches,PatchGrid grid,Vis
             result.embeddings=impl_->execute(g,input,x,y,observer);
         }
         for(float value:result.embeddings) require(std::isfinite(value),"non-finite vision output");
-        result.rows=int(rows); result.columns=4096; output=std::move(result);
+        result.rows=int(rows); result.columns=impl_->config.language_dimension; output=std::move(result);
         return true;
     } catch(const std::exception & e) { error=e.what(); return false; }
 }
@@ -452,13 +484,13 @@ bool VisionRuntime::sentinel(Sentinel identity,std::vector<float> & output,std::
     if(!impl_) { error="vision runtime is not loaded"; return false; }
     const char * name=nullptr;
     switch(identity) {
-        case Sentinel::Start: name="image_start"; break; case Sentinel::Pad: name="image_pad"; break;
+        case Sentinel::Start: name="image_start"; break; case Sentinel::Pad: output.assign(impl_->config.language_dimension,0.f); return true;
         case Sentinel::Newline: name="image_newline"; break; case Sentinel::End: name="image_end"; break;
         default: error="invalid sentinel identity"; return false;
     }
-    std::vector<ggml_bf16_t> raw(4096);
+    std::vector<ggml_bf16_t> raw(impl_->config.language_dimension);
     ggml_backend_tensor_get(impl_->weight(name),raw.data(),0,raw.size()*sizeof(ggml_bf16_t));
-    output.resize(4096);
+    output.resize(raw.size());
     ggml_bf16_to_fp32_row(raw.data(),output.data(),int64_t(raw.size()));
     return true;
 }

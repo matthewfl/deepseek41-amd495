@@ -80,14 +80,6 @@ PreprocessStatus grid_tokens(
         !checked_add(tokens, 2, tokens)) {
         return fail(PreprocessError::ResizePlanFailed, "layout token count overflow");
     }
-    if ((rows & 1U) != 0 && !checked_add(tokens, row_len, tokens)) {
-        return fail(PreprocessError::ResizePlanFailed, "layout row padding overflow");
-    }
-    const std::uint64_t trailing = (((rows + 1) / 2) * row_len % 2) * 2;
-    if (!checked_add(tokens, trailing, tokens)) {
-        return fail(PreprocessError::ResizePlanFailed, "layout tail padding overflow");
-    }
-
     result.rows = static_cast<std::uint32_t>(rows);
     result.cols = static_cast<std::uint32_t>(cols);
     result.tokens = tokens;
@@ -118,15 +110,12 @@ PreprocessStatus solve_resize_ratio(
     if (max_width_float < 1.0) {
         const std::uint64_t max_width = 1;
         std::uint64_t max_height = (max_tokens - 2) / (max_width + 1);
-        if ((max_height & 1U) != 0) {
-            --max_height;
-        }
         solved_width = max_width * stride;
         solved_height = max_height * stride;
-    } else if (max_height_float < 2.0) {
-        const std::uint64_t max_height = 2;
+    } else if (max_height_float < 1.0) {
+        const std::uint64_t max_height = 1;
         const std::uint64_t max_width = (max_tokens - 2) / max_height - 1;
-        if (max_width <= 1) {
+        if (max_width == 0) {
             return fail(PreprocessError::ResizePlanFailed,
                         "resize budget cannot represent a wide image");
         }
@@ -135,9 +124,6 @@ PreprocessStatus solve_resize_ratio(
     } else {
         const auto max_width = static_cast<std::uint64_t>(std::floor(max_width_float));
         auto max_height = static_cast<std::uint64_t>(std::floor(max_height_float));
-        if ((max_height & 1U) != 0) {
-            --max_height;
-        }
         if (max_width == 0 || max_height == 0) {
             return fail(PreprocessError::ResizePlanFailed, "resize solver produced an empty grid");
         }
@@ -305,7 +291,7 @@ PreprocessStatus validate_config(const PreprocessConfig & config) {
         config.normalization_mean != expected.normalization_mean ||
         config.normalization_std != expected.normalization_std) {
         return fail(PreprocessError::InvalidConfig,
-                    "preprocessing config does not match the fixed DeepSeek-V4 vision recipe");
+                    "preprocessing config does not match the fixed DeepSeek-V4.1-Flash-1017 vision recipe");
     }
     return ok();
 }
@@ -344,14 +330,14 @@ PreprocessStatus plan_image(
         return status;
     }
 
-    const bool direct_resize =
+    const bool direct_resize = config.max_aspect_ratio != 0 &&
         static_cast<std::uint64_t>(width) >=
         static_cast<std::uint64_t>(height) * config.max_aspect_ratio;
     std::uint64_t planned_width = width;
     std::uint64_t planned_height = height;
     const std::uint64_t max_width =
         static_cast<std::uint64_t>(height) * config.max_aspect_ratio;
-    if (planned_width > max_width) {
+    if (config.max_aspect_ratio != 0 && planned_width > max_width) {
         planned_width = max_width;
     }
 
@@ -387,30 +373,13 @@ PreprocessStatus plan_image(
         return status;
     }
 
-    const std::uint32_t reserved = config.compress_pad_to - 1;
-    if (config.max_tokens <= reserved + 2) {
-        return fail(PreprocessError::InvalidConfig, "token budget cannot hold image sentinels");
-    }
-    const std::uint32_t image_budget = config.max_tokens - reserved;
-    std::uint32_t solver_budget = image_budget;
-    std::uint32_t attempts = 0;
-    while (grid.tokens > image_budget) {
-        if (solver_budget <= 2 || ++attempts > config.max_tokens) {
-            return fail(PreprocessError::ResizePlanFailed,
-                        "could not solve image dimensions within the token budget");
-        }
+    if (grid.tokens > config.max_tokens) {
         if (const auto status = solve_resize_ratio(
                 static_cast<std::uint32_t>(planned_height),
-                static_cast<std::uint32_t>(planned_width),
-                solver_budget,
-                config,
-                best_height,
-                best_width,
-                grid);
-            !status) {
-            return status;
-        }
-        --solver_budget;
+                static_cast<std::uint32_t>(planned_width), config.max_tokens,
+                config, best_height, best_width, grid); !status) return status;
+        if (grid.tokens > config.max_tokens)
+            return fail(PreprocessError::ResizePlanFailed, "resize solver exceeds image token budget");
     }
 
     std::uint64_t output_pixels = 0;
@@ -442,61 +411,27 @@ PreprocessStatus build_image_layout(
         return fail(PreprocessError::InvalidDimensions, "aligner grid dimensions must be positive");
     }
 
-    const std::uint64_t leading_pad =
-        config.compress_pad_to - 1 - start_position % config.compress_pad_to;
-    const std::uint64_t padded_rows =
-        static_cast<std::uint64_t>(aligner_rows) + (aligner_rows % 2);
-    const std::uint64_t row_length = static_cast<std::uint64_t>(aligner_cols) + 1;
-    std::uint64_t body_size = 0;
-    if (!checked_mul(padded_rows, row_length, body_size)) {
-        return fail(PreprocessError::TokenBudgetExceeded, "layout body size overflow");
-    }
-    const std::uint64_t trailing_pad = (padded_rows / 2 * row_length % 2) * 2;
-    std::uint64_t total = 0;
-    if (!checked_add(leading_pad, 1, total) || !checked_add(total, body_size, total) ||
-        !checked_add(total, trailing_pad, total) || !checked_add(total, 1, total)) {
-        return fail(PreprocessError::TokenBudgetExceeded, "layout token count overflow");
-    }
-    if (total > config.max_tokens) {
-        std::ostringstream message;
-        message << "image layout needs " << total << " tokens, limit is " << config.max_tokens;
-        return fail(PreprocessError::TokenBudgetExceeded, message.str());
-    }
-    std::uint64_t block_end = 0;
-    std::uint64_t visible_begin = 0;
-    if (!checked_add(start_position, total, block_end) ||
-        !checked_add(start_position, leading_pad, visible_begin)) {
+    std::uint64_t row_length = 0, body_size = 0, total = 0, block_end = 0;
+    if (!checked_add(aligner_cols, 1, row_length) ||
+        !checked_mul(aligner_rows, row_length, body_size) ||
+        !checked_add(body_size, 2, total) || total > config.max_tokens)
+        return fail(PreprocessError::TokenBudgetExceeded, "image layout exceeds token budget");
+    if (!checked_add(start_position, total, block_end))
         return fail(PreprocessError::PositionOverflow, "absolute image span overflow");
-    }
-
-    layout.types.clear();
-    layout.permutation.clear();
-    layout.types.reserve(static_cast<std::size_t>(total));
-    layout.permutation.reserve(static_cast<std::size_t>(aligner_rows) * aligner_cols);
-    layout.types.insert(layout.types.end(), static_cast<std::size_t>(leading_pad),
-                        ImageTokenType::Pad);
-    layout.types.push_back(ImageTokenType::Start);
-
-    for (std::uint64_t pair = 0; pair < padded_rows / 2; ++pair) {
-        for (std::uint64_t column = 0; column < row_length; ++column) {
-            for (std::uint64_t within_pair = 0; within_pair < 2; ++within_pair) {
-                const std::uint64_t row = pair * 2 + within_pair;
-                if (row < aligner_rows && column < aligner_cols) {
-                    layout.types.push_back(ImageTokenType::Image);
-                    layout.permutation.push_back(static_cast<std::int64_t>(
-                        row * aligner_cols + column));
-                } else if (row < aligner_rows && column == aligner_cols) {
-                    layout.types.push_back(ImageTokenType::Newline);
-                } else {
-                    layout.types.push_back(ImageTokenType::Pad);
-                }
-            }
+    ImageLayout result;
+    result.types.reserve(static_cast<std::size_t>(total));
+    result.permutation.reserve(static_cast<std::size_t>(aligner_rows) * aligner_cols);
+    result.types.push_back(ImageTokenType::Start);
+    for (std::uint64_t row = 0; row < aligner_rows; ++row) {
+        for (std::uint64_t col = 0; col < aligner_cols; ++col) {
+            result.types.push_back(ImageTokenType::Image);
+            result.permutation.push_back(static_cast<std::int64_t>(row * aligner_cols + col));
         }
+        result.types.push_back(ImageTokenType::Newline);
     }
-    layout.types.insert(layout.types.end(), static_cast<std::size_t>(trailing_pad),
-                        ImageTokenType::Pad);
-    layout.types.push_back(ImageTokenType::End);
-    layout.span = {start_position, visible_begin, block_end, block_end};
+    result.types.push_back(ImageTokenType::End);
+    result.span = {start_position, start_position, block_end, block_end};
+    layout = std::move(result);
     return ok();
 }
 

@@ -13,10 +13,10 @@ namespace luce::vision {
 struct PreprocessConfig {
     std::uint32_t patch_size = 14;
     std::uint32_t downsample_ratio = 3;
-    std::uint32_t max_tokens = 384;
-    std::uint64_t min_pixels = 147456;
-    std::uint32_t max_aspect_ratio = 8;
-    std::uint32_t compress_pad_to = 4;
+    std::uint32_t max_tokens = 1024;
+    std::uint64_t min_pixels = 295936;
+    std::uint32_t max_aspect_ratio = 0;
+    std::uint32_t compress_pad_to = 1;
     std::uint32_t vocab_size = 129280;
     float normalization_mean = 0.5F;
     float normalization_std = 0.5F;
@@ -33,10 +33,11 @@ struct PreprocessLimits {
 
 enum class ImageTokenType : std::int64_t {
     Start = 0,
-    Pad = 1,
-    Image = 2,
-    Newline = 3,
-    End = 4,
+    Image = 1,
+    Newline = 2,
+    End = 3,
+    // Retained as an API rejection value; V4.1 emits no padding tokens.
+    Pad = 4,
 };
 
 struct ResizePlan {

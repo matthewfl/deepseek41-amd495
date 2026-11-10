@@ -11,8 +11,8 @@ namespace luce::vision {
 
 struct VisionConfig {
     int layers = 32, dimension = 1024, heads = 16, intermediate = 2816;
-    int patch_size = 14, downsample = 3, language_dimension = 4096, vocabulary = 129280;
-    int max_image_tokens = 384;
+    int patch_size = 14, downsample = 3, language_dimension = 5120, vocabulary = 129280;
+    int max_image_tokens = 1024;
     float rope_theta = 10000.0f, rms_epsilon = 1e-6f;
 };
 struct PatchGrid { int height, width; };
@@ -36,6 +36,9 @@ public:
     ~VisionRuntime();
     VisionRuntime(const VisionRuntime &) = delete;
     VisionRuntime & operator=(const VisionRuntime &) = delete;
+    // Metadata/range validation only: no backend, weight upload or full payload read.
+    static bool validate_artifact(const std::string & path, int language_dimension,
+                                  int vocabulary, std::string & error);
     bool load(const std::string & path, ggml_backend_t backend,
               int language_dimension, int vocabulary, std::string & error);
     bool encode(const std::vector<float> & channel_major_patches, PatchGrid grid,
