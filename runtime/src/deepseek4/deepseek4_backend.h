@@ -233,6 +233,7 @@ private:
     std::unique_ptr<vision::VisionRuntime> vision_;
     bool lazy_vision_ = false;
     std::chrono::steady_clock::time_point vision_last_used_{};
+    std::atomic<uint64_t> vision_backend_workspace_bytes_{0};
     std::atomic<uint64_t> vision_loads_{0}, vision_unloads_{0}, vision_resident_bytes_{0};
     // Owned backend for the vision encoder when --mmproj-device names a GPU
     // other than the target's; null when the encoder shares backend_.
@@ -370,6 +371,7 @@ private:
                    const DeepSeek4ImagePrompt * images = nullptr,
                    int prefix_tokens = 0,
                    const std::vector<int> & restore_points = {});
+    bool validate_vision_image_biases();
     bool load_vision();
     bool ensure_vision_loaded(std::string & error);
     bool maintain_vision_residency();

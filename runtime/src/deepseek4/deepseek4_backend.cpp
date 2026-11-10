@@ -2113,6 +2113,8 @@ bool DeepSeek4Backend::materialize_images(const std::shared_ptr<const DeepSeek4I
 bool DeepSeek4Backend::init_single_gpu_vision() {
     if (cfg_.mmproj_path.empty()) return true;
     if (lazy_vision_) {
+        if (!validate_vision_image_biases()) return false;
+        vision_backend_workspace_bytes_.store(vision::detail::hip_bias_workspace(backend_));
         std::string error;
         if (!vision::VisionRuntime::validate_artifact(cfg_.mmproj_path, w_.n_embd, w_.n_vocab, error)) {
             std::fprintf(stderr, "[deepseek4] vision artifact rejected: %s\n", error.c_str());
@@ -2158,6 +2160,7 @@ bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
     auto registry = w_.adaptive_runtime;
     bool transition = false;
     try {
+        cancel_sequence_quality(); // Owner-held private leases cannot drain themselves.
         ggml_backend_synchronize(backend_);
         if (registry) {
             // Covers BF16 weights, bounded encoder arena and library workspace.
@@ -2180,6 +2183,9 @@ bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
         return true;
     } catch (const std::exception & exception) {
         error = exception.what();
+        // Failed construction may already have submitted copies. Retire both
+        // owners before dropping any successfully published weight buffers.
+        ggml_backend_synchronize(vision_backend_ ? vision_backend_ : backend_);
         vision_.reset();
         if (transition) {
             try { registry->finish_optional_owner_control_transition(); }
@@ -2201,16 +2207,46 @@ bool DeepSeek4Backend::maintain_vision_residency() {
     if (w_.adaptive_runtime) pressure = w_.adaptive_runtime->maintenance_snapshot().memory_decision.severe;
 #endif
     if (!expired && !pressure) return false;
-    ggml_backend_synchronize(vision_backend_ ? vision_backend_ : backend_);
-    release_vision();
-    vision_resident_bytes_.store(0);
-    ++vision_unloads_;
-    std::fprintf(stderr, "[deepseek4] released idle vision encoder (%s)\n", pressure ? "memory pressure" : "idle");
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto registry = w_.adaptive_runtime;
+    bool transition = false;
+    try {
+        cancel_sequence_quality(); // Retire same-owner private buffers before the gate.
+        ggml_backend_synchronize(backend_);
+        if (vision_backend_) ggml_backend_synchronize(vision_backend_);
+        if (registry) {
+            registry->begin_optional_owner_control_transition(0);
+            transition = true;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+            while (!registry->mtp_transition_quiescent()) {
+                if (std::chrono::steady_clock::now() >= deadline)
+                    throw std::runtime_error("vision retirement could not drain maintenance owners");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        }
+        release_vision();
+        if (transition) registry->finish_optional_owner_control_transition();
+        transition = false;
+        vision_resident_bytes_.store(0);
+        ++vision_unloads_;
+        std::fprintf(stderr, "[deepseek4] released idle vision encoder (%s)\n", pressure ? "memory pressure" : "idle");
+    } catch (const std::exception & error) {
+        // Retain weights if drain failed. A failed finish cannot reopen serving
+        // using a stale physical-memory epoch; fail closed until teardown.
+        if (transition) {
+            try { registry->finish_optional_owner_control_transition(); }
+            catch (...) { registry->poison_inference(); }
+        }
+        std::fprintf(stderr, "[deepseek4] vision retirement failed: %s\n", error.what());
+        return false;
+    }
+#else
+    return false;
+#endif
     return true;
 }
 
-bool DeepSeek4Backend::load_vision() {
-    if (cfg_.mmproj_path.empty()) return true;
+bool DeepSeek4Backend::validate_vision_image_biases() {
     // The projector checks the decoder's width and vocabulary when it loads.
     // Here: every layer carries a finite F32[n_expert] image router bias.
     std::vector<float> values(size_t(w_.n_expert));
@@ -2227,6 +2263,12 @@ bool DeepSeek4Backend::load_vision() {
             return false;
         }
     }
+    return true;
+}
+
+bool DeepSeek4Backend::load_vision() {
+    if (cfg_.mmproj_path.empty()) return true;
+    if (!validate_vision_image_biases()) return false;
     if (cfg_.mmproj_gpu >= 0 && cfg_.mmproj_gpu != cfg_.device.gpu && !vision_backend_) {
         // The encoder only hands host rows to the decoder, so it can run on a
         // faster idle GPU (an R9700 next to a Strix Halo holding the model).
@@ -4238,7 +4280,7 @@ bool DeepSeek4Backend::init_hybrid_model() {
         return false;
     }
 
-    if (!load_vision()) return false;
+    if (!init_single_gpu_vision()) return false;
 
     std::string err;
     const int max_ctx = cfg_.max_ctx > 0 ? cfg_.max_ctx : 8192;
@@ -5780,6 +5822,7 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
     nlohmann::json out = nlohmann::json::object();
     out["vision"] = {{"enabled", image_capable_}, {"on_demand", lazy_vision_},
         {"resident_weight_bytes", vision_resident_bytes_.load()},
+        {"retained_backend_workspace_bytes", vision_backend_workspace_bytes_.load()},
         {"loads", vision_loads_.load()}, {"unloads", vision_unloads_.load()},
         {"idle_timeout_seconds", 60}};
     out["cohort_mxfp8_hilo"] = {
