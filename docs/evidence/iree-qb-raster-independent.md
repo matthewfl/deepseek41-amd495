@@ -61,6 +61,17 @@ readiness gate is0x1eb8 `vmcnt(4)`, immediately before publishing v218..v221 at
 Further gates are0x1ec4/1ee0/1eec/1f00. Packet readiness and wait preissue fields
 must be measured separately from load issue→wait-attempt lead.
 
+The capture agent's accepted-wave extractor checks all eight packet/load/store
+obligations, with39 occurrences/wave and exactly32 intervening WMMA/two barriers
+per load→gate. Independently recomputing **all** first-gate X0x1c40 records
+reproduces8034 baseline/7995 mapped events exactly: mean load-issue→wait-attempt
+lead4561.39→4065.64 ticks, while mean extra wait3145.97→727.04. Thus reduced wait
+does not come from more in-wave prefetch lead. The first shared gate cannot
+assign its delay uniquely to X or W. The remaining gates' mean stalls likewise
+fall34.24/199.83/86.65/85.51→19.55/17.96/15.33/16.26. Do not add the shared gate
+four times just because four packet records refer to it. Eighteen independently
+retained timestamp examples span first/middle/last waves and stages0/19/38.
+
 The first steady gate's pooled median is2175.5→2 ticks; mean3145.97→727.04,
 with mapped p90 still2852.6 and maximum14925. Other steady gates have mapped
 median0. This is reduced exposed VMEM readiness with a substantial tail, not a
@@ -120,6 +131,11 @@ old hypothesis that a longer arithmetic prefetch lead alone explains the gap.
 It does not yet justify a substantial additional mapped-kernel architecture or
 production integration. Packet-level lead/actual-wait analysis is owned by the
 capture agent and should be read alongside this independent temporal partition.
+
+The compact [phase receipt](iree-qb-raster-independent/phase-summary.json) retains
+accepted populations, quantiles, per-PC waits, partition closure and raw/code
+hashes. The [packet cross-check](iree-qb-raster-independent/packet-crosscheck.json)
+retains sampled timestamps after independently checking all first-gate records.
 
 Reproduce CPU analysis:
 `python3 bench/audit_iree_qb_raster_pair.py ~/.cache/ds41-runs/iree-qb-late-raster-v1`.
