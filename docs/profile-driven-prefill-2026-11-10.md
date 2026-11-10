@@ -153,3 +153,20 @@ it 1.49% slower. It fails the complete-cost gate; no Q_B compilation or tile
 sweep follows. The [same-trace dense-role census](evidence/current-four128k-20261110/README.md#dense-roles-in-this-same-trace)
 also limits output-B itself to 4.94% of instrumented wall. We will not mistake
 an isolated 16% GEMM gain for a 16% engine gain.
+
+## Calibrated physical DDR result
+
+The [completed UMC measurement](evidence/umc-calibrated-profile-v1/README.md)
+passed known-byte calibration, every child correctness check and verified
+counter restoration. Streaming reads reached 239–241 GB/s; streaming writes
+about 224–225 GB/s in the unchanged power mode. Replayed FFN BIG kernels used
+only 11–26 GB/s, Q_B GEMM about 41–42 GB/s and output-B GEMM about 27 GB/s.
+Real pinned noncoherent expert payloads behaved similarly to ordinary GPU
+payload allocations. No large backing-allocation penalty was exposed.
+
+This closes aggregate DDR saturation as the explanation for these warm fixture
+delays. It does not exclude cache delivery or memory latency, and does not
+measure changing-layer whole-server traffic. Existing packet assembly,
+lookup and LDS dependency traces remain the relevant source of the next
+instruction/data-delivery hypothesis. No new serving TPS improvement or
+production optimization is claimed from this measurement.
