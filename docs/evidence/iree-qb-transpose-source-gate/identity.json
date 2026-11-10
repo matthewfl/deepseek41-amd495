@@ -1,0 +1,16 @@
+{
+  "optimized.ll": {
+    "baseline": "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.optimized.ll",
+    "candidate": "/home/llm-server/.cache/ds41-runs/iree-qb-transpose-source-v1/dump/module_qb_dispatch_0_rocm_hsaco_fb.optimized.ll",
+    "baseline_sha256": "048946049d36d6aeee140a80b36ea3efc681761861321755c7bbee38ae72eec8",
+    "candidate_sha256": "048946049d36d6aeee140a80b36ea3efc681761861321755c7bbee38ae72eec8",
+    "identical": true
+  },
+  "hsaco": {
+    "baseline": "/home/llm-server/.cache/ds41-runs/iree-qb-compile-v2/dump/module_qb_dispatch_0_rocm_hsaco_fb.hsaco",
+    "candidate": "/home/llm-server/.cache/ds41-runs/iree-qb-transpose-source-v1/dump/module_qb_dispatch_0_rocm_hsaco_fb.hsaco",
+    "baseline_sha256": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
+    "candidate_sha256": "caccdc98aad160fb9d1a5483a5c7440cb7cd0273fb6d668b1efca21ec709779c",
+    "identical": true
+  }
+}
