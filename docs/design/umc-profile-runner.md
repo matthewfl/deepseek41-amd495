@@ -35,6 +35,16 @@ match, effective/permitted/ambient capabilities must be zero, and no inherited
 MSR descriptor may be present. Credentials are checked before the first GO.
 No privileged daemon or broadly accessible MSR device is installed.
 
+A job can additionally require `required_maps`, a map from exact expected DSO
+realpaths to SHA256 hashes. Before its first GO, the runner reads the child's
+actual `/proc/PID/maps`, requires every expected path, checks inode/device identity
+against that file, and hashes the actual expected file bytes. Missing paths, hash
+mismatches, deleted/replaced mappings or an alternate mapped version of the same
+library are rejected. The raw maps and verified mapping records are retained. No
+nearby directory or matching basename substitutes for the required realpath. Every
+required map must also be present in the job's frozen file pins.
+
+
 ## Exact phase protocol
 
 Child stdout carries JSON lines only; ordinary diagnostic output goes to a
@@ -97,6 +107,7 @@ python3 -m unittest discover -s tests -p test_umc_profile_runner.py -v
 
 The suite checks all64 busy-counter cases, fixed48-slot programming, partial
 writes, signal handling, failed restoration, snapshot failures, nonmonotonic
-counts, credentials/descriptors, protocol/watchdogs, abnormal exit and complete
+counts, credentials/descriptors, exact mapped-DSO checks, early constructor
+failures, protocol/watchdogs, abnormal exit and complete
 main-flow restoration-before-cleanup. A failing mocked calibration also proves
 that later jobs do not start.

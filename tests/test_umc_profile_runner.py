@@ -145,6 +145,39 @@ class Tests(unittest.TestCase):
                 self.assertEqual(result,0 if failure is None and gate_pass else 2)
                 self.assertEqual(len(report['jobs']),2 if failure is None and gate_pass else 1)
                 self.assertIn('cleanup',FakeChild.events)
+    def test_early_child_constructor_failures_cleanup(self):
+        for failure in ('pins','identity'):
+            child=p.Child.__new__(p.Child)
+            with patch.object(p,'verify_pins',side_effect=ValueError('bad pins') if failure=='pins' else None),patch.object(p,'identity',side_effect=RuntimeError('bad identity')),patch.object(p.subprocess,'Popen') as spawn:
+                with self.assertRaises((ValueError,RuntimeError)):
+                    child.__init__({'pins':{'/fixture':'x'},'argv':['/fixture']},pathlib.Path('/unused'))
+                child.cleanup()
+                spawn.assert_not_called()
+            self.assertIsNone(child.process);self.assertIsNone(child.selector);self.assertIsNone(child.log)
+    def test_exact_mapped_DSO_paths_hashes_and_inodes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=pathlib.Path(directory);library=root/'libexample.so.1';library.write_bytes(b'known DSO')
+            digest=hashlib.sha256(library.read_bytes()).hexdigest();stat=library.stat()
+            device=f'{p.os.major(stat.st_dev):02x}:{p.os.minor(stat.st_dev):02x}'
+            row=f'1000-2000 r-xp 00000000 {device} {stat.st_ino} {library}\n'
+            with patch.object(pathlib.Path,'read_text',return_value=row):
+                receipt=p.child_loaded_maps(123,{str(library):digest})
+                self.assertEqual(receipt['required'][0]['actual_sha256'],digest)
+                with self.assertRaises(RuntimeError):p.child_loaded_maps(123,{str(library):'0'*64})
+            with patch.object(pathlib.Path,'read_text',return_value=''):
+                with self.assertRaises(RuntimeError):p.child_loaded_maps(123,{str(library):digest})
+            with patch.object(pathlib.Path,'read_text',return_value=row.replace(str(stat.st_ino),str(stat.st_ino+1))):
+                with self.assertRaises(RuntimeError):p.child_loaded_maps(123,{str(library):digest})
+            alternate=root/'other'/'libexample.so.9'
+            with patch.object(pathlib.Path,'read_text',return_value=row+row.replace(str(library),str(alternate))):
+                with self.assertRaises(RuntimeError):p.child_loaded_maps(123,{str(library):digest})
+    def test_map_mismatch_precedes_counter_start_and_GO(self):
+        job={'name':'calibration','phases':[{'name':'x','timeout_s':1}],'startup_timeout_s':1,'exit_timeout_s':1,'pins':{},'required_maps':{'/libmissing.so':'0'*64}}
+        d=FakeDevice();owner=p.CounterOwner(d);owner.save();FakeChild.device=d;FakeChild.failure=None;FakeChild.events=[]
+        with patch.object(p,'child_loaded_maps',side_effect=RuntimeError('missing expected DSO')):
+            with self.assertRaises(RuntimeError):p.run_job(job,owner,FakeChild,credential_check=lambda *_:{'ok':True})
+        self.assertFalse(d.writes);self.assertNotIn('GO',FakeChild.events)
+        owner.restore();FakeChild.last.cleanup()
     def test_child_done_validation_and_wrong_order(self):
         # Exercise actual JSON decoder without opening subprocesses or sockets.
         child=p.Child.__new__(p.Child);child.history=[];child.total_output=0

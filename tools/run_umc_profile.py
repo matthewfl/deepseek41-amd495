@@ -124,8 +124,43 @@ def child_credentials(pid,groups):
     return {'uids':uids,'gids':gids,'groups':actual_groups,'MSR_fds_inherited':False,
             'CapEff':fields.get('CapEff'),'CapPrm':fields.get('CapPrm'),'CapAmb':fields.get('CapAmb')}
 
+def child_loaded_maps(pid,required):
+    """Exact expected real paths, inode/device identity and bytes; no basename substitution."""
+    text=pathlib.Path(f'/proc/{pid}/maps').read_text()
+    rows=[]
+    for line in text.splitlines():
+        fields=line.split(None,5)
+        if len(fields)!=6 or not fields[5].startswith('/'):continue
+        address,perms,offset,device,inode,path=fields
+        rows.append({'range':address,'perms':perms,'offset':offset,'device':device,
+                     'inode':int(inode),'path':path})
+    result={'raw_proc_maps':text,'required':[]}
+    for name,expected in required.items():
+        path=pathlib.Path(name)
+        if not path.is_absolute() or str(path.resolve(strict=True))!=name:
+            raise ValueError('required_maps keys must be exact existing real paths: '+name)
+        matches=[r for r in rows if r['path']==name]
+        if not matches:raise RuntimeError('Required DSO is not actually mapped: '+name)
+        stat=path.stat()
+        for row in matches:
+            major,minor=(int(v,16) for v in row['device'].split(':'))
+            if row['inode']!=stat.st_ino or os.makedev(major,minor)!=stat.st_dev:
+                raise RuntimeError('Mapped DSO inode/device differs from pinned file: '+name)
+        digest=hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest!=expected:raise RuntimeError('Mapped DSO hash mismatch: '+name)
+        # Another version of the same library would make the implementation ambiguous.
+        family=path.name.split('.so')[0]+'.so'
+        alternatives={r['path'] for r in rows if pathlib.Path(r['path']).name.split('.so')[0]+'.so'==family and r['path']!=name}
+        if alternatives:raise RuntimeError('Unexpected alternate mapped DSO for '+name+': '+repr(sorted(alternatives)))
+        result['required'].append({'expected_realpath':name,'expected_sha256':expected,
+                                   'actual_sha256':digest,'mappings':matches})
+    return result
+
 class Child:
     def __init__(self,job,log_path):
+        # main tracks __new__ before construction; cleanup must work after any early failure.
+        self.process=None;self.selector=None;self.log=None;self.finished=False
+        self.buffer=b'';self.total_output=0;self.history=[]
         verify_pins(job['pins'])
         if not job.get('argv') or not pathlib.Path(job['argv'][0]).is_absolute() or job['argv'][0] not in job['pins']:
             raise ValueError('Absolute pinned executable required')
@@ -134,7 +169,6 @@ class Child:
             os.setgroups(self.groups);os.setgid(self.user.pw_gid);os.setuid(self.user.pw_uid)
         env={'HOME':self.user.pw_dir,'USER':'llm-server','LOGNAME':'llm-server','PATH':'/usr/bin:/bin','LANG':'C'}
         env.update(job.get('environment',{}))
-        self.process=None;self.selector=None;self.finished=False
         self.log=log_path.open('xb')
         self.process=subprocess.Popen(job['argv'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,
                                       env=env,preexec_fn=demote,start_new_session=True,close_fds=True)
@@ -177,7 +211,7 @@ class Child:
         # Called only AFTER counter restoration, even on protocol or watchdog failure.
         if self.process is None or self.finished:
             if self.selector is not None:self.selector.close()
-            if hasattr(self,'log'):self.log.close()
+            if self.log is not None:self.log.close()
             return
         try:os.killpg(self.process.pid,signal.SIGTERM)
         except ProcessLookupError:pass
@@ -199,7 +233,9 @@ def run_job(job,owner,child_factory,credential_check=None,result=None):
         phase=spec['name']
         ready=child.receive('READY',phase,job['startup_timeout_s'])
         if not credentials_checked:
-            result['credentials']=credential_check(child.process.pid,child.groups);credentials_checked=True
+            result['credentials']=credential_check(child.process.pid,child.groups)
+            if job.get('required_maps'):result['loaded_maps']=child_loaded_maps(child.process.pid,job['required_maps'])
+            credentials_checked=True
         partial={'phase':phase,'READY':ready};result['phases'].append(partial)
         owner.start()
         start=owner.snapshot();partial['start_snapshot']=start
@@ -226,6 +262,10 @@ def validate_plan(plan):
         names.add(job['name'])
         for key in ('startup_timeout_s','exit_timeout_s'):
             if not 0<float(job[key])<=120:raise ValueError('Invalid bounded job timeout')
+        maps=job.get('required_maps',{})
+        if not isinstance(maps,dict):raise ValueError('required_maps must be a realpath-to-hash map')
+        resolved_pins={str(pathlib.Path(k).resolve()):v for k,v in job['pins'].items()}
+        if any(resolved_pins.get(k)!=v for k,v in maps.items()):raise ValueError('Every required_maps entry must also be pinned')
         if not isinstance(job.get('required_pass'),dict) or not job['required_pass']:raise ValueError('A frozen nonempty required_pass oracle map is required')
         phases=job.get('phases',[])
         if not phases or len(phases)>32 or len({p['name'] for p in phases})!=len(phases):raise ValueError('Invalid phases')
