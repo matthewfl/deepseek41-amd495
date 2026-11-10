@@ -25,10 +25,9 @@ retain activation precision, adaptive policy and balanced power mode.
 [Current profile](docs/current-four-stream-profile.md) ·
 [Performance status and next steps](docs/performance-handoff.md).
 
-The adaptive concurrent server currently supports **text input only**. The next
-planned phase is [V4.1 vision integration](docs/vision-integration-handoff.md);
-it has not started. The inherited vision path needs checkpoint-specific changes
-as well as adaptive-serving integration.
+V4.1 image support is being integrated and qualified. Checkpoint preparation,
+encoder execution and lazy residency are implemented; full HTTP image serving
+is still under test. See [vision status](docs/vision.md) for current limits.
 
 ## Quick start
 

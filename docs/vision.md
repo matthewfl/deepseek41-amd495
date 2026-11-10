@@ -1,0 +1,21 @@
+# Image inputs
+
+Vision work resumed on 10 November 2026. This page tracks implementation and qualification; image serving is not yet claimed complete.
+
+The public launcher prepares a separate BF16 vision artifact from the same official checkpoint used for language weights. `model.vision = true` enables the capability (the current default); `false` disables it. No separate model download is needed when the full official checkpoint is present. The encoder, aligner and markers contain 485268480 parameters and 970536960 weight bytes.
+
+Startup validates the artifact without loading encoder weights onto the GPU. The first image request loads them through the adaptive memory-owner gate. Requests retain their encoded image rows independently; encoder scratch is released after encoding. Weights are eligible for unloading after 60 seconds without image encoding, or severe host memory pressure. A later image request reloads them. Metrics under `backend.vision` report loads, unloads, resident weight bytes and retained backend workspace. Encoder unloading does not invalidate existing sequence KV.
+
+The HTTP interface uses `/v1/chat/completions`, with user content parts of type `text` and `image_url`. Initially use inline PNG/JPEG data URLs. Image-bearing requests use autoregressive decoding; text requests can still use MTP. Token-only prefix-cache export is disabled for image prefixes until image identity is represented safely.
+
+## Qualification in progress
+
+Small reference checks cover 109 image layouts, seven complete RGB/BF16 preprocessing cases and a medium-image encoder comparison against the official BF16 reference (final embedding NMSE approximately 1.30e-5). The medium encoder took approximately 0.95 seconds; the maximum 1024-image-token case took 18.59 seconds and used approximately 1.68 GB scratch. Those are component timings, not HTTP request latency.
+
+The initial full-server screen uses two slots and 73728 context capacity. The four-slot 401408-context image memory envelope remains unresolved and must not be advertised as qualified. The screen command is:
+
+```sh
+.venv/bin/python tools/qualify_vision.py --url http://127.0.0.1:8142 --output /tmp/vision-results.json
+```
+
+It exercises image colors, multiple images, OCR, text regression and idle unload/reload. Full model HTTP results, concurrency and cancellation qualification are pending.
