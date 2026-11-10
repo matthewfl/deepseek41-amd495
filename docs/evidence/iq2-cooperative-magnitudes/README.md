@@ -1,12 +1,15 @@
-# Cooperative unique-group IQ2 magnitudes: compile gate closed
+# Cooperative unique-group IQ2 magnitudes: complete GU control is negative
 
-**No GPU execution.** The final register-selection repair removes unintended
-addressable arrays, but the actual register allocator spills:256VGPR,
-28-byte private segment, six VGPR spills, eight scratch instructions. Production
-reference is253VGPR/private0/spills0. Both use55296B LDS. Stop before numerical
-or timing execution; no production source, dispatch or configuration changed.
-This is a failure of this compiled implementation, not proof that every
-cooperative decoder is impossible.
+**Qualified complete-GU timing is negative.** Unchanged v6 passes all numerical
+checks, but q128 is0.94615x and q341 is0.93580x versus current baseline. Both
+paired rounds lose in both cases, failing the predeclared1.20x follow-up gate.
+The final register-selection repair removes unintended addressable arrays;
+actual register allocation remains256VGPR/28B private/six spills versus
+baseline253/private0/spills0, with55296B LDS in both. The initial compile rejection
+below is retained as history; its zero-private heuristic was explicitly waived
+**before timing** rather than treated as a proven runtime failure. No production
+source, dispatch or configuration changed. This rejects this implementation in
+these fixtures, not every cooperative decoder or a hardware capability.
 
 ## Exact source mechanism and safety audit
 
@@ -83,7 +86,9 @@ selectors0x03020100/0x07060504 select second/first operands respectively. Generi
 O3 now has **zero allocas**. Actual LDS returns55296B, confirming the materialized
 array problem is fixed. Nevertheless actual scratch remains: stores at offsets
 0/8/16/20 and corresponding fixed-offset loads; six VGPR spill metadata entries
-corroborate genuine register allocation pressure. That is the final gate failure.
+corroborate genuine register allocation pressure. This was the initial compile
+gate failure; the pre-timing exception and actual comparison below supersede
+that stopping decision without erasing the resource evidence.
 
 ## Whole-K64 instruction accounting and materiality limit
 
@@ -106,15 +111,77 @@ together, and VOPD is one encoding. It does not turn into an issue-time fraction
 
 The genuine24→6 RNE reduction is offset by register selection, padding delivery,
 address/control and scratch. It is not a235-post-MMA-only decoder comparison.
-No net dynamic-issued reduction or credible1.20x whole-GU gain has been established;
-the resource gate already prohibits execution. No timing, correctness, physical
-traffic, complete-FFN or serving-TPS claim follows.
+At the original compile gate, no net dynamic-issued reduction or credible1.20x
+whole-GU gain had been established. The subsequently authorized unchanged-v6
+test below measures complete cost and fails that gain gate; static counts do
+not explain away its negative result. No physical traffic, complete-FFN or
+serving-TPS claim follows.
 
 The prepared host fixture retains the qualified nonperiodic eight-expert q128/
 q341 inputs,20 distinct K256 base halves/row, CPU-decoded BF16 full-word oracle,
 FP64 spots, F32/BF16 hidden full comparisons, poisoning and immutable checks.
 Its endpoint for any future timing would be the maintained clamped SwiGLU BF16
-hidden output, with original warmup/alternating windows. Those checks have **not
-been executed for this candidate**. Frozen HIP DSO is the current
+hidden output, with original warmup/alternating windows. Those checks now pass
+for unchanged v6 in both cases. Frozen HIP DSO is the current
 `02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c`;
 library/source/binary pins and terminal states are retained per artifact.
+
+## Pre-timing exception and unchanged actual test
+
+Parent decision `69a50e8b` precedes execution:256 versus253VGPR occupies the same
+rounded allocation class, and identical LDS gives no demonstrated residency loss.
+The four stores before the loop, three reload encodings within K64 (two b64,
+one b32) and final reload must be charged to complete operation instead of assumed
+fatal. The fixed candidate, numerical thresholds and1.20x-both-cases gate remain
+unchanged. `timing-plan.json` was written before execution and records that
+exception; original compile-gate failures are not rewritten as passes.
+
+Original execution34578 is terminal0; GDB inferiors1004606/q128 and1004653/q341
+exit normally. One shared nonblocking GPU flock covered both cases, released at
+terminal. Each GDB process had timeout120s/kill-after5s and return-child-result;
+the second case ran only after the first passed all checks. This was normal user
+execution, no sudo/MSR/root process. The runner's historical `root-ack` flag means
+the coordinating agent's acknowledgment, not a request for user/root permission.
+
+The actual fixture was unchanged SHA256
+`233ddbe0352ee27454b2236317e95e4bdaf3ebcdb1f2bd37dc9bf7531e91a108`.
+CPU `ldd -r` succeeded; GDB `start`/`info sharedlibrary` before continuing shows
+the pinned current HIP/base dependencies at the private artifact paths. All
+source, binary, device-object and DSO pins agree before/after both cases.
+Current baseline and candidate are embedded direct fixture kernels; this does
+not claim the private candidate was installed in the production DSO.
+
+Both cases compare every F32 result and BF16 hidden word with current baseline
+and the independently CPU-decoded BF16 operand reference. CPU decoding checks
+188743680 weight words/case;32 independent FP64 output spots pass at NMSE
+2.4114e-10/q128 and2.1531e-10/q341 against unchanged1e-9 maximum. BF16 hidden
+2359296/q128 and6285312/q341 words pass full bit equality, nonzero/finite and NaN
+poison checks before/after timing. All seven inputs retain exact bytes/FNV hashes.
+No tolerance, input, kernel, ordering or clamp changed after qualification.
+
+## Sustained whole-GU result
+
+The timed endpoint is maintained clamped SwiGLU **BF16 hidden output**: lookup,
+cooperative magnitude formation/publication, all LDS/scratch delivery, matrix
+work and activation/epilogue are included. Each arm warms for at least3s, then
+two ABBA rounds provide eight windows, each at least1s. All windows remain in
+the receipt; no retry, alternate kernel or extra tuning followed.
+
+|Case|Baseline median ms|v6 median ms|Speedup|Paired round speedups|
+|---|---:|---:|---:|---|
+|q128|2.276711|2.406298|0.946147x|0.952391x /0.945153x|
+|q341|5.921109|6.327355|0.935795x|0.940450x /0.925359x|
+
+Candidate latency rises5.69%/6.86%. Every candidate window is slower than every
+baseline window within its case. This supports a negative result for unchanged
+v6; it does not isolate losses from scratch, extra LDS, selection instructions,
+scheduling or clocks. Read-only50ms raw firmware telemetry is retained with
+hashes. Its1s filter crosses window boundaries and cannot supply clock-normalized
+or causal utilization claims. This synthetic eight-expert GU fixture is neither
+complete mixed FFN nor actual serving TPS.
+
+`timing-analysis.json`, `timing-result.json`, the predeclared plan and both raw GDB
+logs preserve the result. Full raw stdout timestamps/telemetry remain in the pinned
+artifact directory. Reproduce analysis only with existing
+`bench/analyze_iq2_selector_codebook_gu.py` against that artifact; a new execution
+requires a fresh output location and the same shared exclusion protocol.
