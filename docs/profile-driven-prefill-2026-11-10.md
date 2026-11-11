@@ -459,3 +459,14 @@ No tuning/integration/model run follows. The related
 conflict between query-wise weight reuse and head-wise KV reuse, before any
 projection-attention rewrite. A refreshed libstrix HEAD has no csrc delta.
 The current qualified untraced server baseline remains569.632TPS.
+
+## Exact work elimination: actual saved inputs
+
+A [CPU census of the real layer8/position2048 snapshot](evidence/actual-prefill-exact-reuse/README.md)
+validates all49,152 routes/descriptors and finds zero zero-weight routes and
+zero repeated or all-zero complete input rows in either8192-row BF16 plane.
+No full-row memoization or zero-route rewrite is justified by this sample.
+Hypothetically dropping the weakest1/2/3 experts removes median13.41%/27.58%/
+42.78% routing mass; this is not output error or a quality prediction.
+No approximate pruning is implemented, and no full128K or TPS extrapolation
+is made from this single historical band. Production remains unchanged.
