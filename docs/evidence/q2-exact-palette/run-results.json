@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "numerical",
+    "q": 128,
+    "returncode": 0,
+    "seconds": 1.2892203330993652,
+    "log_SHA256": "2ea5b3a568771fa154b90c9082309692d364093b41ae9fe50eaa480d592b8faa",
+    "full_pass": true
+  },
+  {
+    "mode": "numerical",
+    "q": 341,
+    "returncode": 0,
+    "seconds": 1.1898086071014404,
+    "log_SHA256": "89a8b19034b096c9f50596c79a45e1c1ebb3e2d3bc13d5072660505cf62730c4",
+    "full_pass": true
+  },
+  {
+    "mode": "timing",
+    "q": 128,
+    "returncode": 0,
+    "seconds": 15.152202606201172,
+    "log_SHA256": "7139011f009aa14b02d2ed049c7a71bf94f3348373d216e2cdc3fe4eddd3ad6e",
+    "full_pass": true
+  },
+  {
+    "mode": "timing",
+    "q": 341,
+    "returncode": 0,
+    "seconds": 15.35358738899231,
+    "log_SHA256": "e2150abdfd80b3419d47cde638e4eee63eaf4afb18378a5296bed4d1d13628d4",
+    "full_pass": true
+  }
+]

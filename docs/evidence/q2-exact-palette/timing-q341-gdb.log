@@ -1,0 +1,181 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+Temporary breakpoint 1 at 0x4880
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+
+Temporary breakpoint 1, 0x0000555555558880 in main ()
+process 1018463
+Mapped address spaces:
+
+Start Addr         End Addr           Size               Offset             Perms File 
+0x0000555555554000 0x0000555555556000 0x2000             0x0                r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/fixture 
+0x0000555555556000 0x000055555555d000 0x7000             0x2000             r-xp  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/fixture 
+0x000055555555d000 0x000055555555f000 0x2000             0x9000             r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/fixture 
+0x000055555555f000 0x0000555555560000 0x1000             0xa000             r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/fixture 
+0x0000555555560000 0x0000555555561000 0x1000             0xb000             rw-p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/fixture 
+0x0000555555561000 0x0000555555594000 0x33000            0x0                rw-p  [heap] 
+0x00007fff73200000 0x00007ffff3200000 0x80000000         0x0                rw-p   
+0x00007ffff3200000 0x00007ffff320f000 0xf000             0x0                r--p  /opt/rocm/lib/libhsa-runtime64.so.1.18.0 
+0x00007ffff320f000 0x00007ffff3365000 0x156000           0xf000             r-xp  /opt/rocm/lib/libhsa-runtime64.so.1.18.0 
+0x00007ffff3365000 0x00007ffff33e7000 0x82000            0x165000           r--p  /opt/rocm/lib/libhsa-runtime64.so.1.18.0 
+0x00007ffff33e7000 0x00007ffff33f1000 0xa000             0x1e7000           r--p  /opt/rocm/lib/libhsa-runtime64.so.1.18.0 
+0x00007ffff33f1000 0x00007ffff361f000 0x22e000           0x1f1000           rw-p  /opt/rocm/lib/libhsa-runtime64.so.1.18.0 
+0x00007ffff361f000 0x00007ffff3622000 0x3000             0x0                rw-p   
+0x00007ffff3800000 0x00007ffff3820000 0x20000            0x0                r--p  /usr/lib/libgfortran.so.5.0.0 
+0x00007ffff3820000 0x00007ffff3b4d000 0x32d000           0x20000            r-xp  /usr/lib/libgfortran.so.5.0.0 
+0x00007ffff3b4d000 0x00007ffff3b80000 0x33000            0x34d000           r--p  /usr/lib/libgfortran.so.5.0.0 
+0x00007ffff3b80000 0x00007ffff3b82000 0x2000             0x380000           r--p  /usr/lib/libgfortran.so.5.0.0 
+0x00007ffff3b82000 0x00007ffff3b83000 0x1000             0x382000           rw-p  /usr/lib/libgfortran.so.5.0.0 
+0x00007ffff3c00000 0x00007ffff3c24000 0x24000            0x0                r--p  /usr/lib/libc.so.6 
+0x00007ffff3c24000 0x00007ffff3d9f000 0x17b000           0x24000            r-xp  /usr/lib/libc.so.6 
+0x00007ffff3d9f000 0x00007ffff3e15000 0x76000            0x19f000           r--p  /usr/lib/libc.so.6 
+0x00007ffff3e15000 0x00007ffff3e19000 0x4000             0x214000           r--p  /usr/lib/libc.so.6 
+0x00007ffff3e19000 0x00007ffff3e1b000 0x2000             0x218000           rw-p  /usr/lib/libc.so.6 
+0x00007ffff3e1b000 0x00007ffff3e23000 0x8000             0x0                rw-p   
+0x00007ffff3e96000 0x00007ffff3eb5000 0x1f000            0x0                rw-p   
+0x00007ffff3eb5000 0x00007ffff3ec1000 0xc000             0x0                r--p  /usr/lib/libzstd.so.1.5.7 
+0x00007ffff3ec1000 0x00007ffff3f88000 0xc7000            0xc000             r-xp  /usr/lib/libzstd.so.1.5.7 
+0x00007ffff3f88000 0x00007ffff3f99000 0x11000            0xd3000            r--p  /usr/lib/libzstd.so.1.5.7 
+0x00007ffff3f99000 0x00007ffff3f9a000 0x1000             0xe4000            r--p  /usr/lib/libzstd.so.1.5.7 
+0x00007ffff3f9a000 0x00007ffff3f9b000 0x1000             0xe5000            rw-p  /usr/lib/libzstd.so.1.5.7 
+0x00007ffff3f9b000 0x00007ffff3f9e000 0x3000             0x0                r--p  /usr/lib/libz.so.1.3.2 
+0x00007ffff3f9e000 0x00007ffff3fae000 0x10000            0x3000             r-xp  /usr/lib/libz.so.1.3.2 
+0x00007ffff3fae000 0x00007ffff3fb4000 0x6000             0x13000            r--p  /usr/lib/libz.so.1.3.2 
+0x00007ffff3fb4000 0x00007ffff3fb5000 0x1000             0x19000            r--p  /usr/lib/libz.so.1.3.2 
+0x00007ffff3fb5000 0x00007ffff3fb6000 0x1000             0x1a000            rw-p  /usr/lib/libz.so.1.3.2 
+0x00007ffff3fb6000 0x00007ffff3fbb000 0x5000             0x0                r--p  /usr/lib/libgflags.so.2.2.2 
+0x00007ffff3fbb000 0x00007ffff3fde000 0x23000            0x5000             r-xp  /usr/lib/libgflags.so.2.2.2 
+0x00007ffff3fde000 0x00007ffff3fe3000 0x5000             0x28000            r--p  /usr/lib/libgflags.so.2.2.2 
+0x00007ffff3fe3000 0x00007ffff3fe4000 0x1000             0x2c000            r--p  /usr/lib/libgflags.so.2.2.2 
+0x00007ffff3fe4000 0x00007ffff3fe5000 0x1000             0x2d000            rw-p  /usr/lib/libgflags.so.2.2.2 
+0x00007ffff3fe5000 0x00007ffff3fe9000 0x4000             0x0                r--p  /usr/lib/libnuma.so.1.0.0 
+0x00007ffff3fe9000 0x00007ffff3fef000 0x6000             0x4000             r-xp  /usr/lib/libnuma.so.1.0.0 
+0x00007ffff3fef000 0x00007ffff3ff1000 0x2000             0xa000             r--p  /usr/lib/libnuma.so.1.0.0 
+0x00007ffff3ff1000 0x00007ffff3ff2000 0x1000             0xc000             r--p  /usr/lib/libnuma.so.1.0.0 
+0x00007ffff3ff2000 0x00007ffff3ff3000 0x1000             0xd000             rw-p  /usr/lib/libnuma.so.1.0.0 
+0x00007ffff3ff3000 0x00007ffff3ff6000 0x3000             0x0                r--p  /usr/lib/libdrm_amdgpu.so.1.134.0 
+0x00007ffff3ff6000 0x00007ffff3ffc000 0x6000             0x3000             r-xp  /usr/lib/libdrm_amdgpu.so.1.134.0 
+0x00007ffff3ffc000 0x00007ffff3ffe000 0x2000             0x9000             r--p  /usr/lib/libdrm_amdgpu.so.1.134.0 
+0x00007ffff3ffe000 0x00007ffff3fff000 0x1000             0xa000             r--p  /usr/lib/libdrm_amdgpu.so.1.134.0 
+0x00007ffff3fff000 0x00007ffff4000000 0x1000             0xb000             rw-p  /usr/lib/libdrm_amdgpu.so.1.134.0 
+0x00007ffff4000000 0x00007ffff409a000 0x9a000            0x0                r--p  /usr/lib/libstdc++.so.6.0.36 
+0x00007ffff409a000 0x00007ffff421d000 0x183000           0x9a000            r-xp  /usr/lib/libstdc++.so.6.0.36 
+0x00007ffff421d000 0x00007ffff42bd000 0xa0000            0x21d000           r--p  /usr/lib/libstdc++.so.6.0.36 
+0x00007ffff42bd000 0x00007ffff42ce000 0x11000            0x2bc000           r--p  /usr/lib/libstdc++.so.6.0.36 
+0x00007ffff42ce000 0x00007ffff42cf000 0x1000             0x2cd000           rw-p  /usr/lib/libstdc++.so.6.0.36 
+0x00007ffff42cf000 0x00007ffff42d3000 0x4000             0x0                rw-p   
+0x00007ffff42d4000 0x00007ffff42d8000 0x4000             0x0                rw-p   
+0x00007ffff42d8000 0x00007ffff42dd000 0x5000             0x0                r--p  /usr/lib/libdrm.so.2.134.0 
+0x00007ffff42dd000 0x00007ffff42e9000 0xc000             0x5000             r-xp  /usr/lib/libdrm.so.2.134.0 
+0x00007ffff42e9000 0x00007ffff42ed000 0x4000             0x11000            r--p  /usr/lib/libdrm.so.2.134.0 
+0x00007ffff42ed000 0x00007ffff42ee000 0x1000             0x15000            r--p  /usr/lib/libdrm.so.2.134.0 
+0x00007ffff42ee000 0x00007ffff42ef000 0x1000             0x16000            rw-p  /usr/lib/libdrm.so.2.134.0 
+0x00007ffff42ef000 0x00007ffff42f2000 0x3000             0x0                r--p  /usr/lib/libelf-0.197.so 
+0x00007ffff42f2000 0x00007ffff4307000 0x15000            0x3000             r-xp  /usr/lib/libelf-0.197.so 
+0x00007ffff4307000 0x00007ffff430c000 0x5000             0x18000            r--p  /usr/lib/libelf-0.197.so 
+0x00007ffff430c000 0x00007ffff430d000 0x1000             0x1c000            r--p  /usr/lib/libelf-0.197.so 
+0x00007ffff430d000 0x00007ffff430e000 0x1000             0x1d000            rw-p  /usr/lib/libelf-0.197.so 
+0x00007ffff430e000 0x00007ffff4319000 0xb000             0x0                r--p  /usr/lib/libglog.so.0.7.1 
+0x00007ffff4319000 0x00007ffff4343000 0x2a000            0xb000             r-xp  /usr/lib/libglog.so.0.7.1 
+0x00007ffff4343000 0x00007ffff434f000 0xc000             0x35000            r--p  /usr/lib/libglog.so.0.7.1 
+0x00007ffff434f000 0x00007ffff4351000 0x2000             0x41000            r--p  /usr/lib/libglog.so.0.7.1 
+0x00007ffff4351000 0x00007ffff4352000 0x1000             0x43000            rw-p  /usr/lib/libglog.so.0.7.1 
+0x00007ffff4352000 0x00007ffff4362000 0x10000            0x0                rw-p   
+0x00007ffff4362000 0x00007ffff436a000 0x8000             0x0                r--p  /opt/rocm/lib/librocprofiler-register.so.0.6.0 
+0x00007ffff436a000 0x00007ffff4390000 0x26000            0x8000             r-xp  /opt/rocm/lib/librocprofiler-register.so.0.6.0 
+0x00007ffff4390000 0x00007ffff439a000 0xa000             0x2e000            r--p  /opt/rocm/lib/librocprofiler-register.so.0.6.0 
+0x00007ffff439a000 0x00007ffff439c000 0x2000             0x37000            r--p  /opt/rocm/lib/librocprofiler-register.so.0.6.0 
+0x00007ffff439c000 0x00007ffff439d000 0x1000             0x39000            rw-p  /opt/rocm/lib/librocprofiler-register.so.0.6.0 
+0x00007ffff439d000 0x00007ffff43a6000 0x9000             0x0                rw-p   
+0x00007ffff43a6000 0x00007ffff43b1000 0xb000             0x0                r--p  /usr/lib/libgomp.so.1.0.0 
+0x00007ffff43b1000 0x00007ffff43ef000 0x3e000            0xb000             r-xp  /usr/lib/libgomp.so.1.0.0 
+0x00007ffff43ef000 0x00007ffff43fe000 0xf000             0x49000            r--p  /usr/lib/libgomp.so.1.0.0 
+0x00007ffff43fe000 0x00007ffff43ff000 0x1000             0x57000            r--p  /usr/lib/libgomp.so.1.0.0 
+0x00007ffff43ff000 0x00007ffff4400000 0x1000             0x58000            rw-p  /usr/lib/libgomp.so.1.0.0 
+0x00007ffff4400000 0x00007ffff4411000 0x11000            0x0                r--p  /opt/rocm/lib/libamdhip64.so.7.2.53211 
+0x00007ffff4411000 0x00007ffff48a9000 0x498000           0x11000            r-xp  /opt/rocm/lib/libamdhip64.so.7.2.53211 
+0x00007ffff48a9000 0x00007ffff4960000 0xb7000            0x4a9000           r--p  /opt/rocm/lib/libamdhip64.so.7.2.53211 
+0x00007ffff4960000 0x00007ffff4969000 0x9000             0x560000           r--p  /opt/rocm/lib/libamdhip64.so.7.2.53211 
+0x00007ffff4969000 0x00007ffff5e43000 0x14da000          0x569000           rw-p  /opt/rocm/lib/libamdhip64.so.7.2.53211 
+0x00007ffff5e43000 0x00007ffff5e48000 0x5000             0x0                rw-p   
+0x00007ffff5e48000 0x00007ffff5e4c000 0x4000             0x0                r--p  /usr/lib/libfmt.so.12.2.0 
+0x00007ffff5e4c000 0x00007ffff5e69000 0x1d000            0x4000             r-xp  /usr/lib/libfmt.so.12.2.0 
+0x00007ffff5e69000 0x00007ffff5e70000 0x7000             0x21000            r--p  /usr/lib/libfmt.so.12.2.0 
+0x00007ffff5e70000 0x00007ffff5e71000 0x1000             0x28000            r--p  /usr/lib/libfmt.so.12.2.0 
+0x00007ffff5e71000 0x00007ffff5e72000 0x1000             0x29000            rw-p  /usr/lib/libfmt.so.12.2.0 
+0x00007ffff5e72000 0x00007ffff5e74000 0x2000             0x0                rw-p   
+0x00007ffff5e74000 0x00007ffff5e78000 0x4000             0x0                r--p  /usr/lib/libgcc_s.so.1 
+0x00007ffff5e78000 0x00007ffff5e9b000 0x23000            0x4000             r-xp  /usr/lib/libgcc_s.so.1 
+0x00007ffff5e9b000 0x00007ffff5e9f000 0x4000             0x27000            r--p  /usr/lib/libgcc_s.so.1 
+0x00007ffff5e9f000 0x00007ffff5ea0000 0x1000             0x2b000            r--p  /usr/lib/libgcc_s.so.1 
+0x00007ffff5ea0000 0x00007ffff5ea1000 0x1000             0x2c000            rw-p  /usr/lib/libgcc_s.so.1 
+0x00007ffff5ea1000 0x00007ffff5eb1000 0x10000            0x0                r--p  /usr/lib/libm.so.6 
+0x00007ffff5eb1000 0x00007ffff5f4d000 0x9c000            0x10000            r-xp  /usr/lib/libm.so.6 
+0x00007ffff5f4d000 0x00007ffff5fd6000 0x89000            0xac000            r--p  /usr/lib/libm.so.6 
+0x00007ffff5fd6000 0x00007ffff5fd7000 0x1000             0x134000           r--p  /usr/lib/libm.so.6 
+0x00007ffff5fd7000 0x00007ffff5fd8000 0x1000             0x135000           rw-p  /usr/lib/libm.so.6 
+0x00007ffff5fd8000 0x00007ffff60df000 0x107000           0x0                r--p  /usr/lib/libopenblas.so.0.3 
+0x00007ffff60df000 0x00007ffff7d65000 0x1c86000          0x107000           r-xp  /usr/lib/libopenblas.so.0.3 
+0x00007ffff7d65000 0x00007ffff7e79000 0x114000           0x1d8d000          r--p  /usr/lib/libopenblas.so.0.3 
+0x00007ffff7e79000 0x00007ffff7e84000 0xb000             0x1ea0000          r--p  /usr/lib/libopenblas.so.0.3 
+0x00007ffff7e84000 0x00007ffff7e95000 0x11000            0x1eab000          rw-p  /usr/lib/libopenblas.so.0.3 
+0x00007ffff7e95000 0x00007ffff7ea0000 0xb000             0x0                rw-p   
+0x00007ffff7ea0000 0x00007ffff7eb7000 0x17000            0x0                r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/libggml-base.so.0 
+0x00007ffff7eb7000 0x00007ffff7f6c000 0xb5000            0x17000            r-xp  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/libggml-base.so.0 
+0x00007ffff7f6c000 0x00007ffff7f98000 0x2c000            0xcc000            r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/libggml-base.so.0 
+0x00007ffff7f98000 0x00007ffff7f9b000 0x3000             0xf8000            r--p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/libggml-base.so.0 
+0x00007ffff7f9b000 0x00007ffff7f9d000 0x2000             0xfb000            rw-p  /home/llm-server/.cache/ds41-runs/q2-exact-palette-host-v1/libggml-base.so.0 
+0x00007ffff7f9d000 0x00007ffff7f9f000 0x2000             0x0                rw-p   
+0x00007ffff7f9f000 0x00007ffff7fb6000 0x17000            0x0                r--p  /etc/ld.so.cache 
+0x00007ffff7fb6000 0x00007ffff7fba000 0x4000             0x0                r--p  [vvar] 
+0x00007ffff7fba000 0x00007ffff7fbc000 0x2000             0x0                r--p  [vvar_vclock] 
+0x00007ffff7fbc000 0x00007ffff7fbe000 0x2000             0x0                r-xp  [vdso] 
+0x00007ffff7fbe000 0x00007ffff7fbf000 0x1000             0x0                r--p  /usr/lib/ld-linux-x86-64.so.2 
+0x00007ffff7fbf000 0x00007ffff7fec000 0x2d000            0x1000             r-xp  /usr/lib/ld-linux-x86-64.so.2 
+0x00007ffff7fec000 0x00007ffff7ffb000 0xf000             0x2e000            r--p  /usr/lib/ld-linux-x86-64.so.2 
+0x00007ffff7ffb000 0x00007ffff7ffd000 0x2000             0x3d000            r--p  /usr/lib/ld-linux-x86-64.so.2 
+0x00007ffff7ffd000 0x00007ffff7ffe000 0x1000             0x3f000            rw-p  /usr/lib/ld-linux-x86-64.so.2 
+0x00007ffff7ffe000 0x00007ffff7fff000 0x1000             0x0                rw-p   
+0x00007ffffffde000 0x00007ffffffff000 0x21000            0x0                rw-p  [stack] 
+0xffffffffff600000 0xffffffffff601000 0x1000             0x0                --xp  [vsyscall] 
+MODULE arm0 function_ZN12_GLOBAL__N_117mmb_routed_kernelILi128ELi128ELi32ELi64ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_
+MODULE arm1 function_ZN12_GLOBAL__N_130q2_exact_palette_routed_kernelILi128ELi128ELi32ELi64ELi42ELb0EEEvPKhPKPKvmPKtPfPtbPKiSC_SC_PKjiiS2_
+PALETTE all_entries23592960 code_bytes23592960 exact_FMA_BF16=1 additional_payload_bytes70778880
+CPU_REFERENCE canonical_Q2_affine_min_BF16_words94371840 full_output_words13967360 BLAS_F32_FP64spots64 tail_last_row_included1
+IMMUTABLE weights bytes30965760 hashf6a41a06df7cb584
+IMMUTABLE activation bytes12570624 hasha2fdad0cb899057d
+IMMUTABLE ids_src_equals_dst bytes10912 hash19ec94e73e3cbfb9
+IMMUTABLE bounds bytes36 hashcaca5c5a319e7760
+IMMUTABLE descriptors bytes104 hash3c8317959b9c28fd
+IMMUTABLE formats bytes8 hashf777b6b8f65511c5
+IMMUTABLE pointers bytes64 hash2fcc9854ddb75549
+IMMUTABLE palettes bytes70778880 hash4e6219da4cf422a1
+IMMUTABLE palette_pointers bytes64 hash7141f20174582830
+NUMERICAL_PASS phasebefore q341 words13967360 bitexact1 CPU_NMSE8.65180930438e-12 CPU_maxabs6.18398189545e-07 CPU_refmax0.122213833034 FP64_NMSE1.03589793552e-11 guards1 sentinels2 affine_min1
+WINDOW phasewarmup arm0 window-1 q341 calls745 total_ms3000.20955 mean_ms4.02712692
+WINDOW phasewarmup arm1 window-1 q341 calls670 total_ms3003.41258 mean_ms4.48270534
+WINDOW phasetiming arm0 window0 q341 calls260 total_ms1001.62899 mean_ms3.85241921
+WINDOW phasetiming arm1 window1 q341 calls230 total_ms1003.76488 mean_ms4.36419513
+WINDOW phasetiming arm1 window2 q341 calls229 total_ms1004.25499 mean_ms4.38539296
+WINDOW phasetiming arm0 window3 q341 calls258 total_ms1003.62627 mean_ms3.89002429
+WINDOW phasetiming arm0 window4 q341 calls265 total_ms1003.76695 mean_ms3.7877998
+WINDOW phasetiming arm1 window5 q341 calls225 total_ms1000.98391 mean_ms4.44881737
+WINDOW phasetiming arm1 window6 q341 calls225 total_ms1002.40394 mean_ms4.45512864
+WINDOW phasetiming arm0 window7 q341 calls257 total_ms1002.21623 mean_ms3.89967403
+IMMUTABLE weights bytes30965760 hashf6a41a06df7cb584
+IMMUTABLE activation bytes12570624 hasha2fdad0cb899057d
+IMMUTABLE ids_src_equals_dst bytes10912 hash19ec94e73e3cbfb9
+IMMUTABLE bounds bytes36 hashcaca5c5a319e7760
+IMMUTABLE descriptors bytes104 hash3c8317959b9c28fd
+IMMUTABLE formats bytes8 hashf777b6b8f65511c5
+IMMUTABLE pointers bytes64 hash2fcc9854ddb75549
+IMMUTABLE palettes bytes70778880 hash4e6219da4cf422a1
+IMMUTABLE palette_pointers bytes64 hash7141f20174582830
+NUMERICAL_PASS phaseafter q341 words13967360 bitexact1 CPU_NMSE8.65180930438e-12 CPU_maxabs6.18398189545e-07 CPU_refmax0.122213833034 FP64_NMSE1.03589793552e-11 guards1 sentinels2 affine_min1
+PASS fixed_Q2_down q341 modetiming F32_output1 additional_palette_owner1 producer_and_metadata_charged1 candidate_all_costs_included1 no_fullFFN_claim1
+[Inferior 1 (process 1018463) exited normally]

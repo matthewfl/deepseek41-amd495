@@ -82,3 +82,54 @@ populations, not runtime percentages or a speedup prediction.
 remain untested.** Low measured DDR traffic in the preceding warm FFN fixtures
 makes extra payload traffic worth discriminating; it does not guarantee cache
 latency, delivery bandwidth or whole-server headroom. No TPS number changes.
+
+## Completed all-word qualification and charged timing
+
+The module-only guarded host compiles in under one second. Both numerical-only
+GDB processes finish in 1.29/1.19 seconds. GPU-produced palette entries all match
+independent F32-FMA/BF16 calculations: **23,592,960 BF16 entries** plus all original
+code bytes. Expanding their selected values also matches **all 94,371,840 BF16
+weight words** from independent canonical CPU dequantization. This addresses
+both unused palette entries and every actual reconstructed weight.
+
+At q128 and q341, full current F32 outputs match bitwise; full CPU BLAS and 64
+FP64 spots retain original error thresholds. Poisoned outputs, all eleven
+allocation guard pairs and immutable weights, activations, routes, descriptors,
+formats, canonical/new pointer tables and palette payloads pass before/after.
+Four GDB inferiors exit normally; actual runtime library mappings match pinned
+files. Power profile is still balanced. No model is loaded.
+
+Each timed candidate call uploads its 64-byte palette pointer table, rebuilds
+the complete 70,778,880-byte palette from canonical weights, then executes the
+consumer. These operations are on the same default stream between the same
+start/stop events. Baseline runs only its original complete down operation.
+There is no palette construction outside the measured call that its consumer
+can silently reuse. The initial oracle-only build is not used to omit measured
+conversion. The 70.8-MB additional owner and metadata are explicitly retained;
+no workspace/admission claim is inferred from this small control.
+
+|Complete charged operation, ms/call|Current Q2|Produce + palette consumer|Current/candidate|
+|---|---:|---:|---:|
+|q128|1.4529|2.2156|0.65575x|
+|q341|3.8575|4.4134|0.87404x|
+
+Both ABBA rounds regress at both sizes, after three-second warmup per arm and
+one-second windows. q128 round ratios are 0.65346/0.65807; q341 0.88489/0.86338.
+The >=1.25x complete-cost gate fails. The timed processes last about 15 seconds
+each, and post-timing full oracles still pass. No full-model or mixed-FFN run is
+justified. Removing reconstruction from the consumer is not sufficient when
+conversion and the larger exact representation are charged.
+
+**Close this fixed representation without integration or a cache-policy rewrite.**
+This does not prove every persistent exact palette cache is slower: that changes
+amortization and memory admission. Neither an isolated free-consumer rate nor a
+fictitious zero-cost cache may replace this failed measured gate. Existing
+canonical experts would coexist with those owners, and a multilayer expansion
+is not admitted. No 1000-TPS feasibility conclusion follows from this component.
+The qualified four-stream server baseline stays **569.632 TPS**.
+
+Reproduce with `bench/prepare_q2_exact_palette_host.py DEVICE_ARTIFACT --output
+NEW_HOST`, then `python3 NEW_HOST/run.py`. The runner pins the generated host,
+code objects and libraries, holds the shared GPU flock, refuses log overwrites,
+executes both numerical cases before either timed case and caps each process at
+120 seconds. Source/model policy and all production kernels remain unchanged.

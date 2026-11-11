@@ -348,3 +348,11 @@ for every call, and every decoded word must be checked first. GPU correctness,
 performance and admission remain untested. Template-prefix extraction reduces
 this private compile to 3.62 seconds while retaining the exact current baseline
 function, improving the speed of subsequent isolated checks.
+
+The exact-palette architecture subsequently passes all 23.59 million palette
+entries, all 94.37 million canonical BF16 decoded weight words, full current F32/
+CPU/FP64 outputs and guarded ownership checks. Charged producer + metadata +
+consumer timing nevertheless regresses: q128 **1.453→2.216 ms**, q341
+**3.857→4.413 ms**, with both ABBA rounds negative. No cached-consumer-only figure
+is substituted for that result. The fixed representation is closed without
+integration, policy rewrite or a full model run; the 569.632-TPS baseline stands.
