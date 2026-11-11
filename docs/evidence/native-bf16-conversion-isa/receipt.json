@@ -1,0 +1,36 @@
+{
+  "scope": "assembler only, no GPU or production edit",
+  "source": ".text\nv_cvt_pk_bf16_f32 v0, v1, v2\ns_endpgm\n",
+  "llvm_version": "AMD LLVM version 22.0.0git",
+  "tool_sha256": "e08c83e80a83c55f2eba7fd42f1d3bbd453a20c673b404869991026d11bf4f4f",
+  "runs": [
+    {
+      "arch": "gfx1151",
+      "command": [
+        "/opt/rocm/lib/llvm/bin/llvm-mc",
+        "-triple=amdgcn-amd-amdhsa",
+        "-mcpu=gfx1151",
+        "-filetype=obj",
+        "/home/llm-server/.cache/ds41-runs/bf16-native-conversion-isa-v1/probe.s",
+        "-o",
+        "/home/llm-server/.cache/ds41-runs/bf16-native-conversion-isa-v1/gfx1151.o"
+      ],
+      "exit": 1,
+      "stderr": "/home/llm-server/.cache/ds41-runs/bf16-native-conversion-isa-v1/probe.s:2:1: error: instruction not supported on this GPU\nv_cvt_pk_bf16_f32 v0, v1, v2\n^\n"
+    },
+    {
+      "arch": "gfx950",
+      "command": [
+        "/opt/rocm/lib/llvm/bin/llvm-mc",
+        "-triple=amdgcn-amd-amdhsa",
+        "-mcpu=gfx950",
+        "-filetype=obj",
+        "/home/llm-server/.cache/ds41-runs/bf16-native-conversion-isa-v1/probe.s",
+        "-o",
+        "/home/llm-server/.cache/ds41-runs/bf16-native-conversion-isa-v1/gfx950.o"
+      ],
+      "exit": 0,
+      "stderr": ""
+    }
+  ]
+}
