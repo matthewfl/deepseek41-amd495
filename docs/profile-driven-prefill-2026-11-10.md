@@ -369,3 +369,12 @@ unchanged encoded register/shared-memory allocation and zero spills. Full GPU
 outputs, timing and integration remain unqualified. Other inspected upstream
 changes address different decode precision/shapes or scheduling fairness and
 are not claimed as current-prefill speedups.
+
+The paired V-store module control subsequently passes full bitwise production
+outputs, mask/invalid/empty cases, FP64 spots and ownership checks in a2.07-second
+numerical process. Sustained complete-consumer timing gives raw128+512
+**14.572→14.490ms (1.0056x)**, with one ABBA round negative; raw0+512 gives
+**12.576→12.110ms (1.0385x)**. Both fail the1.20x materiality gate. This real,
+resource-neutral store reduction is closed without a backend rebuild or a model
+run. Its module-only scope does not claim GGML packing/layout/RoPE qualification,
+and the serving throughput baseline remains unchanged.
