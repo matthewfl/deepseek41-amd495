@@ -235,6 +235,17 @@ semi-affine packed-addressing map. These are compile-only findings, retained in
 the [dispatch/tiling receipts](evidence/mxfp8-whole-operator-explicit-dispatch/README.md),
 not GPU performance failures or proof that fused decoding is impossible.
 
+The [captured-extract repair](evidence/mxfp8-whole-operator-extract/README.md)
+subsequently compiled one on-chip-decoding kernel and passed all 67 million
+output/FP64/ownership checks, but lost complete-operation timing: 12.187 ms
+versus 9.431 ms. Its qualified instruction trace exposes many scalar byte loads.
+A [proven packed-word lowering](evidence/mxfp8-whole-operator-words/README.md)
+reduces static global loads from 108 to 24 without changing encoding or numerical
+boundaries. It passes the same checks, but still loses its matched complete
+control: 10.826 versus 9.402 ms. Neither kernel is integrated. This closes this
+particular whole-operator implementation; reduced logical traffic or fewer
+loads alone do not establish a faster matrix/codec schedule.
+
 ## Whole-system scale of the remaining gap
 
 The [coupled critical-path budget](design/four128k-coupled-critical-path-budget.md)

@@ -1,0 +1,15 @@
+{
+  "scope": "Only frozen 128x128/K32/128-thread Q_B packed-word decoder",
+  "extreme_row_tiles": [
+    0,
+    255
+  ],
+  "packets_checked": 40960,
+  "all_intermediate_row_tile_offsets_8_aligned": true,
+  "K_per_thread_vector": 8,
+  "all_masks_true": true,
+  "gathers_replaced": 16,
+  "source_bytes": 43253760,
+  "same_pointer_each_lane": true,
+  "GPU_execution": false
+}
