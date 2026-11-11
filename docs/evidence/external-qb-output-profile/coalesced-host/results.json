@@ -1,0 +1,234 @@
+{
+  "scope": "same-process fixedQ_B five-arm complete-adapter control with synthetic operands; raw arm4 includes internal BF16 RNE, F32-output raw arms exclude their later conversion; no server result",
+  "arms": {
+    "0": "rocBLAS BF16out",
+    "1": "fixedLt1078 BF16out",
+    "2": "original external F32out + separate BF16 conversion",
+    "3": "coalesced F32out + separate BF16 conversion",
+    "4": "coalesced BF16out, unchanged F32 accumulation"
+  },
+  "results": [
+    {
+      "arm": "0",
+      "raw_ms": "6.82349682",
+      "all_ms": "9.16730404",
+      "useful_TFps": "25.1775148",
+      "raw_total_ms": "1748.75708",
+      "all_total_ms": "3534.96008",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "1",
+      "raw_ms": "6.94946384",
+      "all_ms": "9.02622938",
+      "useful_TFps": "24.7211433",
+      "raw_total_ms": "1734.40546",
+      "all_total_ms": "3528.00397",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "2",
+      "raw_ms": "8.2746954",
+      "all_ms": "11.8003335",
+      "useful_TFps": "20.7619355",
+      "raw_total_ms": "1741.20691",
+      "all_total_ms": "3609.25171",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "3",
+      "raw_ms": "7.16086388",
+      "all_ms": "10.5012965",
+      "useful_TFps": "23.9913361",
+      "raw_total_ms": "1813.19342",
+      "all_total_ms": "3490.61169",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "4",
+      "raw_ms": "6.68395424",
+      "all_ms": "8.70464659",
+      "useful_TFps": "25.703152",
+      "raw_total_ms": "1755.45642",
+      "all_total_ms": "3517.07611",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    }
+  ],
+  "full_checks": [
+    {
+      "external": "0",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "2",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "3",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "0",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "2",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "3",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    }
+  ],
+  "full_BF16_boundary_equality_new_vs_original_enforced_before_after": true,
+  "complete_windows": [
+    {
+      "pass": "0",
+      "roc_ms": "9.22535515",
+      "lt_ms": "9.04884243",
+      "external_ms": "12.0599928",
+      "coalesced_f32_ms": "10.7838736",
+      "coalesced_bf16_ms": "8.69139576"
+    },
+    {
+      "pass": "1",
+      "roc_ms": "9.22695637",
+      "lt_ms": "9.14971542",
+      "external_ms": "11.8586845",
+      "coalesced_f32_ms": "10.5417929",
+      "coalesced_bf16_ms": "8.67606068"
+    },
+    {
+      "pass": "2",
+      "roc_ms": "9.18979836",
+      "lt_ms": "9.00361633",
+      "external_ms": "11.7566528",
+      "coalesced_f32_ms": "10.4790945",
+      "coalesced_bf16_ms": "8.73955631"
+    },
+    {
+      "pass": "3",
+      "roc_ms": "9.14480972",
+      "lt_ms": "9.00204468",
+      "external_ms": "11.8287086",
+      "coalesced_f32_ms": "10.5015392",
+      "coalesced_bf16_ms": "8.71789742"
+    },
+    {
+      "pass": "4",
+      "roc_ms": "9.09004211",
+      "lt_ms": "9.00164413",
+      "external_ms": "11.7719584",
+      "coalesced_f32_ms": "10.4780788",
+      "coalesced_bf16_ms": "9.16027927"
+    },
+    {
+      "pass": "5",
+      "roc_ms": "9.07157803",
+      "lt_ms": "9.07302761",
+      "external_ms": "11.7261677",
+      "coalesced_f32_ms": "10.5010538",
+      "coalesced_bf16_ms": "8.66809559"
+    }
+  ],
+  "best_vendor_arm": 1,
+  "best_vendor_over_BF16_coalesced_median": 1.036943807732463,
+  "original_external_over_BF16_coalesced_median": 1.3556361396172434,
+  "paired_best_vendor_over_BF16_coalesced": [
+    1.0411264979607833,
+    1.054593294983732,
+    1.030214350778638,
+    1.0325935539626938,
+    0.982682281257567,
+    1.0467152231762595
+  ],
+  "materiality_gate_PASS": false,
+  "filtered_firmware_telemetry_after_warmup": {
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": {
+      "samples": 535,
+      "raw_min": 1694000000.0,
+      "raw_median": 1938000000.0,
+      "raw_max": 2037000000.0,
+      "unit": "Hz"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": {
+      "samples": 535,
+      "raw_min": 53957000.0,
+      "raw_median": 53999000.0,
+      "raw_max": 54066000.0,
+      "unit": "uW"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_input": {
+      "samples": 535,
+      "raw_min": 53957000.0,
+      "raw_median": 53999000.0,
+      "raw_max": 54066000.0,
+      "unit": "uW"
+    }
+  },
+  "physical_scratch_note": "F32 temporary remains allocated for identical same-process residency; arm4 does not receive or access it. BF16 output adds512guard bytes outside payload. No production admission proof.",
+  "log_sha256": "4944e80b661dd9cd84f4fed0d6aa83ea476e53a73a4461adc073440e0234df85"
+}

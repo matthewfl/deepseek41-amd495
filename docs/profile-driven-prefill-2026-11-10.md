@@ -470,3 +470,16 @@ Hypothetically dropping the weakest1/2/3 experts removes median13.41%/27.58%/
 42.78% routing mass; this is not output error or a quality prediction.
 No approximate pruning is implemented, and no full128K or TPS extrapolation
 is made from this single historical band. Production remains unchanged.
+
+## Q_B output profile and coalesced BF16 ablation
+
+A [complete unchanged-kernel ATT and five-arm control](evidence/external-qb-output-profile/README.md)
+finds2.333LDS loads/WMMA and a large recorded-wave store tail, without translating
+those observations into exclusive wall savings. Reusing the admitted LDS space
+for coalesced C staging and separating BF16 output from F32 accumulation passes
+all full67.1M-word bitwise/FP64/guard/immutable gates. The external complete
+adapter improves **11.800→8.705ms (1.3556x)**, while fastest same-run vendor is
+**9.026ms (only1.0369x)** and one window regresses. The1.20x gate therefore fails;
+no integration or server benchmark follows. A same-tile fixed-dimension entry
+is compile-only,7.59% fewer static entries with unchangedVGPR/store count, and
+is not credited as measured performance. Server baseline remains569.632TPS.

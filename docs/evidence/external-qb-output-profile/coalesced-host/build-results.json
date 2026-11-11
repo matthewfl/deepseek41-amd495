@@ -1,0 +1,17 @@
+[
+  {
+    "role": "kernel",
+    "returncode": 0,
+    "seconds": 1.615643081953749
+  },
+  {
+    "role": "host",
+    "returncode": 0,
+    "seconds": 2.8191299160243943
+  },
+  {
+    "role": "link",
+    "returncode": 0,
+    "seconds": 0.03272974898573011
+  }
+]

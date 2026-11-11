@@ -1,0 +1,76 @@
+--- upstream/kernel.hpp
++++ private/kernel.hpp
+@@ -33,6 +33,31 @@
+ 
+ namespace rocm_wmma_gemm
+ {
++// Output type is independent of the unchanged F32 accumulator fragments.
++// Only the col-major F32 -> canonical BF16 epilogue is added.
++template<int BM,int BN,int PAD> struct bf16_from_float_store {
++ __hip_bfloat16*output;
++ __device__ __forceinline__ bf16_from_float_store(__hip_bfloat16*p,unsigned):output(p){}
++ __device__ __forceinline__ void store(float*buf,int row0,int col0,int M,int N,int tid){
++  static_assert(BM%4==0 && (BM+PAD)%2==0);
++  for(int index=4*tid;index<BM*BN;index+=4*blockDim.x){
++   const int row=index%BM,col=index/BM,gr=row0+row,gc=col0+col;
++   if(gc>=N || gr>=M)continue;
++   const float2 a=*reinterpret_cast<const float2*>(buf+col*(BM+PAD)+row);
++   const float2 b=*reinterpret_cast<const float2*>(buf+col*(BM+PAD)+row+2);
++   const float values[4]={a.x,a.y,b.x,b.y};uint16_t halves[4];
++#pragma unroll
++   for(int j=0;j<4;++j){const uint32_t u=__float_as_uint(values[j]);halves[j]=uint16_t((u+0x7fffu+((u>>16)&1u))>>16);}
++   auto*dst=reinterpret_cast<uint16_t*>(output)+size_t(gc)*M+gr;
++   if(gr+3<M && (M&3)==0 && (gr&3)==0)*reinterpret_cast<uint2*>(dst)=make_uint2(uint32_t(halves[0])|(uint32_t(halves[1])<<16),uint32_t(halves[2])|(uint32_t(halves[3])<<16));
++   else {
++#pragma unroll
++    for(int j=0;j<4;++j)if(gr+j<M)dst[j]=halves[j];
++   }
++  }
++ }
++};
++
+ 
+ /**
+  * @brief Base configuration struct for wave (warp) settings.
+@@ -116,9 +141,9 @@
+          int      single_buffer,
+          int      swizzle,
+          int      bits,
+-         int      is_aligned>
++         int      is_aligned, class Output = T, bool CoalescedOutput = false>
+ __device__ __forceinline__ void gemm_impl(
+-    T* __restrict__ C, const U* __restrict__ A, const U* __restrict__ B, int M, int N, int K)
++    Output* __restrict__ C, const U* __restrict__ A, const U* __restrict__ B, int M, int N, int K)
+ {
+     static_assert(warps_m != 0 && warps_n != 0);
+     static_assert((warp_tile_m * warp_tile_n) > 1);
+@@ -446,7 +471,7 @@
+     // Single-buffer halves lds_mem, which is too small to stage the full C tile for the
+     // chunked LDS epilogue (the chunk staging assumes the 2x buffer). Write fragments
+     // straight to global instead. The chunked (coalesced) path is kept for double buffer.
+-    if constexpr(use_single_buffer)
++    if constexpr(use_single_buffer && !CoalescedOutput)
+     {
+         // One row of the fragment grid: fold over wn with wm fixed as a template param
+         // (avoids nesting a pack expansion inside another pack's expansion).
+@@ -509,15 +534,17 @@
+         constexpr int transfer_n = is_col_major ? group_step : block_n;
+ 
+         T* c_buf = reinterpret_cast<T*>(lds_mem);
+-        shared_to_global_store<LAYOUT_C,
++        using OriginalStore = shared_to_global_store<LAYOUT_C,
+                                bits,
+                                full_block,
+                                transfer_m,
+                                transfer_n,
+                                is_aligned,
+                                T,
+-                               c_pad>
+-            store_c(C, static_cast<unsigned>(M) * static_cast<unsigned>(N));
++                               c_pad>;
++        using Store = std::conditional_t<std::is_same<Output,T>::value, OriginalStore,
++            bf16_from_float_store<transfer_m,transfer_n,c_pad>>;
++        Store store_c(C, static_cast<unsigned>(M) * static_cast<unsigned>(N));
+ 
+         // Stores a chunk to LDS before block-wide flush
+         auto store_chunk = [&]<size_t ci>(T* buf, int local_offset)

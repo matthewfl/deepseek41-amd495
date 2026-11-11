@@ -1,0 +1,361 @@
+555555554000-55555555d000 r--p 00000000 103:04 162818571                 /home/llm-server/.cache/ds41-runs/external-wmma-qb-att-v1/probe
+55555555d000-555555565000 r-xp 00008000 103:04 162818571                 /home/llm-server/.cache/ds41-runs/external-wmma-qb-att-v1/probe
+555555565000-555555566000 r--p 0000f000 103:04 162818571                 /home/llm-server/.cache/ds41-runs/external-wmma-qb-att-v1/probe
+555555566000-555555567000 rw-p 0000f000 103:04 162818571                 /home/llm-server/.cache/ds41-runs/external-wmma-qb-att-v1/probe
+555555567000-55555de43000 rw-p 00000000 00:00 0                          [heap]
+7ffe28000000-7ffe28a3f000 rw-p 00000000 00:00 0 
+7ffe28a3f000-7ffe2c000000 ---p 00000000 00:00 0 
+7ffe2e000000-7ffe2e3bf000 rw-s 00000000 00:01 41206                      /dev/zero (deleted)
+7ffe2e400000-7ffe2e7bf000 rw-s 146a2e000 00:07 574                       /dev/dri/renderD128
+7ffe2e7fd000-7ffe2effe000 rw-p 00000000 00:00 0 
+7ffe2effe000-7ffe4f000000 rw-p 00000000 00:00 0 
+7ffe4f000000-7ffe4ff26000 rw-s 00000000 00:01 41202                      /dev/zero (deleted)
+7ffe50000000-7ffe50f26000 rw-s 144b6a000 00:07 574                       /dev/dri/renderD128
+7ffe50f35000-7ffe57200000 rw-p 00000000 00:00 0 
+7ffe57200000-7ffe67400000 rw-s 13496a000 00:07 574                       /dev/dri/renderD128
+7ffe67600000-7ffe67800000 rw-s 13476a000 00:07 574                       /dev/dri/renderD128
+7ffe67a00000-7ffe68200000 rw-s 00000000 00:01 40189                      /dev/zero (deleted)
+7ffe68400000-7ffe78400000 rw-s 123ee2000 00:07 574                       /dev/dri/renderD128
+7ffe78600000-7ffe80600000 rw-s 11bee2000 00:07 574                       /dev/dri/renderD128
+7ffe80800000-7ffe80e00000 rw-s 11b8e2000 00:07 574                       /dev/dri/renderD128
+7ffe81000000-7ffe86000000 rw-s 1168e2000 00:07 574                       /dev/dri/renderD128
+7ffe86200000-7ffe86c00000 rw-s 115ee2000 00:07 574                       /dev/dri/renderD128
+7ffe86e00000-7ffe87800000 rw-s 1154e2000 00:07 574                       /dev/dri/renderD128
+7ffe87a00000-7ffe8a400000 rw-s 112ae2000 00:07 574                       /dev/dri/renderD128
+7ffe8a4be000-7ffe96e00000 rw-p 00000000 00:00 0 
+7ffe96e00000-7ffe9712a000 rw-s 00000000 00:01 40183                      /dev/zero (deleted)
+7ffe97200000-7ffe9752a000 rw-s 112488000 00:07 574                       /dev/dri/renderD128
+7ffe97600000-7ffe97936000 r--p 00000000 103:04 212861685                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/hipblaslt/library/gfx1151/Kernels.so-000-gfx1151.hsaco
+7ffe97a00000-7ffe97d36000 r--s 00000000 103:04 212861685                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/hipblaslt/library/gfx1151/Kernels.so-000-gfx1151.hsaco
+7ffe97e00000-7ffe98200000 rw-s 00000000 00:01 40182                      /dev/zero (deleted)
+7ffe98400000-7ffe98800000 rw-s 00000000 00:01 40181                      /dev/zero (deleted)
+7ffe98a00000-7ffe99c56000 rw-p 00000000 00:00 0 
+7ffe99e00000-7ffe9b800000 rw-s 110083000 00:07 574                       /dev/dri/renderD128
+7ffe9ba00000-7ffe9da00000 rw-s 10e083000 00:07 574                       /dev/dri/renderD128
+7ffe9dc00000-7ffe9e000000 rw-s 00000000 00:01 40175                      /dev/zero (deleted)
+7ffe9e200000-7ffe9e600000 rw-s 00000000 00:01 40172                      /dev/zero (deleted)
+7ffe9e800000-7ffe9fa56000 rw-p 00000000 00:00 0 
+7ffe9fc00000-7ffea3c02000 rw-s 10925f000 00:07 574                       /dev/dri/renderD128
+7ffea3e00000-7ffeaca00000 ---s 100452000 00:07 574                       /dev/dri/renderD128
+7ffeaca00000-7fffa3e00000 ---p 00000000 00:00 0 
+7fffa4000000-7fffa4021000 rw-p 00000000 00:00 0 
+7fffa4021000-7fffa8000000 ---p 00000000 00:00 0 
+7fffa8200000-7fffa8300000 rw-s 00000000 00:01 40179                      /dev/zero (deleted)
+7fffa8400000-7fffa8500000 rw-s 00000000 00:01 40176                      /dev/zero (deleted)
+7fffa8600000-7fffa8700000 rw-s 00000000 00:01 40170                      /dev/zero (deleted)
+7fffa8800000-7fffa8900000 rw-s 00000000 00:01 40167                      /dev/zero (deleted)
+7fffa8a00000-7fffa8e00000 rw-s 00000000 00:01 40165                      /dev/zero (deleted)
+7fffa8fff000-7fffa9800000 rw-p 00000000 00:00 0 
+7fffa9800000-7fffaaa56000 rw-p 00000000 00:00 0 
+7fffaac00000-7fffabe56000 rw-p 00000000 00:00 0 
+7fffac000000-7fffb0000000 rw-s 100000000 00:07 1041                      /dev/accel/accel0
+7fffb0000000-7fffb4021000 rw-p 00000000 00:00 0 
+7fffb4021000-7fffb8000000 ---p 00000000 00:00 0 
+7fffb8000000-7fffb8021000 rw-p 00000000 00:00 0 
+7fffb8021000-7fffbc000000 ---p 00000000 00:00 0 
+7fffbc000000-7fffbc021000 rw-p 00000000 00:00 0 
+7fffbc021000-7fffc0000000 ---p 00000000 00:00 0 
+7fffc0100000-7fffc02ff000 rw-s 109052000 00:07 574                       /dev/dri/renderD128
+7fffc0300000-7fffc04ff000 rw-s 10024c000 00:07 574                       /dev/dri/renderD128
+7fffc05c0000-7fffc05fb000 rw-s 00000000 00:01 41204                      /dev/zero (deleted)
+7fffc05fe000-7fffc1600000 rw-p 00000000 00:00 0 
+7fffc1600000-7fffc1800000 rw-s 100044000 00:07 574                       /dev/dri/renderD128
+7fffc180c000-7fffc1905000 r--s 00000000 103:04 212861700                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/hipblaslt/library/gfx1151/TensileLibrary_BB_BB_HA_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1151.co
+7fffc1905000-7fffc1940000 r--p 00000000 103:04 212736490                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1
+7fffc1940000-7fffc19c3000 r-xp 0003a000 103:04 212736490                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1
+7fffc19c3000-7fffc19c8000 r--p 000bc000 103:04 212736490                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1
+7fffc19c8000-7fffc19ca000 rw-p 000c0000 103:04 212736490                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1
+7fffc19ca000-7fffc19cb000 rw-p 00000000 00:00 0 
+7fffc19cb000-7fffc19de000 rw-p 000fa000 103:04 212736490                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-amd-aqlprofile64.so.1
+7fffc19de000-7fffc29e0000 rw-p 00000000 00:00 0 
+7fffc29e0000-7fffc2c00000 rw-p 00000000 00:00 0 
+7fffc2c00000-7fffc327b000 r--p 00000000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffc327b000-7fffc73e6000 r-xp 0067b000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffc73e6000-7fffc9b0d000 r--p 047e6000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffc9b0d000-7fffc9c27000 r--p 06f0c000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffc9c27000-7fffc9c2c000 rw-p 07026000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffc9c2c000-7fffc9cd7000 rw-p 00000000 00:00 0 
+7fffc9cd7000-7fffca347000 rw-p 07f81000 103:04 212738873                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libLLVM.so.23.0git
+7fffca380000-7fffca3c3000 rw-s 00000000 00:01 40190                      /dev/zero (deleted)
+7fffca400000-7fffcacf4000 r--p 00000000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffcacf4000-7fffcdf54000 r-xp 008f4000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffcdf54000-7fffce9be000 r--p 03b54000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffce9be000-7fffcebcb000 r--p 045be000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffcebcb000-7fffcebda000 rw-p 047cb000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffcebda000-7fffcebec000 rw-p 00000000 00:00 0 
+7fffcebec000-7fffcf391000 rw-p 055fe000 103:04 212738879                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/lib/libclang-cpp.so.23.0git
+7fffcf3c0000-7fffcf3fb000 rw-s 1469b7000 00:07 574                       /dev/dri/renderD128
+7fffcf400000-7fffcf49f000 r--p 00000000 103:04 212736491                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1
+7fffcf49f000-7fffcf5df000 r-xp 0009e000 103:04 212736491                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1
+7fffcf5df000-7fffcf5e9000 r--p 001dd000 103:04 212736491                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1
+7fffcf5e9000-7fffcf81d000 rw-p 001e6000 103:04 212736491                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1
+7fffcf81d000-7fffcf820000 rw-p 00000000 00:00 0 
+7fffcf820000-7fffcf82f000 rw-p 0049b000 103:04 212736491                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libhsa-runtime64.so.1
+7fffcf880000-7fffcf8c3000 rw-s 1346e3000 00:07 574                       /dev/dri/renderD128
+7fffcf8f0000-7fffcfa00000 rw-p 00000000 00:00 0 
+7fffcfa00000-7fffd60ab000 r--p 00000000 103:04 212861806                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1
+7fffd60ab000-7fffd869f000 r-xp 066aa000 103:04 212861806                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1
+7fffd869f000-7fffd881e000 r--p 08c9d000 103:04 212861806                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1
+7fffd881e000-7fffd8895000 rw-p 08e1b000 103:04 212861806                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1
+7fffd8895000-7fffd88a0000 rw-p 00000000 00:00 0 
+7fffd88a0000-7fffe65b6000 rw-p 0deed000 103:04 212861806                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocroller.so.1
+7fffe6600000-7fffe680c000 r--p 00000000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe680c000-7fffe7e43000 r--p 00000000 00:00 0 
+7fffe7e43000-7fffe8101000 r--p 0020c000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe8101000-7fffe9055000 r-xp 004c9000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe9055000-7fffe907a000 r--p 0141c000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe907a000-7fffe907e000 rw-p 01440000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe907e000-7fffe907f000 rw-p 00000000 00:00 0 
+7fffe907f000-7fffe9080000 r--p 01444000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe9080000-7fffe9081000 r--p 01b36000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe9081000-7fffe90db000 rw-p 01b37000 103:04 212861807                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocsolver.so.0
+7fffe9110000-7fffe9111000 rw-s 00000000 00:01 41207                      /dev/zero (deleted)
+7fffe9112000-7fffe9113000 rw-s 00000000 00:01 41205                      /dev/zero (deleted)
+7fffe9114000-7fffe9115000 rw-s 00000000 00:01 41203                      /dev/zero (deleted)
+7fffe9116000-7fffe9117000 rw-s 00000000 00:01 40191                      /dev/zero (deleted)
+7fffe9118000-7fffe9119000 rw-s 1346e2000 00:07 574                       /dev/dri/renderD128
+7fffe911a000-7fffe911b000 rw-s 00000000 00:01 40188                      /dev/zero (deleted)
+7fffe911c000-7fffe911d000 rw-s 00000000 00:01 40187                      /dev/zero (deleted)
+7fffe911e000-7fffe911f000 rw-s 00000000 00:01 40186                      /dev/zero (deleted)
+7fffe9120000-7fffe9121000 rw-s 00000000 00:01 40185                      /dev/zero (deleted)
+7fffe9122000-7fffe9124000 rw-s 00000000 00:01 40184                      /dev/zero (deleted)
+7fffe9126000-7fffe9127000 rw-s 00000000 00:01 40178                      /dev/zero (deleted)
+7fffe9128000-7fffe9129000 rw-s 00000000 00:01 40177                      /dev/zero (deleted)
+7fffe912a000-7fffe912b000 ---s 111b85000 00:07 574                       /dev/dri/renderD128
+7fffe912c000-7fffe9130000 r--p 00000000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe9130000-7fffe91e9000 r-xp 00004000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe91e9000-7fffe91f9000 r--p 000bd000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe91f9000-7fffe91fa000 r--p 000cc000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe91fa000-7fffe91fb000 rw-p 000cd000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe91fb000-7fffe9200000 rw-p 000d7000 103:04 212861149                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1
+7fffe9200000-7fffe93fb000 r--p 00000000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffe93fb000-7fffe9853000 r--p 00000000 00:00 0 
+7fffe9853000-7fffe9aab000 r--p 001fb000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffe9aab000-7fffeaab6000 r-xp 00452000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaab6000-7fffeaad6000 r--p 0145c000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaad6000-7fffeaadb000 rw-p 0147b000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaadb000-7fffeaaf7000 rw-p 00000000 00:00 0 
+7fffeaaf7000-7fffeaaf8000 r--p 01480000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaaf8000-7fffeaaf9000 r--p 01a32000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaaf9000-7fffeaba2000 rw-p 01a33000 103:04 212861803                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librocblas.so.5
+7fffeaba4000-7fffeaba5000 rw-s 111b84000 00:07 574                       /dev/dri/renderD128
+7fffeaba6000-7fffeaba7000 rw-s 111a83000 00:07 574                       /dev/dri/renderD128
+7fffeaba8000-7fffeabb5000 rw-s 00000000 00:01 40173                      /dev/zero (deleted)
+7fffeabb6000-7fffeabb7000 rw-s 00000000 00:01 40174                      /dev/zero (deleted)
+7fffeabb8000-7fffeabc5000 rw-s 10dc68000 00:07 574                       /dev/dri/renderD128
+7fffeabc6000-7fffeabc7000 rw-s 00000000 00:01 40169                      /dev/zero (deleted)
+7fffeabc8000-7fffeabc9000 rw-s 00000000 00:01 40168                      /dev/zero (deleted)
+7fffeabca000-7fffeabcb000 ---s 10d765000 00:07 574                       /dev/dri/renderD128
+7fffeabcc000-7fffeabcd000 rw-s 10d764000 00:07 574                       /dev/dri/renderD128
+7fffeabce000-7fffeabcf000 rw-s 10d663000 00:07 574                       /dev/dri/renderD128
+7fffeabd0000-7fffeabd8000 rw-s 00000000 00:01 40161                      /dev/zero (deleted)
+7fffeabda000-7fffeabdb000 rw-s 00000000 00:01 40166                      /dev/zero (deleted)
+7fffeabdc000-7fffeabdd000 rw-s 00000000 00:01 40164                      /dev/zero (deleted)
+7fffeabde000-7fffeabdf000 rw-s 00000000 00:01 40163                      /dev/zero (deleted)
+7fffeabe0000-7fffeabe8000 rw-s 100244000 00:07 574                       /dev/dri/renderD128
+7fffeabea000-7fffeabeb000 rw-s 00000000 00:01 40162                      /dev/zero (deleted)
+7fffeabec000-7fffeabed000 ---s 10925c000 00:07 574                       /dev/dri/renderD128
+7fffeabee000-7fffeabef000 rw-s 10925b000 00:07 574                       /dev/dri/renderD128
+7fffeabf0000-7fffeac00000 rw-p 00000000 00:00 0 
+7fffeac00000-7fffeacc1000 r--p 00000000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeacc1000-7fffeb295000 r-xp 000c1000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeb295000-7fffeb7f4000 r--p 00695000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeb7f4000-7fffeb834000 r--p 00bf3000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeb834000-7fffeb83b000 rw-p 00c33000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeb83b000-7fffeb843000 rw-p 00000000 00:00 0 
+7fffeb843000-7fffeb86f000 rw-p 00c3b000 103:04 212736479                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamd_comgr.so.3
+7fffeb870000-7fffeb871000 rw-s 109252000 00:07 574                       /dev/dri/renderD128
+7fffeb872000-7fffeb873000 rw-s 00000000 00:01 40160                      /dev/zero (deleted)
+7fffeb874000-7fffeb884000 rw-p 00000000 00:00 0 
+7fffeb884000-7fffeb894000 rw-p 00000000 00:00 0 
+7fffeb894000-7fffeb8a4000 rw-p 00000000 00:00 0 
+7fffeb8a4000-7fffeb8b2000 r--p 00000000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeb8b2000-7fffeb9cb000 r-xp 0000e000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeb9cb000-7fffeb9f3000 r--p 00127000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeb9f3000-7fffeb9f6000 r--p 0014e000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeb9f6000-7fffeb9fa000 rw-p 00151000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeb9fa000-7fffeba00000 rw-p 0016a000 103:04 212861145                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so
+7fffeba00000-7fffeba24000 r--p 00000000 103:04 39586820                  /usr/lib/libc.so.6
+7fffeba24000-7fffebb9f000 r-xp 00024000 103:04 39586820                  /usr/lib/libc.so.6
+7fffebb9f000-7fffebc15000 r--p 0019f000 103:04 39586820                  /usr/lib/libc.so.6
+7fffebc15000-7fffebc19000 r--p 00214000 103:04 39586820                  /usr/lib/libc.so.6
+7fffebc19000-7fffebc1b000 rw-p 00218000 103:04 39586820                  /usr/lib/libc.so.6
+7fffebc1b000-7fffebc23000 rw-p 00000000 00:00 0 
+7fffebc24000-7fffebc26000 rw-s ff08000000000000 00:07 572                /dev/kfd
+7fffebc28000-7fffebc29000 ---s 10044f000 00:07 574                       /dev/dri/renderD128
+7fffebc2a000-7fffebc2b000 rw-s 10044e000 00:07 574                       /dev/dri/renderD128
+7fffebc2c000-7fffebc2d000 rw-s 00000000 00:01 40159                      /dev/zero (deleted)
+7fffebc2e000-7fffebcb6000 rw-p 00000000 00:00 0 
+7fffebcb6000-7fffebcba000 r--p 00000000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcba000-7fffebcc0000 r-xp 00004000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcc0000-7fffebcc3000 r--p 0000a000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcc3000-7fffebcc4000 r--p 0000c000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcc4000-7fffebcc5000 rw-p 0000d000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcc5000-7fffebcc9000 rw-p 00036000 103:04 212861142                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_numa.so.1
+7fffebcc9000-7fffebd0d000 r--p 00000000 103:04 212736506                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-rocpd.so.1
+7fffebd0d000-7fffebdc9000 r-xp 00043000 103:04 212736506                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-rocpd.so.1
+7fffebdc9000-7fffebdcc000 r--p 000fe000 103:04 212736506                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-rocpd.so.1
+7fffebdcc000-7fffebdce000 rw-p 00100000 103:04 212736506                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-rocpd.so.1
+7fffebdce000-7fffebdea000 rw-p 00000000 00:00 0 
+7fffebdea000-7fffebe00000 rw-p 00144000 103:04 212736506                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-rocpd.so.1
+7fffebe00000-7fffebe9a000 r--p 00000000 103:04 39587638                  /usr/lib/libstdc++.so.6.0.36
+7fffebe9a000-7fffec01d000 r-xp 0009a000 103:04 39587638                  /usr/lib/libstdc++.so.6.0.36
+7fffec01d000-7fffec0bd000 r--p 0021d000 103:04 39587638                  /usr/lib/libstdc++.so.6.0.36
+7fffec0bd000-7fffec0ce000 r--p 002bc000 103:04 39587638                  /usr/lib/libstdc++.so.6.0.36
+7fffec0ce000-7fffec0cf000 rw-p 002cd000 103:04 39587638                  /usr/lib/libstdc++.so.6.0.36
+7fffec0cf000-7fffec0d3000 rw-p 00000000 00:00 0 
+7fffec0d4000-7fffec0d8000 r--p 00000000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec0d8000-7fffec0f6000 r-xp 00004000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec0f6000-7fffec103000 r--p 00022000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec103000-7fffec104000 r--p 0002e000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec104000-7fffec105000 rw-p 0002f000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec105000-7fffec109000 rw-p 00036000 103:04 212861130                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_liblzma.so.5
+7fffec109000-7fffec123000 r--p 00000000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec123000-7fffec1a8000 r-xp 0001a000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec1a8000-7fffec1c6000 r--p 0009f000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec1c6000-7fffec1c8000 r--p 000bc000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec1c8000-7fffec1ca000 rw-p 000be000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec1ca000-7fffec1e3000 rw-p 00000000 00:00 0 
+7fffec1e3000-7fffec200000 rw-p 000ed000 103:04 212736503                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-register.so.0
+7fffec200000-7fffec3af000 r--p 00000000 103:04 212736483                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7
+7fffec3af000-7fffec8dd000 r-xp 001ae000 103:04 212736483                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7
+7fffec8dd000-7fffec8e6000 r--p 006db000 103:04 212736483                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7
+7fffec8e6000-7fffedd87000 rw-p 006e3000 103:04 212736483                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7
+7fffedd87000-7fffedd91000 rw-p 00000000 00:00 0 
+7fffedd91000-7fffedda5000 rw-p 01b84000 103:04 212736483                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so.7
+7fffedda6000-7fffedda7000 rw-s 10044c000 00:07 574                       /dev/dri/renderD128
+7fffedda8000-7fffeddb1000 rw-p 00000000 00:00 0 
+7fffeddb1000-7fffeddbb000 r--p 00000000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffeddbb000-7fffedde8000 r-xp 0000a000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffedde8000-7fffeddf3000 r--p 00037000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffeddf3000-7fffeddf4000 r--p 00041000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffeddf4000-7fffeddf5000 rw-p 00042000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffeddf5000-7fffede00000 rw-p 00054000 103:04 212736500                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocm_kpack.so.0
+7fffede00000-7fffedefb000 r--p 00000000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffedefb000-7fffedf08000 r--p 00000000 00:00 0 
+7fffedf08000-7fffedf8d000 r--p 000fb000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffedf8d000-7fffee43b000 r-xp 0017f000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee43b000-7fffee44e000 r--p 0062c000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee44e000-7fffee451000 rw-p 0063e000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee451000-7fffee453000 rw-p 00000000 00:00 0 
+7fffee453000-7fffee454000 r--p 00641000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee454000-7fffee455000 r--p 008de000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee455000-7fffee55c000 rw-p 008df000 103:04 212861794                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblaslt.so.1
+7fffee55e000-7fffee55f000 rw-s 00000000 00:01 40158                      /dev/zero (deleted)
+7fffee560000-7fffee561000 rw-s 3f08000000000000 00:07 572                /dev/kfd
+7fffee562000-7fffee56c000 rw-p 00000000 00:00 0 
+7fffee56c000-7fffee56e000 r--p 00000000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee56e000-7fffee581000 r-xp 00002000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee581000-7fffee583000 r--p 00015000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee583000-7fffee584000 r--p 00016000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee584000-7fffee585000 rw-p 00017000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee585000-7fffee587000 rw-p 0001a000 103:04 212861120                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so
+7fffee587000-7fffee58a000 r--p 00000000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee58a000-7fffee59d000 r-xp 00003000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee59d000-7fffee5a3000 r--p 00016000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee5a3000-7fffee5a4000 r--p 0001c000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee5a4000-7fffee5a5000 rw-p 0001d000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee5a5000-7fffee5a8000 rw-p 00020000 103:04 212861148                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1
+7fffee5a8000-7fffee5af000 r--p 00000000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5af000-7fffee5b4000 r-xp 00007000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5b4000-7fffee5b8000 r--p 0000c000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5b8000-7fffee5bc000 r--p 0000f000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5bc000-7fffee5bd000 rw-p 00013000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5bd000-7fffee5c1000 rw-p 0003e000 103:04 212861123                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm_amdgpu.so.1
+7fffee5c1000-7fffee5c6000 r--p 00000000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5c6000-7fffee5d0000 r-xp 00005000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5d0000-7fffee5d4000 r--p 0000f000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5d4000-7fffee5d5000 r--p 00013000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5d5000-7fffee5d6000 rw-p 00014000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5d6000-7fffee5db000 rw-p 00058000 103:04 212861122                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_drm.so.2
+7fffee5db000-7fffee5eb000 r--p 00000000 103:04 39586830                  /usr/lib/libm.so.6
+7fffee5eb000-7fffee687000 r-xp 00010000 103:04 39586830                  /usr/lib/libm.so.6
+7fffee687000-7fffee710000 r--p 000ac000 103:04 39586830                  /usr/lib/libm.so.6
+7fffee710000-7fffee711000 r--p 00134000 103:04 39586830                  /usr/lib/libm.so.6
+7fffee711000-7fffee712000 rw-p 00135000 103:04 39586830                  /usr/lib/libm.so.6
+7fffee712000-7fffee769000 r--p 00000000 103:04 212861793                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3
+7fffee769000-7fffee7bf000 r-xp 00056000 103:04 212861793                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3
+7fffee7bf000-7fffee7c1000 r--p 000ab000 103:04 212861793                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3
+7fffee7c1000-7fffee7c5000 rw-p 000ac000 103:04 212861793                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3
+7fffee7c5000-7fffee800000 rw-p 000e5000 103:04 212861793                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/libhipblas.so.3
+7fffee800000-7ffff5c9b000 r--p 00000000 103:04 162550546                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-hip.so.0
+7ffff5c9b000-7ffff6b0a000 r-xp 0749a000 103:04 162550546                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-hip.so.0
+7ffff6b0a000-7ffff6b23000 r--p 08308000 103:04 162550546                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-hip.so.0
+7ffff6b23000-7ffff6b29000 rw-p 08320000 103:04 162550546                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-hip.so.0
+7ffff6b29000-7ffff6b4e000 rw-p 00000000 00:00 0 
+7ffff6b4e000-7ffff6b65000 r--p 00000000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6b65000-7ffff6bbc000 r-xp 00017000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6bbc000-7ffff6bef000 r--p 0006e000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6bef000-7ffff6bf8000 r--p 000a1000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6bf8000-7ffff6bf9000 rw-p 000aa000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6bf9000-7ffff6c00000 rw-p 0056b000 103:04 212861124                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_dw.so.1
+7ffff6c00000-7ffff6def000 r--p 00000000 103:04 212736508                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1
+7ffff6def000-7ffff7708000 r-xp 001ee000 103:04 212736508                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1
+7ffff7708000-7ffff7714000 r--p 00b06000 103:04 212736508                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1
+7ffff7714000-7ffff772d000 rw-p 00b11000 103:04 212736508                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1
+7ffff772d000-7ffff7754000 rw-p 00000000 00:00 0 
+7ffff7754000-7ffff7789000 rw-p 00e82000 103:04 212736508                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1
+7ffff7789000-7ffff7791000 rw-p 00000000 00:00 0 
+7ffff7791000-7ffff7792000 r--p 00000000 103:04 212736510                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4
+7ffff7792000-7ffff7793000 r-xp 00000000 103:04 212736510                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4
+7ffff7793000-7ffff7794000 r--p 00000000 103:04 212736510                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4
+7ffff7794000-7ffff7795000 rw-p 00000000 103:04 212736510                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4
+7ffff7795000-7ffff7797000 rw-p 00002000 103:04 212736510                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/libroctx64.so.4
+7ffff7797000-7ffff7799000 rw-p 00000000 00:00 0 
+7ffff7799000-7ffff779d000 r--p 00000000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff779d000-7ffff77ae000 r-xp 00004000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff77ae000-7ffff77b3000 r--p 00015000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff77b3000-7ffff77b4000 r--p 00019000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff77b4000-7ffff77b5000 rw-p 0001a000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff77b5000-7ffff77b9000 rw-p 00125000 103:04 212861125                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib/librocm_sysdeps_elf.so.1
+7ffff77b9000-7ffff77bb000 r--p 00000000 103:04 39587654                  /usr/lib/libatomic.so.1.2.0
+7ffff77bb000-7ffff77bf000 r-xp 00002000 103:04 39587654                  /usr/lib/libatomic.so.1.2.0
+7ffff77bf000-7ffff77c1000 r--p 00006000 103:04 39587654                  /usr/lib/libatomic.so.1.2.0
+7ffff77c1000-7ffff77c2000 r--p 00007000 103:04 39587654                  /usr/lib/libatomic.so.1.2.0
+7ffff77c2000-7ffff77c3000 rw-p 00008000 103:04 39587654                  /usr/lib/libatomic.so.1.2.0
+7ffff77c3000-7ffff77c4000 rw-p 00000000 00:00 0 
+7ffff77c4000-7ffff77c5000 r--p 00000000 103:04 39586852                  /usr/lib/librt.so.1
+7ffff77c5000-7ffff77c6000 r-xp 00001000 103:04 39586852                  /usr/lib/librt.so.1
+7ffff77c6000-7ffff77c7000 r--p 00002000 103:04 39586852                  /usr/lib/librt.so.1
+7ffff77c7000-7ffff77c8000 r--p 00002000 103:04 39586852                  /usr/lib/librt.so.1
+7ffff77c8000-7ffff77c9000 rw-p 00003000 103:04 39586852                  /usr/lib/librt.so.1
+7ffff77c9000-7ffff77ca000 r--p 00000000 103:04 39586825                  /usr/lib/libdl.so.2
+7ffff77ca000-7ffff77cb000 r-xp 00001000 103:04 39586825                  /usr/lib/libdl.so.2
+7ffff77cb000-7ffff77cc000 r--p 00002000 103:04 39586825                  /usr/lib/libdl.so.2
+7ffff77cc000-7ffff77cd000 r--p 00002000 103:04 39586825                  /usr/lib/libdl.so.2
+7ffff77cd000-7ffff77ce000 rw-p 00003000 103:04 39586825                  /usr/lib/libdl.so.2
+7ffff77ce000-7ffff77cf000 r--p 00000000 103:04 39586847                  /usr/lib/libpthread.so.0
+7ffff77cf000-7ffff77d0000 r-xp 00001000 103:04 39586847                  /usr/lib/libpthread.so.0
+7ffff77d0000-7ffff77d1000 r--p 00002000 103:04 39586847                  /usr/lib/libpthread.so.0
+7ffff77d1000-7ffff77d2000 r--p 00002000 103:04 39586847                  /usr/lib/libpthread.so.0
+7ffff77d2000-7ffff77d3000 rw-p 00003000 103:04 39586847                  /usr/lib/libpthread.so.0
+7ffff77d3000-7ffff77d7000 r--p 00000000 103:04 39587633                  /usr/lib/libgcc_s.so.1
+7ffff77d7000-7ffff77fa000 r-xp 00004000 103:04 39587633                  /usr/lib/libgcc_s.so.1
+7ffff77fa000-7ffff77fe000 r--p 00027000 103:04 39587633                  /usr/lib/libgcc_s.so.1
+7ffff77fe000-7ffff77ff000 r--p 0002b000 103:04 39587633                  /usr/lib/libgcc_s.so.1
+7ffff77ff000-7ffff7800000 rw-p 0002c000 103:04 39587633                  /usr/lib/libgcc_s.so.1
+7ffff7800000-7ffff797c000 r--p 00000000 103:04 212861156                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+7ffff797c000-7ffff7e0f000 r-xp 0017b000 103:04 212861156                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+7ffff7e0f000-7ffff7e1d000 r--p 0060d000 103:04 212861156                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+7ffff7e1d000-7ffff7e21000 rw-p 0061a000 103:04 212861156                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+7ffff7e21000-7ffff7e50000 rw-p 00000000 00:00 0 
+7ffff7e50000-7ffff7e96000 rw-p 00b2c000 103:04 212861156                 /home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/rocprofiler-sdk/librocprofiler-sdk-tool.so.1
+7ffff7e96000-7ffff7e9e000 rw-p 00000000 00:00 0 
+7ffff7e9e000-7ffff7eb5000 r--p 00000000 103:04 162550547                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-base.so.0
+7ffff7eb5000-7ffff7f6a000 r-xp 00017000 103:04 162550547                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-base.so.0
+7ffff7f6a000-7ffff7f96000 r--p 000cc000 103:04 162550547                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-base.so.0
+7ffff7f96000-7ffff7f99000 r--p 000f8000 103:04 162550547                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-base.so.0
+7ffff7f99000-7ffff7f9b000 rw-p 000fb000 103:04 162550547                 /home/llm-server/.cache/ds41-runs/bf16-compute-roofline/libggml-base.so.0
+7ffff7f9b000-7ffff7f9f000 rw-p 00000000 00:00 0 
+7ffff7f9f000-7ffff7fb6000 r--p 00000000 103:04 212074515                 /etc/ld.so.cache
+7ffff7fb6000-7ffff7fba000 r--p 00000000 00:00 0                          [vvar]
+7ffff7fba000-7ffff7fbc000 r--p 00000000 00:00 0                          [vvar_vclock]
+7ffff7fbc000-7ffff7fbe000 r-xp 00000000 00:00 0                          [vdso]
+7ffff7fbe000-7ffff7fbf000 r--p 00000000 103:04 39586811                  /usr/lib/ld-linux-x86-64.so.2
+7ffff7fbf000-7ffff7fec000 r-xp 00001000 103:04 39586811                  /usr/lib/ld-linux-x86-64.so.2
+7ffff7fec000-7ffff7ffb000 r--p 0002e000 103:04 39586811                  /usr/lib/ld-linux-x86-64.so.2
+7ffff7ffb000-7ffff7ffd000 r--p 0003d000 103:04 39586811                  /usr/lib/ld-linux-x86-64.so.2
+7ffff7ffd000-7ffff7ffe000 rw-p 0003f000 103:04 39586811                  /usr/lib/ld-linux-x86-64.so.2
+7ffff7ffe000-7ffff7fff000 rw-p 00000000 00:00 0 
+7ffffffde000-7ffffffff000 rw-p 00000000 00:00 0                          [stack]
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]

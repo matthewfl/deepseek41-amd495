@@ -1,0 +1,373 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+Catchpoint 1 (syscall 'exit_group' [231])
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+FILTER algo_id=205 support_status=3
+FILTER algo_id=206 support_status=3
+FILTER algo_id=207 support_status=3
+FILTER algo_id=208 support_status=3
+FILTER algo_id=209 support_status=3
+FILTER algo_id=210 support_status=3
+FILTER algo_id=211 support_status=3
+FILTER algo_id=212 support_status=3
+FILTER algo_id=213 support_status=3
+FILTER algo_id=200 support_status=3
+FILTER algo_id=201 support_status=3
+FILTER algo_id=202 support_status=3
+FILTER algo_id=203 support_status=3
+FILTER algo_id=204 support_status=3
+FILTER algo_id=1156 support_status=3
+FILTER algo_id=214 support_status=3
+FILTER algo_id=215 support_status=3
+FILTER algo_id=216 support_status=3
+FILTER algo_id=217 support_status=3
+FILTER algo_id=218 support_status=3
+FILTER algo_id=219 support_status=3
+FILTER algo_id=220 support_status=3
+FILTER algo_id=221 support_status=3
+FILTER algo_id=222 support_status=3
+FILTER algo_id=223 support_status=3
+FILTER algo_id=224 support_status=3
+FILTER algo_id=225 support_status=3
+FILTER algo_id=226 support_status=3
+FILTER algo_id=227 support_status=3
+FILTER algo_id=228 support_status=3
+FILTER algo_id=229 support_status=3
+FILTER algo_id=230 support_status=3
+FILTER algo_id=231 support_status=3
+FILTER algo_id=232 support_status=3
+FILTER algo_id=233 support_status=3
+FILTER algo_id=234 support_status=3
+FILTER algo_id=235 support_status=3
+FILTER algo_id=236 support_status=3
+FILTER algo_id=237 support_status=3
+FILTER algo_id=238 support_status=3
+FILTER algo_id=239 support_status=3
+FILTER algo_id=240 support_status=3
+FILTER algo_id=241 support_status=3
+FILTER algo_id=242 support_status=3
+FILTER algo_id=243 support_status=3
+FILTER algo_id=244 support_status=3
+FILTER algo_id=245 support_status=3
+FILTER algo_id=246 support_status=3
+FILTER algo_id=247 support_status=3
+FILTER algo_id=248 support_status=3
+FILTER algo_id=249 support_status=3
+FILTER algo_id=250 support_status=3
+FILTER algo_id=251 support_status=3
+FILTER algo_id=252 support_status=3
+FILTER algo_id=253 support_status=3
+FILTER algo_id=254 support_status=3
+FILTER algo_id=255 support_status=3
+FILTER algo_id=256 support_status=3
+FILTER algo_id=257 support_status=3
+FILTER algo_id=258 support_status=3
+FILTER algo_id=259 support_status=3
+FILTER algo_id=260 support_status=3
+FILTER algo_id=325 support_status=3
+FILTER algo_id=261 support_status=3
+FILTER algo_id=262 support_status=3
+FILTER algo_id=263 support_status=3
+FILTER algo_id=264 support_status=3
+FILTER algo_id=265 support_status=3
+FILTER algo_id=266 support_status=3
+FILTER algo_id=267 support_status=3
+FILTER algo_id=268 support_status=3
+FILTER algo_id=269 support_status=3
+FILTER algo_id=270 support_status=3
+FILTER algo_id=271 support_status=3
+FILTER algo_id=272 support_status=3
+FILTER algo_id=273 support_status=3
+FILTER algo_id=274 support_status=3
+FILTER algo_id=275 support_status=3
+FILTER algo_id=276 support_status=3
+FILTER algo_id=277 support_status=3
+FILTER algo_id=278 support_status=3
+FILTER algo_id=279 support_status=3
+FILTER algo_id=280 support_status=3
+FILTER algo_id=199 support_status=3
+FILTER algo_id=198 support_status=3
+FILTER algo_id=197 support_status=3
+FILTER algo_id=281 support_status=3
+FILTER algo_id=282 support_status=3
+FILTER algo_id=283 support_status=3
+FILTER algo_id=284 support_status=3
+FILTER algo_id=285 support_status=3
+FILTER algo_id=286 support_status=3
+FILTER algo_id=287 support_status=3
+FILTER algo_id=288 support_status=3
+FILTER algo_id=289 support_status=3
+FILTER algo_id=290 support_status=3
+FILTER algo_id=291 support_status=3
+FILTER algo_id=292 support_status=3
+FILTER algo_id=293 support_status=3
+FILTER algo_id=294 support_status=3
+FILTER algo_id=295 support_status=3
+FILTER algo_id=296 support_status=3
+FILTER algo_id=297 support_status=3
+FILTER algo_id=298 support_status=3
+FILTER algo_id=299 support_status=3
+FILTER algo_id=300 support_status=3
+FILTER algo_id=301 support_status=3
+FILTER algo_id=302 support_status=3
+FILTER algo_id=303 support_status=3
+FILTER algo_id=304 support_status=3
+FILTER algo_id=305 support_status=3
+FILTER algo_id=306 support_status=3
+FILTER algo_id=307 support_status=3
+FILTER algo_id=308 support_status=3
+FILTER algo_id=309 support_status=3
+FILTER algo_id=310 support_status=3
+FILTER algo_id=311 support_status=3
+FILTER algo_id=312 support_status=3
+FILTER algo_id=313 support_status=3
+FILTER algo_id=314 support_status=3
+FILTER algo_id=315 support_status=3
+FILTER algo_id=316 support_status=3
+FILTER algo_id=317 support_status=3
+FILTER algo_id=318 support_status=3
+FILTER algo_id=319 support_status=3
+FILTER algo_id=320 support_status=3
+FILTER algo_id=321 support_status=3
+FILTER algo_id=322 support_status=3
+FILTER algo_id=323 support_status=3
+FILTER algo_id=324 support_status=3
+FILTER algo_id=453 support_status=3
+FILTER algo_id=326 support_status=3
+FILTER algo_id=327 support_status=3
+FILTER algo_id=328 support_status=3
+FILTER algo_id=329 support_status=3
+FILTER algo_id=330 support_status=3
+FILTER algo_id=331 support_status=3
+FILTER algo_id=332 support_status=3
+FILTER algo_id=333 support_status=3
+FILTER algo_id=334 support_status=3
+FILTER algo_id=335 support_status=3
+FILTER algo_id=336 support_status=3
+FILTER algo_id=337 support_status=3
+FILTER algo_id=338 support_status=3
+FILTER algo_id=339 support_status=3
+FILTER algo_id=340 support_status=3
+FILTER algo_id=341 support_status=3
+FILTER algo_id=342 support_status=3
+FILTER algo_id=343 support_status=3
+FILTER algo_id=344 support_status=3
+FILTER algo_id=345 support_status=3
+FILTER algo_id=346 support_status=3
+FILTER algo_id=347 support_status=3
+FILTER algo_id=348 support_status=3
+FILTER algo_id=349 support_status=3
+FILTER algo_id=350 support_status=3
+FILTER algo_id=351 support_status=3
+FILTER algo_id=352 support_status=3
+FILTER algo_id=353 support_status=3
+FILTER algo_id=354 support_status=3
+FILTER algo_id=355 support_status=3
+FILTER algo_id=356 support_status=3
+FILTER algo_id=357 support_status=3
+FILTER algo_id=358 support_status=3
+FILTER algo_id=359 support_status=3
+FILTER algo_id=360 support_status=3
+FILTER algo_id=361 support_status=3
+FILTER algo_id=362 support_status=3
+FILTER algo_id=363 support_status=3
+FILTER algo_id=364 support_status=3
+FILTER algo_id=365 support_status=3
+FILTER algo_id=366 support_status=3
+FILTER algo_id=367 support_status=3
+FILTER algo_id=368 support_status=3
+FILTER algo_id=369 support_status=3
+FILTER algo_id=370 support_status=3
+FILTER algo_id=371 support_status=3
+FILTER algo_id=372 support_status=3
+FILTER algo_id=373 support_status=3
+FILTER algo_id=374 support_status=3
+FILTER algo_id=375 support_status=3
+FILTER algo_id=376 support_status=3
+FILTER algo_id=377 support_status=3
+FILTER algo_id=378 support_status=3
+FILTER algo_id=379 support_status=3
+FILTER algo_id=380 support_status=3
+FILTER algo_id=381 support_status=3
+FILTER algo_id=382 support_status=3
+FILTER algo_id=383 support_status=3
+FILTER algo_id=384 support_status=3
+FILTER algo_id=385 support_status=3
+FILTER algo_id=386 support_status=3
+FILTER algo_id=387 support_status=3
+FILTER algo_id=388 support_status=3
+FILTER algo_id=389 support_status=3
+FILTER algo_id=390 support_status=3
+FILTER algo_id=391 support_status=3
+FILTER algo_id=392 support_status=3
+FILTER algo_id=393 support_status=3
+FILTER algo_id=394 support_status=3
+FILTER algo_id=395 support_status=3
+FILTER algo_id=396 support_status=3
+FILTER algo_id=397 support_status=3
+FILTER algo_id=398 support_status=3
+FILTER algo_id=399 support_status=3
+FILTER algo_id=400 support_status=3
+FILTER algo_id=401 support_status=3
+FILTER algo_id=402 support_status=3
+FILTER algo_id=403 support_status=3
+FILTER algo_id=404 support_status=3
+FILTER algo_id=405 support_status=3
+FILTER algo_id=406 support_status=3
+FILTER algo_id=407 support_status=3
+FILTER algo_id=408 support_status=3
+FILTER algo_id=409 support_status=3
+FILTER algo_id=410 support_status=3
+FILTER algo_id=411 support_status=3
+FILTER algo_id=412 support_status=3
+FILTER algo_id=413 support_status=3
+FILTER algo_id=414 support_status=3
+FILTER algo_id=415 support_status=3
+FILTER algo_id=416 support_status=3
+FILTER algo_id=417 support_status=3
+FILTER algo_id=418 support_status=3
+FILTER algo_id=419 support_status=3
+FILTER algo_id=420 support_status=3
+FILTER algo_id=421 support_status=3
+FILTER algo_id=422 support_status=3
+FILTER algo_id=423 support_status=3
+FILTER algo_id=424 support_status=3
+FILTER algo_id=425 support_status=3
+FILTER algo_id=426 support_status=3
+FILTER algo_id=427 support_status=3
+FILTER algo_id=428 support_status=3
+FILTER algo_id=429 support_status=3
+FILTER algo_id=430 support_status=3
+FILTER algo_id=431 support_status=3
+FILTER algo_id=432 support_status=3
+FILTER algo_id=433 support_status=3
+FILTER algo_id=434 support_status=3
+FILTER algo_id=435 support_status=3
+FILTER algo_id=436 support_status=3
+FILTER algo_id=437 support_status=3
+FILTER algo_id=438 support_status=3
+FILTER algo_id=439 support_status=3
+FILTER algo_id=440 support_status=3
+FILTER algo_id=441 support_status=3
+FILTER algo_id=442 support_status=3
+FILTER algo_id=443 support_status=3
+FILTER algo_id=444 support_status=3
+FILTER algo_id=445 support_status=3
+FILTER algo_id=446 support_status=3
+FILTER algo_id=447 support_status=3
+FILTER algo_id=448 support_status=3
+FILTER algo_id=449 support_status=3
+FILTER algo_id=450 support_status=3
+FILTER algo_id=451 support_status=3
+FILTER algo_id=452 support_status=3
+FILTER algo_id=454 support_status=3
+FILTER algo_id=455 support_status=3
+FILTER algo_id=456 support_status=3
+FILTER algo_id=457 support_status=3
+FILTER algo_id=458 support_status=3
+FILTER algo_id=459 support_status=3
+FILTER algo_id=460 support_status=3
+FILTER algo_id=461 support_status=3
+FILTER algo_id=462 support_status=3
+FILTER algo_id=463 support_status=3
+FILTER algo_id=464 support_status=3
+FILTER algo_id=465 support_status=3
+FILTER algo_id=466 support_status=3
+FILTER algo_id=467 support_status=3
+FILTER algo_id=468 support_status=3
+FILTER algo_id=469 support_status=3
+FILTER algo_id=470 support_status=3
+FILTER algo_id=471 support_status=3
+FILTER algo_id=472 support_status=3
+FILTER algo_id=473 support_status=3
+FILTER algo_id=474 support_status=3
+FILTER algo_id=475 support_status=3
+FILTER algo_id=476 support_status=3
+FILTER algo_id=477 support_status=3
+FILTER algo_id=478 support_status=3
+FILTER algo_id=479 support_status=3
+FILTER algo_id=480 support_status=3
+FILTER algo_id=481 support_status=3
+FILTER algo_id=482 support_status=3
+FILTER algo_id=483 support_status=3
+FILTER algo_id=484 support_status=3
+FILTER algo_id=485 support_status=3
+FILTER algo_id=486 support_status=3
+FILTER algo_id=487 support_status=3
+FILTER algo_id=488 support_status=3
+FILTER algo_id=489 support_status=3
+FILTER algo_id=490 support_status=3
+FILTER algo_id=491 support_status=3
+FILTER algo_id=492 support_status=3
+FILTER algo_id=493 support_status=3
+FILTER algo_id=494 support_status=3
+FILTER algo_id=495 support_status=3
+FILTER algo_id=496 support_status=3
+FILTER algo_id=497 support_status=3
+FILTER algo_id=498 support_status=3
+FILTER algo_id=499 support_status=3
+FILTER algo_id=500 support_status=3
+FILTER algo_id=501 support_status=3
+FILTER algo_id=502 support_status=3
+FILTER algo_id=503 support_status=3
+FILTER algo_id=504 support_status=3
+FILTER algo_id=505 support_status=3
+FILTER algo_id=506 support_status=3
+FILTER algo_id=507 support_status=3
+FILTER algo_id=508 support_status=3
+FILTER algo_id=509 support_status=3
+FILTER algo_id=510 support_status=3
+FILTER algo_id=511 support_status=3
+FILTER algo_id=512 support_status=3
+FILTER algo_id=513 support_status=3
+FILTER algo_id=514 support_status=3
+FILTER algo_id=515 support_status=3
+FILTER algo_id=516 support_status=3
+FILTER algo_id=517 support_status=3
+FILTER algo_id=518 support_status=3
+FILTER algo_id=519 support_status=3
+FILTER algo_id=520 support_status=3
+FILTER algo_id=521 support_status=3
+FILTER algo_id=522 support_status=3
+FILTER algo_id=523 support_status=3
+FILTER algo_id=524 support_status=3
+FILTER algo_id=525 support_status=3
+FILTER algo_id=526 support_status=3
+FILTER algo_id=527 support_status=3
+FILTER algo_id=528 support_status=3
+FILTER algo_id=529 support_status=3
+FILTER algo_id=530 support_status=3
+FILTER algo_id=531 support_status=3
+ENUM role=q_b M=32768 N=2048 K=1280 batch=1 TN=1 input=BF16 output=BF16 accum=F32 version=100401 enum_status=0 all=676 unsupported=336 over_budget=0 eligible=1 legacy_status=0 legacy_count=16 workspace_cap=268435456 tuning_splitK=default tuning_wgm=default wavesCount_readonly=1
+ALGO_NUMERIC role=q_b algo_id=1078 samples=64 FP64_NMSE=2.92702540798e-06 maxabs=0.000460110604763 finite=1 pass=1
+CANDIDATE role=q_b N=2048 index=0 algo_id=1078 legacy16=1 gemm_ms=7.74600220 workspace=0 wavesCount_metadata=0 kernel=Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x32_MI16x16x1_SN_LDSB0_AFC1_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_CD1_1_CLR0_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS1_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_HPLR0_ISA1151_ICIW0_IU1_K1_LDSTI0_LBSPPA128_LBSPPB512_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA8_LPB8_LPMXSA0_LPMXSB0_LPM0_LRVW16_LWPMn1_MIAV1_MIWT2_8_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR1_PLR0_PKA0_SGROB0_SIA3_SS1_SPO0_SRVW0_SSO0_SVW2_SK0_SKFTR0_SKFDPO0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSMn1_ULSGRO0_USL1_USLMX0_UIOFGRO0_UPLRP0_USFGROn1_USI0_VSn1_VWA2_VWB8_WSGRA0_WSGRB0_WS32_WG64_2_1 solution=Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x32_MI16x16x1_SN_LDSB0_AFC1_AG0_AGGSUA0_AGNTAB0_AFEM1_AFEM1_ASEM1_CD1_1_CLR0_CLS0_CADS0_DTLA0_DTLB0_DTLM0_DTVA0_DTVB0_DTVMXSA0_DTVMXSB0_DTVSM0_DPLB0_EPS1_ELFLR0_EMLLn1_FDSI0_GRPM1_GRVWA8_GRVWB8_GSU1_GSUAMB_GSUC0_GSUWGMRR0_GLS0_HPLR0_ISA1151_ICIW0_IU1_K1_LDSTI0_LBSPPA128_LBSPPB512_LBSPPMXSA0_LBSPPMXSB0_LBSPPM0_LPA8_LPB8_LPMXSA0_LPMXSB0_LPM0_LRVW16_LWPMn1_MIAV1_MIWT2_8_MXLIBL_MXSFNS_MO40_MGRIPM1_NTn1_NTA0_NTB0_NTC0_NTD0_NTE0_NTMXSA0_NTMXSB0_NTM0_NTWS0_NVn1_NVA0_NVB0_NVC0_NVD0_NVE0_NVMXSA0_NVMXSB0_NVM0_NVWS0_NEPBS0_NLCA1_NLCB1_ONLL1_PAP0_PGL0_PGR1_PLR0_PKA0_SGROB0_SIA3_SS1_SU0_SUM0_SUS64_SPO0_SRVW0_SSO0_SVW2_SK0_SKFTR0_SKFDPO0_SKXCCM0_SNLL0_SIP1_SGRO0_TDMI0_TDMIM0_TDMS0_TIN0_THn1_THA0_THB0_THC0_THD0_THE0_THMXSA0_THMXSB0_THM0_THWS0_TLDS1_TLDSMn1_ULSGRO0_USL1_USLMX0_UIOFGRO0_UPLRP0_USFGROn1_USI0_VSn1_VWA2_VWB8_WSGRA0_WSGRB0_WS32_WG64_2_1_WGM5_WGMXCC1_WGMXCCGn1
+FULL_CHECK external=0 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=1 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=2 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=3 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+WARMUP_BEGIN seconds=30 arms=rocblas,Lt_fixed,original,coalescedF32,coalescedBF16 all_cost=1
+WARMUP_END
+RAW_WINDOW pass=0 roc_ms=6.89988136 lt_ms=6.94946384 external_ms=8.35929298 coalesced_f32_ms=7.05342245 coalesced_bf16_ms=6.68395424
+RAW_WINDOW pass=1 roc_ms=6.76726198 lt_ms=6.88845778 external_ms=8.24326229 coalesced_f32_ms=7.16086388 coalesced_bf16_ms=6.6359539
+RAW_WINDOW pass=2 roc_ms=6.82349682 lt_ms=7.05351543 external_ms=8.2746954 coalesced_f32_ms=7.54643679 coalesced_bf16_ms=6.9345789
+FINAL_ALL_WINDOW pass=0 roc_ms=9.22535515 lt_ms=9.04884243 external_ms=12.0599928 coalesced_f32_ms=10.7838736 coalesced_bf16_ms=8.69139576
+FINAL_ALL_WINDOW pass=1 roc_ms=9.22695637 lt_ms=9.14971542 external_ms=11.8586845 coalesced_f32_ms=10.5417929 coalesced_bf16_ms=8.67606068
+FINAL_ALL_WINDOW pass=2 roc_ms=9.18979836 lt_ms=9.00361633 external_ms=11.7566528 coalesced_f32_ms=10.4790945 coalesced_bf16_ms=8.73955631
+FINAL_ALL_WINDOW pass=3 roc_ms=9.14480972 lt_ms=9.00204468 external_ms=11.8287086 coalesced_f32_ms=10.5015392 coalesced_bf16_ms=8.71789742
+FINAL_ALL_WINDOW pass=4 roc_ms=9.09004211 lt_ms=9.00164413 external_ms=11.7719584 coalesced_f32_ms=10.4780788 coalesced_bf16_ms=9.16027927
+FINAL_ALL_WINDOW pass=5 roc_ms=9.07157803 lt_ms=9.07302761 external_ms=11.7261677 coalesced_f32_ms=10.5010538 coalesced_bf16_ms=8.66809559
+FULL_CHECK external=0 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=1 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=2 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+FULL_CHECK external=3 words=67108864 full_NMSE=5.1851780605e-10 maxabs=0.001953125 FP64_spots=64 FP64_NMSE=2.92702540798e-06 guards=pass
+RESULT arm=0 raw_ms=6.82349682 all_ms=9.16730404 useful_TFps=25.1775148 raw_total_ms=1748.75708 all_total_ms=3534.96008 useful_GF=171.79869184 external_issued_GF=177.16740096 external_F32_scratch=268435968 unchanged_BF16_operands=1
+RESULT arm=1 raw_ms=6.94946384 all_ms=9.02622938 useful_TFps=24.7211433 raw_total_ms=1734.40546 all_total_ms=3528.00397 useful_GF=171.79869184 external_issued_GF=177.16740096 external_F32_scratch=268435968 unchanged_BF16_operands=1
+RESULT arm=2 raw_ms=8.2746954 all_ms=11.8003335 useful_TFps=20.7619355 raw_total_ms=1741.20691 all_total_ms=3609.25171 useful_GF=171.79869184 external_issued_GF=177.16740096 external_F32_scratch=268435968 unchanged_BF16_operands=1
+RESULT arm=3 raw_ms=7.16086388 all_ms=10.5012965 useful_TFps=23.9913361 raw_total_ms=1813.19342 all_total_ms=3490.61169 useful_GF=171.79869184 external_issued_GF=177.16740096 external_F32_scratch=268435968 unchanged_BF16_operands=1
+RESULT arm=4 raw_ms=6.68395424 all_ms=8.70464659 useful_TFps=25.703152 raw_total_ms=1755.45642 all_total_ms=3517.07611 useful_GF=171.79869184 external_issued_GF=177.16740096 external_F32_scratch=268435968 unchanged_BF16_operands=1
+[Inferior 1 (process 1031401) exited normally]

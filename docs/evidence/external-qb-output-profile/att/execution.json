@@ -1,0 +1,8 @@
+{
+  "returncode": 0,
+  "seconds": 6.143926156917587,
+  "mapped_runtime_identity_PASS": true,
+  "numerical_oracles_PASS": true,
+  "pins_before_after_PASS": true,
+  "scope": "cold ATT only, no performance comparison"
+}
