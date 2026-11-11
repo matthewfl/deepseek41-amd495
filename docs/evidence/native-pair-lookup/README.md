@@ -21,7 +21,7 @@ per-expert expanded model or new quantization.
 This differs from the closed8MiB IQ2 magnitude lookup: native FP4 has a smaller
 finite input domain and a larger measured reconstruction instruction population.
 It still adds dependent global accesses, so reduced source work is not assumed
-to translate into a large gain. Native GU+down occupy about101s of the current
+to translate into a large gain. Native GU+down occupy about103s of the current
 instrumented1043s trace; even a2x improvement there alone would not reach1000TPS.
 
 ## Compile and independent decode gates

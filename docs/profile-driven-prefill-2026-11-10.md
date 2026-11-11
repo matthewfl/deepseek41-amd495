@@ -443,7 +443,7 @@ removes repeated native reconstruction at unchanged payload/activation precision
 Exhaustive CPU/GPU decode, full-module isolation, all native-heavy hidden/final
 bitwise comparisons, FP64 spots and captured replay pass. Two ABBA rounds give
 **30.446→28.623ms (1.0637x)** on the q128 uniform complete-FFN screen; hot/disjoint
-are about1.12x. The1.20x primary gate fails, so q341/mixed followups stop without
+are1.0959x/1.1188x. The1.20x primary gate fails, so q341/mixed followups stop without
 integration or fullmodel execution. This is authentic native payload with
 synthetic inputs/routes, not current adaptive server proof. The qualified
 untraced baseline remains569.632TPS.
