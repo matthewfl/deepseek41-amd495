@@ -1,0 +1,14 @@
+{
+  "weight_positions_per_role": 4096,
+  "unique_writers": true,
+  "B_positions": 4096,
+  "16byte_LDS_packet_alignment": true,
+  "same_ascending_K16_sequence": true,
+  "stage_count": 160,
+  "scale_refresh_every_K256": true,
+  "scale_slices_per_block": 8,
+  "LDS_bytes": 30720,
+  "no_global_intermediate_or_extra_projection": true,
+  "numerical_decoder_source": "Identical cached-selector arithmetic and K32 mapping to qualified sequential control; GPU outputs remain untested.",
+  "scope": "Geometry/lifetime proof only; not emitted-resource, decode-word or GPU numerical qualification"
+}

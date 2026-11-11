@@ -1,0 +1,30 @@
+{
+  "command": [
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "set debuginfod enabled off",
+    "-ex",
+    "run",
+    "-ex",
+    "thread apply all bt",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-v1/query",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-production-integration-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out",
+    "_ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out",
+    "_ZN12_GLOBAL__N_118compact_k32_pairedEPKhS1_PKPKvS5_mPKtPfPtbPKiSB_SB_PKjiifS1_",
+    "_ZN12_GLOBAL__N_118compact_k32_pairedEPKhS1_PKPKvS5_mPKtPfPtbPKiSB_SB_PKjiifS1_"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-v1/query": "47c9af834ef6d85d25c5238cade701c3441f0d8a010152f8d63cd3667ee9ed65",
+    "/home/llm-server/.cache/ds41-runs/iq2-selector-production-integration-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-v1/mmb-hip-amdgcn-amd-amdhsa-gfx1151.out": "948abdf65a0a3e5fdb89670c995b21060e39a426719b548d0f5ab8cf719220ca"
+  },
+  "scope": "API metadata/occupancy only; candidate queried twice by existing three-function host; no kernel launch"
+}
