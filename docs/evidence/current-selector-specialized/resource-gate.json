@@ -1,0 +1,24 @@
+{
+  "compile": {
+    "exit": 0,
+    "seconds": 45.944123169989325
+  },
+  "candidate_logical_VGPR": 232,
+  "candidate_physical_VGPR_24word_rounding": 240,
+  "baseline_logical_VGPR": 254,
+  "baseline_physical_VGPR_24word_rounding": 264,
+  "candidate_LDS_bytes": 61440,
+  "baseline_LDS_bytes": 55296,
+  "candidate_private_bytes": 0,
+  "baseline_private_bytes": 0,
+  "spills_both": 0,
+  "initial_raw_code_b64_before_first_vmem_wait": 8,
+  "initial_raw_header_b32_before_first_vmem_wait": 8,
+  "candidate_static_RNE_add3_0x7fff": 48,
+  "candidate_static_perm": 64,
+  "static_scope": "initial K32 producer and loop producer, four rows times two roles times three magnitudes per packet; excludes runtime timing or dynamic attribution",
+  "source_sha256": "02aeccae217f145ae5571a1fa2951a0d99097d0ed024dfd3b6d8f8d4c7ce9200",
+  "device_sha256": "320b95762695dabf6aaae66ca7039a64bd9f82b18089035334de40664a317940",
+  "GPU_execution": false,
+  "status": "resource and initial packet order gates pass; numerics not run"
+}

@@ -290,3 +290,18 @@ not global GPU utilization counters or matched latency samples. Occupancy
 records lack valid extended workgroup IDs, so physical block residency remains
 unproven. This further closes occupancy-only K-stage changes; it does not
 establish a global memory-stall roof or change the 569.632-TPS server baseline.
+
+## A producer bottleneck whose decoder has since changed
+
+The earlier common-barrier producer/consumer trace showed consumers waiting for
+weight delivery, but its producer retained the older eight-magnitude decoder.
+A [current-selector control](evidence/current-selector-specialized/README.md)
+now compiles the same fixed role/staging organization with three-magnitude
+selectors and also puts the current cached selector in the matched raw-G/U
+baseline. The candidate passes compile-only resource and initial packet-order
+checks (232 logical VGPRs, zero spills/private bytes, 61,440 bytes LDS). This
+reopens one precisely changed dependency balance; it does not invalidate the
+old measured regression or justify a role/tile sweep. GPU correctness and
+complete raw-operation performance remain untested, and no serving change is
+integrated. The raw oracle host needs its stated ownership/timing qualification
+before execution.
