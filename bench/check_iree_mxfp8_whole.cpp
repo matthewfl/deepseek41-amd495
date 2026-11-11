@@ -1,9 +1,7 @@
 // Model-free whole-op MXFP8 IREE versus actual GGML Q_B. Bench only.
 #include "qb_workspace_control.h"
-#include "nlohmann/json.hpp"
 #include <unistd.h>
 #include <iostream>
-using Json=nlohmann::json;
 #include "common/hip_wait_policy.h"
 #include <fstream>
 #include <string>
@@ -35,11 +33,7 @@ int main(int argc,char**argv){assert(argc==2);setvbuf(stdout,nullptr,_IONBF,0);p
  const char*backing_env=getenv("DS41_QB_MAPPED");const bool mapped=backing_env&&!strcmp(backing_env,"1");
  auto metadata=luce::common::PinnedOwnerPool::create();auto bank=QBBank::create_pinned(metadata,size_t(1)<<30);
 
-#if defined(DS41_DENSE_OUTPUT_B)
- constexpr int K=8192,M=5120,N=2048;const char*role="output_b";
-#else
  constexpr int K=1280,M=32768,N=2048;const char*role="query_b";
-#endif
 auto backend=ggml_backend_cuda_init(0);assert(backend);
  {std::ifstream maps("/proc/self/maps");std::string line;while(std::getline(maps,line))if(line.find("libamdhip")!=std::string::npos||line.find("libhsa-runtime")!=std::string::npos||line.find("librocblas")!=std::string::npos||line.find("libggml")!=std::string::npos||line.find("rocprofiler")!=std::string::npos)printf("ACTUAL_MAP %s\n",line.c_str());}
  auto c=ggml_init({ggml_tensor_overhead()*8+ggml_graph_overhead_custom(8,false),nullptr,true});assert(c);
@@ -74,7 +68,7 @@ auto backend=ggml_backend_cuda_init(0);assert(backend);
  ptr("actual_converted_BF16_weight",pw.ptr);ptr("actual_converted_BF16_input",px.ptr);ptr("actual_BF16_GEMM_output",py.ptr);
  auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));B(hipblasSetStream(h,stream));hipEvent_t begin,end;H(hipEventCreate(&begin));H(hipEventCreate(&end));
  auto graph=[&]{assert(ggml_backend_graph_compute(backend,g)==GGML_STATUS_SUCCESS);};
- auto gemm=[&]{B(hipblasGemmEx(h,HIPBLAS_OP_T,HIPBLAS_OP_N,M,N,K,&alpha,pw.ptr,HIP_R_16BF,K,px.ptr,HIP_R_16BF,K,&beta,py.ptr,HIP_R_16BF,M,HIPBLAS_COMPUTE_32F,HIPBLAS_GEMM_DEFAULT));};
+
  auto check_guard=[&]{unsigned char bytes[4096];H(hipMemcpy(bytes,static_cast<char*>(arena->base)+arena->capacity,4096,hipMemcpyDeviceToHost));for(auto b:bytes)assert(b==0x5a);};
  auto check_inputs=[&]{std::vector<block_mxfp8> ew(encoded.size());std::vector<float> fx(input.size());std::vector<uint16_t> ww(wb.size()),xx(xb.size());ggml_backend_tensor_get(w,ew.data(),0,ew.size()*sizeof(block_mxfp8));ggml_backend_tensor_get(x,fx.data(),0,fx.size()*4);H(hipMemcpy(ww.data(),pw.ptr,ww.size()*2,hipMemcpyDeviceToHost));H(hipMemcpy(xx.data(),px.ptr,xx.size()*2,hipMemcpyDeviceToHost));assert(!memcmp(ew.data(),encoded.data(),ew.size()*sizeof(block_mxfp8))&&!memcmp(fx.data(),input.data(),fx.size()*4)&&ww==wb&&xx==xb);};
  auto check_graph=[&]{ggml_backend_tensor_get(y,output.data(),0,output.size()*4);for(size_t i=0;i<output.size();++i)assert(std::isfinite(output[i])&&output[i]==fp(reference[i]));};

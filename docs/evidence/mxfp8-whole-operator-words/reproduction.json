@@ -1,0 +1,10 @@
+{
+  "status": "PASS_COMPILE_ONLY_REPRODUCTION",
+  "artifact": "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-whole-reproduce-v2",
+  "original_artifact": "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-whole-words-v4",
+  "HSACO_byte_identical": true,
+  "HSACO_sha256": "b37142c3e6eacdb4af2fb0dd1a74a440a39b9d12f7ffd2adec3e944ca218eae3",
+  "normal_host_compiled": true,
+  "fixed_ordinal_ATT_host_compiled": true,
+  "GPU_execution": false
+}

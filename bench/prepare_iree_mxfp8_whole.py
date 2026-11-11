@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser()
 ap.add_argument('--output', type=pathlib.Path, required=True)
 ap.add_argument('--packed-words', action='store_true', help='Explicit aligned 64-bit header/code loads')
+ap.add_argument('--att-host', action='store_true', help='Also compile the fixed-ordinal ATT host')
 args = ap.parse_args()
 out = args.output.resolve()
 out.mkdir(exist_ok=False)
@@ -43,8 +44,8 @@ with (pathlib.Path.home() / '.cache/ds41-gpu.lock').open('a') as lock:
          '--iree-opt-level=O2', *common, '-o', str(out / 'target.mlir')], 'lower')
     text = (out / 'target.mlir').read_text()
     if args.packed_words:
-        # Fixed-width stepvector is exactly [0..7]. Leaving it as an intrinsic
-        # hides identical packed-word gather addresses from LLVM's IR optimizer.
+        # Make the fixed lane vector explicit for the address proof. This fold
+        # alone did not fix conservative gather lowering in the measured gate.
         step = r'(?m)^([ \t]*)(%\d+) = llvm.intr.stepvector : vector<8xi64>$'
         steps = list(re.finditer(step, text))
         assert len(steps) == 1
@@ -143,6 +144,15 @@ with (pathlib.Path.home() / '.cache/ds41-gpu.lock').open('a') as lock:
                '-Wl,-l:libggml-base.so.0', '-Wl,-l:libggml-hip.so.0',
                '-L/opt/rocm/lib', '-lhipblas', '-lamdhip64', '-o', str(out / 'host')]
     run(command, 'host-build')
+    if args.att_host:
+        att = out / 'att-build'
+        att.mkdir()
+        (att / 'att-host.cpp').write_bytes(source.read_bytes())
+        att_command = command.copy()
+        att_command[att_command.index(str(out / 'host.cpp'))] = str(att / 'att-host.cpp')
+        att_command.insert(1, '-DDS41_CAPTURE_ATT')
+        att_command[-1] = str(att / 'att-host')
+        run(att_command, 'att-host-build')
     plan = {'command': command, 'module': str(module), 'module_sha256': sha(module),
             'source_sha256': sha(out / 'host.cpp'), 'GPU_execution': False,
             'scope': 'Fixed Q_B whole operator; original precision, packed264B layout and token-fast raster',
