@@ -335,3 +335,16 @@ VMEM, scalar/control and barrier populations do not change. This is an 8.19%
 net instruction-entry reduction, not a cycle saving. The unchanged complete
 timing is therefore not evidence that the intended arithmetic change failed to
 compile. No global idle, DDR saturation or follow-up speedup is inferred.
+
+## Separate exact-payload architecture under compile-only qualification
+
+The [exact Q2 palette](evidence/q2-exact-palette/README.md) moves reconstruction
+into a charged producer and stores four exact BF16 values per scale group. Its
+192-byte block is larger than canonical84 but smaller than full BF16 expansion.
+The compiled consumer removes floating weight reconstruction and lane exchanges
+at unchanged encoded register/shared-memory allocation. Crucially this is not
+a free cached-weight benchmark: planned timing includes conversion and metadata
+for every call, and every decoded word must be checked first. GPU correctness,
+performance and admission remain untested. Template-prefix extraction reduces
+this private compile to 3.62 seconds while retaining the exact current baseline
+function, improving the speed of subsequent isolated checks.
