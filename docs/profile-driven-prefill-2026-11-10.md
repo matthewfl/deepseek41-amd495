@@ -378,3 +378,15 @@ numerical process. Sustained complete-consumer timing gives raw128+512
 resource-neutral store reduction is closed without a backend rebuild or a model
 run. Its module-only scope does not claim GGML packing/layout/RoPE qualification,
 and the serving throughput baseline remains unchanged.
+
+## Finite-domain reuse instead of per-expert expansion
+
+A [universal IQ2 magnitude table](evidence/iq2-universal-magnitudes/README.md)
+shares8MiB of exact half/subscale lookup data across the whole model while
+retaining encoded weights. It compiles in3.47seconds but fails the initial
+zero-spill heuristic: one four-byte spill, with its store/reload outside all
+static CFG cycles, at unchanged encoded register/LDS allocation. This is not a
+passed gate or speedup. A bounded pre-runtime exception could test that same
+candidate including the once-per-CTA cost; all finite-domain/full-GU/ownership
+and1.25x timing gates remain mandatory. No GPU execution or production change
+has occurred, and the serving baseline remains569.632TPS.
