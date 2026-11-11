@@ -313,3 +313,16 @@ rounds: **3.951→5.797 ms**, or **0.68165x**. Thus the older decoder was a genu
 coverage gap in the historical producer tests, but replacing it does not rescue
 this fixed common-barrier organization. It is closed without further variants,
 full FFN or a model run. No new serving gain is claimed.
+
+## Exact Q2 arithmetic reuse: instruction win, no operator gain
+
+The [quad-palette control](evidence/q2-quad-palette/README.md) targets the current
+production down trace's repeated affine/BF16 work. Four lanes share exact code
+values without a new weight encoding or activation boundary. Repeated decoder
+round/FMA constructions fall 32→8 and vector entries 360→253, at unchanged encoded
+register allocation, shared-memory size and zero spills. Added cross-lane LDS
+instructions reduce that net instruction-population saving to 23.1%; population
+counts are not cycle predictions. Both small independent full-output/CPU/FP64,
+guard and immutable checks pass. Complete down timing does not improve:
+q128 1.5185→1.5286 ms and q341 3.9922→4.1110 ms. The fixed control is closed without
+variants or integration. No server performance number changes.
