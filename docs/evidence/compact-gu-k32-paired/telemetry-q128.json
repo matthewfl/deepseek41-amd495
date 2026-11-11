@@ -1,0 +1,176 @@
+{
+  "queries": 128,
+  "scope": "Host-observed stdout boundaries,100ms edge censor,firmware-filtered sensor means; not exact active-cycle normalization",
+  "windows": [
+    {
+      "phase": "warmup",
+      "arm": 0,
+      "window": -1,
+      "queries": 128,
+      "observed_begin_ns": 600364173438579,
+      "observed_end_ns": 600367193521039,
+      "edge_censor_ms": 100,
+      "sample_count": 55,
+      "mean_ms": 2.34340697,
+      "useful_GU_dot_TFps": 20.618860786267952,
+      "gfxclk_MHz_mean": 1506.4363636363637,
+      "socket_mW_mean": 47321.490909090906,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "warmup",
+      "arm": 1,
+      "window": -1,
+      "queries": 128,
+      "observed_begin_ns": 600367193558949,
+      "observed_end_ns": 600370207544849,
+      "edge_censor_ms": 100,
+      "sample_count": 54,
+      "mean_ms": 2.49816202,
+      "useful_GU_dot_TFps": 19.341572601444,
+      "gfxclk_MHz_mean": 1874.888888888889,
+      "socket_mW_mean": 53673.12962962963,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 0,
+      "window": 0,
+      "queries": 128,
+      "observed_begin_ns": 600370207584679,
+      "observed_end_ns": 600371213717629,
+      "edge_censor_ms": 100,
+      "sample_count": 16,
+      "mean_ms": 2.22766637,
+      "useful_GU_dot_TFps": 21.69013400332474,
+      "gfxclk_MHz_mean": 1909.0625,
+      "socket_mW_mean": 53963.1875,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 1,
+      "window": 1,
+      "queries": 128,
+      "observed_begin_ns": 600371213740079,
+      "observed_end_ns": 600372219709549,
+      "edge_censor_ms": 100,
+      "sample_count": 15,
+      "mean_ms": 2.44300376,
+      "useful_GU_dot_TFps": 19.778267586456764,
+      "gfxclk_MHz_mean": 1932.8666666666666,
+      "socket_mW_mean": 53984.933333333334,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 1,
+      "window": 2,
+      "queries": 128,
+      "observed_begin_ns": 600372219730919,
+      "observed_end_ns": 600373225690629,
+      "edge_censor_ms": 100,
+      "sample_count": 16,
+      "mean_ms": 2.44345859,
+      "useful_GU_dot_TFps": 19.77458602234794,
+      "gfxclk_MHz_mean": 1943.75,
+      "socket_mW_mean": 53998.625,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 0,
+      "window": 3,
+      "queries": 128,
+      "observed_begin_ns": 600373225725539,
+      "observed_end_ns": 600374233430249,
+      "edge_censor_ms": 100,
+      "sample_count": 16,
+      "mean_ms": 2.23530309,
+      "useful_GU_dot_TFps": 21.616031533334482,
+      "gfxclk_MHz_mean": 1940.3125,
+      "socket_mW_mean": 53999.375,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 0,
+      "window": 4,
+      "queries": 128,
+      "observed_begin_ns": 600374233474729,
+      "observed_end_ns": 600375241397879,
+      "edge_censor_ms": 100,
+      "sample_count": 15,
+      "mean_ms": 2.23192792,
+      "useful_GU_dot_TFps": 21.648719766899998,
+      "gfxclk_MHz_mean": 1933,
+      "socket_mW_mean": 54000.933333333334,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 1,
+      "window": 5,
+      "queries": 128,
+      "observed_begin_ns": 600375241431829,
+      "observed_end_ns": 600376247960959,
+      "edge_censor_ms": 100,
+      "sample_count": 16,
+      "mean_ms": 2.43835433,
+      "useful_GU_dot_TFps": 19.815980592123374,
+      "gfxclk_MHz_mean": 1939.9375,
+      "socket_mW_mean": 53997.75,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 1,
+      "window": 6,
+      "queries": 128,
+      "observed_begin_ns": 600376247982959,
+      "observed_end_ns": 600377254593609,
+      "edge_censor_ms": 100,
+      "sample_count": 16,
+      "mean_ms": 2.43823879,
+      "useful_GU_dot_TFps": 19.816919605318887,
+      "gfxclk_MHz_mean": 1947.5625,
+      "socket_mW_mean": 54001.3125,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    },
+    {
+      "phase": "timing",
+      "arm": 0,
+      "window": 7,
+      "queries": 128,
+      "observed_begin_ns": 600377254625549,
+      "observed_end_ns": 600378261502559,
+      "edge_censor_ms": 100,
+      "sample_count": 15,
+      "mean_ms": 2.22939676,
+      "useful_GU_dot_TFps": 21.673298780608256,
+      "gfxclk_MHz_mean": 1943.1333333333334,
+      "socket_mW_mean": 54002.4,
+      "firmware_filter_us_values": [
+        1000000
+      ]
+    }
+  ]
+}

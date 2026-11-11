@@ -246,6 +246,29 @@ control: 10.826 versus 9.402 ms. Neither kernel is integrated. This closes this
 particular whole-operator implementation; reduced logical traffic or fewer
 loads alone do not establish a faster matrix/codec schedule.
 
+## Expert-stage residency discriminator and baseline reconciliation
+
+The [register-only mixed-arithmetic control](evidence/mixed-wmma-issue-control/README.md)
+completed without a model load: its fixed packet adds 24.0% kernel time at
+unchanged matrix operands/resources. It does not reproduce current production
+dependencies or establish a mixed-instruction roof.
+
+A [paired K32 one-bank expert kernel](evidence/compact-gu-k32-paired/README.md)
+then tested a specific resource mechanism: reduce shared staging from 55,296 to
+30,720 bytes while retaining fused G/U and the same K16 arithmetic. It compiles
+without spills, and the module API predicts two active blocks versus one.
+Both small numerical cases pass in about three seconds total. Complete timed
+GU nevertheless regresses: 2.231→2.441 ms at q128 and 6.119→6.876 ms at q341.
+Its validated trace has more overlapping sampled waves but doubled staging
+barriers and more scalar/control work. It is not integrated or retuned.
+
+The trace audit also corrects a stale instruction baseline: current c382
+cached-selector GU has about **5.30 non-matrix vector entries per WMMA** over
+the full function (4.75 in its matrix core). The old 12.59 figure describes the
+pre-selector canonical implementation. Neither that old count nor the synthetic
+8.375-packet control is a calibrated current-engine roof. Further decisions must
+use the current code-object census rather than counting already-removed work.
+
 ## Whole-system scale of the remaining gap
 
 The [coupled critical-path budget](design/four128k-coupled-critical-path-budget.md)

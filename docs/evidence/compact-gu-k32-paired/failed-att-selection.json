@@ -1,0 +1,9 @@
+{
+  "status": "FAIL_NO_ATT_CAPTURE",
+  "process_exit": 0,
+  "cause": "SDK filter expects demangled kernel name; mangled exact regex matched no dispatches",
+  "kernel_trace_rows": 5335,
+  "candidate_kernel_trace_calls": 2526,
+  "raw_ATT_files": 0,
+  "repair": "Use llvm-cxxfilt demangled name, verified equal to actual CSV name; separate att-v2 output. Kernel and host remain unchanged."
+}

@@ -1,0 +1,39 @@
+{
+  "source_origin": "/home/llm-server/.cache/ds41-runs/iq2-routed-local-barrier-host-v2/fixture.cpp",
+  "origin_sha256": "47a1dedd656fcf4f0419b4518194c15c45fcd72ac60729c2d2e66ab78867efc4",
+  "source_sha256": "bc1296128aa25e44e1788441c2c7366b2729f5122d6148066c3f14d2988a96d4",
+  "command": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-x",
+    "hip",
+    "--cuda-host-only",
+    "--offload-arch=gfx1151",
+    "-O3",
+    "-std=c++17",
+    "-D__HIP_PLATFORM_AMD__",
+    "-I/opt/rocm/include",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/include",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/fixture.cpp",
+    "-L/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2",
+    "-l:libggml-hip.so.0",
+    "-l:libggml-base.so.0",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/fixture"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/fixture.cpp": "bc1296128aa25e44e1788441c2c7366b2729f5122d6148066c3f14d2988a96d4",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/production.hsaco": "948abdf65a0a3e5fdb89670c995b21060e39a426719b548d0f5ab8cf719220ca",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/compact-k32-paired-host-v2/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c"
+  },
+  "scope": "Paired one-bank K32 GU only; unchanged current c382 baseline; no extra projection/intermediate",
+  "numerical_gate": "Both q128/q341 numerical-only before timing; inherited full F32/BF16 bit-exact checks,188743680CPU-decoded BF16words,32FP64spots unchanged; input/pointer/format immutability and new allocation guards.",
+  "timing_gate": "Same binary,3s warmup/arm,2ABBArounds>=1s/windows; >=1.25x completeGU in both cases and both round directions before wholeFFN consideration.",
+  "GPU_execution": false
+}
