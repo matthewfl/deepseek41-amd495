@@ -1,0 +1,11 @@
+{
+  "selected_matching_dispatch_id": "531",
+  "matching_calls": 259,
+  "raw_files": {
+    "/home/llm-server/.cache/ds41-runs/iree-qb-mxfp8-whole-v1/att-v1/capture/iree-qb_32271_shader_engine_0_531.att": 18887936
+  },
+  "selected_HSACO_sha256": "15f16bcf3d9051340828fc56ac55887854360f076136059a20c77ffe1b2c9f21",
+  "codeobject_match_count": 1,
+  "wave_integrity": "PENDING_OFFLINE_ENTRY_END_WMMA1280_BARRIER80_TIMESTAMP_SCOPE_CHECK",
+  "instrumented_timing_not_performance": true
+}
