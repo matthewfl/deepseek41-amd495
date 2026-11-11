@@ -447,3 +447,15 @@ are1.0959x/1.1188x. The1.20x primary gate fails, so q341/mixed followups stop wi
 integration or fullmodel execution. This is authentic native payload with
 synthetic inputs/routes, not current adaptive server proof. The qualified
 untraced baseline remains569.632TPS.
+
+## Distinct Q_B delivery engine: resources improve, runtime does not
+
+A [fixed upstream Q_B control](evidence/external-wmma-qb/README.md) compiles to
+120logicalVGPRs/32,256B LDS/no spills and interleaves raw-buffer prefetch with
+WMMA. Full67.1M-word/FP64/immutable/guard gates pass, but complete adapter
+**11.882ms loses to rocBLAS8.982ms**, and raw GEMM8.418ms loses to6.684ms.
+No tuning/integration/model run follows. The related
+[macro-fusion gate](design/qb-attention-fusion-tiling-gate.md) identifies the
+conflict between query-wise weight reuse and head-wise KV reuse, before any
+projection-attention rewrite. A refreshed libstrix HEAD has no csrc delta.
+The current qualified untraced server baseline remains569.632TPS.

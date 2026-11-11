@@ -1,0 +1,214 @@
+{
+  "scope": "single upstream fixed F32acc Q_B instance, synthetic MXFP8 weights/F32 inputs with canonical BF16 boundaries; no serving result",
+  "source_commit": "ea3aa74fc984b9d1ef7c48b86cdcc45c93b732b2",
+  "full_checks": [
+    {
+      "external": "0",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "0",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    },
+    {
+      "external": "1",
+      "words": "67108864",
+      "full_NMSE": "5.1851780605e-10",
+      "maxabs": "0.001953125",
+      "FP64_spots": "64",
+      "FP64_NMSE": "2.92702540798e-06",
+      "guards": "pass"
+    }
+  ],
+  "results": [
+    {
+      "arm": "0",
+      "raw_ms": "6.68361092",
+      "all_ms": "8.98210955",
+      "useful_TFps": "25.7044723",
+      "raw_total_ms": "1698.84128",
+      "all_total_ms": "3349.01764",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "1",
+      "raw_ms": "7.02123404",
+      "all_ms": "9.11184263",
+      "useful_TFps": "24.4684469",
+      "raw_total_ms": "1768.92212",
+      "all_total_ms": "3345.28537",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    },
+    {
+      "arm": "2",
+      "raw_ms": "8.41777134",
+      "all_ms": "11.8821712",
+      "useful_TFps": "20.4090471",
+      "raw_total_ms": "1732.44434",
+      "all_total_ms": "3385.99084",
+      "useful_GF": "171.79869184",
+      "external_issued_GF": "177.16740096",
+      "external_F32_scratch": "268435968",
+      "unchanged_BF16_operands": "1"
+    }
+  ],
+  "raw_windows": [
+    {
+      "pass": "0",
+      "roc_ms": "6.68361092",
+      "lt_ms": "6.9995327",
+      "external_ms": "8.41777134"
+    },
+    {
+      "pass": "1",
+      "roc_ms": "6.8928113",
+      "lt_ms": "7.02123404",
+      "external_ms": "8.40729427"
+    },
+    {
+      "pass": "2",
+      "roc_ms": "6.67350531",
+      "lt_ms": "7.11603212",
+      "external_ms": "8.52857399"
+    }
+  ],
+  "all_cost_windows": [
+    {
+      "pass": "0",
+      "roc_ms": "9.00861931",
+      "lt_ms": "9.07110214",
+      "external_ms": "11.8889322"
+    },
+    {
+      "pass": "1",
+      "roc_ms": "9.04620171",
+      "lt_ms": "9.06148624",
+      "external_ms": "11.9290638"
+    },
+    {
+      "pass": "2",
+      "roc_ms": "8.94302654",
+      "lt_ms": "9.14454365",
+      "external_ms": "12.2054529"
+    },
+    {
+      "pass": "3",
+      "roc_ms": "9.11257172",
+      "lt_ms": "9.61984634",
+      "external_ms": "11.8754101"
+    },
+    {
+      "pass": "4",
+      "roc_ms": "8.95559978",
+      "lt_ms": "9.07914162",
+      "external_ms": "11.6765337"
+    },
+    {
+      "pass": "5",
+      "roc_ms": "8.94194412",
+      "lt_ms": "9.19708347",
+      "external_ms": "11.7043486"
+    }
+  ],
+  "best_vendor_over_external_all_cost": 0.75593167265592,
+  "material_gate_1_20_pass": false,
+  "resource": {
+    "PASS": true,
+    "resources_logical_metadata": {
+      "vgpr_count": 120,
+      "sgpr_count": 31,
+      "group_segment_fixed_size": 32256,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0
+    },
+    "WMMA_kind": [
+      "v_wmma_f32_16x16x16_bf16"
+    ],
+    "static_steady_WMMA_count": 24,
+    "next_packet_load_positions": [
+      {
+        "instruction": "buffer_load_b128 v[73:76], v57, s[0:3], 0 offen",
+        "WMMA_before": 0
+      },
+      {
+        "instruction": "buffer_load_b128 v[77:80], v57, s[0:3], 0 offen offset:16",
+        "WMMA_before": 0
+      },
+      {
+        "instruction": "buffer_load_b128 v[81:84], v65, s[8:11], 0 offen",
+        "WMMA_before": 1
+      },
+      {
+        "instruction": "buffer_load_b128 v[85:88], v65, s[8:11], 0 offen offset:16",
+        "WMMA_before": 1
+      },
+      {
+        "instruction": "buffer_load_b128 v[89:92], v65, s[0:3], 0 offen",
+        "WMMA_before": 2
+      },
+      {
+        "instruction": "buffer_load_b128 v[93:96], v65, s[0:3], 0 offen offset:16",
+        "WMMA_before": 2
+      },
+      {
+        "instruction": "buffer_load_b128 v[49:52], v53, s[8:11], 0 offen",
+        "WMMA_before": 3
+      },
+      {
+        "instruction": "buffer_load_b128 v[53:56], v53, s[8:11], 0 offen offset:16",
+        "WMMA_before": 3
+      }
+    ],
+    "assembly_sha256": "1cfc8af52df0aa8e75c389248afd1685e01fc23eab540a71b2b0e422e0fce7d5",
+    "scope": "emitted scheduling and resource fact, not measured occupancy, physical traffic or improvement; full adapter gates remain"
+  },
+  "filtered_telemetry_after_warmup": {
+    "/sys/class/drm/card0/device/hwmon/hwmon2/freq1_input": {
+      "samples": 310,
+      "raw_min": 1775000000.0,
+      "raw_median": 1941500000.0,
+      "raw_max": 2029000000.0,
+      "unit": "Hz"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_average": {
+      "samples": 310,
+      "raw_min": 53959000.0,
+      "raw_median": 53998000.0,
+      "raw_max": 54071000.0,
+      "unit": "uW"
+    },
+    "/sys/class/drm/card0/device/hwmon/hwmon2/power1_input": {
+      "samples": 310,
+      "raw_min": 53959000.0,
+      "raw_median": 53998000.0,
+      "raw_max": 54071000.0,
+      "unit": "uW"
+    }
+  }
+}

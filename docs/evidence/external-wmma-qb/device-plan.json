@@ -1,0 +1,79 @@
+{
+  "compile": [
+    "nice",
+    "-n",
+    "19",
+    "/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+    "-x",
+    "hip",
+    "--offload-arch=gfx1151",
+    "--hip-path=/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core",
+    "--rocm-device-lib-path=/home/llm-server/.local/share/containers/storage/overlay/33371499aa9287ff294304d2c2402a25658acbee360f16e2df44ce41fcd06860/diff/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode",
+    "-I/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include",
+    "-std=c++20",
+    "-O3",
+    "-ffast-math",
+    "-mcumode",
+    "--cuda-device-only",
+    "-S",
+    "/home/llm-server/.cache/ds41-runs/external-wmma-qb-source-v1/kernel.cu",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/external-wmma-qb-source-v1/kernel.s"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/external-wmma-qb-source-v1/kernel.cu": "d9adb0fa3f702b7bdae0b25e84c8df89310d89f7d1f96be66d7d10be716f4e1b",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/LICENSE": "3da9e043c19cd0e35384d8e04f5beee3b69dabe1f160b2c92bc31feed9f1da33",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/config/gemm_config_gfx1151_f32.json": "fb7661811d16fbf3504a0bb794c1938090b025af83bd5e8af396bdf882b3ac05",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/gemm.hpp": "32d01b8cada609bce701bc99a1b06c4e0b7a0d3bc2601fe1485959a67edf0f76",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/common.hpp": "1ed4451a30227fddfb41d7b53895b5ccb48876bda2efaed5765b0ee66f3fa624",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/fragment.hpp": "3a15c52f18afd5046fd028ae2996633cd090d11aee50aed45011ad6e685edb44",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/kernel.hpp": "f4a07b3bf62b429a8aa23c3b8f8ce8facca65018dbe8533798a9bf5757d972b6",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/load.hpp": "069e4ec0a20428ea1695d8555cb6f1619576c3db4e7d77679fc23e4b4e0c1369",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/mapping.hpp": "ea0cd395b3765e8712a10c9b6e9fc75df53dcb23e36c0005660f474d35fd22e5",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel/wmma.hpp": "ff1304e144fb5da378b99a0d3bc0f2ed37eb002995706f6fa8afa01863507c12",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_launcher.hpp": "fd9aed3bd783ad2d72a588e9e0eef95e10e2a57e269aa364c8c29e2fa218ce20",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_loader.hpp": "937753595f42cda7b214631e07c2089c4049a87bffcb4145f08ce8269b3f38e0",
+    "/home/llm-server/.cache/ds41-external/rocm_wmma_gemm/rocm_wmma_gemm/include/rocm_wmma_gemm/kernel_lookup.hpp": "0eb103f0d789874b4d1b365d52cc2feea29949fa9d438b81a77baf1ddc77edbf"
+  },
+  "revision": "ea3aa74fc984b9d1ef7c48b86cdcc45c93b732b2",
+  "selected_entry": {
+    "range": {
+      "M": 8192,
+      "N": 8192,
+      "K": 1024
+    },
+    "layout": {
+      "A": "row_major",
+      "B": "col_major",
+      "C": "col_major"
+    },
+    "config": {
+      "warps_m": 8,
+      "warps_n": 1,
+      "warp_tile_m": 1,
+      "warp_tile_n": 6,
+      "k_slices": 4,
+      "single_buffer": 1,
+      "swizzle": 8,
+      "bits": 256
+    }
+  },
+  "geometry": {
+    "M": 32768,
+    "N": 2048,
+    "K": 1280,
+    "block_M": 128,
+    "block_N": 96,
+    "threads": 256,
+    "grid": 5632
+  },
+  "scope": "compile/resource-only current-Q_B-specific control; no input/output precision change; upstream output is F32 so future whole-adapter timing must charge BF16 result rounding and promotion",
+  "reason_for_distinct_gate": "Prior outputB test closed its256x192K64/512thread configuration, not this128x96K64/256thread Q_B configuration. Current Q_B ATT exposes global-packet readiness before LDS publication and operand loads. Check actual alternative delivery resources before any run; no tuning or claim based solely on larger occupancy.",
+  "gates": [
+    "Actual BF16-input F32-accumulator WMMA, no private/spills, legal LDS; compare current Q_B51200B/256SDKVGPR without conflating logical metadata.",
+    "Inspect emitted distributed prefetch and LDS-to-WMMA refill; compile-time occupancy is not achieved occupancy.",
+    "No timing before original full poisoned/finite/FP64/immutable adapter oracles and an explicit complete-cost plan; current BF16 result boundary remains mandatory.",
+    "Only a >=1.20x complete-adapter win versus current best Q_B would qualify; no tile/layout sweep after a negative."
+  ],
+  "GPU_execution": false
+}
