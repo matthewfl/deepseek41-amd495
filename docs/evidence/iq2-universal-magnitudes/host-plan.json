@@ -1,0 +1,47 @@
+{
+  "command": [
+    "/opt/rocm/lib/llvm/bin/clang++",
+    "-x",
+    "hip",
+    "--cuda-host-only",
+    "--offload-arch=gfx1151",
+    "-O3",
+    "-std=c++17",
+    "-D__HIP_PLATFORM_AMD__",
+    "-I/opt/rocm/include",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/src",
+    "-I/home/llm-server/ds41-adaptive-runtime/runtime/deps/llama.cpp/ggml/include",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture.cpp",
+    "-L/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1",
+    "-l:libggml-hip.so.0",
+    "-l:libggml-base.so.0",
+    "-L/opt/rocm/lib",
+    "-lamdhip64",
+    "-Wl,-rpath,/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1:/opt/rocm/lib",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture.cpp": "e1a21db9328a0dce1003334491254d059aaf4288bb2cce13e749b52a5047614d",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/production.hsaco": "6c531205abcbcc6f609f57b4404fbfab8d38a44039a6b4debf7049e3843ceb1b",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/pre-runtime-exception.json": "317aa49379f533456457a2a24066bd85ebd47a5a31b318c3a6e9101b81d154fb"
+  },
+  "source_sha256": "e1a21db9328a0dce1003334491254d059aaf4288bb2cce13e749b52a5047614d",
+  "scope": "same complete IQ2 GU; one universal8MiB+guards module owner, startup reported; original encoded weights/precision/versions",
+  "exception": {
+    "recorded_before_GPU_execution": true,
+    "initial_zero_scratch_gate_PASS": false,
+    "candidate_sha256": "6c531205abcbcc6f609f57b4404fbfab8d38a44039a6b4debf7049e3843ceb1b",
+    "exception": "Permit the single4-byte spill with store/reload statically outside every CFGcycle; same encodedVGPR/LDS, at most8bytes/thread explicit scratch payload perCTA. Time it, do not assume free.",
+    "unchanged_gates": "All finite magnitude values/padding/guards and original complete GU F32/BF16/CPUdecode/FP64/immutables; >=1.25x bothsizes, positive bothABBArounds; no retry/sweep or production integration from a microcontrol."
+  },
+  "q": [
+    128,
+    341
+  ],
+  "performance_gate": "at least1.25x bothsizes and bothABBAroundspositive; startup not an inference-call cache build"
+}

@@ -390,3 +390,13 @@ passed gate or speedup. A bounded pre-runtime exception could test that same
 candidate including the once-per-CTA cost; all finite-domain/full-GU/ownership
 and1.25x timing gates remain mandatory. No GPU execution or production change
 has occurred, and the serving baseline remains569.632TPS.
+
+The universal IQ2 table subsequently passes6,094,848 signed finite-domain
+magnitude checks, all188.74million independently decoded weight words and the
+original full-GU/FP64/ownership oracles. Its pre-runtime exception preserves the
+same frozen candidate and explicitly retains the failed zero-spill heuristic.
+Complete GU improves **2.289→2.182ms at q128 (1.0488x)** and
+**6.159→5.933ms at q341 (1.0381x)**, both rounds positive. Sampled clocks rise
+slightly within the unchanged balanced/~54W setting. This is a modest isolated
+lead, not the required1.25x component gain; no integration or model run follows,
+and the serving baseline remains569.632TPS.

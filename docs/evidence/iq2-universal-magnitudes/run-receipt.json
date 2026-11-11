@@ -1,0 +1,267 @@
+{
+  "scope": "fixed current cached-selector versus universal exact magnitudes complete GU",
+  "predeclared_gate": "at least1.25x each q128/q341, with both ABBA round directions positive",
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture": "6997a374d689b1ca0ec4366565727fd8b11d43324dd3bb38dc9e89fabef037ee",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture.cpp": "e1a21db9328a0dce1003334491254d059aaf4288bb2cce13e749b52a5047614d",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/reference.hsaco": "cc907914822c47241d27574fc3e4dfd6770901b0b1870262c4071ab37ae0b68f",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/production.hsaco": "6c531205abcbcc6f609f57b4404fbfab8d38a44039a6b4debf7049e3843ceb1b",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/baseline.hsaco": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/libggml-hip.so.0": "02bcab3fbd4aaf120c1c37671a86a0238f11869e8fd08514f091f8cc09ed438c",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/libggml-base.so.0": "c58940f9a82fce7589342f96599d08948c848a56c27ad562c4acdbdae2e05ccf",
+    "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/pre-runtime-exception.json": "317aa49379f533456457a2a24066bd85ebd47a5a31b318c3a6e9101b81d154fb",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91",
+    "/opt/rocm/lib/libhsa-runtime64.so.1.18.0": "94ad6c085a80ad77b8effa4f6d441f0d2aa9689e468308493ff8716163b36bfa"
+  },
+  "records": [
+    {
+      "phase": "numerical",
+      "queries": 128,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "start",
+        "-ex",
+        "info sharedlibrary",
+        "-ex",
+        "info proc mappings",
+        "-ex",
+        "continue",
+        "-ex",
+        "thread apply all bt",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture",
+        "128"
+      ],
+      "returncode": 0,
+      "wall_seconds": 1.5136809149989858,
+      "actual_runtime_maps_pass": true,
+      "telemetry_errors": []
+    },
+    {
+      "phase": "numerical",
+      "queries": 341,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "start",
+        "-ex",
+        "info sharedlibrary",
+        "-ex",
+        "info proc mappings",
+        "-ex",
+        "continue",
+        "-ex",
+        "thread apply all bt",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture",
+        "341"
+      ],
+      "returncode": 0,
+      "wall_seconds": 1.4124430380761623,
+      "actual_runtime_maps_pass": true,
+      "telemetry_errors": []
+    },
+    {
+      "phase": "timing",
+      "queries": 128,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "start",
+        "-ex",
+        "info sharedlibrary",
+        "-ex",
+        "info proc mappings",
+        "-ex",
+        "continue",
+        "-ex",
+        "thread apply all bt",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture",
+        "128"
+      ],
+      "returncode": 0,
+      "wall_seconds": 15.419421350001357,
+      "actual_runtime_maps_pass": true,
+      "telemetry_errors": [],
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "mean_ms": 2.36192961
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "mean_ms": 2.1728631
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "mean_ms": 2.19147087
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "mean_ms": 2.33533852
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "mean_ms": 2.23068914
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "mean_ms": 2.18450669
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "mean_ms": 2.1793035
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "mean_ms": 2.22636103
+        }
+      ],
+      "baseline_mean_ms": 2.288579575,
+      "candidate_mean_ms": 2.18203604,
+      "speedup": 1.0488275780266214,
+      "round_speedups": [
+        1.0762852160922047,
+        1.0213666442719407
+      ],
+      "gate_PASS": false
+    },
+    {
+      "phase": "timing",
+      "queries": 341,
+      "command": [
+        "timeout",
+        "--kill-after=5s",
+        "120s",
+        "gdb",
+        "--batch",
+        "--return-child-result",
+        "-ex",
+        "set pagination off",
+        "-ex",
+        "set print thread-events off",
+        "-ex",
+        "set auto-solib-add off",
+        "-ex",
+        "set debuginfod enabled off",
+        "-ex",
+        "start",
+        "-ex",
+        "info sharedlibrary",
+        "-ex",
+        "info proc mappings",
+        "-ex",
+        "continue",
+        "-ex",
+        "thread apply all bt",
+        "--args",
+        "/home/llm-server/.cache/ds41-runs/iq2-universal-magnitude-host-v1/fixture",
+        "341"
+      ],
+      "returncode": 0,
+      "wall_seconds": 15.55495044705458,
+      "actual_runtime_maps_pass": true,
+      "telemetry_errors": [],
+      "windows": [
+        {
+          "arm": 0,
+          "window": 0,
+          "mean_ms": 6.22058132
+        },
+        {
+          "arm": 1,
+          "window": 1,
+          "mean_ms": 5.83168946
+        },
+        {
+          "arm": 1,
+          "window": 2,
+          "mean_ms": 5.83140014
+        },
+        {
+          "arm": 0,
+          "window": 3,
+          "mean_ms": 6.06090688
+        },
+        {
+          "arm": 0,
+          "window": 4,
+          "mean_ms": 6.33864447
+        },
+        {
+          "arm": 1,
+          "window": 5,
+          "mean_ms": 5.90277309
+        },
+        {
+          "arm": 1,
+          "window": 6,
+          "mean_ms": 6.16649879
+        },
+        {
+          "arm": 0,
+          "window": 7,
+          "mean_ms": 6.01669334
+        }
+      ],
+      "baseline_mean_ms": 6.1592065025,
+      "candidate_mean_ms": 5.93309037,
+      "speedup": 1.038111021137202,
+      "round_speedups": [
+        1.05302185108824,
+        1.0237020039687763
+      ],
+      "gate_PASS": false
+    }
+  ],
+  "both_case_followup_gate_PASS": false
+}
