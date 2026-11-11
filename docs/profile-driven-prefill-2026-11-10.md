@@ -435,3 +435,15 @@ larger-case round negative. Both fail the1.20x gate. No persistent scheduler
 rewrite or server run follows from the sentinel population in the ATT trace.
 This is synthetic sparse-roster evidence, not a global limit on persistent
 architectures, and the569.632TPS baseline remains unchanged.
+
+## Native FP4 pair lookup: exact, modest, not integrated
+
+A [262,656-byte universal native-pair table](evidence/native-pair-lookup/README.md)
+removes repeated native reconstruction at unchanged payload/activation precision.
+Exhaustive CPU/GPU decode, full-module isolation, all native-heavy hidden/final
+bitwise comparisons, FP64 spots and captured replay pass. Two ABBA rounds give
+**30.446→28.623ms (1.0637x)** on the q128 uniform complete-FFN screen; hot/disjoint
+are about1.12x. The1.20x primary gate fails, so q341/mixed followups stop without
+integration or fullmodel execution. This is authentic native payload with
+synthetic inputs/routes, not current adaptive server proof. The qualified
+untraced baseline remains569.632TPS.

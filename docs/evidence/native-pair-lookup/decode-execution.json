@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "set debuginfod enabled off",
+    "-ex",
+    "start",
+    "-ex",
+    "info proc mappings",
+    "-ex",
+    "continue",
+    "-ex",
+    "thread apply all bt 12",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/native-pair-lookup-v3/decode-probe",
+    "/home/llm-server/.cache/ds41-runs/native-pair-lookup-v3/candidate-hip-amdgcn-amd-amdhsa-gfx1151.out",
+    "/home/llm-server/.cache/ds41-runs/native-pair-lookup-v3/table.u32"
+  ],
+  "returncode": 0,
+  "seconds": 0.38669010798912495,
+  "GPU_decode_pass": true,
+  "pins_unchanged": true,
+  "expected_runtime_mappings_present": true,
+  "scope": "exhaustive decoder only, not native FFN numerical or performance qualification"
+}

@@ -1,0 +1,135 @@
+{
+  "scope": "16 nativeGU hidden spots, token0 route0 scenario0. FP64 dots over canonical BF16 decoded weights and exact FP8/BF16 input policy; CPU recurrence/reduction is NOT bit-identical GPU WMMA. Full baseline/candidate output hashes are separate exact gate.",
+  "rows": [
+    {
+      "m": 0,
+      "gate_FP64": 0.31838417053222656,
+      "up_FP64": 0.14385032653808594,
+      "reference_BF16hidden": 0.00125885009765625,
+      "actual_BF16hidden": 0.00125885009765625,
+      "abs_error": 0.0
+    },
+    {
+      "m": 1,
+      "gate_FP64": -0.06512832641601562,
+      "up_FP64": -0.15700721740722656,
+      "reference_BF16hidden": 0.00023555755615234375,
+      "actual_BF16hidden": 0.00023555755615234375,
+      "abs_error": 0.0
+    },
+    {
+      "m": 15,
+      "gate_FP64": 0.11876296997070312,
+      "up_FP64": -0.6124839782714844,
+      "reference_BF16hidden": -0.00183868408203125,
+      "actual_BF16hidden": -0.00183868408203125,
+      "abs_error": 0.0
+    },
+    {
+      "m": 31,
+      "gate_FP64": -0.24146080017089844,
+      "up_FP64": -0.2546043395996094,
+      "reference_BF16hidden": 0.00128173828125,
+      "actual_BF16hidden": 0.00128173828125,
+      "abs_error": 0.0
+    },
+    {
+      "m": 63,
+      "gate_FP64": -0.09016036987304688,
+      "up_FP64": -0.266754150390625,
+      "reference_BF16hidden": 0.00054931640625,
+      "actual_BF16hidden": 0.00054931640625,
+      "abs_error": 0.0
+    },
+    {
+      "m": 64,
+      "gate_FP64": -0.3623371124267578,
+      "up_FP64": 0.15413475036621094,
+      "reference_BF16hidden": -0.00109100341796875,
+      "actual_BF16hidden": -0.00109100341796875,
+      "abs_error": 0.0
+    },
+    {
+      "m": 127,
+      "gate_FP64": -0.041904449462890625,
+      "up_FP64": 0.16483497619628906,
+      "reference_BF16hidden": -0.00016117095947265625,
+      "actual_BF16hidden": -0.00016117095947265625,
+      "abs_error": 0.0
+    },
+    {
+      "m": 128,
+      "gate_FP64": -0.7184906005859375,
+      "up_FP64": 1.0185298919677734,
+      "reference_BF16hidden": -0.01141357421875,
+      "actual_BF16hidden": -0.01141357421875,
+      "abs_error": 0.0
+    },
+    {
+      "m": 255,
+      "gate_FP64": -0.3964710235595703,
+      "up_FP64": -0.3787384033203125,
+      "reference_BF16hidden": 0.0028839111328125,
+      "actual_BF16hidden": 0.0028839111328125,
+      "abs_error": 0.0
+    },
+    {
+      "m": 511,
+      "gate_FP64": -0.614013671875,
+      "up_FP64": 0.1429729461669922,
+      "reference_BF16hidden": -0.00146484375,
+      "actual_BF16hidden": -0.00146484375,
+      "abs_error": 0.0
+    },
+    {
+      "m": 767,
+      "gate_FP64": -0.017421722412109375,
+      "up_FP64": 0.11290931701660156,
+      "reference_BF16hidden": -4.649162292480469e-05,
+      "actual_BF16hidden": -4.649162292480469e-05,
+      "abs_error": 0.0
+    },
+    {
+      "m": 1023,
+      "gate_FP64": -0.1595478057861328,
+      "up_FP64": 0.6827926635742188,
+      "reference_BF16hidden": -0.00238037109375,
+      "actual_BF16hidden": -0.00238037109375,
+      "abs_error": 0.0
+    },
+    {
+      "m": 1535,
+      "gate_FP64": 0.1297626495361328,
+      "up_FP64": -0.7462902069091797,
+      "reference_BF16hidden": -0.0024566650390625,
+      "actual_BF16hidden": -0.0024566650390625,
+      "abs_error": 0.0
+    },
+    {
+      "m": 2047,
+      "gate_FP64": 0.2654685974121094,
+      "up_FP64": 1.018484115600586,
+      "reference_BF16hidden": 0.00726318359375,
+      "actual_BF16hidden": 0.00726318359375,
+      "abs_error": 0.0
+    },
+    {
+      "m": 2175,
+      "gate_FP64": -0.28489112854003906,
+      "up_FP64": 0.014699935913085938,
+      "reference_BF16hidden": -8.58306884765625e-05,
+      "actual_BF16hidden": -8.58306884765625e-05,
+      "abs_error": 0.0
+    },
+    {
+      "m": 2303,
+      "gate_FP64": -0.2765312194824219,
+      "up_FP64": -0.8456859588623047,
+      "reference_BF16hidden": 0.004791259765625,
+      "actual_BF16hidden": 0.004791259765625,
+      "abs_error": 0.0
+    }
+  ],
+  "NMSE": 0.0,
+  "maxabs": 0.0
+}

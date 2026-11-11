@@ -1,0 +1,32 @@
+[
+  {
+    "name": "baseline-relink",
+    "returncode": 0,
+    "seconds": 0.11468855699058622
+  },
+  {
+    "name": "candidate-compile",
+    "returncode": 0,
+    "seconds": 47.63732490094844
+  },
+  {
+    "name": "candidate-link",
+    "returncode": 0,
+    "seconds": 0.06682431790977716
+  },
+  {
+    "name": "host-256",
+    "returncode": 0,
+    "seconds": 0.916168452007696
+  },
+  {
+    "name": "host-682",
+    "returncode": 0,
+    "seconds": 0.9163790229940787
+  },
+  {
+    "name": "host-2048",
+    "returncode": 0,
+    "seconds": 0.9162900029914454
+  }
+]
