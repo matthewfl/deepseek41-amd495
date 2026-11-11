@@ -20,6 +20,28 @@ For scale only, assume32 cores,1.5GHz and one32-lane floating-MAC call issued pe
 
 ## Representative workload and bytes
 
+### Format clarification checked on 2026-11-11
+
+The `16` in BFP16 does **not** mean a 15-bit per-value significand.
+The [AMD AIE API 2025.2 basic-type table](https://download.amd.com/docnav/aiengine/xilinx2025_2/aiengine_api/aie_api/doc/group__group__basic__types.html)
+specifies `bfp16ebs8` as eight 8-bit mantissas sharing one 8-bit exponent:
+nine bytes per block. `bfp16ebs16` is sixteen 8-bit mantissas plus one
+exponent, seventeen bytes. Neither offers spare per-value significand bits
+that would make arbitrary BF16 blocks lossless.
+
+AMD's [Quark BFP16 description](https://quark.docs.amd.com/latest/pytorch/tutorial_bfp16.html)
+independently describes the signed mantissa, alignment to the block's maximum
+exponent, and rounding away trailing bits. Quark's description supports the
+format distinction; it is not a bit-exact oracle for an AIE hardware converter.
+An exact residual decomposition could in principle recover lost information,
+but would require additional products, conversion and accumulation. No such
+pipeline has been measured here, and the fast single-product headline cannot
+be assigned to it.
+
+This resolves the specific possible loophole in the earlier source gate.
+It does not justify installing the NPU compiler or repeating an unchanged-BF16
+offload experiment. No device computation was run for this clarification.
+
 Dimensions below are output-channels M, query columns N and reduction K. FLOPs count multiply-add as two. Byte counts assume BF16 A/B and F32 output, one logical read of each input and one output write; actual tiling, copies and rereads add traffic.
 
 | Operation | M×N×K | Useful GFLOP | A BF16 | B BF16 | C F32 | Sum | Compute time at illustrative3.072TF/s |
