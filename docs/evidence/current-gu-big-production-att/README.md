@@ -26,6 +26,42 @@ The current bottleneck is not established by stale pre-cache ATT: this exact cap
 
 All times above are raw shader ticks: frequency0 is not calibratedcycles/ns. Wave stall sums overlap and are never wall fractions, DDR bandwidth or globalidle estimates.
 
+## Exclusive phase partition (2026-11-11)
+
+The [phase partition](phase-partition.json) separates each complete real wave
+at successful WMMA issue timestamps: entry, each K64 first-to-last WMMA core,
+the 79 interstage frontiers, and exit. All 5120 WMMA/wave, lifetime sums and
+the disjoint selected-SIMD union close. It reuses the original four-wave
+capture, without another GPU run.
+
+| Phase | Sum of real-wave lifetime | Fraction |
+|---|---:|---:|
+| Entry |62,937 ticks|1.90%|
+| Matrix cores, including their operand/control work |1,865,398 ticks|56.21%|
+| Interstage frontiers |1,240,612 ticks|37.38%|
+| Exit |149,610 ticks|4.51%|
+
+The exclusive selected-SIMD union is 829,654 ticks: all resident real waves
+are in matrix cores for 49.44%, all in frontiers for 31.58%, mixed core/frontier
+for 12.44%, and an entry/exit is present for 6.54%. A frontier is not a measured
+idle interval: decode, LDS publication, synchronization and issued work can
+be active there. Matrix cores are also not pure arithmetic utilization.
+
+This is a concrete discriminator for proposed overlap architectures: addressing
+frontiers alone leaves the larger matrix-core population intact. Even an
+illustrative deletion of all per-wave frontier time gives only 1.597x on that
+wave-time accounting, before any replacement cost; this is not a device-wall
+upper bound because a new schedule can change residency and instruction overlap.
+It supplies no supported 2x whole-FFN forecast. A subsequent proposal must
+explain both operand/control delivery within cores and stage handoff, rather
+than reuse the largest wait as if it represented the whole gap.
+
+Reproduce offline:
+
+```sh
+python3 bench/analyze_gu_phase_partition.py ~/.cache/ds41-runs/current-gu-big-production-att-v1/capture/ui_output_agent_64924_dispatch_732
+```
+
 ## Fence-chain refinement (current trace, not ring inference)
 
 [Boundary receipt](stage-fence-frontier.json), reproduced by `bench/analyze_current_gu_fence_frontier.py`, restricts316real-wave transitions to instructions between consecutive K64 stages. At pre-overwrite0x519200 (`vmcnt0/lgkm0`) accumulated decoder preissue stall is only632units/316hits;0x519204 barrier has0 and0x519208 invalidate105. This does **not** establish a large outstanding nextpacket VMEM drain here. Post-decode LDS drain0x518ba4 contributes24967; subsequent barrier field5/invalidate164. Barrier rendezvous can delay the following instruction without appearing in the barrier's own stall field: stage47wave51 barrier successfully issues562091 but following invalidate issues562566. Its nextWMMA is569334. The frontier contains synchronization, actual decode/LDS instructions, delivery and scheduling; no independent allocation of these7305ticks follows. Presence of a global fence and invalidate is a legality/audit question, not proof of a large removable cost. No ring-local-fence result is transferred to this canonical path.
