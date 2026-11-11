@@ -1,0 +1,7 @@
+{
+  "files_sha256": {
+    "/home/llm-server/.cache/ds41-sdk-attach-7.14/share/rocprofiler-sdk/config.yaml": "9ae8c8e260b3fee8eb16ab5a30ee1261bebb8e5dc3168949801d3722fd46bd48",
+    "/home/llm-server/.cache/ds41-tools/rocm-systems/projects/rocprofiler-compute/src/rocprof_compute_soc/analysis_configs/gfx115x/0700_workgroup_processor.yaml": "7932f3feb24e49534a93d4383a57669585771cb9ac14dec3d546979a12a0a94e"
+  },
+  "wmma_busy_counters_in_SDK": "SQ_INST_CYCLES_VALU_WMMA and SQ_INSTS_VEC32_VALU_WMMA are gfx1250 only; SQ_INSTS_MFMA and SQ_ACTIVE_INST_VALU do not define gfx1151 here"
+}

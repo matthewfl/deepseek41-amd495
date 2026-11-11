@@ -76,6 +76,9 @@ def main():
     hip.modules.append(module)
     symbol = '_ZN12_GLOBAL__N_134mmb_iq2_selector_routed_glu_kernelILi128ELi128ELi32ELi64ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_'
     hip.call('hipModuleGetFunction', C.byref(kernel), module, symbol.encode())
+    (args.output/'loaded-maps.txt').write_text('\n'.join(
+        line for line in Path('/proc/self/maps').read_text().splitlines()
+        if any(key in line for key in ['libamdhip', 'libhsa-runtime', 'rocprofiler', 'aqlprofile']))+'\n')
     values = [qg, qu, C.c_void_p(), C.c_void_p(), C.c_size_t(m*k//256*66), xx,
               C.c_void_p(), yy[0], C.c_bool(False), ii, dst, bounds, desc,
               C.c_int(m), C.c_int(k), C.c_float(10.), formats]
