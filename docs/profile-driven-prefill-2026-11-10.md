@@ -412,3 +412,15 @@ round regresses; both sizes fail the 1.25x gate. These are real prepared weights
 with synthetic activations/routes, not active adaptive-version or server proof.
 No further table variant, integration or full model run is justified by this
 result. The qualified untraced server baseline remains **569.632 TPS**.
+
+## Collective waits in expert down
+
+[Offline collective timeline analysis](evidence/q2-collective-wait-timeline/README.md)
+separates summed per-wave stalls from intervals without any recorded EXEC wave.
+The retained warm filtered current-Q2 capture has **14.46% non-EXEC** within
+working-wave matrix lifetimes; its sentinel-heavy full resident interval is a
+different denominator. EXEC does not establish matrix-pipe utilization. Cold
+current/palette captures have21.39%/19.27% over their respective matrix lifetimes,
+without constituting matched latency controls. The prominent scale-load waits
+map to the previously measured negative scale-word control; no duplicate
+prefetch experiment or server speedup follows from this analysis.

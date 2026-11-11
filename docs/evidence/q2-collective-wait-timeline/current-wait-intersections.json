@@ -1,0 +1,145 @@
+{
+  "scope": "selected CU1 SIMD0; categories overlap, stall spans are decoder fields, not unique causal service or device idle; no producer classification or tick-frequency conversion",
+  "source": "/home/llm-server/.cache/ds41-runs/q2-quad-palette-att-v1/capture/ui_output_agent_24858_dispatch_36",
+  "wave_count": 36,
+  "wave_sha256": {
+    "se0_sm0_sl0_wv0.json": "62bbb0861c25a8faed30d2ecd8b7c9f9a49109112ed2b10e17a059f888319359",
+    "se0_sm0_sl0_wv1.json": "58f60a9fadd75b107af706b177a021aa06a09f8384a454d7f8075748f9805d97",
+    "se0_sm0_sl0_wv2.json": "f93fc84c8683ced91d8dd770cca5cef6f97758253390a7fabeedde462939d771",
+    "se0_sm0_sl0_wv3.json": "b97674c93ca863a5735e0346ae918e905a631f6c148b77423a54dd6236cfa310",
+    "se0_sm0_sl0_wv4.json": "f420673d44dfc71075006494a5bb6312f1e5648d27b963fccf365a03049e85eb",
+    "se0_sm0_sl0_wv5.json": "8b19b7ed953bfa2d041d82acbde419c8509c119d5910cb8b30f93df81612aac8",
+    "se0_sm0_sl1_wv0.json": "9a85496b06ee4858d423c33bdddf9c178469e08ceb165cafac04ca1e0ec68ef9",
+    "se0_sm0_sl1_wv1.json": "295af77ea75236be89b4c9962b920cead918c52da5b89b66523162944dc89452",
+    "se0_sm0_sl1_wv2.json": "ea1bdf7912bb85cdc6b3370a584d87665cf041fa4f80a0a1469f7f48768c7f0b",
+    "se0_sm0_sl1_wv3.json": "1a5a35be56dd15b42aece0b0b36ef7c2dfe3c2dd68e58e3a8c33be6d9a0ac2ef",
+    "se0_sm0_sl1_wv4.json": "6581589977498cfde799c8833191516ffd8de5511b82c2b9d838596b2583d2e7",
+    "se0_sm0_sl1_wv5.json": "c989c4d14965f8187092ae2bff0142cff5c476af1876320c62904fda288b92e7",
+    "se0_sm0_sl2_wv0.json": "066e84dd19826db12b1f2d5298a5e5f9c6412dc478a709c7640776e3687cad63",
+    "se0_sm0_sl2_wv1.json": "445390a7f0a7a8b20776ca8e0db003d700a25b220358f95245364cf9b424ca18",
+    "se0_sm0_sl2_wv2.json": "e0d0d12f981b61cf3a61a5a6e02efe2754d54add5848968bbdd592710cc92c11",
+    "se0_sm0_sl2_wv3.json": "87fbd60614435fc5f5d1e38eef9311f53eec04651ef6e62479f4207027803436",
+    "se0_sm0_sl2_wv4.json": "f4281c4b67c1284c8b61232fd15360036d331b6af47f488e3245c10cc8b0e3b4",
+    "se0_sm0_sl2_wv5.json": "eba1ac17125ed2e8dca685bad46a197cb6544ccb19a0f9b0d222c8a707fa2c1e",
+    "se0_sm0_sl3_wv0.json": "99f7de14a1ea16fe0063354e619b2977192fd394363be3eb6274d37ff48ddede",
+    "se0_sm0_sl3_wv1.json": "8377ef3f2273aa5234d609309b772ec80b2d5d0d8115e4d1ddfcfebd7769d32f",
+    "se0_sm0_sl3_wv2.json": "077da310862e01e38ba829cf744aa0ad21db4df15d98c70cfbc7a6f70d50c8af",
+    "se0_sm0_sl3_wv3.json": "56491fb91577d8069f4db1323f45680e226f7304bb80ede16ad3188325077266",
+    "se0_sm0_sl3_wv4.json": "f2971adb54efc7d368c8346c4f79ad956bcc5d78bdf6cd7b0ffbf9037d7d1bef",
+    "se0_sm0_sl3_wv5.json": "1bb5ab91c413a02e6fd5f5ee839c8e1ff47bf95f684e60aece575b2d7ad122ce",
+    "se0_sm0_sl4_wv0.json": "efa7de3bf4c03709eec1d6fa3d44c4d4df747d64da44197961629ebce4d9af35",
+    "se0_sm0_sl4_wv1.json": "9578cd7abebe0d72424dedc9a3dc0bf7405b234a0432c50de8f6e2719455495f",
+    "se0_sm0_sl4_wv2.json": "3027aec35fa549c2532d6f7e6bc7a8450da8d8ec23c3d416d49d6b227f7df9f5",
+    "se0_sm0_sl4_wv3.json": "67524e0525e851c02603ce43fdbd94b178e7fbb45857160bd724beb89920b268",
+    "se0_sm0_sl4_wv4.json": "fba9ab5437cdcd25e52685b372c1287ac16ac436c5b913c7c0e7304802de80ab",
+    "se0_sm0_sl4_wv5.json": "1701bf0ad23013291209983a0abb48ca9635f6eeb23226b47a76a5f2a89b339a",
+    "se0_sm0_sl5_wv0.json": "5b7f8448c869e128a2fb907b3dd3c2e00c24154a56ec031cbc79be8ffc37708c",
+    "se0_sm0_sl5_wv1.json": "fc2c1d35d9de0b062903ac139ac3d0ca0eea405eb7ab14b6d313fb18e6b3c445",
+    "se0_sm0_sl5_wv2.json": "50748b9d1a3dcb030c0b3055cc7ad044663afc3b7a4b2e51fbefc39305a8250c",
+    "se0_sm0_sl5_wv3.json": "efeb91308f741f3a80c82cd5556795124e44d4d0a974d6f505dc951aed006bfc",
+    "se0_sm0_sl5_wv4.json": "754b386859d30d1fd73c42a2c6d3465d879abf69684cc4a782e00bab6da0fb27",
+    "se0_sm0_sl5_wv5.json": "92608090969e4f6596b1de4e0a7e841f8cf4cdd2dd7e159554e5f4cbfea9b44f"
+  },
+  "code_sha256": "cb39b7ec839c4bac982b5ed474dfc58c10d3907bc676c7e7bf2ef1bab98158dc",
+  "timeline_and_event_closure_pass": true,
+  "ticks": {
+    "sampled_resident_ticks": 2352494,
+    "no_EXEC_ticks": 513910,
+    "no_EXEC_outside_all_matrix_lifetimes_ticks": 17757,
+    "no_EXEC_without_wait_stall_span": 227780,
+    "no_EXEC_with_any_wait_stall_span": 286130,
+    "no_EXEC_with_LGKM_wait": 70025,
+    "no_EXEC_with_VMEM_wait": 28695,
+    "no_EXEC_with_VMEM_and_LGKM_wait": 212916,
+    "no_EXEC_with_barrier": 5680,
+    "any_working_wave_matrix_lifetime_ticks": 2319475,
+    "no_EXEC_inside_any_matrix_lifetime_ticks": 496153,
+    "no_EXEC_with_other_wait": 48359
+  },
+  "fraction_of_no_EXEC": {
+    "no_EXEC_without_wait_stall_span": 0.44322935922632367,
+    "no_EXEC_with_any_wait_stall_span": 0.5567706407736763,
+    "no_EXEC_with_LGKM_wait": 0.13625926718686152,
+    "no_EXEC_with_VMEM_wait": 0.0558366250899963,
+    "no_EXEC_with_VMEM_and_LGKM_wait": 0.41430600688836566,
+    "no_EXEC_with_barrier": 0.011052518923546924,
+    "no_EXEC_with_other_wait": 0.09410013426475453
+  },
+  "largest_summed_overlapping_stall_sites": [
+    {
+      "PC": "0x53e488",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 507837
+    },
+    {
+      "PC": "0x53e514",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 468605
+    },
+    {
+      "PC": "0x53e5a8",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 453830
+    },
+    {
+      "PC": "0x53e634",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 437693
+    },
+    {
+      "PC": "0x53ed40",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "overlapping_stall_ticks": 113992
+    },
+    {
+      "PC": "0x53ee5c",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "overlapping_stall_ticks": 79926
+    },
+    {
+      "PC": "0x53ef78",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "overlapping_stall_ticks": 74138
+    },
+    {
+      "PC": "0x53f094",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "overlapping_stall_ticks": 71505
+    },
+    {
+      "PC": "0x53e3b8",
+      "op": "s_waitcnt lgkmcnt(0)",
+      "overlapping_stall_ticks": 62425
+    },
+    {
+      "PC": "0x5411dc",
+      "op": "s_waitcnt_vscnt null, 0x0",
+      "overlapping_stall_ticks": 36520
+    },
+    {
+      "PC": "0x53d278",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 35726
+    },
+    {
+      "PC": "0x53d488",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(0)",
+      "overlapping_stall_ticks": 31695
+    },
+    {
+      "PC": "0x5415d4",
+      "op": "s_waitcnt_vscnt null, 0x0",
+      "overlapping_stall_ticks": 30810
+    },
+    {
+      "PC": "0x53d324",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 30627
+    },
+    {
+      "PC": "0x53d3d8",
+      "op": "s_waitcnt vmcnt(2) lgkmcnt(2)",
+      "overlapping_stall_ticks": 30346
+    }
+  ]
+}
