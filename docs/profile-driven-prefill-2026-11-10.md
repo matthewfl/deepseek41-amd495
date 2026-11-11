@@ -326,3 +326,12 @@ counts are not cycle predictions. Both small independent full-output/CPU/FP64,
 guard and immutable checks pass. Complete down timing does not improve:
 q128 1.5185→1.5286 ms and q341 3.9922→4.1110 ms. The fixed control is closed without
 variants or integration. No server performance number changes.
+
+A paired [Q2 instruction capture](evidence/q2-quad-palette/README.md#paired-instruction-trace-arithmetic-removed-exchange-dependencies-added)
+subsequently verifies the dynamic reduction, with every observed wave complete
+and both code objects matched. Per working wave, vector entries fall by 3,828,
+but the compiler adds 864 LDS lane exchanges and 576 waits; matrix, ordinary LDS,
+VMEM, scalar/control and barrier populations do not change. This is an 8.19%
+net instruction-entry reduction, not a cycle saving. The unchanged complete
+timing is therefore not evidence that the intended arithmetic change failed to
+compile. No global idle, DDR saturation or follow-up speedup is inferred.

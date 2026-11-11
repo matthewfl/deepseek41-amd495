@@ -95,3 +95,56 @@ the shared GPU flock and refuses to overwrite run logs. Each process has a
 inference owner or new expert representation. The arithmetic reuse has full
 runtime numerical evidence on these finite synthetic inputs, not an exhaustive
 proof over every possible half-precision bit pattern or model-quality claim.
+
+## Paired instruction trace: arithmetic removed, exchange dependencies added
+
+A subsequent **diagnostic** SDK7.14 capture selects the first matching baseline
+and candidate q128 numerical dispatches, IDs 36 and 37. The host retains its
+original independent CPU/FP64 and before/after guard/snapshot checks. GDB exits
+normally; both exact code-object identities and native runtime maps pass. The two
+raw traces are 4.21 and 2.77 MB within separate 64-MiB limits, with no incomplete,
+dropped or overflow warning. All observed waves close at the correct function
+entry/end: baseline 32 working plus four sentinels, candidate 30 plus four.
+No wave is excluded. These are different sampled populations on CU1/SIMD0,
+not global coverage or a matched latency benchmark.
+
+|Executed entries per working wave|Current|Quad palette|
+|---|---:|---:|
+|WMMA|1,152|1,152|
+|Other vector, including RNE|15,366|11,538|
+|RNE add3 subset|1,152|288|
+|LDS lane exchange|0|864|
+|Other LDS|2,064|2,064|
+|Wait instructions|1,875|2,451|
+|Scalar/control|7,758|7,758|
+|Vector memory|846|846|
+|Barriers|89|89|
+
+The actual dynamic reduction matches the intended mechanism, but 3,828 fewer
+vector entries are accompanied by 864 lane exchanges and 576 extra waits. Net
+instruction entries fall only 2,388 out of 29,163 (8.19%); different instruction
+pipes/latencies mean even this is not a time prediction. The four-lane exchanges
+lowered to `ds_bpermute_b32`, not ordinary register moves.
+
+SDK links identify 14,040 candidate wait instances whose listed outstanding
+producers are exclusively those lane exchanges. Their preissue-field median is
+two raw ticks and maximum 17,703, so treating every added wait as uniformly
+expensive would also be incorrect. The total 154,844 raw units overlaps among
+waves and is not elapsed GPU time. The combined LDS/exchange and VMEM-linked
+waits remain distinct; this trace does not establish DDR saturation or exclusively
+attribute the failed timing to the lane exchanges.
+
+The parser specifically verifies that wait-link keys index **code.json**, not
+the dynamic instruction array. It matches occurrence order only when per-PC
+link and event counts agree. One static wait PC per arm has 35 links versus 36
+executions per working wave; all its occurrences remain in the full instruction
+census but are excluded from linked-producer stall classification. No inferred
+producer latency is assigned to that ambiguity. See
+[att-analysis.json](att-analysis.json) and
+`bench/analyze_q2_quad_palette_att.py ARTIFACT`.
+
+This profile closes the arithmetic-only explanation: the measured kernel did
+remove the repeated affine rounds, but retained the matrix, memory, staging and
+control work and introduced another delivery dependency. It supplies no
+qualified new large-gain variant. The prior uninstrumented failed timing gate
+remains authoritative; instrumented durations and wave medians do not replace it.
