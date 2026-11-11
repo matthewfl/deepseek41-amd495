@@ -1,0 +1,40 @@
+{
+  "sizes": [
+    {
+      "q": 128,
+      "rounds": [
+        {
+          "baseline_mean_ms": 1.57676072,
+          "candidate_mean_ms": 1.536360395,
+          "speedup": 1.0262961250052272
+        },
+        {
+          "baseline_mean_ms": 1.55759868,
+          "candidate_mean_ms": 1.517037155,
+          "speedup": 1.026737331294961
+        }
+      ],
+      "speedup": 1.0265153320765585,
+      "predeclared_gate": false
+    },
+    {
+      "q": 341,
+      "rounds": [
+        {
+          "baseline_mean_ms": 3.86360615,
+          "candidate_mean_ms": 3.896078395,
+          "speedup": 0.991665402564365
+        },
+        {
+          "baseline_mean_ms": 4.032649695,
+          "candidate_mean_ms": 3.86324995,
+          "speedup": 1.043849025352346
+        }
+      ],
+      "speedup": 1.0176468237857512,
+      "predeclared_gate": false
+    }
+  ],
+  "integration_gate": false,
+  "not_claimed": "whole FFN or serving throughput"
+}

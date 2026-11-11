@@ -424,3 +424,14 @@ current/palette captures have21.39%/19.27% over their respective matrix lifetime
 without constituting matched latency controls. The prominent scale-load waits
 map to the previously measured negative scale-word control; no duplicate
 prefetch experiment or server speedup follows from this analysis.
+
+## Sentinel-grid scheduling is not the missing large win
+
+A [same-kernel ideal-trim control](evidence/q2-grid-trim-control/README.md)
+keeps useful Q2 work and all owners identical while reducing the fixed Y769
+launch to Y10/26 on sparse fixtures. Full independent numerical/ownership checks
+pass, but complete kernel timing gives only **1.0265x / 1.0176x**, with one
+larger-case round negative. Both fail the1.20x gate. No persistent scheduler
+rewrite or server run follows from the sentinel population in the ATT trace.
+This is synthetic sparse-roster evidence, not a global limit on persistent
+architectures, and the569.632TPS baseline remains unchanged.
