@@ -1,0 +1,18 @@
+{
+  "stage2": {
+    "logical_VGPR": 256,
+    "private_bytes": 156,
+    "vgpr_spills": 38,
+    "shared_bytes": 16384,
+    "static_WMMA": 32,
+    "assembly_sha256": "19e7edffd2544898e1a1588de7dbd03ed2f44f2b76ed9d48d382364d8e589336"
+  },
+  "stage1": {
+    "logical_VGPR": 210,
+    "private_bytes": 0,
+    "vgpr_spills": 0,
+    "shared_bytes": 8192,
+    "static_WMMA": 16,
+    "assembly_sha256": "d8f567a1f896d18dff8d7e034629309dd2ed020897b660d1ed98571dedb9f855"
+  }
+}

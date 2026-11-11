@@ -1,0 +1,112 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffb43ff6c0 (LWP 1035957) (id 2)]
+[New Thread 0x7fffb3bfe6c0 (LWP 1035958) (id 3)]
+[New Thread 0x7fffb33fd6c0 (LWP 1035959) (id 4)]
+[New Thread 0x7fffb2bfc6c0 (LWP 1035960) (id 5)]
+[New Thread 0x7fffb23fb6c0 (LWP 1035961) (id 6)]
+[New Thread 0x7fffb1bfa6c0 (LWP 1035962) (id 7)]
+[New Thread 0x7fffb13f96c0 (LWP 1035963) (id 8)]
+[New Thread 0x7fffb0bf86c0 (LWP 1035964) (id 9)]
+[New Thread 0x7fffb03f76c0 (LWP 1035965) (id 10)]
+[New Thread 0x7fffafbf66c0 (LWP 1035966) (id 11)]
+[New Thread 0x7fffaf3f56c0 (LWP 1035967) (id 12)]
+[New Thread 0x7fffaebf46c0 (LWP 1035968) (id 13)]
+[New Thread 0x7fffae3f36c0 (LWP 1035969) (id 14)]
+[New Thread 0x7fffadbf26c0 (LWP 1035970) (id 15)]
+[New Thread 0x7fffad3f16c0 (LWP 1035971) (id 16)]
+[New Thread 0x7fffacbf06c0 (LWP 1035972) (id 17)]
+[New Thread 0x7fffac3ef6c0 (LWP 1035973) (id 18)]
+[New Thread 0x7fffabbee6c0 (LWP 1035974) (id 19)]
+[New Thread 0x7fffab3ed6c0 (LWP 1035975) (id 20)]
+[New Thread 0x7fffaabec6c0 (LWP 1035976) (id 21)]
+[New Thread 0x7fffaa3eb6c0 (LWP 1035977) (id 22)]
+[New Thread 0x7fffa9bea6c0 (LWP 1035978) (id 23)]
+[New Thread 0x7fffa93e96c0 (LWP 1035979) (id 24)]
+[New Thread 0x7fffa8be86c0 (LWP 1035980) (id 25)]
+[New Thread 0x7fffa83e76c0 (LWP 1035981) (id 26)]
+[New Thread 0x7fffa7be66c0 (LWP 1035982) (id 27)]
+[New Thread 0x7fffa73e56c0 (LWP 1035983) (id 28)]
+[New Thread 0x7fffa6be46c0 (LWP 1035984) (id 29)]
+[New Thread 0x7fffa63e36c0 (LWP 1035985) (id 30)]
+[New Thread 0x7fffa5be26c0 (LWP 1035986) (id 31)]
+[New Thread 0x7fffa53e16c0 (LWP 1035987) (id 32)]
+[New Thread 0x7fff8b5ff6c0 (LWP 1035992) (id 33)]
+[New Thread 0x7fff8adfe6c0 (LWP 1035993) (id 34)]
+[New Thread 0x7fff77fff6c0 (LWP 1035994) (id 35)]
+[Thread 0x7fff77fff6c0 (LWP 1035994) (id 35) exited]
+{
+  "scope": "single identity-routed expert GU only; synthetic operands; no production speedup claim or packed-FFN comparison",
+  "triton": "3.8.0",
+  "runtime": "/opt/rocm/lib/libamdhip64.so",
+  "shape_MNK": [
+    2304,
+    128,
+    5120
+  ],
+  "decoder_bitexact_words": [
+    11796480,
+    11796480
+  ],
+  "full_hidden_words": 294912,
+  "full_hidden_nmse": 7.704388924435583e-08,
+  "fp64_spots": 32,
+  "max_fp64_bf16_absolute_error": 0.0,
+  "event_ms": [
+    0.6207841873168946,
+    0.7031881809234619,
+    0.6976161956787109,
+    0.6823842048645019,
+    0.6812842845916748
+  ],
+  "median_ms": 0.6823842048645019,
+  "useful_TF_s": 8.851022220245113,
+  "immutable_inputs_pass": true,
+  "repeated_output_bitexact": true,
+  "guard_limit": "no suballocation redzones; full writes/shape and CPU oracles only; not integration-qualified",
+  "source_sha256": "c0f6e9c96e34fadc7619cc7273c4a8cf575d59ba382671f6e935be9310a400ae",
+  "header_sha256": "2e1b676dc8fb218561f5286a578d5ff2b3955b23dcc5164b92d3f4d9d9cbca6c"
+}
+[Thread 0x7fff8b5ff6c0 (LWP 1035992) (id 33) exited]
+[Thread 0x7fff8adfe6c0 (LWP 1035993) (id 34) exited]
+[Thread 0x7fffa9bea6c0 (LWP 1035978) (id 23) exited]
+[Thread 0x7fffa53e16c0 (LWP 1035987) (id 32) exited]
+[Thread 0x7fffa5be26c0 (LWP 1035986) (id 31) exited]
+[Thread 0x7fffa63e36c0 (LWP 1035985) (id 30) exited]
+[Thread 0x7fffa6be46c0 (LWP 1035984) (id 29) exited]
+[Thread 0x7fffa73e56c0 (LWP 1035983) (id 28) exited]
+[Thread 0x7fffa7be66c0 (LWP 1035982) (id 27) exited]
+[Thread 0x7fffa83e76c0 (LWP 1035981) (id 26) exited]
+[Thread 0x7fffa8be86c0 (LWP 1035980) (id 25) exited]
+[Thread 0x7fffa93e96c0 (LWP 1035979) (id 24) exited]
+[Thread 0x7fffaa3eb6c0 (LWP 1035977) (id 22) exited]
+[Thread 0x7fffaabec6c0 (LWP 1035976) (id 21) exited]
+[Thread 0x7fffab3ed6c0 (LWP 1035975) (id 20) exited]
+[Thread 0x7fffabbee6c0 (LWP 1035974) (id 19) exited]
+[Thread 0x7fffac3ef6c0 (LWP 1035973) (id 18) exited]
+[Thread 0x7fffacbf06c0 (LWP 1035972) (id 17) exited]
+[Thread 0x7fffad3f16c0 (LWP 1035971) (id 16) exited]
+[Thread 0x7fffadbf26c0 (LWP 1035970) (id 15) exited]
+[Thread 0x7fffae3f36c0 (LWP 1035969) (id 14) exited]
+[Thread 0x7fffaebf46c0 (LWP 1035968) (id 13) exited]
+[Thread 0x7fffaf3f56c0 (LWP 1035967) (id 12) exited]
+[Thread 0x7fffafbf66c0 (LWP 1035966) (id 11) exited]
+[Thread 0x7fffb03f76c0 (LWP 1035965) (id 10) exited]
+[Thread 0x7fffb0bf86c0 (LWP 1035964) (id 9) exited]
+[Thread 0x7fffb13f96c0 (LWP 1035963) (id 8) exited]
+[Thread 0x7fffb1bfa6c0 (LWP 1035962) (id 7) exited]
+[Thread 0x7fffb23fb6c0 (LWP 1035961) (id 6) exited]
+[Thread 0x7fffb2bfc6c0 (LWP 1035960) (id 5) exited]
+[Thread 0x7fffb33fd6c0 (LWP 1035959) (id 4) exited]
+[Thread 0x7fffb3bfe6c0 (LWP 1035958) (id 3) exited]
+[Thread 0x7fffb43ff6c0 (LWP 1035957) (id 2) exited]
+[Inferior 1 (process 1035954) exited normally]

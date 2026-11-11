@@ -1,0 +1,32 @@
+{
+  "scope": "single identity-routed expert GU only; synthetic operands; no production speedup claim or packed-FFN comparison",
+  "triton": "3.8.0",
+  "runtime": "/opt/rocm/lib/libamdhip64.so",
+  "shape_MNK": [
+    2304,
+    128,
+    5120
+  ],
+  "decoder_bitexact_words": [
+    11796480,
+    11796480
+  ],
+  "full_hidden_words": 294912,
+  "full_hidden_nmse": 7.704388924435583e-08,
+  "fp64_spots": 32,
+  "max_fp64_bf16_absolute_error": 0.0,
+  "event_ms": [
+    0.6207841873168946,
+    0.7031881809234619,
+    0.6976161956787109,
+    0.6823842048645019,
+    0.6812842845916748
+  ],
+  "median_ms": 0.6823842048645019,
+  "useful_TF_s": 8.851022220245113,
+  "immutable_inputs_pass": true,
+  "repeated_output_bitexact": true,
+  "guard_limit": "no suballocation redzones; full writes/shape and CPU oracles only; not integration-qualified",
+  "source_sha256": "c0f6e9c96e34fadc7619cc7273c4a8cf575d59ba382671f6e935be9310a400ae",
+  "header_sha256": "2e1b676dc8fb218561f5286a578d5ff2b3955b23dcc5164b92d3f4d9d9cbca6c"
+}
