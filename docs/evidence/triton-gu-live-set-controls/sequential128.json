@@ -1,0 +1,74 @@
+{
+  "scope": "compile only; no GPU, no numerical or performance qualification",
+  "triton": "3.8.0",
+  "constants": {
+    "M": 2304,
+    "N": 128,
+    "K": 5120,
+    "BM": 128,
+    "BN": 128,
+    "BK": 64
+  },
+  "metadata": {
+    "allow_flush_denorm": false,
+    "allowed_dot_input_precisions": [
+      "ieee",
+      "bf16x3",
+      "bf16x6"
+    ],
+    "arch": "gfx1151",
+    "backend_name": "hip",
+    "debug": false,
+    "default_dot_input_precision": "ieee",
+    "deprecated_fp8_dot_operand_dtypes": [],
+    "enable_fp_fusion": false,
+    "extern_libs": [
+      [
+        "ocml",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ocml.bc"
+      ],
+      [
+        "ockl",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ockl.bc"
+      ]
+    ],
+    "global_scratch_align": 1,
+    "global_scratch_size": 0,
+    "hash": "7269786030443e81ae80a7e0b05e2e16c217b5db17c2c1d8b4ddf3beeafb60e9",
+    "instrumentation_mode": "",
+    "kpack": 1,
+    "launch_cooperative_grid": false,
+    "llvm_fn_attrs": [],
+    "matrix_instr_nonkdim": 0,
+    "max_num_imprecise_acc_default": 0,
+    "name": "grouped_gu_sequential",
+    "num_ctas": 1,
+    "num_stages": 1,
+    "num_warps": 8,
+    "profile_scratch_align": 1,
+    "profile_scratch_size": 0,
+    "sanitize_overflow": true,
+    "schedule_hint": "",
+    "shared": 16384,
+    "supported_fp8_dtypes": [
+      "fp8e4b8",
+      "fp8e4nv",
+      "fp8e5",
+      "fp8e5b16"
+    ],
+    "target": "GPUTarget(backend='hip', arch='gfx1151', warp_size=32)",
+    "tensordesc_meta": [],
+    "triton_version": "3.8.0",
+    "warp_size": 32,
+    "waves_per_eu": 0
+  },
+  "artifacts_sha256": {
+    "kernel.source": "e72eeb91431844973537ca883820be527b66ce9444194725b8c4f547a4191af3",
+    "kernel.ttir": "17b4cf09b04ac42a10ecaaea949d9fb436b0a29926d269041b4f98d62c508851",
+    "kernel.ttgir": "e06121aa1c98ac729e5c0dc3e365cc728965cc770c768e7ad4a1e64a66b9bdf9",
+    "kernel.llir": "7906ffa7bb8f35ae97916a693588dddf1fe6430a7e591e1f65fdf9f9db61f1b1",
+    "kernel.amdgcn": "6eb58c3347b2601119ccf64d9b8bb9dfa77dbe36666dad4bff534850a504b57e",
+    "kernel.hsaco": "cbbddd8eac0a1fa07bf06a68a054624c73d8ac1b1ca0ab9fa6afb5d0bac8a168"
+  },
+  "source_sha256": "3a3f896e482975e6f00a8c00bd31d8921f44225ea3328eb401aea68efcb49d15"
+}

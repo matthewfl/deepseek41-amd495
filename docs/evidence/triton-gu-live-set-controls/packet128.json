@@ -1,0 +1,75 @@
+{
+  "scope": "compile only; no GPU, no numerical or performance qualification",
+  "triton": "3.8.0",
+  "constants": {
+    "M": 2304,
+    "N": 128,
+    "K": 5120,
+    "BM": 128,
+    "BN": 128,
+    "BK": 64,
+    "PACKED": true
+  },
+  "metadata": {
+    "allow_flush_denorm": false,
+    "allowed_dot_input_precisions": [
+      "ieee",
+      "bf16x3",
+      "bf16x6"
+    ],
+    "arch": "gfx1151",
+    "backend_name": "hip",
+    "debug": false,
+    "default_dot_input_precision": "ieee",
+    "deprecated_fp8_dot_operand_dtypes": [],
+    "enable_fp_fusion": false,
+    "extern_libs": [
+      [
+        "ocml",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ocml.bc"
+      ],
+      [
+        "ockl",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ockl.bc"
+      ]
+    ],
+    "global_scratch_align": 1,
+    "global_scratch_size": 0,
+    "hash": "cbe2b72ed3ffa87aabe49f2a96672c82c8fdec516e873e33ff315f6ab48b82b0",
+    "instrumentation_mode": "",
+    "kpack": 1,
+    "launch_cooperative_grid": false,
+    "llvm_fn_attrs": [],
+    "matrix_instr_nonkdim": 0,
+    "max_num_imprecise_acc_default": 0,
+    "name": "grouped_gu_sequential",
+    "num_ctas": 1,
+    "num_stages": 1,
+    "num_warps": 8,
+    "profile_scratch_align": 1,
+    "profile_scratch_size": 0,
+    "sanitize_overflow": true,
+    "schedule_hint": "",
+    "shared": 16384,
+    "supported_fp8_dtypes": [
+      "fp8e4b8",
+      "fp8e4nv",
+      "fp8e5",
+      "fp8e5b16"
+    ],
+    "target": "GPUTarget(backend='hip', arch='gfx1151', warp_size=32)",
+    "tensordesc_meta": [],
+    "triton_version": "3.8.0",
+    "warp_size": 32,
+    "waves_per_eu": 0
+  },
+  "artifacts_sha256": {
+    "kernel.source": "9d263443746f89769c204b6a5ca513cbabbb6a9e0b17963f8d56fec6617d41e7",
+    "kernel.ttir": "2287bb9823d9a447679d3e66f610805875a8956b0072769d4f1ed247727a8aaf",
+    "kernel.ttgir": "c3e7157f3a0a446e510cff272eba6f9187b84bdc1937c991e7d91e0030d84a5c",
+    "kernel.llir": "cc0414d640d84b03d88eff346f7dfe6ed3fa2522367e2502d5968e6aa2dcaf02",
+    "kernel.amdgcn": "df30d4216614eb89281c83386a1cb2279674eea2d4f59c81cfd8f5105381bad5",
+    "kernel.hsaco": "18280e424f2f0af04f09b11bac9e90bf305edd9a0814df9084c2bd485348d99a"
+  },
+  "source_sha256": "03c8c052a38ffc649eb7a3d1d881d9d0fbd574231abc71091b70552fae98b5c6"
+}
