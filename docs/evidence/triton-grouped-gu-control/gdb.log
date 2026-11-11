@@ -1,0 +1,216 @@
+
+warning: Loadable section ".dynstr" outside of ELF segments
+  in /home/llm-server/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/bin/python3.12
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.archlinux.org>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7fffb43ff6c0 (LWP 1036578) (id 2)]
+[New Thread 0x7fffb3bfe6c0 (LWP 1036579) (id 3)]
+[New Thread 0x7fffb33fd6c0 (LWP 1036580) (id 4)]
+[New Thread 0x7fffb2bfc6c0 (LWP 1036581) (id 5)]
+[New Thread 0x7fffb23fb6c0 (LWP 1036582) (id 6)]
+[New Thread 0x7fffb1bfa6c0 (LWP 1036583) (id 7)]
+[New Thread 0x7fffb13f96c0 (LWP 1036584) (id 8)]
+[New Thread 0x7fffb0bf86c0 (LWP 1036585) (id 9)]
+[New Thread 0x7fffb03f76c0 (LWP 1036586) (id 10)]
+[New Thread 0x7fffafbf66c0 (LWP 1036587) (id 11)]
+[New Thread 0x7fffaf3f56c0 (LWP 1036588) (id 12)]
+[New Thread 0x7fffaebf46c0 (LWP 1036589) (id 13)]
+[New Thread 0x7fffae3f36c0 (LWP 1036590) (id 14)]
+[New Thread 0x7fffadbf26c0 (LWP 1036591) (id 15)]
+[New Thread 0x7fffad3f16c0 (LWP 1036592) (id 16)]
+[New Thread 0x7fffacbf06c0 (LWP 1036593) (id 17)]
+[New Thread 0x7fffac3ef6c0 (LWP 1036594) (id 18)]
+[New Thread 0x7fffabbee6c0 (LWP 1036595) (id 19)]
+[New Thread 0x7fffab3ed6c0 (LWP 1036596) (id 20)]
+[New Thread 0x7fffaabec6c0 (LWP 1036597) (id 21)]
+[New Thread 0x7fffaa3eb6c0 (LWP 1036598) (id 22)]
+[New Thread 0x7fffa9bea6c0 (LWP 1036599) (id 23)]
+[New Thread 0x7fffa93e96c0 (LWP 1036600) (id 24)]
+[New Thread 0x7fffa8be86c0 (LWP 1036601) (id 25)]
+[New Thread 0x7fffa83e76c0 (LWP 1036602) (id 26)]
+[New Thread 0x7fffa7be66c0 (LWP 1036603) (id 27)]
+[New Thread 0x7fffa73e56c0 (LWP 1036604) (id 28)]
+[New Thread 0x7fffa6be46c0 (LWP 1036605) (id 29)]
+[New Thread 0x7fffa63e36c0 (LWP 1036606) (id 30)]
+[New Thread 0x7fffa5be26c0 (LWP 1036607) (id 31)]
+[New Thread 0x7fffa53e16c0 (LWP 1036608) (id 32)]
+[New Thread 0x7fff945ff6c0 (LWP 1036615) (id 33)]
+[New Thread 0x7fff93dfe6c0 (LWP 1036616) (id 34)]
+[New Thread 0x7fff932ff6c0 (LWP 1036617) (id 35)]
+[Thread 0x7fff932ff6c0 (LWP 1036617) (id 35) exited]
+{
+  "scope": "equal eight-expert complete GU with BF16 gather reads and hidden edge; synthetic operands, equal128 counts; excludes routing construction, mixed formats, down and full FFN; no server claim",
+  "production_sha256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+  "candidate_sha256": "907991630b9521e48aa0836677f164ec843385952843cefcc3836d67ea86e978",
+  "candidate_metadata": {
+    "allow_flush_denorm": false,
+    "allowed_dot_input_precisions": [
+      "ieee",
+      "bf16x3",
+      "bf16x6"
+    ],
+    "arch": "gfx1151",
+    "backend_name": "hip",
+    "debug": false,
+    "default_dot_input_precision": "ieee",
+    "deprecated_fp8_dot_operand_dtypes": [],
+    "enable_fp_fusion": false,
+    "extern_libs": [
+      [
+        "ocml",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ocml.bc"
+      ],
+      [
+        "ockl",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ockl.bc"
+      ]
+    ],
+    "global_scratch_align": 1,
+    "global_scratch_size": 0,
+    "hash": "89c1caa353e46773eae38d8efcbf8125eb11900c1a4d37bcb7e386d41a05bf87",
+    "instrumentation_mode": "",
+    "kpack": 1,
+    "launch_cooperative_grid": false,
+    "llvm_fn_attrs": [],
+    "matrix_instr_nonkdim": 0,
+    "max_num_imprecise_acc_default": 0,
+    "name": "grouped_gu",
+    "num_ctas": 1,
+    "num_stages": 1,
+    "num_warps": 8,
+    "profile_scratch_align": 1,
+    "profile_scratch_size": 0,
+    "sanitize_overflow": true,
+    "schedule_hint": "",
+    "shared": 8192,
+    "supported_fp8_dtypes": [
+      "fp8e4b8",
+      "fp8e4nv",
+      "fp8e5",
+      "fp8e5b16"
+    ],
+    "target": "GPUTarget(backend='hip', arch='gfx1151', warp_size=32)",
+    "tensordesc_meta": [],
+    "triton_version": "3.8.0",
+    "warp_size": 32,
+    "waves_per_eu": 0
+  },
+  "shape_experts_M_N_K": [
+    8,
+    2304,
+    128,
+    5120
+  ],
+  "decoder_bitexact_words": 188743680,
+  "hidden_words_per_arm": 2359296,
+  "before_nmse": [
+    7.962320914488782e-08,
+    7.96212378751067e-08
+  ],
+  "after_nmse": [
+    7.962320914488782e-08,
+    7.96212378751067e-08
+  ],
+  "guards_and_immutable_sources_pass": true,
+  "repeated_outputs_bitexact_pass": true,
+  "windows": [
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 397.1112060546875,
+      "per_call_ms": 2.481945037841797
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 870.0553588867188,
+      "per_call_ms": 5.437845993041992
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 861.6714477539062,
+      "per_call_ms": 5.385446548461914
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 401.03887939453125,
+      "per_call_ms": 2.5064929962158202
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 851.4735107421875,
+      "per_call_ms": 5.321709442138672
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 371.5047912597656,
+      "per_call_ms": 2.321904945373535
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 388.362548828125,
+      "per_call_ms": 2.427265930175781
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 805.7682495117188,
+      "per_call_ms": 5.036051559448242
+    }
+  ],
+  "median_ms_production_triton": [
+    2.454605484008789,
+    5.353577995300293
+  ],
+  "production_over_triton": 0.45849812707755366,
+  "useful_TF_s_production_triton": [
+    19.684785353403452,
+    9.025437216459144
+  ],
+  "source_sha256": "50ccb9fff115c93d97ccfd64c3352e1a2374737c9310b831a06403599bfa7dbc"
+}
+[Thread 0x7fff945ff6c0 (LWP 1036615) (id 33) exited]
+[Thread 0x7fff93dfe6c0 (LWP 1036616) (id 34) exited]
+[Thread 0x7fffa5be26c0 (LWP 1036607) (id 31) exited]
+[Thread 0x7fffa53e16c0 (LWP 1036608) (id 32) exited]
+[Thread 0x7fffa63e36c0 (LWP 1036606) (id 30) exited]
+[Thread 0x7fffa6be46c0 (LWP 1036605) (id 29) exited]
+[Thread 0x7fffa73e56c0 (LWP 1036604) (id 28) exited]
+[Thread 0x7fffa7be66c0 (LWP 1036603) (id 27) exited]
+[Thread 0x7fffa83e76c0 (LWP 1036602) (id 26) exited]
+[Thread 0x7fffa8be86c0 (LWP 1036601) (id 25) exited]
+[Thread 0x7fffa93e96c0 (LWP 1036600) (id 24) exited]
+[Thread 0x7fffa9bea6c0 (LWP 1036599) (id 23) exited]
+[Thread 0x7fffaa3eb6c0 (LWP 1036598) (id 22) exited]
+[Thread 0x7fffaabec6c0 (LWP 1036597) (id 21) exited]
+[Thread 0x7fffab3ed6c0 (LWP 1036596) (id 20) exited]
+[Thread 0x7fffabbee6c0 (LWP 1036595) (id 19) exited]
+[Thread 0x7fffac3ef6c0 (LWP 1036594) (id 18) exited]
+[Thread 0x7fffacbf06c0 (LWP 1036593) (id 17) exited]
+[Thread 0x7fffad3f16c0 (LWP 1036592) (id 16) exited]
+[Thread 0x7fffadbf26c0 (LWP 1036591) (id 15) exited]
+[Thread 0x7fffae3f36c0 (LWP 1036590) (id 14) exited]
+[Thread 0x7fffaebf46c0 (LWP 1036589) (id 13) exited]
+[Thread 0x7fffaf3f56c0 (LWP 1036588) (id 12) exited]
+[Thread 0x7fffafbf66c0 (LWP 1036587) (id 11) exited]
+[Thread 0x7fffb03f76c0 (LWP 1036586) (id 10) exited]
+[Thread 0x7fffb0bf86c0 (LWP 1036585) (id 9) exited]
+[Thread 0x7fffb13f96c0 (LWP 1036584) (id 8) exited]
+[Thread 0x7fffb1bfa6c0 (LWP 1036583) (id 7) exited]
+[Thread 0x7fffb23fb6c0 (LWP 1036582) (id 6) exited]
+[Thread 0x7fffb2bfc6c0 (LWP 1036581) (id 5) exited]
+[Thread 0x7fffb33fd6c0 (LWP 1036580) (id 4) exited]
+[Thread 0x7fffb3bfe6c0 (LWP 1036579) (id 3) exited]
+[Thread 0x7fffb43ff6c0 (LWP 1036578) (id 2) exited]
+[Inferior 1 (process 1036575) exited normally]

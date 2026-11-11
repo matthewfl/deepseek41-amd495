@@ -43,6 +43,29 @@ def decode_probe(Q, Y, Grid, Signs, K: tl.constexpr, B: tl.constexpr):
 
 
 @triton.jit
+def grouped_gu(G, U, X, Y, Grid, Signs, Ids, M: tl.constexpr, N: tl.constexpr,
+               K: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr):
+    expert = tl.program_id(2)
+    rows = tl.program_id(0) * BM + tl.arange(0, BM)
+    queries = tl.program_id(1) * BN + tl.arange(0, BN)
+    source = tl.load(Ids + expert * N + queries)
+    kk = tl.arange(0, BK)
+    gate = tl.full((BM, BN), 0, tl.float32)
+    up = tl.full((BM, BN), 0, tl.float32)
+    for start in range(0, K, BK):
+        k = start + kk
+        g = decode(G + expert * M * (K // 256) * 66, Grid, Signs, rows[:, None], k[None, :], K)
+        u = decode(U + expert * M * (K // 256) * 66, Grid, Signs, rows[:, None], k[None, :], K)
+        x = tl.load(X + source[None, :] * K + k[:, None])
+        gate = tl.dot(g, x, gate)
+        up = tl.dot(u, x, up)
+    gate = tl.minimum(gate, 10.)
+    up = tl.maximum(tl.minimum(up, 10.), -10.)
+    hidden = ((gate / (1. + tl.exp(-gate))) * up).to(tl.bfloat16)
+    tl.store(Y + (expert * N + queries[None, :]) * M + rows[:, None], hidden)
+
+
+@triton.jit
 def fused_gu(G, U, X, Y, Grid, Signs, M: tl.constexpr, N: tl.constexpr,
              K: tl.constexpr, BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr):
     rows = tl.program_id(0) * BM + tl.arange(0, BM)
@@ -67,11 +90,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--stages', type=int, choices=(1, 2), default=2)
+    parser.add_argument('--tile', type=int, choices=(64, 128), default=64)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     signature = {'G': '*u8', 'U': '*u8', 'X': '*bf16', 'Y': '*bf16',
                  'Grid': '*u64', 'Signs': '*u8'}
-    constants = {'M': 2304, 'N': 128, 'K': 5120, 'BM': 64, 'BN': 64, 'BK': 64}
+    constants = {'M': 2304, 'N': 128, 'K': 5120, 'BM': args.tile, 'BN': args.tile, 'BK': 64}
     compiled = triton.compile(ASTSource(fused_gu, signature, constants),
                               target=GPUTarget('hip', 'gfx1151', 32),
                               options={'num_warps': 8, 'num_stages': args.stages, 'enable_fp_fusion': False})

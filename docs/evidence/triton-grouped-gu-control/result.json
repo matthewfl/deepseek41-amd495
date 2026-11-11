@@ -1,0 +1,136 @@
+{
+  "scope": "equal eight-expert complete GU with BF16 gather reads and hidden edge; synthetic operands, equal128 counts; excludes routing construction, mixed formats, down and full FFN; no server claim",
+  "production_sha256": "c382e33160a13dc979dc1e1bb5a31c79bc9324f3f503fddfefff383c3ddf8420",
+  "candidate_sha256": "907991630b9521e48aa0836677f164ec843385952843cefcc3836d67ea86e978",
+  "candidate_metadata": {
+    "allow_flush_denorm": false,
+    "allowed_dot_input_precisions": [
+      "ieee",
+      "bf16x3",
+      "bf16x6"
+    ],
+    "arch": "gfx1151",
+    "backend_name": "hip",
+    "debug": false,
+    "default_dot_input_precision": "ieee",
+    "deprecated_fp8_dot_operand_dtypes": [],
+    "enable_fp_fusion": false,
+    "extern_libs": [
+      [
+        "ocml",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ocml.bc"
+      ],
+      [
+        "ockl",
+        "/home/llm-server/llm-lab/envs/vllm/lib/python3.12/site-packages/triton/backends/amd/lib/ockl.bc"
+      ]
+    ],
+    "global_scratch_align": 1,
+    "global_scratch_size": 0,
+    "hash": "89c1caa353e46773eae38d8efcbf8125eb11900c1a4d37bcb7e386d41a05bf87",
+    "instrumentation_mode": "",
+    "kpack": 1,
+    "launch_cooperative_grid": false,
+    "llvm_fn_attrs": [],
+    "matrix_instr_nonkdim": 0,
+    "max_num_imprecise_acc_default": 0,
+    "name": "grouped_gu",
+    "num_ctas": 1,
+    "num_stages": 1,
+    "num_warps": 8,
+    "profile_scratch_align": 1,
+    "profile_scratch_size": 0,
+    "sanitize_overflow": true,
+    "schedule_hint": "",
+    "shared": 8192,
+    "supported_fp8_dtypes": [
+      "fp8e4b8",
+      "fp8e4nv",
+      "fp8e5",
+      "fp8e5b16"
+    ],
+    "target": "GPUTarget(backend='hip', arch='gfx1151', warp_size=32)",
+    "tensordesc_meta": [],
+    "triton_version": "3.8.0",
+    "warp_size": 32,
+    "waves_per_eu": 0
+  },
+  "shape_experts_M_N_K": [
+    8,
+    2304,
+    128,
+    5120
+  ],
+  "decoder_bitexact_words": 188743680,
+  "hidden_words_per_arm": 2359296,
+  "before_nmse": [
+    7.962320914488782e-08,
+    7.96212378751067e-08
+  ],
+  "after_nmse": [
+    7.962320914488782e-08,
+    7.96212378751067e-08
+  ],
+  "guards_and_immutable_sources_pass": true,
+  "repeated_outputs_bitexact_pass": true,
+  "windows": [
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 397.1112060546875,
+      "per_call_ms": 2.481945037841797
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 870.0553588867188,
+      "per_call_ms": 5.437845993041992
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 861.6714477539062,
+      "per_call_ms": 5.385446548461914
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 401.03887939453125,
+      "per_call_ms": 2.5064929962158202
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 851.4735107421875,
+      "per_call_ms": 5.321709442138672
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 371.5047912597656,
+      "per_call_ms": 2.321904945373535
+    },
+    {
+      "arm": 0,
+      "calls": 160,
+      "total_ms": 388.362548828125,
+      "per_call_ms": 2.427265930175781
+    },
+    {
+      "arm": 1,
+      "calls": 160,
+      "total_ms": 805.7682495117188,
+      "per_call_ms": 5.036051559448242
+    }
+  ],
+  "median_ms_production_triton": [
+    2.454605484008789,
+    5.353577995300293
+  ],
+  "production_over_triton": 0.45849812707755366,
+  "useful_TF_s_production_triton": [
+    19.684785353403452,
+    9.025437216459144
+  ],
+  "source_sha256": "50ccb9fff115c93d97ccfd64c3352e1a2374737c9310b831a06403599bfa7dbc"
+}

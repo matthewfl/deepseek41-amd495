@@ -56,6 +56,9 @@ class Hip:
             params = (C.c_void_p * len(values))(*[C.cast(C.byref(x), C.c_void_p) for x in values])
             self.call('hipModuleLaunchKernel', kernel, *grid, 256, 1, 1,
                       compiled.metadata.shared, C.c_void_p(), params, C.c_void_p())
+        launch.metadata = compiled.metadata._asdict()
+        launch.assembly = compiled.asm["amdgcn"]
+        launch.module_sha256 = hashlib.sha256(compiled.asm["hsaco"]).hexdigest()
         return launch
 
     def event(self):
@@ -83,13 +86,8 @@ def bf16_float(x):
     return (x.astype(np.uint32) << 16).view(np.float32)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('output', type=Path)
-    args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=False)
-    m, n, k = 2304, 128, 5120
-    rng = np.random.default_rng(721)
+def make_fixture(m, n, k, seed=721):
+    rng = np.random.default_rng(seed)
     header_path = Path(__file__).resolve().parents[1] / 'runtime/deps/llama.cpp/ggml/src/ggml-common.h'
     header = header_path.read_text()
 
@@ -125,6 +123,18 @@ def main():
     g = np.minimum(g, np.float32(10))
     u = np.clip(u, -10, 10)
     reference = bf16_float(bf16_bits((g / (1 + np.exp(-g))) * u))
+
+    return grid, signs, q, wb, w, xb, x, reference, header_path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    m, n, k = 2304, 128, 5120
+    rng = np.random.default_rng(721)
+    grid, signs, q, wb, w, xb, x, reference, header_path = make_fixture(m, n, k)
 
     hip = Hip()
     qg, qu = hip.upload(q[0].ravel()), hip.upload(q[1].ravel())
