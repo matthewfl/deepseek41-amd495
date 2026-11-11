@@ -305,3 +305,11 @@ old measured regression or justify a role/tile sweep. GPU correctness and
 complete raw-operation performance remain untested, and no serving change is
 integrated. The raw oracle host needs its stated ownership/timing qualification
 before execution.
+
+The guarded current-selector producer control subsequently passed all three raw
+G/U numerical cases, independent FP64 spots, poisoned tails, allocation guards
+and immutable input snapshots. It nevertheless regressed in both sustained ABBA
+rounds: **3.951→5.797 ms**, or **0.68165x**. Thus the older decoder was a genuine
+coverage gap in the historical producer tests, but replacing it does not rescue
+this fixed common-barrier organization. It is closed without further variants,
+full FFN or a model run. No new serving gain is claimed.

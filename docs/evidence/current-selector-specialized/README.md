@@ -66,3 +66,50 @@ longer matched timing windows as specified above. The generated historical host
 is only a source for the oracle; its default interleaved 150-ms timing protocol
 is not qualified for this experiment. No model load, production edit, new TPS
 result or further architecture variant follows from compilation.
+
+## Completed small numerical and sustained timing result
+
+The guarded module-only host loads the frozen paired code object directly. All
+N97, N64 and N128 numerical cases complete before any timing: each compares both
+4,194,304-word raw output planes bit for bit, checks finite written elements and
+untouched poisoned tails, and evaluates 64 independently CPU-decoded FP64 spots.
+Worst normalized squared error is 6.258e-11 and worst absolute spot error
+1.068e-5, within the original bounds. All eight guarded allocations and four
+input/weight/ID snapshots pass. Numerical-only GDB and the later timed GDB
+inferiors exit normally. Actual library mappings and pinned files pass; the
+server service remains stopped. No model load or power-mode change occurs.
+
+After three-second warmup per arm, both ABBA rounds regress. Every event window
+lasts at least one second; some repeat a batch to meet that duration. Arithmetic
+means of the four per-arm window rates are used for the receipt below, preserving
+the historical host's separate median summary in the raw log.
+
+|Fixed 256-tile raw paired GU|Current-selector K64|Selector producer K32|
+|---|---:|---:|
+|Mean window ms/call|3.9514|5.7968|
+|Useful dot TF/s|21.74|14.82|
+|Baseline / candidate|1.0000|0.68165|
+
+The two round ratios are **0.67322** and **0.69020**. The >=1.25x eligibility gate
+fails decisively. Rechecking complete outputs and all owners after timing also
+passes. The original host's median reports 3.9346/5.7593 ms; that small estimator
+difference does not change the conclusion. Telemetry raw bytes and timestamped
+stdout are retained under the host artifact; they are not hardware-ready or
+matrix-utilization counters.
+
+**Close this fixed candidate without another geometry, full FFN, or full-model
+run.** The selector change made this a legitimate missing control, but does not
+rescue the old dedicated-producer organization. The newer baseline also benefits
+from that decoder. This is evidence against this particular common-barrier
+pipeline, not every asynchronous algorithm or a universal hardware ceiling.
+No production kernel changes are integrated. The qualified server baseline
+remains **569.632 total fresh prefill TPS**, with the 1000-TPS target unmet.
+
+Reproduce preparation with `bench/prepare_current_selector_specialized_host.py
+DEVICE_ARTIFACT --output NEW_HOST --compile`, then run
+`bench/run_current_selector_specialized.py NEW_HOST`. The runner holds the GPU
+flock, caps each GDB process at 120 seconds, executes numerical-only qualification
+first and validates the original numerical/ownership gates before timing. All
+inputs are generated locally. The original fixture's `total_device_bytes` print
+is tensor payload accounting; add 4,096 bytes for eight guard pairs, and do not
+mistake it for measured driver/module/library allocation highwater.
