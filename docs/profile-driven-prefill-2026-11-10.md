@@ -356,3 +356,16 @@ consumer timing nevertheless regresses: q128 **1.453→2.216 ms**, q341
 **3.857→4.413 ms**, with both ABBA rounds negative. No cached-consumer-only figure
 is substituted for that result. The fixed representation is closed without
 integration, policy rewrite or a full model run; the 569.632-TPS baseline stands.
+
+## Refreshed upstream lead: paired attention staging
+
+A [bounded upstream refresh](evidence/upstream-prefill-refresh-2026-11-11/README.md)
+identifies a concrete newer V-transpose mechanism. The current consumer's trace
+has 640 scalar V stores per working wave; a
+[paired-store compile control](evidence/fused64-paired-vstore/README.md) replaces
+16 repeated halfword stores with four paired 32-bit store instructions, using
+DPP exchanges and unchanged arithmetic/layout. It compiles in 0.82 seconds at
+unchanged encoded register/shared-memory allocation and zero spills. Full GPU
+outputs, timing and integration remain unqualified. Other inspected upstream
+changes address different decode precision/shapes or scheduling fairness and
+are not claimed as current-prefill speedups.

@@ -1,0 +1,26 @@
+{
+  "compile": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-std=c++17",
+    "--offload-arch=gfx1151",
+    "--genco",
+    "--save-temps=obj",
+    "/home/llm-server/.cache/ds41-runs/fused64-paired-vstore-v1/candidate.cu",
+    "-o",
+    "/home/llm-server/.cache/ds41-runs/fused64-paired-vstore-v1/kernel.hsaco"
+  ],
+  "cwd": "/home/llm-server/.cache/ds41-runs/fused64-paired-vstore-v1",
+  "GPU_execution": false,
+  "source_sha256": "93e6a14eef0d2814b3986a54ea5978828820547edfb28c8a94675f1fe911ac15",
+  "candidate_sha256": "5bd3f20de1a6beef17102b80f8ccae206b83ad0af02fc4e657d369869c63eb05",
+  "upstream_lead": "https://github.com/Luce-Org/lucebox/commit/245801f0a226bfca08641bb568c38234b85a1344",
+  "adaptation": "current transposed F16 V tile uses pair writes instead of scalar half writes; existing MIT DPP helper, not upstream Q8/F16 quantization changes",
+  "gates": [
+    "Unchanged57632B LDS, private/spills0, logicalVGPR<=192 and encoded<=current192; same16staticWMMA.",
+    "Emitted DPP peer exchange and32-bit stores; no new LDS shuffle/completion path or global owner.",
+    "Original full fused64 F32 outputs bitexact across full/partial/invalid/empty key selections, both Q layouts and histories; guards/immutables and FP64 oracle.",
+    "After all numerics pass, >=1.20x complete matched consumer or whole-attention gain in both ABBA rounds before integration; no geometry/layout/precision sweep."
+  ],
+  "production_modified": false
+}

@@ -1,0 +1,9 @@
+{
+  "complete_V_tile_halfwords": 8192,
+  "unique_writers": true,
+  "paired_word_alignment": true,
+  "all_keys_and_dimensions_bit_exact": true,
+  "same_source_fetch_and_validity": true,
+  "same_LDS_layout_and_attention_arithmetic": true,
+  "scope": "integer ownership/byte selection only; GPU DPP lowering, guards and complete output still require qualification"
+}
