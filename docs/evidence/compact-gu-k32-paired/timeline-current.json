@@ -1,0 +1,58 @@
+{
+  "input_sha256": {
+    "se0_sm0_sl0_wv2.json": "4c41b36cd0d5fa2aa21b111cbf423674926f561a5136d6ba93d8608df64c9bb5",
+    "se0_sm0_sl0_wv0.json": "9db43c4a442bd4896aa19dedbb0503dc8318398a61fbbea40de84146727e25ee",
+    "se0_sm0_sl2_wv2.json": "2b32421d4607339ecd7d46b04d48f7a0c73a86dfd21725c06c851e7c00bac285",
+    "se0_sm0_sl3_wv1.json": "dcfa6a0bf5344f408b1981da6d3d33674a034f37ca00e396e0f9dd0a26e641ed",
+    "se0_sm0_sl3_wv0.json": "47e8892dbe7e59088f1409e999080c6fe8aaf3a04c713034997b68dc3abf9631",
+    "se0_sm0_sl1_wv0.json": "83473b372fdf606ce06eed50f62f026ce9ec811a0850899e23c958265ad1e6a2",
+    "se0_sm0_sl1_wv1.json": "18c2c898df7ad541b7b95500b6dc0d7bdbc14af55e2f93b1a6e46399414fc922",
+    "se0_sm0_sl3_wv2.json": "c581115255917de83c2744369029efaa501935b67ea37575150ee69241f8e98b",
+    "se0_sm0_sl0_wv1.json": "f6965347f4cd488e5e5ff270941545e6aa67733ccfca5b0f00310337e11ac494",
+    "se0_sm0_sl3_wv3.json": "8c5de734bdb44e28b5275f68ac3b03f9624b00ebe4d4734ad588bc33b3138c34",
+    "se0_sm0_sl2_wv1.json": "2c2abf73e95c75c33ff3ee87ce02c0f46d65f633fb5937a9c76a804e5c70a2d9",
+    "se0_sm0_sl2_wv0.json": "648f299527591fd08494e1d78209f6aef3403139f720d4557b080ca9129699b3",
+    "se0_sm0_sl1_wv3.json": "9dd21e99d4319425a41c11dd5fa95f798567eb9ac1f902128e02c6d5218f376d",
+    "se0_sm0_sl1_wv2.json": "37a1a3d6e888a2dad50065f32ee0e0886a06afa11548035afa887a80d35a09f6",
+    "se0_sm0_sl2_wv3.json": "a1adad8f87b4296fc21ac0230d2b21d5c6389a1e7f4772b4d64c04d1566c657e",
+    "se0_sm0_sl0_wv3.json": "885c33b02c078f61eb163e7a77e956867d586d67a424ddd81ecec2d8387021fb"
+  },
+  "sampled_cu_simd": [
+    [
+      1,
+      0
+    ]
+  ],
+  "source": "/home/llm-server/.cache/ds41-runs/compact-k32-sequential-att-v1/capture/ui_output_agent_46254_dispatch_16",
+  "wave_count": 16,
+  "timeline_closure_pass": true,
+  "slot_overlap_check_pass": true,
+  "sampled_wave_peak": 4,
+  "wave_state_ticks": {
+    "1": 10265,
+    "2": 6466209,
+    "3": 3955484,
+    "4": 3121755
+  },
+  "union_ticks": {
+    "no_sampled_wave_ticks": 0,
+    "resident_ticks": 3388762,
+    "no_EXEC_ticks": 480587,
+    "any_EXEC_ticks": 2908175,
+    "all_WAIT_ticks": 331895,
+    "all_WAIT_or_STALL_ticks": 478017,
+    "all_STALL_ticks": 46193
+  },
+  "union_fraction": {
+    "resident_ticks": 1.0,
+    "no_EXEC_ticks": 0.1418178674099863,
+    "any_EXEC_ticks": 0.8581821325900137,
+    "all_WAIT_ticks": 0.09793989663481827,
+    "all_WAIT_or_STALL_ticks": 0.14105947835817328,
+    "all_STALL_ticks": 0.013631231700544328
+  },
+  "occupancy_extended_records": {
+    "0": 1152
+  },
+  "scope": "sampled SIMD only; EXEC is a decoder state, not an instruction-issue utilization counter; captures are not matched thermal/output timing controls"
+}

@@ -280,3 +280,13 @@ doubling both matrix/conversion buckets would yield only about 843 TPS with the
 remainder unchanged. This is a conditional budget, not a prediction. It explains
 why a valid isolated fusion must be paired with substantial expert and other
 critical-path gains before claiming a route to 1000 TPS.
+
+
+The subsequent [collective-state sweep](evidence/compact-gu-k32-paired/README.md#collective-wave-state-timeline-audit)
+closes every retained wave timeline. In the sampled SIMD, at least one wave is
+in EXEC for 85.82% of the current capture and 85.22% of the paired-K32 capture.
+More observed overlap did not reduce the sampled no-EXEC fraction. These are
+not global GPU utilization counters or matched latency samples. Occupancy
+records lack valid extended workgroup IDs, so physical block residency remains
+unproven. This further closes occupancy-only K-stage changes; it does not
+establish a global memory-stall roof or change the 569.632-TPS server baseline.

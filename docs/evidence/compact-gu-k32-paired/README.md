@@ -8,7 +8,7 @@ This is distinct from the old paired K32 **double-bank** kernel (61,440 bytes an
 
 An append-only private translation unit compiled in 47.93 seconds without running a kernel. The candidate uses **247 VGPRs, 40 SGPRs, zero spills/private bytes and 30,720 bytes LDS**. The current cached-selector baseline uses 253 VGPRs and 55,296 bytes LDS. A bounded GDB module query returns **two versus one** predicted active 256-thread blocks. This is an API resource advantage, not measured achieved residency or a performance gain. No root change, power change or model load was needed.
 
-CPU geometry checks establish unique A/U/B packet writers, 16-byte alignment, safe epilogue scratch, correct eight-slice K256 addressing/scale refresh and unchanged ascending K16 order. The decoder reuses the already-qualified K32 selector arithmetic. GPU outputs remain unqualified at this checkpoint.
+CPU geometry checks establish unique A/U/B packet writers, 16-byte alignment, safe epilogue scratch, correct eight-slice K256 addressing/scale refresh and unchanged ascending K16 order. The decoder reuses the already-qualified K32 selector arithmetic. GPU outputs were unqualified at this compile-only checkpoint; the completed numerical and timing results follow below.
 
 ## Numerical and performance gates fixed before execution
 
@@ -54,3 +54,47 @@ The first-through-last-WMMA instruction scope is more directly comparable:
 The resource change did not eliminate the main vector/matrix workload; it added control and staging frequency. Instruction counts and overlapping waits are not exclusive elapsed-time costs. Together with the independent complete-operation regression, this closes the fixed candidate without further variants or a full-model run.
 
 The census also reconciles an important historical baseline: **current cached-selector c382 has 27,130 other vector instructions / 5,120 WMMA = 5.299 per WMMA over the whole function**, not the old canonical decoder's 12.591. Its core-only ratio is 4.749. The register-only mixed-arithmetic control compared against that historical canonical count; it must not be represented as the current engine's instruction mix. Historical gate records remain unchanged and are explicitly distinguished from this current census.
+
+## Collective wave-state timeline audit
+
+An offline sweep of the retained complete wave timelines checks a narrower
+question than instruction counts: when one sampled wave waits, is another in
+EXEC? Every timeline closes exactly at its recorded wave end; wave lifetimes do
+not overlap in the same slot. Both captures contain 16 waves on CU1/SIMD0.
+The analyzer is `bench/analyze_att_wave_timeline.py UI_DIRECTORY`; input hashes
+and results are retained in [timeline-current.json](timeline-current.json) and
+[timeline-candidate.json](timeline-candidate.json).
+
+|Fraction of interval with sampled waves resident|Current c382 K64|Paired K32|
+|---|---:|---:|
+|At least one wave in EXEC|85.82%|85.22%|
+|No wave in EXEC|14.18%|14.78%|
+|All waves in WAIT|9.79%|10.04%|
+|All waves in STALL|1.36%|0.69%|
+|All waves in WAIT or STALL|14.11%|14.78%|
+
+The last three rows overlap with the no-EXEC row; do not add these fractions.
+The [SDK decoder definition](https://rocm.docs.amd.com/projects/rocprofiler-sdk/en/docs-7.14.1/_doxygen/rocprofiler-sdk/html/trace__decoder__types_8h_source.html)
+assigns these states and expresses timestamps in shader-clock units. EXEC is a
+decoder state, not measured matrix-pipe issue utilization. This sweep does not
+prove that every unobserved wave is waiting or that the whole GPU is idle.
+The two captures also differ in warmup/output mode, so their small percentage
+change is descriptive, not a matched performance comparison.
+
+Importantly, increasing observed wave overlap from four to six did **not**
+produce an observable reduction in this sampled collective-wait fraction.
+Matched uninstrumented timings already reject the candidate. This evidence
+supports closing occupancy-only staging changes rather than another attempt to
+hide the same dependencies by shrinking K. It does not rule out a different
+producer/consumer design that actually removes decoder/staging work.
+
+All 1,152 occupancy records in each capture have `is_ext=0`. The decoder's
+workgroup identity fields are therefore invalid here; zero IDs must not be used
+to infer physical resident block counts. Realtime metadata also lacks a usable
+frequency, so this audit reports fractions and raw ticks, not nanoseconds.
+
+The next substantial experiment needs an explicit source of fewer instructions,
+fewer intermediate transfers, or shared work across operators, with complete
+operator costs charged. The existence of WAIT states by itself is insufficient
+to justify a prefetch buffer or to claim a DDR bottleneck. The qualified
+whole-server baseline remains **569.632 TPS**, not a new result from these traces.
