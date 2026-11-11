@@ -1,0 +1,49 @@
+{
+  "assembly_SHA256": "9a161b14a80596483b89a59a8a2dc31e650047c9892acb50956c3a0dce226990",
+  "functions": [
+    {
+      "name": "coalesced_qb_f32",
+      "loop_header": ".LBB0_10",
+      "drain_entry": ".LBB0_11",
+      "static_steady_WMMA": 72,
+      "static_steady_LDS_loads": 72,
+      "LDS_loads_per_WMMA": 1.0,
+      "scope": "static repeating body including branches, excludes final C epilogue; not dynamic issue/utilization"
+    },
+    {
+      "name": "coalesced_qb_bf16",
+      "loop_header": ".LBB1_10",
+      "drain_entry": ".LBB1_11",
+      "static_steady_WMMA": 72,
+      "static_steady_LDS_loads": 72,
+      "LDS_loads_per_WMMA": 1.0,
+      "scope": "static repeating body including branches, excludes final C epilogue; not dynamic issue/utilization"
+    }
+  ],
+  "main_operand_models": [
+    {
+      "tag": "original",
+      "M_tiles": 256,
+      "N_tiles": 22,
+      "CTA_count": 5632,
+      "valid_BF16_weight_payload_bytes_per_Ntile_model": 1845493760,
+      "valid_BF16_input_payload_bytes_per_Mtile_model": 1342177280,
+      "sum_valid_main_read_payload_bytes": 3187671040,
+      "issued_dot_GF": 177.16740096,
+      "useful_dot_GF": 171.79869184
+    },
+    {
+      "tag": "reuse",
+      "M_tiles": 171,
+      "N_tiles": 11,
+      "CTA_count": 1881,
+      "valid_BF16_weight_payload_bytes_per_Ntile_model": 922746880,
+      "valid_BF16_input_payload_bytes_per_Mtile_model": 896532480,
+      "sum_valid_main_read_payload_bytes": 1819279360,
+      "issued_dot_GF": 177.51343104,
+      "useful_dot_GF": 171.79869184
+    }
+  ],
+  "modeled_main_valid_read_payload_fraction_removed": 0.4292763157894737,
+  "scope": "payload formulas assume each valid operand loaded once per CTA; exclude lane duplication, cacheline requests, code/metadata and output. Not physical DDR, emitted request bytes or a timing prediction."
+}

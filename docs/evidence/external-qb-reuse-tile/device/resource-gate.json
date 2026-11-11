@@ -1,0 +1,25 @@
+{
+  "resource_gate_PASS": true,
+  "records": [
+    {
+      "vgpr_count": 246,
+      "sgpr_count": 33,
+      "group_segment_fixed_size": 55296,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "name": "_Z16coalesced_qb_f32PfPK14__hip_bfloat16S2_iii"
+    },
+    {
+      "vgpr_count": 245,
+      "sgpr_count": 36,
+      "group_segment_fixed_size": 55296,
+      "private_segment_fixed_size": 0,
+      "vgpr_spill_count": 0,
+      "sgpr_spill_count": 0,
+      "name": "_Z17coalesced_qb_bf16P14__hip_bfloat16PKS_S2_iii"
+    }
+  ],
+  "scope": "compile only; no runtime/occupancy or speedup claim",
+  "code_sha256": "9a161b14a80596483b89a59a8a2dc31e650047c9892acb50956c3a0dce226990"
+}

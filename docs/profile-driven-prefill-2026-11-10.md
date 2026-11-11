@@ -483,3 +483,14 @@ adapter improves **11.800→8.705ms (1.3556x)**, while fastest same-run vendor i
 no integration or server benchmark follows. A same-tile fixed-dimension entry
 is compile-only,7.59% fewer static entries with unchangedVGPR/store count, and
 is not credited as measured performance. Server baseline remains569.632TPS.
+
+## One profile-selected wider dense tile
+
+The [3×6-fragment Q_B reuse control](evidence/external-qb-reuse-tile/README.md)
+reduces compiled steady LDS loads/WMMA from2.333 to1.000 with no spills, at
+245logicalVGPR/55,296B LDS. All full-bitwise/FP64/guard/immutable gates pass,
+including its new partial-M tail. It reaches27.217usefulTF/s in its BF16-output
+kernel, but the complete8.645ms adapter is only1.0374x same-run rocBLAS8.969ms.
+All six paired windows favor it; magnitude still fails1.20x. No integration,
+further tile sweep or full-server run follows. Reduced modeled source bytes
+are not measured DDR savings. The569.632TPS baseline remains unchanged.
