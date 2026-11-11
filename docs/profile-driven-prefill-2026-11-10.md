@@ -400,3 +400,15 @@ Complete GU improves **2.289→2.182ms at q128 (1.0488x)** and
 slightly within the unchanged balanced/~54W setting. This is a modest isolated
 lead, not the required1.25x component gain; no integration or model run follows,
 and the serving baseline remains569.632TPS.
+
+## Real-weight qualification closes the universal lookup lead
+
+[Prepared-checkpoint qualification](evidence/iq2-realweights-qualification/README.md)
+finds a roughly 17x larger logical lookup address inventory than the synthetic
+fixture, without claiming cache residency. The unchanged candidate passes all
+numerical and ownership checks, but complete GU improves only **2.306→2.254 ms
+at q128 (1.0228x)** and **6.060→6.031 ms at q341 (1.0048x)**. One larger-case
+round regresses; both sizes fail the 1.25x gate. These are real prepared weights
+with synthetic activations/routes, not active adaptive-version or server proof.
+No further table variant, integration or full model run is justified by this
+result. The qualified untraced server baseline remains **569.632 TPS**.

@@ -1,0 +1,1864 @@
+{
+  "scope": "read-only prepared checkpoint samples; eight experts48..55 at four full-prefix layers0/4/8/16, both G/U; not active adaptive version or wholemodel/runtime-weighted census",
+  "model": "/home/llm-server/ds41-adaptive-runtime/state/prepared/e5dfeb3dfd5d252fd28da07ca39023f6f27dd1baf8a9d6a7c70f72e80ad8b22e/ds41-iq2-iq2-q2k-native-row264-v1/model.gguf",
+  "model_stat": {
+    "device": 66308,
+    "inode": 162796057,
+    "size": 366679875584,
+    "mtime_ns": 1792556157134566886
+  },
+  "sampled_payload_bytes": 194641920,
+  "records": [
+    {
+      "layer": 0,
+      "role": "gate",
+      "tensor": "blk.0.ffn_gate_exps.weight",
+      "tensor_data_offset": 1781874688,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1724,
+        "unique_half_subscale_entries": 17065,
+        "logical_8byte_entry_payload": 136520,
+        "logical_64byte_lines": 3271,
+        "logical_128byte_lines": 1724,
+        "normalized_mantissa_subscale_entries": 11692,
+        "normalized_logical_8byte_payload": 93536,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1371,
+          "0.9": 5116,
+          "0.99": 10442,
+          "1.0": 17065
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "4c4b57c83f3d4f760b5ff19719f86e0e4568f87a94478736306fd78384eddf79",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1341,
+            "unique_half_subscale_entries": 11715,
+            "logical_8byte_entry_payload": 93720,
+            "logical_64byte_lines": 2458,
+            "logical_128byte_lines": 1341,
+            "normalized_mantissa_subscale_entries": 9934,
+            "normalized_logical_8byte_payload": 79472,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1287,
+              "0.9": 4766,
+              "0.99": 9057,
+              "1.0": 11715
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "34e52d8893de555c3b4e7b1c8378f483c32dae74fb97bc3a460352aa538afd81",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1426,
+            "unique_half_subscale_entries": 12500,
+            "logical_8byte_entry_payload": 100000,
+            "logical_64byte_lines": 2595,
+            "logical_128byte_lines": 1426,
+            "normalized_mantissa_subscale_entries": 9987,
+            "normalized_logical_8byte_payload": 79896,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1399,
+              "0.9": 5008,
+              "0.99": 9754,
+              "1.0": 12500
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "8490e1425ae54bb67363eb4e646fe033d1a50aa3b37fd29af429daf693b3b97e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1429,
+            "unique_half_subscale_entries": 12738,
+            "logical_8byte_entry_payload": 101904,
+            "logical_64byte_lines": 2603,
+            "logical_128byte_lines": 1429,
+            "normalized_mantissa_subscale_entries": 10312,
+            "normalized_logical_8byte_payload": 82496,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1385,
+              "0.9": 5147,
+              "0.99": 10025,
+              "1.0": 12738
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "ad6a55ed6fd41af24c2022718cd529b956898da359908bf57c1ad3c4112d142b",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1303,
+            "unique_half_subscale_entries": 11419,
+            "logical_8byte_entry_payload": 91352,
+            "logical_64byte_lines": 2388,
+            "logical_128byte_lines": 1303,
+            "normalized_mantissa_subscale_entries": 10017,
+            "normalized_logical_8byte_payload": 80136,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1252,
+              "0.9": 4707,
+              "0.99": 8855,
+              "1.0": 11419
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "2a9b0becac89eef5a37419c44d6ee1967b91eb0907e22bd822098c830c129b2d",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1429,
+            "unique_half_subscale_entries": 12589,
+            "logical_8byte_entry_payload": 100712,
+            "logical_64byte_lines": 2611,
+            "logical_128byte_lines": 1429,
+            "normalized_mantissa_subscale_entries": 10053,
+            "normalized_logical_8byte_payload": 80424,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1417,
+              "0.9": 5073,
+              "0.99": 9833,
+              "1.0": 12589
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "43c89aa41c588fc001e95e1b7582a7172c464a0f2d88c3d60dffe1792c7deb35",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1273,
+            "unique_half_subscale_entries": 11023,
+            "logical_8byte_entry_payload": 88184,
+            "logical_64byte_lines": 2337,
+            "logical_128byte_lines": 1273,
+            "normalized_mantissa_subscale_entries": 9650,
+            "normalized_logical_8byte_payload": 77200,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1284,
+              "0.9": 4590,
+              "0.99": 8548,
+              "1.0": 11023
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "1de7f1b07ae5a1c6f6e31105d8d875e1968701cefa9ef6fb6b1c219b015c68af",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1305,
+            "unique_half_subscale_entries": 11428,
+            "logical_8byte_entry_payload": 91424,
+            "logical_64byte_lines": 2401,
+            "logical_128byte_lines": 1305,
+            "normalized_mantissa_subscale_entries": 9926,
+            "normalized_logical_8byte_payload": 79408,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1287,
+              "0.9": 4732,
+              "0.99": 8839,
+              "1.0": 11428
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "7f392422cfa2638e2c527ad6b457edff53433c8f7b2336a29f0ddb069d4b8d6b",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1492,
+            "unique_half_subscale_entries": 13182,
+            "logical_8byte_entry_payload": 105456,
+            "logical_64byte_lines": 2723,
+            "logical_128byte_lines": 1492,
+            "normalized_mantissa_subscale_entries": 10205,
+            "normalized_logical_8byte_payload": 81640,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1433,
+              "0.9": 5275,
+              "0.99": 10373,
+              "1.0": 13182
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 0,
+      "role": "up",
+      "tensor": "blk.0.ffn_up_exps.weight",
+      "tensor_data_offset": 2965848064,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1643,
+        "unique_half_subscale_entries": 15883,
+        "logical_8byte_entry_payload": 127064,
+        "logical_64byte_lines": 3115,
+        "logical_128byte_lines": 1643,
+        "normalized_mantissa_subscale_entries": 11622,
+        "normalized_logical_8byte_payload": 92976,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1340,
+          "0.9": 4991,
+          "0.99": 9877,
+          "1.0": 15883
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "ee17bd3cd2984c44c571ea91fb29fa42a68b059b881e9f81cec3fc389e810014",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1289,
+            "unique_half_subscale_entries": 11259,
+            "logical_8byte_entry_payload": 90072,
+            "logical_64byte_lines": 2363,
+            "logical_128byte_lines": 1289,
+            "normalized_mantissa_subscale_entries": 9832,
+            "normalized_logical_8byte_payload": 78656,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1280,
+              "0.9": 4667,
+              "0.99": 8712,
+              "1.0": 11259
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "93b3c725771e7ab180be12a0445c43bf67e5bd7ee874f60b8a076564e4c2ba68",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1336,
+            "unique_half_subscale_entries": 11674,
+            "logical_8byte_entry_payload": 93392,
+            "logical_64byte_lines": 2434,
+            "logical_128byte_lines": 1336,
+            "normalized_mantissa_subscale_entries": 9822,
+            "normalized_logical_8byte_payload": 78576,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1338,
+              "0.9": 4731,
+              "0.99": 8976,
+              "1.0": 11674
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "7d14308d51eca32d0ea14f82e8763143b04acfffa8434a849a196fd66bffcc0e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1383,
+            "unique_half_subscale_entries": 12270,
+            "logical_8byte_entry_payload": 98160,
+            "logical_64byte_lines": 2545,
+            "logical_128byte_lines": 1383,
+            "normalized_mantissa_subscale_entries": 10327,
+            "normalized_logical_8byte_payload": 82616,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1380,
+              "0.9": 5013,
+              "0.99": 9631,
+              "1.0": 12270
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "3281daa1d1ce7fcc24c900fef3d4459da126c9eabbc753033a2942ac6344856e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1285,
+            "unique_half_subscale_entries": 11257,
+            "logical_8byte_entry_payload": 90056,
+            "logical_64byte_lines": 2362,
+            "logical_128byte_lines": 1285,
+            "normalized_mantissa_subscale_entries": 9981,
+            "normalized_logical_8byte_payload": 79848,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1253,
+              "0.9": 4669,
+              "0.99": 8740,
+              "1.0": 11257
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "7e3e9dde0e622c253da160706d3e44f5c8e6e860dd68e7d91f0a999602e70d4f",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1366,
+            "unique_half_subscale_entries": 12134,
+            "logical_8byte_entry_payload": 97072,
+            "logical_64byte_lines": 2508,
+            "logical_128byte_lines": 1366,
+            "normalized_mantissa_subscale_entries": 10098,
+            "normalized_logical_8byte_payload": 80784,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1384,
+              "0.9": 5086,
+              "0.99": 9473,
+              "1.0": 12134
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "6aa12c7eec1ec14eb865b4fd26be20aab64a370d65e9f9fefdb83ee41dde6401",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1246,
+            "unique_half_subscale_entries": 10888,
+            "logical_8byte_entry_payload": 87104,
+            "logical_64byte_lines": 2300,
+            "logical_128byte_lines": 1246,
+            "normalized_mantissa_subscale_entries": 9673,
+            "normalized_logical_8byte_payload": 77384,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1277,
+              "0.9": 4598,
+              "0.99": 8456,
+              "1.0": 10888
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "311e34ce5be3be23edcfa9ee1ae56e46c0332d031e8f15fe68f7e672892859bc",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1291,
+            "unique_half_subscale_entries": 11173,
+            "logical_8byte_entry_payload": 89384,
+            "logical_64byte_lines": 2361,
+            "logical_128byte_lines": 1291,
+            "normalized_mantissa_subscale_entries": 9804,
+            "normalized_logical_8byte_payload": 78432,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1248,
+              "0.9": 4648,
+              "0.99": 8641,
+              "1.0": 11173
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "88ddd13c396e12be7d16c471497d7909eda0cd38ed79c8f7a9a62c751bab9ed0",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1367,
+            "unique_half_subscale_entries": 12107,
+            "logical_8byte_entry_payload": 96856,
+            "logical_64byte_lines": 2521,
+            "logical_128byte_lines": 1367,
+            "normalized_mantissa_subscale_entries": 10125,
+            "normalized_logical_8byte_payload": 81000,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1370,
+              "0.9": 5045,
+              "0.99": 9464,
+              "1.0": 12107
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 4,
+      "role": "gate",
+      "tensor": "blk.4.ffn_gate_exps.weight",
+      "tensor_data_offset": 340835762176,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1513,
+        "unique_half_subscale_entries": 14460,
+        "logical_8byte_entry_payload": 115680,
+        "logical_64byte_lines": 2848,
+        "logical_128byte_lines": 1513,
+        "normalized_mantissa_subscale_entries": 11422,
+        "normalized_logical_8byte_payload": 91376,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1198,
+          "0.9": 4595,
+          "0.99": 9066,
+          "1.0": 14460
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "3d7d144a16bdb5c17fb767fb863350ef1e41e6f1c9f2f8c97263164f67a1c351",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1250,
+            "unique_half_subscale_entries": 10897,
+            "logical_8byte_entry_payload": 87176,
+            "logical_64byte_lines": 2269,
+            "logical_128byte_lines": 1250,
+            "normalized_mantissa_subscale_entries": 9677,
+            "normalized_logical_8byte_payload": 77416,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1227,
+              "0.9": 4482,
+              "0.99": 8434,
+              "1.0": 10897
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "aba9cf2c5f4822eae49f89df7ac27a3832917b8880a802cdfdb099052d53d65d",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1216,
+            "unique_half_subscale_entries": 10326,
+            "logical_8byte_entry_payload": 82608,
+            "logical_64byte_lines": 2218,
+            "logical_128byte_lines": 1216,
+            "normalized_mantissa_subscale_entries": 9424,
+            "normalized_logical_8byte_payload": 75392,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1118,
+              "0.9": 4153,
+              "0.99": 7945,
+              "1.0": 10326
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "5004ab2dc5f4959389ff03f3f8cf49dd995dcadf7220e80e1b61d3fcbcc11215",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1260,
+            "unique_half_subscale_entries": 11074,
+            "logical_8byte_entry_payload": 88592,
+            "logical_64byte_lines": 2310,
+            "logical_128byte_lines": 1260,
+            "normalized_mantissa_subscale_entries": 9994,
+            "normalized_logical_8byte_payload": 79952,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1223,
+              "0.9": 4611,
+              "0.99": 8649,
+              "1.0": 11074
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "1cfdb6cdbe0a85fe05eda52840e94420f99f9f3ac6838e5b0f08f97ff06a8bee",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1307,
+            "unique_half_subscale_entries": 11503,
+            "logical_8byte_entry_payload": 92024,
+            "logical_64byte_lines": 2385,
+            "logical_128byte_lines": 1307,
+            "normalized_mantissa_subscale_entries": 9978,
+            "normalized_logical_8byte_payload": 79824,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1240,
+              "0.9": 4691,
+              "0.99": 8902,
+              "1.0": 11503
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "110252eee51d7aecfb5cfb7823ce6251b155113cc1036e9bd0c8e9b65eaee9c0",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1276,
+            "unique_half_subscale_entries": 11149,
+            "logical_8byte_entry_payload": 89192,
+            "logical_64byte_lines": 2318,
+            "logical_128byte_lines": 1276,
+            "normalized_mantissa_subscale_entries": 9895,
+            "normalized_logical_8byte_payload": 79160,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1217,
+              "0.9": 4589,
+              "0.99": 8623,
+              "1.0": 11149
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "24315c980a49b674f02816ec5d57491af9dc43a0c5e81fe5e6589ef0887d1490",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1257,
+            "unique_half_subscale_entries": 10727,
+            "logical_8byte_entry_payload": 85816,
+            "logical_64byte_lines": 2268,
+            "logical_128byte_lines": 1257,
+            "normalized_mantissa_subscale_entries": 9631,
+            "normalized_logical_8byte_payload": 77048,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1140,
+              "0.9": 4253,
+              "0.99": 8217,
+              "1.0": 10727
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "24c17e23a3a164ab548d3d6444af8c7742a44dc29e51d24746dec490d73e15ca",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1241,
+            "unique_half_subscale_entries": 10860,
+            "logical_8byte_entry_payload": 86880,
+            "logical_64byte_lines": 2268,
+            "logical_128byte_lines": 1241,
+            "normalized_mantissa_subscale_entries": 9741,
+            "normalized_logical_8byte_payload": 77928,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1198,
+              "0.9": 4512,
+              "0.99": 8425,
+              "1.0": 10860
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "707d53550afb989c62d66abb6cf2443f8d321bf20c8ca9ddd5634f4f88a7c913",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1221,
+            "unique_half_subscale_entries": 10510,
+            "logical_8byte_entry_payload": 84080,
+            "logical_64byte_lines": 2224,
+            "logical_128byte_lines": 1221,
+            "normalized_mantissa_subscale_entries": 9527,
+            "normalized_logical_8byte_payload": 76216,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1136,
+              "0.9": 4252,
+              "0.99": 8096,
+              "1.0": 10510
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 4,
+      "role": "up",
+      "tensor": "blk.4.ffn_up_exps.weight",
+      "tensor_data_offset": 342019735552,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1497,
+        "unique_half_subscale_entries": 14192,
+        "logical_8byte_entry_payload": 113536,
+        "logical_64byte_lines": 2824,
+        "logical_128byte_lines": 1497,
+        "normalized_mantissa_subscale_entries": 11397,
+        "normalized_logical_8byte_payload": 91176,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1185,
+          "0.9": 4550,
+          "0.99": 8918,
+          "1.0": 14192
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "056f3bc02ec348667fffb594382c6593da9ffa96c651d1ca2aa399530aae9e94",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1262,
+            "unique_half_subscale_entries": 10857,
+            "logical_8byte_entry_payload": 86856,
+            "logical_64byte_lines": 2306,
+            "logical_128byte_lines": 1262,
+            "normalized_mantissa_subscale_entries": 9675,
+            "normalized_logical_8byte_payload": 77400,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1206,
+              "0.9": 4464,
+              "0.99": 8409,
+              "1.0": 10857
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "49b2709af32600b1114f89c3907927a3341ff0a97ad1d65a5e0494cd4412ceb9",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1192,
+            "unique_half_subscale_entries": 10124,
+            "logical_8byte_entry_payload": 80992,
+            "logical_64byte_lines": 2169,
+            "logical_128byte_lines": 1192,
+            "normalized_mantissa_subscale_entries": 9276,
+            "normalized_logical_8byte_payload": 74208,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1113,
+              "0.9": 4084,
+              "0.99": 7774,
+              "1.0": 10124
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "15e9fb9ec364e8010d856a66da40b2c7124b0b52c54d8874f0095089f8d17d67",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1262,
+            "unique_half_subscale_entries": 11005,
+            "logical_8byte_entry_payload": 88040,
+            "logical_64byte_lines": 2302,
+            "logical_128byte_lines": 1262,
+            "normalized_mantissa_subscale_entries": 9935,
+            "normalized_logical_8byte_payload": 79480,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1206,
+              "0.9": 4561,
+              "0.99": 8533,
+              "1.0": 11005
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "d9814988130783aa0333d33e20debdd702f633df216757cff577003f03a5e0d5",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1272,
+            "unique_half_subscale_entries": 11076,
+            "logical_8byte_entry_payload": 88608,
+            "logical_64byte_lines": 2314,
+            "logical_128byte_lines": 1272,
+            "normalized_mantissa_subscale_entries": 9850,
+            "normalized_logical_8byte_payload": 78800,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1210,
+              "0.9": 4563,
+              "0.99": 8597,
+              "1.0": 11076
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "7000a84ccb8df1255a584a9bc72cc8dcb3b33db778d6f55ecbeceb2df90d767f",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1266,
+            "unique_half_subscale_entries": 11067,
+            "logical_8byte_entry_payload": 88536,
+            "logical_64byte_lines": 2310,
+            "logical_128byte_lines": 1266,
+            "normalized_mantissa_subscale_entries": 9919,
+            "normalized_logical_8byte_payload": 79352,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1212,
+              "0.9": 4610,
+              "0.99": 8589,
+              "1.0": 11067
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "0ae779ef223c825a382eab7cb267db80745518e6742406b71cd8cd6272c7c5dd",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1228,
+            "unique_half_subscale_entries": 10506,
+            "logical_8byte_entry_payload": 84048,
+            "logical_64byte_lines": 2238,
+            "logical_128byte_lines": 1228,
+            "normalized_mantissa_subscale_entries": 9532,
+            "normalized_logical_8byte_payload": 76256,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1146,
+              "0.9": 4270,
+              "0.99": 8066,
+              "1.0": 10506
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "9a558a782e3cd9936992975af913b114a00b89ed1d498ebac02b393c7fb3578e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1242,
+            "unique_half_subscale_entries": 10769,
+            "logical_8byte_entry_payload": 86152,
+            "logical_64byte_lines": 2274,
+            "logical_128byte_lines": 1242,
+            "normalized_mantissa_subscale_entries": 9779,
+            "normalized_logical_8byte_payload": 78232,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1164,
+              "0.9": 4420,
+              "0.99": 8322,
+              "1.0": 10769
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "0c43ba1f881f2b6a1b8358899927d6e957c85c85cfd9fcc33f7a98b7a16d676b",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1227,
+            "unique_half_subscale_entries": 10422,
+            "logical_8byte_entry_payload": 83376,
+            "logical_64byte_lines": 2235,
+            "logical_128byte_lines": 1227,
+            "normalized_mantissa_subscale_entries": 9475,
+            "normalized_logical_8byte_payload": 75800,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1132,
+              "0.9": 4257,
+              "0.99": 8004,
+              "1.0": 10422
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 8,
+      "role": "gate",
+      "tensor": "blk.8.ffn_gate_exps.weight",
+      "tensor_data_offset": 356835016704,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1496,
+        "unique_half_subscale_entries": 14276,
+        "logical_8byte_entry_payload": 114208,
+        "logical_64byte_lines": 2810,
+        "logical_128byte_lines": 1496,
+        "normalized_mantissa_subscale_entries": 11358,
+        "normalized_logical_8byte_payload": 90864,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1203,
+          "0.9": 4566,
+          "0.99": 9002,
+          "1.0": 14276
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "88edfb19d409c13a824c1590ef8afa0ec0a73eb8387a8cce3397f12fd39632b9",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1213,
+            "unique_half_subscale_entries": 10245,
+            "logical_8byte_entry_payload": 81960,
+            "logical_64byte_lines": 2217,
+            "logical_128byte_lines": 1213,
+            "normalized_mantissa_subscale_entries": 9385,
+            "normalized_logical_8byte_payload": 75080,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1121,
+              "0.9": 4111,
+              "0.99": 7827,
+              "1.0": 10245
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "e0931fae5317f15e7fdcba8cc2f21019e35d63230111883869dccdbd907ab9c7",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1234,
+            "unique_half_subscale_entries": 10594,
+            "logical_8byte_entry_payload": 84752,
+            "logical_64byte_lines": 2238,
+            "logical_128byte_lines": 1234,
+            "normalized_mantissa_subscale_entries": 9600,
+            "normalized_logical_8byte_payload": 76800,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1164,
+              "0.9": 4385,
+              "0.99": 8234,
+              "1.0": 10594
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "c8d7b54306623fd3bb8710e3aa84059c83f9daa40f6031b0b56d5429d0e87b0e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1266,
+            "unique_half_subscale_entries": 10999,
+            "logical_8byte_entry_payload": 87992,
+            "logical_64byte_lines": 2306,
+            "logical_128byte_lines": 1266,
+            "normalized_mantissa_subscale_entries": 9763,
+            "normalized_logical_8byte_payload": 78104,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1197,
+              "0.9": 4526,
+              "0.99": 8511,
+              "1.0": 10999
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "e3a5f67a012c3ca989cbea34ff6094f4eca96518393324003671dcbb17bb4dc1",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1188,
+            "unique_half_subscale_entries": 10103,
+            "logical_8byte_entry_payload": 80824,
+            "logical_64byte_lines": 2179,
+            "logical_128byte_lines": 1188,
+            "normalized_mantissa_subscale_entries": 9317,
+            "normalized_logical_8byte_payload": 74536,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1105,
+              "0.9": 4073,
+              "0.99": 7757,
+              "1.0": 10103
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "cc54876f855d85ecbb587a4a6e35a71ada15aa5a142a083d104ee3b1c3f46f43",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1279,
+            "unique_half_subscale_entries": 11130,
+            "logical_8byte_entry_payload": 89040,
+            "logical_64byte_lines": 2330,
+            "logical_128byte_lines": 1279,
+            "normalized_mantissa_subscale_entries": 9883,
+            "normalized_logical_8byte_payload": 79064,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1215,
+              "0.9": 4577,
+              "0.99": 8613,
+              "1.0": 11130
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "105465d686e75788902ff3e42844b41214a39f76ff7d9931d3f961a87dfc0be2",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1275,
+            "unique_half_subscale_entries": 10989,
+            "logical_8byte_entry_payload": 87912,
+            "logical_64byte_lines": 2315,
+            "logical_128byte_lines": 1275,
+            "normalized_mantissa_subscale_entries": 9770,
+            "normalized_logical_8byte_payload": 78160,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1200,
+              "0.9": 4543,
+              "0.99": 8527,
+              "1.0": 10989
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "8cef8015ef246ea83a13b68d7f1c1fd6bb16b15099b75464bf3a920f777540ba",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1262,
+            "unique_half_subscale_entries": 10925,
+            "logical_8byte_entry_payload": 87400,
+            "logical_64byte_lines": 2282,
+            "logical_128byte_lines": 1262,
+            "normalized_mantissa_subscale_entries": 9774,
+            "normalized_logical_8byte_payload": 78192,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1208,
+              "0.9": 4572,
+              "0.99": 8498,
+              "1.0": 10925
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "794768204f0ed2a1071734daf7bdb9d5961057af3bda56e7a745829870ed6dbe",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1276,
+            "unique_half_subscale_entries": 11025,
+            "logical_8byte_entry_payload": 88200,
+            "logical_64byte_lines": 2335,
+            "logical_128byte_lines": 1276,
+            "normalized_mantissa_subscale_entries": 9606,
+            "normalized_logical_8byte_payload": 76848,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1302,
+              "0.9": 4535,
+              "0.99": 8533,
+              "1.0": 11025
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 8,
+      "role": "up",
+      "tensor": "blk.8.ffn_up_exps.weight",
+      "tensor_data_offset": 358018990080,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1459,
+        "unique_half_subscale_entries": 13913,
+        "logical_8byte_entry_payload": 111304,
+        "logical_64byte_lines": 2740,
+        "logical_128byte_lines": 1459,
+        "normalized_mantissa_subscale_entries": 11316,
+        "normalized_logical_8byte_payload": 90528,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1172,
+          "0.9": 4442,
+          "0.99": 8736,
+          "1.0": 13913
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "e3a3b13e4b7d1997e60e856034a645111d42e78ecc823fb529447fbad0df5ff6",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1197,
+            "unique_half_subscale_entries": 10103,
+            "logical_8byte_entry_payload": 80824,
+            "logical_64byte_lines": 2206,
+            "logical_128byte_lines": 1197,
+            "normalized_mantissa_subscale_entries": 9258,
+            "normalized_logical_8byte_payload": 74064,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1120,
+              "0.9": 4037,
+              "0.99": 7757,
+              "1.0": 10103
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "b0fa324fb89af4850e66ee9505d4315b084f6762b7a79864cd9ff456a40ac74b",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1220,
+            "unique_half_subscale_entries": 10485,
+            "logical_8byte_entry_payload": 83880,
+            "logical_64byte_lines": 2214,
+            "logical_128byte_lines": 1220,
+            "normalized_mantissa_subscale_entries": 9624,
+            "normalized_logical_8byte_payload": 76992,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1138,
+              "0.9": 4295,
+              "0.99": 8097,
+              "1.0": 10485
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "6b2853ec1b55d82ebaf0057b38266c269a54e4828625a01cf7b6a9183d684ef1",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1241,
+            "unique_half_subscale_entries": 10770,
+            "logical_8byte_entry_payload": 86160,
+            "logical_64byte_lines": 2263,
+            "logical_128byte_lines": 1241,
+            "normalized_mantissa_subscale_entries": 9740,
+            "normalized_logical_8byte_payload": 77920,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1174,
+              "0.9": 4416,
+              "0.99": 8336,
+              "1.0": 10770
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "55698a41ec3c486abb2811a92b4c2fbce58c9cd9b6536a1409b7eb7b50912a7e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1201,
+            "unique_half_subscale_entries": 10075,
+            "logical_8byte_entry_payload": 80600,
+            "logical_64byte_lines": 2199,
+            "logical_128byte_lines": 1201,
+            "normalized_mantissa_subscale_entries": 9242,
+            "normalized_logical_8byte_payload": 73936,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1124,
+              "0.9": 4016,
+              "0.99": 7732,
+              "1.0": 10075
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "f5237e98e7182d1764ed5bfa3b46fb1cd7595d858a4d7e04a037927b5ea5086e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1229,
+            "unique_half_subscale_entries": 10715,
+            "logical_8byte_entry_payload": 85720,
+            "logical_64byte_lines": 2243,
+            "logical_128byte_lines": 1229,
+            "normalized_mantissa_subscale_entries": 9728,
+            "normalized_logical_8byte_payload": 77824,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1177,
+              "0.9": 4429,
+              "0.99": 8304,
+              "1.0": 10715
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "4f16f817d80720cc97f33fbd57c8751fbe012d0de7e3bca3901a7dd1bf955c94",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1258,
+            "unique_half_subscale_entries": 10805,
+            "logical_8byte_entry_payload": 86440,
+            "logical_64byte_lines": 2300,
+            "logical_128byte_lines": 1258,
+            "normalized_mantissa_subscale_entries": 9746,
+            "normalized_logical_8byte_payload": 77968,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1168,
+              "0.9": 4437,
+              "0.99": 8372,
+              "1.0": 10805
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "2f70d54b2d3d0be224817ed4b8c3f67a9c70c5a8280fa70cff16321871481882",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1239,
+            "unique_half_subscale_entries": 10766,
+            "logical_8byte_entry_payload": 86128,
+            "logical_64byte_lines": 2262,
+            "logical_128byte_lines": 1239,
+            "normalized_mantissa_subscale_entries": 9776,
+            "normalized_logical_8byte_payload": 78208,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1173,
+              "0.9": 4455,
+              "0.99": 8342,
+              "1.0": 10766
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "0c9ac850b78417101e2516d22418257e850f2964bd2eaf7486fe5a72839021ad",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1250,
+            "unique_half_subscale_entries": 10705,
+            "logical_8byte_entry_payload": 85640,
+            "logical_64byte_lines": 2281,
+            "logical_128byte_lines": 1250,
+            "normalized_mantissa_subscale_entries": 9528,
+            "normalized_logical_8byte_payload": 76224,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1193,
+              "0.9": 4383,
+              "0.99": 8240,
+              "1.0": 10705
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 16,
+      "role": "gate",
+      "tensor": "blk.16.ffn_gate_exps.weight",
+      "tensor_data_offset": 236858408960,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1701,
+        "unique_half_subscale_entries": 16179,
+        "logical_8byte_entry_payload": 129432,
+        "logical_64byte_lines": 3171,
+        "logical_128byte_lines": 1701,
+        "normalized_mantissa_subscale_entries": 11535,
+        "normalized_logical_8byte_payload": 92280,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1441,
+          "0.9": 4991,
+          "0.99": 9929,
+          "1.0": 16179
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "80470043ea3616ca240055ec2f6914bac2382c477b08da32a16e3cc62f83665e",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1353,
+            "unique_half_subscale_entries": 11661,
+            "logical_8byte_entry_payload": 93288,
+            "logical_64byte_lines": 2452,
+            "logical_128byte_lines": 1353,
+            "normalized_mantissa_subscale_entries": 9810,
+            "normalized_logical_8byte_payload": 78480,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1394,
+              "0.9": 4877,
+              "0.99": 9071,
+              "1.0": 11661
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "74d65291d4142a3549da524fe3a41c5edd97129af9e773fef3be37c08fdceabc",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1355,
+            "unique_half_subscale_entries": 11869,
+            "logical_8byte_entry_payload": 94952,
+            "logical_64byte_lines": 2454,
+            "logical_128byte_lines": 1355,
+            "normalized_mantissa_subscale_entries": 9923,
+            "normalized_logical_8byte_payload": 79384,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1376,
+              "0.9": 4931,
+              "0.99": 9232,
+              "1.0": 11869
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "6106bd67ab5dc42dc9985559fe0c0c95a3d2dfdde007c7d9df053eea9fec4757",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1324,
+            "unique_half_subscale_entries": 11049,
+            "logical_8byte_entry_payload": 88392,
+            "logical_64byte_lines": 2391,
+            "logical_128byte_lines": 1324,
+            "normalized_mantissa_subscale_entries": 9281,
+            "normalized_logical_8byte_payload": 74248,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1480,
+              "0.9": 4334,
+              "0.99": 8445,
+              "1.0": 11049
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "7e9e754f17af853b2ff7f936cd6470852c2363798ae0a69c30e763bc34361812",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1400,
+            "unique_half_subscale_entries": 12318,
+            "logical_8byte_entry_payload": 98544,
+            "logical_64byte_lines": 2546,
+            "logical_128byte_lines": 1400,
+            "normalized_mantissa_subscale_entries": 10027,
+            "normalized_logical_8byte_payload": 80216,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1532,
+              "0.9": 5190,
+              "0.99": 9651,
+              "1.0": 12318
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "b9396a3433f6cbc443b56265b03562303af268dd93da00681e091b1821309a65",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1259,
+            "unique_half_subscale_entries": 10859,
+            "logical_8byte_entry_payload": 86872,
+            "logical_64byte_lines": 2306,
+            "logical_128byte_lines": 1259,
+            "normalized_mantissa_subscale_entries": 9624,
+            "normalized_logical_8byte_payload": 76992,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1197,
+              "0.9": 4427,
+              "0.99": 8396,
+              "1.0": 10859
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "e90668f1577aa390cbdf20c68b16f504ce2914894e9946c74a2f2c4020b89d57",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1313,
+            "unique_half_subscale_entries": 11441,
+            "logical_8byte_entry_payload": 91528,
+            "logical_64byte_lines": 2401,
+            "logical_128byte_lines": 1313,
+            "normalized_mantissa_subscale_entries": 9829,
+            "normalized_logical_8byte_payload": 78632,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1361,
+              "0.9": 4786,
+              "0.99": 8901,
+              "1.0": 11441
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "d58f80d4d5b901c27ea429f4de07027bb6ed5cb58712b7d000ee254b0f08a946",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1336,
+            "unique_half_subscale_entries": 11423,
+            "logical_8byte_entry_payload": 91384,
+            "logical_64byte_lines": 2430,
+            "logical_128byte_lines": 1336,
+            "normalized_mantissa_subscale_entries": 9541,
+            "normalized_logical_8byte_payload": 76328,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1479,
+              "0.9": 4699,
+              "0.99": 8822,
+              "1.0": 11423
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "9d1730fc16d71a8d2c43b936040986399a38172de1385143d5a15b021ee8fdc9",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1324,
+            "unique_half_subscale_entries": 11519,
+            "logical_8byte_entry_payload": 92152,
+            "logical_64byte_lines": 2401,
+            "logical_128byte_lines": 1324,
+            "normalized_mantissa_subscale_entries": 9845,
+            "normalized_logical_8byte_payload": 78760,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1336,
+              "0.9": 4776,
+              "0.99": 8925,
+              "1.0": 11519
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    },
+    {
+      "layer": 16,
+      "role": "up",
+      "tensor": "blk.16.ffn_up_exps.weight",
+      "tensor_data_offset": 238042382336,
+      "distribution": {
+        "group_observations": 2949120,
+        "unique_half_patterns": 1651,
+        "unique_half_subscale_entries": 15960,
+        "logical_8byte_entry_payload": 127680,
+        "logical_64byte_lines": 3112,
+        "logical_128byte_lines": 1651,
+        "normalized_mantissa_subscale_entries": 11503,
+        "normalized_logical_8byte_payload": 92024,
+        "finite_nonzero_normal_group_observations": 2949120,
+        "zero_or_subnormal_group_observations": 0,
+        "nonfinite_group_observations": 0,
+        "entry_counts_for_probability_mass": {
+          "0.5": 1312,
+          "0.9": 4951,
+          "0.99": 10049,
+          "1.0": 15960
+        },
+        "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+      },
+      "expert_slices": [
+        {
+          "expert": 48,
+          "source_bytes": 3041280,
+          "sha256": "c22c3b805bd63b4b01f96268d897b077cb709e81ebe125e5c0aec72b72712eeb",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1290,
+            "unique_half_subscale_entries": 11030,
+            "logical_8byte_entry_payload": 88240,
+            "logical_64byte_lines": 2331,
+            "logical_128byte_lines": 1290,
+            "normalized_mantissa_subscale_entries": 9690,
+            "normalized_logical_8byte_payload": 77520,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1227,
+              "0.9": 4555,
+              "0.99": 8529,
+              "1.0": 11030
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 49,
+          "source_bytes": 3041280,
+          "sha256": "ad8ab1c5034b509bd8566a860b25b0bc2d5331b5aeefdf392dd501bbc69e9330",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1283,
+            "unique_half_subscale_entries": 11321,
+            "logical_8byte_entry_payload": 90568,
+            "logical_64byte_lines": 2348,
+            "logical_128byte_lines": 1283,
+            "normalized_mantissa_subscale_entries": 9896,
+            "normalized_logical_8byte_payload": 79168,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1260,
+              "0.9": 4708,
+              "0.99": 8775,
+              "1.0": 11321
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 50,
+          "source_bytes": 3041280,
+          "sha256": "270c3a4ff8dd6e7adaa80e4f5588eb79bda50ab883ebd25c8a3a2253909b2226",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1522,
+            "unique_half_subscale_entries": 13674,
+            "logical_8byte_entry_payload": 109392,
+            "logical_64byte_lines": 2773,
+            "logical_128byte_lines": 1522,
+            "normalized_mantissa_subscale_entries": 10495,
+            "normalized_logical_8byte_payload": 83960,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1733,
+              "0.9": 6156,
+              "0.99": 11005,
+              "1.0": 13674
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 51,
+          "source_bytes": 3041280,
+          "sha256": "5c3c91498f031d70509fe95dda5da349171ad175fd8c74f7c3eec07b486da609",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1292,
+            "unique_half_subscale_entries": 11257,
+            "logical_8byte_entry_payload": 90056,
+            "logical_64byte_lines": 2344,
+            "logical_128byte_lines": 1292,
+            "normalized_mantissa_subscale_entries": 9793,
+            "normalized_logical_8byte_payload": 78344,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1283,
+              "0.9": 4650,
+              "0.99": 8682,
+              "1.0": 11257
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 52,
+          "source_bytes": 3041280,
+          "sha256": "4399a283f608b7527086a8ab2e5886c58753431c79911ace338cf9b483c50cc6",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1225,
+            "unique_half_subscale_entries": 10640,
+            "logical_8byte_entry_payload": 85120,
+            "logical_64byte_lines": 2232,
+            "logical_128byte_lines": 1225,
+            "normalized_mantissa_subscale_entries": 9618,
+            "normalized_logical_8byte_payload": 76944,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1158,
+              "0.9": 4364,
+              "0.99": 8255,
+              "1.0": 10640
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 53,
+          "source_bytes": 3041280,
+          "sha256": "f257be09e9e2db8b114344aedb23eb2b1d739d00542e4f7107344a52e511b64b",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1252,
+            "unique_half_subscale_entries": 10829,
+            "logical_8byte_entry_payload": 86632,
+            "logical_64byte_lines": 2275,
+            "logical_128byte_lines": 1252,
+            "normalized_mantissa_subscale_entries": 9617,
+            "normalized_logical_8byte_payload": 76936,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1222,
+              "0.9": 4453,
+              "0.99": 8347,
+              "1.0": 10829
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 54,
+          "source_bytes": 3041280,
+          "sha256": "dfbcf63641d06455d11c69f810bec09c623a248bd294d1000c6d8dff2152ad28",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1275,
+            "unique_half_subscale_entries": 10948,
+            "logical_8byte_entry_payload": 87584,
+            "logical_64byte_lines": 2319,
+            "logical_128byte_lines": 1275,
+            "normalized_mantissa_subscale_entries": 9605,
+            "normalized_logical_8byte_payload": 76840,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1255,
+              "0.9": 4466,
+              "0.99": 8477,
+              "1.0": 10948
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        },
+        {
+          "expert": 55,
+          "source_bytes": 3041280,
+          "sha256": "65eef7cbd32c2d84b445cac51273088e18965bfb079c8ac8f483e1288d0b9350",
+          "distribution": {
+            "group_observations": 368640,
+            "unique_half_patterns": 1275,
+            "unique_half_subscale_entries": 11158,
+            "logical_8byte_entry_payload": 89264,
+            "logical_64byte_lines": 2329,
+            "logical_128byte_lines": 1275,
+            "normalized_mantissa_subscale_entries": 9831,
+            "normalized_logical_8byte_payload": 78648,
+            "finite_nonzero_normal_group_observations": 368640,
+            "zero_or_subnormal_group_observations": 0,
+            "nonfinite_group_observations": 0,
+            "entry_counts_for_probability_mass": {
+              "0.5": 1245,
+              "0.9": 4622,
+              "0.99": 8634,
+              "1.0": 11158
+            },
+            "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+          }
+        }
+      ]
+    }
+  ],
+  "aggregate": {
+    "group_observations": 23592960,
+    "unique_half_patterns": 1925,
+    "unique_half_subscale_entries": 19936,
+    "logical_8byte_entry_payload": 159488,
+    "logical_64byte_lines": 3615,
+    "logical_128byte_lines": 1925,
+    "normalized_mantissa_subscale_entries": 12377,
+    "normalized_logical_8byte_payload": 99016,
+    "finite_nonzero_normal_group_observations": 23592960,
+    "zero_or_subnormal_group_observations": 0,
+    "nonfinite_group_observations": 0,
+    "entry_counts_for_probability_mass": {
+      "0.5": 1277,
+      "0.9": 4849,
+      "0.99": 9804,
+      "1.0": 19936
+    },
+    "caveat": "unique logical table addresses/payload, not physical cache hits, live working set or bandwidth; aggregates span different calls/layers"
+  },
+  "original_synthetic_fixture_domain": {
+    "unique_half_patterns": 72,
+    "all_subscales_upper_bound_entries": 1152,
+    "logical_entry_payload_upper_bound_bytes": 9216,
+    "source": "compact-k32-paired-host-v2/fixture.cpp scale expression; range block+2*(row%13)+3*expert+7*role=0..71; code/subscale distribution not a replay claim"
+  },
+  "GPU_execution": false
+}
