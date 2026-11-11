@@ -1,0 +1,50 @@
+{
+  "command": [
+    "gdb",
+    "--batch",
+    "--return-child-result",
+    "-ex",
+    "set pagination off",
+    "-ex",
+    "set print thread-events off",
+    "-ex",
+    "set auto-solib-add off",
+    "-ex",
+    "set debuginfod enabled off",
+    "-ex",
+    "run",
+    "-ex",
+    "thread apply all bt",
+    "-ex",
+    "info sharedlibrary",
+    "--args",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe",
+    "--run",
+    "--warmup-ms",
+    "3000",
+    "--window-ms",
+    "1000"
+  ],
+  "pins": {
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe.cpp": "a0f9ca25e1378845014824464b472f5cdd8f53851642e456f4d65a8499969d91",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe": "18ba152fa843818c40344f8d11000dceff9d71f2dfabf9408ca9a513e76b82a8",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe-hip-amdgcn-amd-amdhsa-gfx1151.out": "2edcb45e32248381df87f88d07f10555683fa0fc1bf659d2f9a80a415a6e3896",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe-hip-amdgcn-amd-amdhsa-gfx1151.s": "3af7f214a81f6a8c6c649d0babc2b886bdd1f65549e3d9a1393131d149049d6b",
+    "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/home/llm-server/ds41-adaptive-runtime/bench/run_mixed_wmma_issue_control.py": "f11847f222cdc4c617ec785ca7893d5b351e1b142ce5e58edb1d12296368d944",
+    "/home/llm-server/ds41-adaptive-runtime/docs/evidence/mixed-wmma-issue-control/predeclared-plan.json": "894c1ef498842d849ab218eb5e36aba9e76eec045e5c6fd871a485463483f8a1",
+    "/opt/rocm/lib/libamdhip64.so.7.2.53211": "9e5dfe8bb8a334e8939e983bb6eade47e204378cf5a5b7d0c9232ec30b1f3b91",
+    "/opt/rocm/lib/libhsa-runtime64.so.1.18.0": "94ad6c085a80ad77b8effa4f6d441f0d2aa9689e468308493ff8716163b36bfa"
+  },
+  "environment": {
+    "LD_LIBRARY_PATH": "/opt/rocm/lib",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "deadline_s": 180,
+  "kill_grace_s": 5,
+  "material_gate": "not an integration gate; distinguish packet instruction competition from memory delivery; see immutable predeclared-plan",
+  "IREE_runtime_VM_used": false,
+  "SDK_used": false
+}

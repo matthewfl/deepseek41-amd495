@@ -1,0 +1,15 @@
+{
+  "question": "Does this fixed register-only decode packet materially compete with WMMA despite no steady global/LDS operands?",
+  "scope": "Paired single-binary runtime arms; same varying BF16 operands,16F32accumulators,80blocks,256threads,55296BdynamicLDS,208VGPR/private0. Not production instruction-mix equivalence or a hardware roof.",
+  "before_timing_gate_amendment": "Prior exact production-mix gate remains failed. This narrower diagnostic is separately admitted to measure only its actual8.375packetVALU/WMMA mix, not production12.590625. No numerical tolerance/resource/power changes.",
+  "numerical_gate": "Existing1024word WMMAmapping oracle,full2621440matrixoutput finite/NMSE<=1e-10/maxabs<=.01 perwindow,20480packetchecksums exact perwindow; no tolerance changes.",
+  "timing": "3000ms mixed warmup,2roundsABBAx1000msHIPevent windows. CPUvalidation outside event windows; wholeprocess telemetry retained.",
+  "interpretation": "Compare corresponding means and per-window drift. >=1.30 slowdown supports substantial competition in this diagnostic only; <=1.10 argues that this packet alone is not enough to explain the production gap. Others inconclusive. Clock/power differences can confound causal per-cycle claims. No production savings inferred by subtraction.",
+  "pins": {
+    "probe.cpp": "a0f9ca25e1378845014824464b472f5cdd8f53851642e456f4d65a8499969d91",
+    "probe": "18ba152fa843818c40344f8d11000dceff9d71f2dfabf9408ca9a513e76b82a8",
+    "probe-hip-amdgcn-amd-amdhsa-gfx1151.out": "2edcb45e32248381df87f88d07f10555683fa0fc1bf659d2f9a80a415a6e3896",
+    "probe-hip-amdgcn-amd-amdhsa-gfx1151.s": "3af7f214a81f6a8c6c649d0babc2b886bdd1f65549e3d9a1393131d149049d6b",
+    "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
