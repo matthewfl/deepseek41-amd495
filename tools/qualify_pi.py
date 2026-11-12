@@ -8,7 +8,9 @@ JSONL/stderr, independent checks and timings even when a turn fails.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import hashlib
 import os
 import re
 import math
@@ -87,6 +89,11 @@ else:
 assert calc.sum_nonnegative([-3, 0, 2, 5, -8]) == 7
 assert calc.sum_nonnegative([-1, -2]) == 0
 '''
+    if stage > 3:
+        tree = ast.parse((workspace / 'test_calc.py').read_text())
+        if not any(isinstance(node, ast.FunctionDef) and node.name == f'test_continuation_{stage}'
+                   for node in ast.walk(tree)):
+            raise AssertionError('missing requested continuation test method')
     if not (workspace / 'test_calc.py').is_file():
         raise AssertionError('pi did not create test_calc.py')
     subprocess.run([sys.executable, '-I', '-c',
@@ -124,15 +131,40 @@ def journal_cursor(unit):
     return match.group(1)
 
 
-def performance_since(unit, cursor, minimum, evidence, expected_requests=None):
-    # Run against an otherwise idle local service: unrelated client traffic would
-    # contaminate these service-side measurements. Tool wall time is excluded.
+def completion_log(unit, cursor, source=None):
+    if source is not None:
+        with source.open() as stream:
+            stream.seek(int(cursor))
+            return stream.read()
     result = subprocess.run(['journalctl', '--user', '-u', unit,
                              '--after-cursor', cursor, '-o', 'cat', '--no-pager'],
                             check=True, capture_output=True, text=True, timeout=10)
-    evidence.write_text(result.stdout)
+    return result.stdout
+
+
+def coding_prompt(stage):
+    if stage <= len(PROMPTS):
+        return PROMPTS[stage - 1]
+    a, b = (stage * 37) % 199 - 100, (stage * 83) % 197 - 98
+    return (f'Keep all functions and existing tests. Edit test_calc.py to add a new '
+            f'unittest method named test_continuation_{stage} checking '
+            f'add({a}, {b}) == {a+b}, clamp({a}, -20, 20) == {min(20,max(-20,a))}, '
+            f'and sum_nonnegative([{a}, {b}]) == {max(0,a)+max(0,b)}. '
+            'Actually edit the file and run python3 -m unittest -v. Briefly report the result.')
+
+
+def source_digest(workspace):
+    return hashlib.sha256(b''.join((workspace / name).read_bytes()
+        if (workspace / name).exists() else b'' for name in ('calc.py', 'test_calc.py'))).hexdigest()
+
+
+def performance_since(unit, cursor, minimum, evidence, expected_requests=None, source=None):
+    # Run against an otherwise idle local service: unrelated client traffic would
+    # contaminate these service-side measurements. Tool wall time is excluded.
+    text = completion_log(unit, cursor, source)
+    evidence.write_text(text)
     records = []
-    for line in result.stdout.splitlines():
+    for line in text.splitlines():
         if '[server] chat DONE ' not in line:
             continue
         match = re.search(r'chat DONE (\S+) ok=(\w+).*?out=(\d+).*?'
@@ -164,9 +196,11 @@ def performance_since(unit, cursor, minimum, evidence, expected_requests=None):
     return measurements
 
 
-def wait_ready(url, timeout):
+def wait_ready(url, timeout, process=None):
     deadline = time.monotonic() + timeout
     while True:
+        if process is not None and process.poll() is not None:
+            raise RuntimeError(f'test server exited during startup ({process.returncode})')
         try:
             with urlopen(url.rstrip('/') + '/health', timeout=2) as response:
                 if response.status == 200:
@@ -190,7 +224,12 @@ def main():
     parser.add_argument('--journal-unit', default='ds41-server')
     parser.add_argument('--server-url', default='http://127.0.0.1:8142')
     parser.add_argument('--ready-timeout', type=float, default=600)
+    parser.add_argument('--server-log', type=Path, help='dedicated server log instead of journal')
+    parser.add_argument('--rounds', type=int, default=1)
+    parser.add_argument('--min-seconds', type=float, default=0, help='continue editing until this duration has elapsed')
     args = parser.parse_args()
+    if not 1 <= args.rounds <= 100 or not math.isfinite(args.min_seconds) or args.min_seconds < 0:
+        parser.error('invalid rounds or minimum duration')
     if not math.isfinite(args.ready_timeout) or args.ready_timeout <= 0:
         parser.error('--ready-timeout must be finite and positive')
     if not math.isfinite(args.min_decode_tps) or args.min_decode_tps <= 0:
@@ -208,7 +247,11 @@ def main():
     try:
         print('Waiting for DS41 service readiness...', flush=True)
         wait_ready(args.server_url, args.ready_timeout)
-        for stage, prompt in enumerate(PROMPTS, 1):
+        coding_started = time.monotonic()
+        stage = 0
+        while stage < len(PROMPTS) * args.rounds or time.monotonic() - coding_started < args.min_seconds:
+            stage += 1
+            prompt = coding_prompt(stage)
             out, err = root / f'turn-{stage}.jsonl', root / f'turn-{stage}.stderr'
             command = [args.pi, '--provider', args.provider, '--model', args.model,
                        '--offline', '--thinking', 'off', '--mode', 'json',
@@ -219,14 +262,17 @@ def main():
                        '-p', prompt]
             turn = {'stage': stage, 'prompt': prompt, 'passed': False}
             report['turns'].append(turn)
-            cursor = journal_cursor(args.journal_unit)
+            cursor = args.server_log.stat().st_size if args.server_log else journal_cursor(args.journal_unit)
+            before = source_digest(workspace)
             turn_started = time.monotonic()
             turn['seconds'] = run_bounded(command, workspace, args.timeout, out, err)
             expected_requests = validate_events(out)
             (root / f'turn-{stage}.checks.txt').write_text(verify(workspace, stage))
+            if source_digest(workspace) == before:
+                raise AssertionError('coding turn did not change either source file')
             turn['performance'] = performance_since(
                 args.journal_unit, cursor, args.min_decode_tps,
-                root / f'turn-{stage}.server.log', expected_requests)
+                root / f'turn-{stage}.server.log', expected_requests, args.server_log)
             turn['passed'] = True
             print(f'Turn {stage}: PASS ({turn["seconds"]:.2f}s)', flush=True)
         report['passed'] = True
@@ -241,11 +287,7 @@ def main():
             evidence = root / f'turn-{last["stage"]}.server.log'
             if not evidence.exists():
                 try:
-                    result = subprocess.run(
-                        ['journalctl', '--user', '-u', args.journal_unit,
-                         '--after-cursor', cursor, '-o', 'cat', '--no-pager'],
-                        check=True, capture_output=True, text=True, timeout=10)
-                    evidence.write_text(result.stdout)
+                    evidence.write_text(completion_log(args.journal_unit, cursor, args.server_log))
                 except Exception as error:
                     report['evidence_error'] = str(error)
         (root / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
@@ -253,4 +295,7 @@ def main():
 
 
 if __name__ == '__main__':
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+    signal.signal(signal.SIGTERM, terminate)
     raise SystemExit(main())

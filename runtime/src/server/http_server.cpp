@@ -10470,7 +10470,7 @@ void HttpServer::process_job_impl(ServerJob * job) {
         std::fprintf(stderr,
             "[server] chat DONE %s ok=%s in=%zu effective_in=%zu out=%d "
             "%.1fs %.1f tok/s finish=%s restore=%s slot=%d prefix_len=%d "
-            "prefill=%.1fs decode=%.1fs(%.1ftok/s) error=%s detail=%s\n",
+            "prefill=%.3fs decode=%.3fs(%.1ftok/s) error=%s detail=%s\n",
             req.response_id.c_str(),
             result.ok() ? "true" : "false",
             req.prompt_tokens.size(),

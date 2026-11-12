@@ -1,4 +1,5 @@
 #pragma once
+#include "expert_churn_test_policy.h"
 // Interface and owned state for the mixed-precision expert registry.
 // The inference owner selects ready versions; source I/O and preparation run on
 // workers. The expert_registry_*.cpp files separate policy, publication, memory,
@@ -88,6 +89,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         size_t optional_physical_bytes = 0;
         BaselineReclaimEvidence baseline_reclaim;
         common::NativeReplacementReceipt::Stats native_replacement{};
+        ExpertChurnTestPolicy test_churn;
     };
 
     struct PendingGlobalQuality {
@@ -284,6 +286,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
            pending_reserved_ = 0;
     std::pmr::vector<Key> active_hot_keys_;
     CompactCapacityIntent compact_capacity_;
+    ExpertChurnTestPolicy test_churn_{std::getenv("LUCE_DS41_TEST_EXPERT_CHURN_SEED")};
+    void inject_test_expert_churn();
     bool auto_promote_ = true;
     PhaseTimings phases_;
     template <class F> static void timed(uint64_t &counter, F &&fn) {

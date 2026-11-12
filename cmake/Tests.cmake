@@ -51,6 +51,7 @@ target_link_libraries(ds41-official-source-hash PRIVATE ds41_checkpoint)
 ds41_cpu_test(ds41-candidate-restart tests/runtime/check_candidate_restart.cpp)
 
 ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
+ds41_cpu_test(ds41-expert-churn-policy tests/runtime/check_expert_churn_policy.cpp)
 ds41_cpu_test(ds41-numeric-upload-layout tests/runtime/check_numeric_upload_layout.cpp)
 
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)
@@ -130,6 +131,9 @@ set_tests_properties(pressure-cgroup PROPERTIES WORKING_DIRECTORY "${PROJECT_SOU
 add_test(NAME server-config COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_server_config.py -v)
 set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+add_test(NAME expert-churn-acceptance-harness COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_expert_churn.py -v)
+set_tests_properties(expert-churn-acceptance-harness PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 add_test(NAME pi-acceptance-harness COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_qualify_pi.py -v)
 set_tests_properties(pi-acceptance-harness PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)

@@ -31,9 +31,15 @@ Performance evidence comes from completion records in the user service journal
 (`--journal-unit ds41-server`), using a fresh journal cursor before each prompt.
 Do not run other clients against the service during the test: their completion
 records would contaminate this measurement. The number of completion records must match the number of pi assistant
-responses. Missing/failed completion records fail the test rather than silently skipping the performance assertion. Journal
-timings have 0.1-second precision, so short generations are noisy. Inspect the
+responses. Missing/failed completion records fail the test rather than silently skipping the performance assertion. Current server logs expose millisecond timing precision; short generations
+can still be noisy. Inspect the
 individual request timings as well as the aggregate.
+
+For a longer interactive run, `--rounds 2 --min-seconds 600` continues adding
+new unit-test methods in the same session for at least ten minutes. Every turn
+must change a source file and all earlier behavior remains independently checked.
+`--server-log PATH` reads completion records from a dedicated server log instead
+of the user journal; this is used by the [expert-churn soak](expert-churn-test.md).
 
 The output directory must be new. It retains the edited files, pi session, per-turn
 JSONL events, stderr, independent test output, server logs and `report.json`,

@@ -316,7 +316,50 @@ void AdaptiveMixedRegistry::consume_pressure() {
     // Pending intent survives a layer's in-flight publication staging event.
 }
 
+void AdaptiveMixedRegistry::inject_test_expert_churn() {
+    if (!test_churn_.enabled || owner_freeze_ || !test_churn_.due(sequence_)) return;
+    // Pick a native overlay uniformly without building an unbounded candidate
+    // vector. The normal publication path retains old GPU leases/events.
+    size_t count = 0;
+    Key selected{};
+    for (const auto &entry : layers_) {
+        for (int expert = 0; expert < experts_; ++expert) {
+            const auto &active = entry.second->active[expert];
+            if (active.format != 4 || !active.storage) continue;
+            if (test_churn_.pick(++count) == 0) selected = {entry.first, expert};
+        }
+    }
+    if (!count) {
+        // Exercise the normal asynchronous loader, never load on this owner.
+        auto entry = layers_.begin();
+        if (entry == layers_.end()) return;
+        std::advance(entry, test_churn_.pick(layers_.size()));
+        request_upgrade(entry->first, int(test_churn_.pick(experts_)));
+        ++test_churn_.upgrade_requests;
+        return;
+    }
+    auto &layer = *layers_.at(selected.layer);
+    const auto fallback = layer.preferred[selected.expert];
+    if (fallback.format != 16) return;
+    // Never evict the last usable representation. group_lease() is a
+    // non-loading lookup; no request_resident()/NVMe wait is permitted here.
+    auto catalog = std::atomic_load(&baseline_catalog_);
+    auto resident = (!fallback.storage && catalog)
+        ? catalog->group_lease(selected.layer, size_t(selected.expert) / baseline_group_experts_)
+        : nullptr;
+    if (!expert_churn_can_demote(layer.active[selected.expert].format, fallback.format,
+            bool(fallback.storage) || (resident && resident->resident()))) return;
+    const size_t bytes = layer.active[selected.expert].storage->charged_bytes();
+    if (install(selected, fallback, true)) {
+        ++test_churn_.demotions;
+        test_churn_.retired_bytes += bytes;
+        request_upgrade(selected.layer, selected.expert);
+        ++test_churn_.upgrade_requests;
+    }
+}
+
 void AdaptiveMixedRegistry::apply_demotions() {
+    inject_test_expert_churn();
     for (auto it = pending_demotions_.begin(); it != pending_demotions_.end();) {
         auto &layer = *layers_.at(it->layer);
         if (!layer.active[it->expert].storage) {

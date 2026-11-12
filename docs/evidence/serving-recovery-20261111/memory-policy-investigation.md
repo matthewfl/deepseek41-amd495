@@ -132,3 +132,23 @@ checked bank growth using the existing owner transition, pre-operation history
 gates including restored prefixes/decode, quiescent shrink/recovery, one-slot
 path consistency. Then rerun pi. Avoid another full model restart until the
 sizing/admission unit tests and integration compile checks pass.
+
+
+### Updated invariant from the user's expert-churn requirement
+
+The latest requirement is strict: serving must NEVER wait for an expert disk
+load. Maintain a resident fallback for every expert. The earlier suggestion to
+use baseline reclamation as the final workspace-growth escape hatch must not
+be applied to the last resident fallback. Reuse the existing drained owner
+transition for synchronization and optional-copy retirement, but protect the
+minimum fallback floor. If workspace cannot grow with that floor intact,
+reduce temporary work granularity where semantically valid or defer for memory;
+do not create a fallback hole and then block on NVMe when routing hits it.
+Engram reads and asynchronous higher-precision promotion are separate concerns.
+
+The new `tools/qualify_expert_churn.py` launches a seeded test-only native FP4
+copy eviction/reload policy, runs repeated real pi coding continuations for at
+least 600 seconds with 17 TPS per-turn gates, samples fallback coverage and
+expert disk-wait counters, and requires actual native routing, >=20 demotions,
+loaded bytes and physical reclamation. The existing service fails its initial
+resident-fallback precondition. Full positive qualification is still pending.

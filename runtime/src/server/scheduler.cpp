@@ -479,7 +479,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         const int out_tokens = (int)s.gen_tokens.size();
         std::fprintf(stderr,
             "[server] chat DONE %s ok=%s in=%zu out=%d %.1fs %.1f tok/s "
-            "finish=%s slot=%d prefill=%.1fs decode=%.1fs(%.1ftok/s) parallel\n",
+            "finish=%s slot=%d prefill=%.3fs decode=%.3fs(%.1ftok/s) parallel\n",
             req.response_id.c_str(),
             s.error ? "false" : "true",
             req.prompt_tokens.size(), out_tokens, elapsed_s,

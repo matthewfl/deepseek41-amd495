@@ -5936,6 +5936,11 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"demand_loaded_bytes", coverage.demand_loaded_bytes}};
     out["owner_snapshot_valid"] = snapshot.owner_valid;
     if (snapshot.owner_valid) {
+        const auto &churn = snapshot.owner.test_churn;
+        out["expert_churn"] = {{"enabled", churn.enabled}, {"seed", churn.seed},
+            {"attempts", churn.attempts}, {"demotions", churn.demotions},
+            {"upgrade_requests", churn.upgrade_requests},
+            {"retirement_enqueued_bytes", churn.retired_bytes}};
         const auto &owner = snapshot.owner;
         out["owner"] = {{"steps", owner.steps}, {"published", owner.published},
             {"compact_published", owner.compact_published},
@@ -5961,6 +5966,8 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
                 {"optional_physical", owner.baseline_reclaim.optional_physical},
                 {"reclaimed_before", owner.baseline_reclaim.reclaimed_before},
                 {"requested_bytes", owner.baseline_reclaim.requested_bytes}}},
+            {"loaded_bytes", owner.loaded_bytes},
+            {"reclaimed_bytes", owner.reclaimed_bytes},
             {"load_failures", owner.load_failures},
             {"capacity_deferrals", owner.capacity_deferrals}};
     }
