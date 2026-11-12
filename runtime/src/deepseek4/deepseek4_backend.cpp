@@ -1612,9 +1612,14 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         while (history < required && history < uint32_t(cfg_.max_ctx))
             history = uint32_t(std::min(uint64_t(cfg_.max_ctx), uint64_t(history) * 2));
         if (required > uint32_t(cfg_.max_ctx)) throw std::out_of_range("request exceeds configured context");
-        std::vector<int> rows{warm_workspace_rows_};
+        // History growth must not implicitly undo an admitted row reduction.
+        // Trying the old startup maximum first repeats expensive metadata
+        // sizing and reserves memory the adaptive owner already yielded.
+        const int maximum_rows = image_block ? warm_workspace_rows_
+            : std::min(warm_workspace_rows_,w_.admitted_prefill_max_rows);
+        std::vector<int> rows{maximum_rows};
         if (!image_block) for (int row : {512, 256, 128})
-            if (row < warm_workspace_rows_) rows.push_back(row);
+            if (row < maximum_rows) rows.push_back(row);
         const auto headroom = registry->workspace_growth_headroom();
         const auto optional = registry->optional_physical_bytes();
         bool selected = false;
@@ -3892,6 +3897,24 @@ bool DeepSeek4Backend::init() {
         cache_.cluster_rt = cluster_.get();
     }
     image_capable_ = lazy_vision_ || vision_ != nullptr;
+    // These are payload-free allocation proofs, not GPU graph captures.
+    // Prepare the initial/adjacent history classes before accepting requests
+    // so ordinary tool continuations do not pay multi-second metadata sizing.
+    if (w_.adaptive_runtime && w_.admitted_history_ceiling && !cfg_.draft_path.empty()) {
+        try {
+            const auto initial = w_.admitted_history_ceiling;
+            const auto next = uint32_t(std::min(uint64_t(cfg_.max_ctx),uint64_t(initial)*2));
+            std::vector<int> rows{w_.admitted_prefill_max_rows};
+            for (int row : {512,256,128}) if (row < w_.admitted_prefill_max_rows) rows.push_back(row);
+            for (auto history : {initial,next}) for (int row : rows)
+                (void)size_operating_workspace(history,row);
+            std::fprintf(stderr,"[ds41-workspace-profile-cache] initial=%u next=%u profiles=%zu payload_free=1\n",
+                initial,next,operating_profiles_.size());
+        } catch (const std::exception &error) {
+            std::fprintf(stderr,"[ds41-workspace-profile-cache] failed: %s\n",error.what());
+            return false;
+        }
+    }
     publish_foreground_handle();
     try {
         configure_sequence_quality();

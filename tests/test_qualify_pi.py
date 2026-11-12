@@ -64,6 +64,27 @@ class PiAcceptanceTest(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, 'pi model responses'):
                     pi.performance_since('unit', 'cursor', 17, Path(directory) / 'log', 2)
 
+    def test_coding_continuation_cannot_pass_without_cache_reuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            text='[server] chat DONE abc ok=true in=100 out=40 finish=stop slot=0 prefill=1.0s decode=2.0s'
+            with patch.object(pi.subprocess,'run',return_value=subprocess.CompletedProcess([],0,stdout=text)):
+                with self.assertRaisesRegex(AssertionError,'did not exercise cached bulk'):
+                    pi.performance_since('unit','cursor',17,Path(directory)/'log',require_bulk=True)
+
+    def test_cached_long_suffix_requires_bulk_and_latency_gate(self):
+        hit='[pc] lookup hit slot=1 prefix_len=14966 (of 15460 total)\n'
+        done='[server] chat DONE abc ok=true in=15460 out=92 finish=stop slot=0 prefill=36.283s decode=4.004s'
+        with self.assertRaisesRegex(AssertionError,'did not use bulk'):
+            pi.bulk_continuations(hit+done)
+        bulk='[ds41-bulk-prefill] restored_tokens=14966 new_tokens=493 rows=512\n'
+        with self.assertRaisesRegex(AssertionError,'prefill.*below'):
+            pi.bulk_continuations(hit+bulk+done)
+        result=pi.bulk_continuations(hit+bulk+done.replace('36.283s','2.0s'))
+        self.assertEqual(result[0]['new_tokens'],494)
+        self.assertEqual(result[0]['prefill_tps'],247)
+        with self.assertRaisesRegex(AssertionError,'did not use bulk'):
+            pi.bulk_continuations(hit+bulk.replace('14966','0')+done)
+
     def test_independent_checks_accept_complete_solution(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -158,11 +158,40 @@ def source_digest(workspace):
         if (workspace / name).exists() else b'' for name in ('calc.py', 'test_calc.py'))).hexdigest()
 
 
-def performance_since(unit, cursor, minimum, evidence, expected_requests=None, source=None):
+def bulk_continuations(text, minimum_tps=50.0):
+    """Reject cached long suffixes that silently execute as q1 prefill."""
+    hits = [(int(a),int(b)) for a,b in re.findall(
+        r'\[pc\] lookup hit slot=\d+ prefix_len=(\d+) \(of (\d+) total\)', text)]
+    bulk = [(int(a),int(b)) for a,b in re.findall(
+        r'\[ds41-bulk-prefill\] restored_tokens=(\d+) new_tokens=(\d+)', text)]
+    checks=[]
+    for cached,total in hits:
+        new=total-cached
+        if new<64: continue
+        if not any(start==cached and new-6<=count<=new for start,count in bulk):
+            raise AssertionError(f'cached suffix of {new} tokens did not use bulk prefill')
+        # The matching completion reports absolute input tokens. Tool-driven
+        # requests in this dedicated session execute sequentially.
+        matches=re.findall(r'chat DONE \S+ ok=true in='+str(total)+
+            r' out=\d+.*?prefill=([\d.]+)s',text)
+        if not matches: raise AssertionError('missing cached-suffix prefill timing')
+        seconds=max(float(x) for x in matches)
+        if seconds<=0: raise AssertionError('missing measurable cached-suffix prefill time')
+        rate=new/seconds
+        if new>=256 and rate<minimum_tps:
+            raise AssertionError(f'cached suffix prefill {rate:.2f} TPS below {minimum_tps:.2f}')
+        checks.append(dict(cached_tokens=cached,new_tokens=new,prefill_seconds=seconds,prefill_tps=rate))
+    return checks
+
+
+def performance_since(unit, cursor, minimum, evidence, expected_requests=None, source=None, require_bulk=False):
     # Run against an otherwise idle local service: unrelated client traffic would
     # contaminate these service-side measurements. Tool wall time is excluded.
     text = completion_log(unit, cursor, source)
     evidence.write_text(text)
+    continuation_checks = bulk_continuations(text)
+    if require_bulk and not continuation_checks:
+        raise AssertionError('coding continuation did not exercise cached bulk prefill')
     records = []
     for line in text.splitlines():
         if '[server] chat DONE ' not in line:
@@ -189,7 +218,8 @@ def performance_since(unit, cursor, minimum, evidence, expected_requests=None, s
         raise AssertionError('missing usable server decode timing; refusing a performance pass')
     tps = tokens / seconds
     measurements = dict(requests=records, output_tokens=tokens, decode_seconds=seconds,
-                        decode_tps=tps, minimum_decode_tps=minimum)
+                        decode_tps=tps, minimum_decode_tps=minimum,
+                        bulk_continuations=continuation_checks)
     if tps < minimum:
         raise AssertionError(f'decode TPS {tps:.2f} below required {minimum:.2f}; '
                              f'see {evidence}')
@@ -272,7 +302,7 @@ def main():
                 raise AssertionError('coding turn did not change either source file')
             turn['performance'] = performance_since(
                 args.journal_unit, cursor, args.min_decode_tps,
-                root / f'turn-{stage}.server.log', expected_requests, args.server_log)
+                root / f'turn-{stage}.server.log', expected_requests, args.server_log, require_bulk=stage>1)
             turn['passed'] = True
             print(f'Turn {stage}: PASS ({turn["seconds"]:.2f}s)', flush=True)
         report['passed'] = True
