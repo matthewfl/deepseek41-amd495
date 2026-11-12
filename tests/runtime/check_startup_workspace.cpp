@@ -9,8 +9,11 @@ int main() {
     assert(typed_startup_execution_profile(2,4096));
     assert(typed_startup_execution_profile(2,73728));
     assert(typed_startup_execution_profile(4,401408));
-    for (auto [slots, context] : {std::pair{4u,401407u}, {4u,401409u},
-            {2u,401408u}, {3u,401408u}, {1u,401408u}, {4u,73728u}})
+    for (unsigned slots : {1u,2u,3u,4u})
+        for (unsigned context : {128u,4096u,73728u,131072u,401407u,401408u,401409u,460800u,524288u})
+            assert(typed_startup_execution_profile(slots,context));
+    for (auto [slots, context] : {std::pair{0u,460800u}, {5u,73728u},
+            {2u,127u}, {4u,524289u}})
         assert(!typed_startup_execution_profile(slots,context));
     std::vector<DeepSeek4LayerGeometry> layers;
     for (int i = 0; i < 40; ++i) {

@@ -8,7 +8,7 @@ int main() {
     const std::array<int,3> original{4096,3072,2048},image{4096,3072,1280};
     assert(startup_execution_tier_rows(2,false)==original);
     assert(startup_execution_tier_rows(2,true)==image);
-    assert(startup_execution_tier_rows(4,true)==original);
+    assert(startup_execution_tier_rows(4,true)==image);
     assert(startup_execution_tier_rows(4,false)==original);
     for(int prefix:{1280,1281,1285,1286,2570,65536}) {
         const luce::vision::TokenSpan span{100,100,1124,1124}; // Maximum 1024-row image.
@@ -24,5 +24,10 @@ int main() {
         }
         assert(position==prefix);
     }
-    std::cout<<"PASS two-slot image 1280 fallback: text/four-stream tiers unchanged, whole 1024-row image and short tails fit\n";
+    for (unsigned slots : {1u,2u,3u,4u})
+        for (unsigned context : {128u,512u,1280u,2048u,4096u,460800u})
+            for (bool images : {false,true})
+                for (int rows : startup_execution_tier_rows(slots,images,context))
+                    assert(rows>=128 && unsigned(rows)<=context);
+    std::cout<<"PASS image fallback and context-bounded startup tiers for 1..4 slots\n";
 }

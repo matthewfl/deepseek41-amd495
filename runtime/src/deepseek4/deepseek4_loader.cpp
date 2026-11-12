@@ -10,6 +10,7 @@
 #include "paged_mtp_cohort_memory_plan.h"
 #include "startup_workspace_plan.h"
 #include "startup_execution_working_set.h"
+#include "startup_execution_profile.h"
 #include "startup_physical_readmission.h"
 #include "../common/host_heap.h"
 #include "prepared_dspark_descriptors.h"
@@ -2951,8 +2952,9 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     int(out.admitted_cohort_phase_handoff),(unsigned long long)execution.phase_exclusive_saved);
             }
             if (!plan.ds41_checkpoint_catalog.empty() && mtp_geometry &&
-                capabilities.hip_backend && paged_workspace.slots == 2 &&
-                paged_workspace.max_ctx >= 4096 && paged_workspace.max_ctx <= 73728) {
+                capabilities.hip_backend && !out.admitted_cohort_rows &&
+                luce::deepseek4::typed_startup_execution_profile(
+                    paged_workspace.slots, paged_workspace.max_ctx)) {
                 auto draft = PreparedDSparkDescriptors::load(plan.ds41_startup_draft_path,
                     plan.ds41_checkpoint_catalog, PlacementBackend::Hip);
                 PreparedModelDescriptorRequest request;
@@ -2990,7 +2992,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     (unsigned long long)execution.opaque_platform, (unsigned long long)execution.opaque_replay);
             }
             if (!mtp_geometry && plan.ds41_paged_workspace && capabilities.hip_backend &&
-                paged_workspace.slots == 4 && paged_workspace.max_ctx == 401408 &&
+                luce::deepseek4::typed_startup_execution_profile(
+                    paged_workspace.slots, paged_workspace.max_ctx) &&
                 !plan.ds41_checkpoint_catalog.empty()) {
                 PreparedModelDescriptorRequest request;
                 request.images = plan.load_ds4_image_bias;
@@ -3002,7 +3005,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     plan.ds41_checkpoint_catalog, request);
                 // Both prefill modes use the same generation and retirement
                 // guard. Their producer includes the ordinary full-history path.
-                const auto execution = (plan.ds41_requested_prefill_rows == 512 || plan.ds41_requested_prefill_rows == 1024 || plan.ds41_requested_prefill_rows == 2048)
+                const auto execution = (paged_workspace.slots == 4 && paged_workspace.max_ctx == 401408 &&
+                    (plan.ds41_requested_prefill_rows == 512 || plan.ds41_requested_prefill_rows == 1024 || plan.ds41_requested_prefill_rows == 2048))
                     ? size_startup_prefill_cohort_working_set(*target, buft, plan.ds41_requested_prefill_rows).execution
                     : size_startup_ar_execution_working_set(*target, buft,
                                                           plan.ds41_requested_prefill_rows);

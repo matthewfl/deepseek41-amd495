@@ -6,8 +6,9 @@
 namespace luce::common {
 class PreparedModelDescriptors;
 // Normal adaptive paged q1..5 target verification and up to four-sequence decode.
-// Ratios 0/1/2, two slots/max_context<=73728 or four slots/401408; current libstdc++16/glibc2.44
-// host-capacity profile. Unsupported estimates have mandatory_bytes=0.
+// Ratios 0/1/2; owner sizes derive from the actual slot/context geometry.
+// The current libstdc++16/glibc2.44 host-capacity profile is retained.
+// Unsupported estimates have mandatory_bytes=0.
 // Cache graphs beyond the active evaluation are pressure-evictable and excluded.
 // Snapshot/journal storage, canonical KV, session scratch and shared HC mirrors
 // are owned/admitted separately, never charged again here.

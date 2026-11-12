@@ -1,4 +1,5 @@
 import os
+import random
 import importlib.util
 from pathlib import Path
 import sys
@@ -50,7 +51,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_limits_reject_boolean_negative_and_invalid_values(self):
         for key, value in (("port", "true"), ("port", "0"), ("threads", "33"),
-                           ("context", "-1"), ("chunk", "5"), ("concurrency", "5")):
+                           ("context", "-1"), ("context", "524289"), ("chunk", "5"), ("concurrency", "5")):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 self.load(f'[model]\ncheckpoint="weights"\n[server]\n{key}={value}\n')
 
@@ -230,10 +231,10 @@ class ServerConfigTests(unittest.TestCase):
             with self.subTest(config=changed):
                 env = changed.environment({'GGML_CUDA_EAGER_REPLAY':'1',
                     'LUCE_DS41_DRAFT_BLOCK_SIZE':'3', 'LUCE_DS4_SPEC_Q':'4'})
-                self.assertNotIn('GGML_CUDA_EAGER_REPLAY', env)
+                self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '1')
                 self.assertNotIn('LUCE_DS41_DRAFT_BLOCK_SIZE', env)
-                self.assertNotIn('LUCE_DS41_STATIC_NORM_MIRRORS', env)
-                self.assertNotIn('LUCE_DS41_BATCHED_VOCAB', env)
+                self.assertEqual(env['LUCE_DS41_STATIC_NORM_MIRRORS'], '1')
+                self.assertEqual(env['LUCE_DS41_BATCHED_VOCAB'], '1')
                 if changed.mtp:
                     self.assertEqual(env['LUCE_DS4_SPEC_Q'], '3')
                     self.assertEqual(env['LUCE_DS4_ADAPTIVE_WIDTH'], '0')
@@ -243,6 +244,41 @@ class ServerConfigTests(unittest.TestCase):
         exact_vocab = replace(config, vocab_lookup='exact').environment({})
         self.assertEqual(exact_vocab['LUCE_DS41_VOCAB'], 'exact')
         self.assertEqual(exact_vocab['LUCE_DS4_SPEC_Q'], '3')
+
+    def test_serving_workspace_does_not_depend_on_benchmark_context_or_draft_policy(self):
+        # The real pi Responses request has ~5,800 prompt tokens even for
+        # "say hi". Missing workspace/replay defaults made it prefill one
+        # token per step when four-slot MTP used context=460800.
+        base = self.load('[model]\ncheckpoint="weights"\n')
+        for slots in (1, 2, 3, 4):
+            for context in (4096, 73728, 131072, 401408, 460800, 524288):
+                for mtp in (False, True):
+                    with self.subTest(slots=slots, context=context, mtp=mtp):
+                        env = replace(base, concurrency=slots, context=context, mtp=mtp).environment({})
+                        for key in ('GGML_CUDA_EAGER_POOL_ARENA', 'GGML_CUDA_EAGER_REPLAY',
+                                    'LUCE_DS41_STATIC_NORM_MIRRORS', 'LUCE_DS41_PAGED_MAP_BUCKETS'):
+                            self.assertEqual(env.get(key), '1', key)
+
+    def test_seeded_random_serving_configurations_keep_target_execution(self):
+        rng = random.Random(0xD541)
+        base = self.load('[model]\ncheckpoint="weights"\n')
+        for case in range(200):
+            context = rng.randrange(128, 524289)
+            config = replace(base, context=context, chunk=min(context, rng.choice((128, 512, 1280, 2048, 8192))),
+                             concurrency=rng.randrange(1, 5), mtp=bool(rng.getrandbits(1)),
+                             indexer_lookup=rng.choice(('exact', 'binary')),
+                             speculation_min_probability_ratio=rng.choice((1.0, .95)))
+            if not config.mtp:
+                config = replace(config, speculation_min_probability_ratio=1.0)
+            with self.subTest(case=case, context=context, slots=config.concurrency):
+                prepared = replace(config, prepared_model=Path('target.gguf'), draft_model=Path('draft.gguf'))
+                command = prepared.command(Path('server'))
+                self.assertEqual(int(command[command.index('--max-ctx') + 1]), context)
+                self.assertEqual(int(command[command.index('--max-concurrency') + 1]), config.concurrency)
+                env = config.environment({'GGML_CUDA_EAGER_REPLAY': '0'})
+                self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '1')
+                self.assertEqual(env['GGML_CUDA_EAGER_POOL_ARENA'], '1')
+                self.assertEqual(env['LUCE_DS41_STATIC_NORM_MIRRORS'], '1')
 
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')

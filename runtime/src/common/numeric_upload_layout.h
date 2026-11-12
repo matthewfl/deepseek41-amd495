@@ -52,12 +52,9 @@ struct NumericUploadLayout {
     auto *c = static_cast<int32_t *>(take(gather, 4, 4));
     auto *m = static_cast<float *>(take(mask, 4, 4));
     void *r = reader_bytes ? take(reader_bytes, 1, 4096) : nullptr;
-    // Bounded long-context/<=5-row transport. Graph-derived extents still
-    // require physical workspace admission before allocation or binding.
-    if (offset > (size_t(256) << 20))
-      throw std::length_error(
-          "numeric upload requires " + std::to_string(offset) +
-          " bytes; long-context bound is 256MiB");
+    // Shape limits belong to the graph/configuration, and the owner must admit
+    // this exact byte count before allocation. A fixed byte cap here would
+    // reject valid contexts despite a sufficient admitted physical workspace.
     if (out)
       *out = {{k, keys}, {m, mask}, {a, i32}, {c, gather}, {b, i64}, r};
     return offset;

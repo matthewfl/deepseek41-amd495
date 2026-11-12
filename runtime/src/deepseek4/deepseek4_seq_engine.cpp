@@ -366,7 +366,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         adaptive_tables_=reinterpret_cast<int32_t*>(data+embed_bytes+logit_bytes);
         adaptive_logits_capacity_=logit_bytes/sizeof(float);
         // Select bulk staging from admitted physical workspace capabilities;
-        // the gathered row path remains available without a staging bank.
+        // dense serving must not silently process large prompts one row at a time.
         auto bank=b_.mandatory_workspace_bank();
         constexpr unsigned prerequisites=MandatoryWorkspaceBank::PoolPhysical|
             MandatoryWorkspaceBank::GraphPhysical|MandatoryWorkspaceBank::ReceiptLoans|
@@ -374,6 +374,12 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         adaptive_bulk_prefill_=bank && adaptive_transport_ && b_.cfg_.paged_attention &&
             ds41_adaptive_context_supported(max_ctx) &&
             (bank->snapshot().coverage&prerequisites)==prerequisites;
+        if (!adaptive_bulk_prefill_ && b_.cfg_.prefill_mode == PrefillAttentionMode::Dense) {
+            throw std::runtime_error(std::string(
+                "adaptive dense serving requires admitted bulk-prefill workspace; "
+                "refusing silent token-at-a-time prompt processing: ") +
+                (bank ? b_.qualified_workspace_profile().reason : "no workspace bank"));
+        }
         if(adaptive_bulk_prefill_){
             bank->set_coverage(bank->snapshot().coverage|
                 MandatoryWorkspaceBank::StagerPhysical|MandatoryWorkspaceBank::DecodePhysical);

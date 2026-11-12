@@ -55,9 +55,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         // Select among the existing qualified topology families; each tier
         // retains its complete producer-derived ownership allowance.
         if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048 &&
-            !(maximum_prefill_rows == 1280 && target.cache().plan.slots == 2 && request.images) &&
-            !(target.cache().plan.slots == 4 && (maximum_prefill_rows == 512 ||
-                maximum_prefill_rows == 256 || maximum_prefill_rows == 128)))
+            !(maximum_prefill_rows == 1280 && request.images) &&
+            !(maximum_prefill_rows == 512 || maximum_prefill_rows == 256 || maximum_prefill_rows == 128))
             throw std::invalid_argument("unsupported startup prefill topology tier");
         request.maximum_chunk_rows = maximum_prefill_rows;
         request.backend_capabilities = facts.backend_capabilities;
@@ -173,12 +172,15 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
         using luce::deepseek4::workspace_add;
         const auto page=[](uint64_t n){return luce::deepseek4::workspace_align(n,4096);};
         const auto &w=target.weights();const auto &facts=target.verification_inputs();
+        rows=luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
+            !w.layers.empty() && w.layers[0].ffn_gate_bias_vl,
+            std::min(target.cache().plan.max_ctx,uint32_t(std::max(rows,128)))).front();
         if(!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
-            target.cache().plan.slots!=4||target.cache().plan.max_ctx!=401408||
+            !luce::deepseek4::typed_startup_execution_profile(target.cache().plan.slots,target.cache().plan.max_ctx)||
             w.n_layer!=40||w.n_embd!=5120||w.n_hc!=4||w.head_dim!=512||w.n_expert!=384||
             w.n_vocab!=129280||!w.shared_index_topk||!w.engram.present()||!facts.capture_layers.empty()||
-            (rows!=128&&rows!=256&&rows!=512&&rows!=2048&&rows!=3072&&rows!=4096))
-            throw std::invalid_argument("unsupported complete four-stream AR execution profile");
+            (rows!=128&&rows!=256&&rows!=512&&rows!=1280&&rows!=2048&&rows!=3072&&rows!=4096))
+            throw std::invalid_argument("unsupported complete AR execution profile");
         // Both startup and physical readmission use the same native build policy.
         // The physical stager additionally enforces GPU HC/device-only ownership.
         for(const char *key:{"LUCE_DS41_MONOLITHIC_LAYER_MAJOR","LUCE_DS41_MONOLITHIC_PREFILL_FLASH",
@@ -190,7 +192,8 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
             if(!value||std::strcmp(value,"1"))throw std::invalid_argument(std::string("AR execution policy requires ")+key+"=1");
         }
         DeepSeek4PrefillOwnerRequest request;
-        request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;request.max_context=401408;
+        request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
+        request.max_context=int(target.cache().plan.max_ctx);
         request.maximum_chunk_rows=rows;request.backend_capabilities=facts.backend_capabilities;
         const auto prefill=deepseek4_size_prefill_owner_envelope(w,buft,request);
         const auto verifier=size_paged_verifier_working_set(target,buft);
@@ -352,7 +355,7 @@ StartupExecutionTiers size_startup_execution_tiers(
     StartupExecutionTiers tiers;
     const auto &w = target.weights();
     const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
-        !w.layers.empty() && w.layers[0].ffn_gate_bias_vl);
+        !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx);
     for (size_t i = 0; i < tiers.size(); ++i) {
         tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i]);
         if (!tiers[i].complete)

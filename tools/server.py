@@ -115,7 +115,7 @@ class ServerConfig:
             state=location(adaptive.get("state", "../state"), "adaptive.state"),
             host=text(server.get("host", "127.0.0.1"), "server.host"),
             port=integer(server, "port", 8142, 1, 65535),
-            context=integer(server, "context", 73728, 128, 1048576),
+            context=integer(server, "context", 73728, 128, 524288),
             chunk=integer(server, "chunk", 8192, 6, 8192),
             threads=integer(server, "threads", 32, 1, 32),
             concurrency=integer(server, "concurrency", 2, 1, 4),
@@ -190,24 +190,20 @@ class ServerConfig:
         strict_mtp = (self.mtp and self.concurrency == 2
                       and self.speculation_min_probability_ratio == 1
                       and self.indexer_lookup == "exact")
-        batched_ar = (not self.mtp and self.concurrency == 4
-                      and self.indexer_lookup == "exact")
         cohort_mtp = (self.mtp and self.concurrency == 4 and self.context == 401408
                       and self.speculation_min_probability_ratio == 1
                       and self.indexer_lookup == "exact")
-        if strict_mtp or batched_ar or cohort_mtp:
-            # Target execution is independent of draft policy. The same exact
-            # paged kernels and guarded resident replay support a four-row AR
-            # cohort; omitting them because MTP is off defeats stream batching.
-            # Numerical owners and scratch/replay admission remain native checks.
-            env.update(
-                LUCE_DS41_PAGED_MAP_BUCKETS="1", LUCE_DS41_SHARE_PAGED_MAP_INPUTS="1",
-                LUCE_DS41_INDEXER_DIRECT_PAGED_B="1",
-                GGML_CUDA_MLA_STREAM_WMMA_SPLITS="5",
-                GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS="1",
-                GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
-                LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
-                LUCE_DS41_STATIC_NORM_MIRRORS="1", LUCE_DS41_BATCHED_VOCAB="1")
+        # Target workspace and bulk prompt processing are serving requirements,
+        # independent of a benchmark context or the proposal/acceptance policy.
+        # Native startup derives and admits owners for the actual geometry.
+        env.update(
+            LUCE_DS41_PAGED_MAP_BUCKETS="1", LUCE_DS41_SHARE_PAGED_MAP_INPUTS="1",
+            LUCE_DS41_INDEXER_DIRECT_PAGED_B="1",
+            GGML_CUDA_MLA_STREAM_WMMA_SPLITS="5",
+            GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS="1",
+            GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
+            LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
+            LUCE_DS41_STATIC_NORM_MIRRORS="1", LUCE_DS41_BATCHED_VOCAB="1")
         if strict_mtp or cohort_mtp:
             # Preserve the separately qualified proposal/acceptance policy.
             # Four-stream joint execution additionally requires native startup

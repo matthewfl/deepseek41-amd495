@@ -12986,10 +12986,10 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // The two-row compressor period and chronological indexed-mask proof are
     // audited here; larger/overlapping compressors require another family.
     const int cap = request.maximum_chunk_rows;
-    if ((cap != 2048 && cap != 3072 && cap != 4096 &&
-            !(cap == 1280 && request.images && request.max_context >= 4096 && request.max_context <= 73728) &&
-            !((request.max_context == 401408 || request.max_context == 131072) && (cap == 1024 || cap == 512 || cap == 256 || cap == 128))) || request.max_context < cap ||
-        (request.max_context > 73728 && request.max_context != 401408 && request.max_context != 131072) || request.checkpoint || request.decoders_present ||
+    if ((cap != 128 && cap != 256 && cap != 512 && cap != 1024 &&
+            cap != 2048 && cap != 3072 && cap != 4096 &&
+            !(cap == 1280 && request.images)) || request.max_context < cap ||
+        request.max_context < 128 || request.max_context > 524288 || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
         !request.backend_capabilities ||

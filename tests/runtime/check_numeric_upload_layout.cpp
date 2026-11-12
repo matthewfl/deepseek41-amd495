@@ -15,12 +15,14 @@ int main() {
     boundary.gather = (size_t(256) << 20) / 4;
     assert(boundary.bytes() == (size_t(256) << 20));
     ++boundary.gather;
-    bool rejected = false;
-    try { (void)boundary.bytes(); } catch (const std::length_error &) { rejected = true; }
-    assert(rejected);
+    assert(boundary.bytes() == (size_t(256) << 20) + 4);
+    // Metadata sizing for the real 4-slot/460800-context verifier must not
+    // inherit an arbitrary 256MiB allocation policy. No RAM is allocated here.
+    boundary.gather = size_t(300) << 18;
+    assert(boundary.bytes() == (size_t(300) << 20));
     NumericUploadLayout overflow;
     overflow.i64 = std::numeric_limits<size_t>::max();
-    rejected = false;
+    bool rejected = false;
     try { (void)overflow.bytes(); } catch (const std::overflow_error &) { rejected = true; }
     assert(rejected);
 }
