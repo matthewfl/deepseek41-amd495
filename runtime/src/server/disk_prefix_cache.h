@@ -40,6 +40,7 @@
 #include <deque>
 #include <functional>
 #include <memory>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -299,7 +300,8 @@ public:
     // Unix-seconds clock for created_at/last_used/TTL. Tests inject one.
     void set_clock(std::function<uint64_t()> clock) { clock_ = std::move(clock); }
 
-    // Free bytes on the cache's filesystem. Tests inject one.
+    // Free bytes on the cache's filesystem. Set before init; called during
+    // initialization and on the background writer, outside the index mutex.
     void set_free_space_probe(std::function<uint64_t()> probe) {
         free_space_ = std::move(probe);
     }
@@ -356,9 +358,18 @@ private:
     size_t total_bytes_ = 0;
     uint64_t next_entry_id_ = 1;
     uint64_t effective_budget_ = 0;
+    struct DiskSpaceSample { uint64_t available=0, reserve=0; bool known=false; };
+    DiskSpaceSample space_sample_;
+    std::deque<std::string> delete_paths_;
+    std::map<std::string,uint64_t> touched_paths_;
+    bool metadata_busy_ = false;
+    uint64_t orphaned_write_bytes_ = 0;
     mutable std::mutex mu_;
 
-    // Writer thread and its queue (entry ids, oldest first).
+    // The worker owns filesystem mutation and free-space sampling. Serving
+    // operations update the in-memory index and enqueue work only. File reads
+    // run on the caller's reader worker; initialization scans before serving.
+    // Writer queue: entry ids, oldest first.
     std::deque<uint64_t> queue_;
     uint64_t writing_id_ = 0;       // entry being written, 0 = none
     std::atomic<bool> abort_write_{false};  // drain() time limit hit
@@ -388,6 +399,7 @@ private:
     bool expired(const DiskEntry & e, uint64_t t) const;
     void remove_entry(size_t idx, const char * why);
     void expire_locked();
+    DiskSpaceSample query_disk_space() const; // initialization or unlocked worker only
     uint64_t budget_locked();
     // Evict least-recently-used files until `incoming` more bytes fit.
     void make_room_locked(uint64_t incoming);

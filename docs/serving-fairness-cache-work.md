@@ -257,3 +257,22 @@ the compatibility wait counter remains zero. Evidence: `disk/backpressure-test.l
 This fixes queue waiting only: the other filesystem/lock hazards listed above
 and native snapshot integration remain open, so DS41 disk persistence is still
 disabled.
+
+## Disk filesystem work moved off the serving index
+
+The cache worker now owns timestamp updates and deletion. Layout learning no
+longer creates directories; the writer does that when it writes a file. Space
+sampling runs at initialization and on the unlocked worker; inference-side
+budget checks use the cached sample. Writer publication, directory sync and
+temporary cleanup also execute outside the index mutex. Evicting an in-flight
+write retains its pending-byte charge until the worker releases its payload.
+
+The CPU cache test now deliberately blocks the real worker's free-space probe
+and verifies concurrent lookup, stats and enqueue stay responsive. It verifies
+byte-exact file restore, asynchronous timestamp persistence across a clean
+restart, an eight-hour idle TTL, and 100 seeded mixed expiry/eviction/load/write
+operations with disk and pending-byte bounds. The expanded test passes in 0.03 s;
+this does not use model weights or GPU execution. Native DS41 snapshot export/
+adoption, pinned read transport, automatic memory-pressure spill, and chunk
+manifests are still pending. Disk persistence remains disabled in the DS41
+launcher until that integration and live qualification are complete.

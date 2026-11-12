@@ -647,6 +647,7 @@ bool DiskPrefixCache::init() {
         config_.cache_dir.clear();
         return true;
     }
+    space_sample_=query_disk_space();
     std::lock_guard<std::mutex> lock(mu_);
     scan_all();
     // Budget and TTL hold from the first moment, before any request.
@@ -729,7 +730,6 @@ void DiskPrefixCache::learn_layout_from(ggml_context * ctx) {
     layout_known_ = true;
     layout_from_disk_ = false;
     layout_dir_ = config_.cache_dir + "/" + hex(layout_id_.data(), 16);
-    mkdir_p(layout_dir_);
     std::fprintf(stderr, "[disk-cache] layout learned: %s\n",
                  hex(layout_id_.data(), 16).c_str());
 }
@@ -828,14 +828,11 @@ void DiskPrefixCache::release_pending_locked(DiskEntry & e) {
     e.pending.reset();
 }
 
-void DiskPrefixCache::touch_locked(DiskEntry & e) {
-    e.last_used = now();
-    if (e.pending) return;  // the writer publishes the latest timestamp
-    // Not fsynced: a crash may age an entry, but clean restarts retain uses.
-    if (FILE * f = std::fopen(e.path.c_str(), "r+b")) {
-        if (std::fseek(f, DISK_CACHE_LAST_USED_OFFSET, SEEK_SET) == 0) write_u64(f, e.last_used);
-        std::fclose(f);
-    }
+void DiskPrefixCache::touch_locked(DiskEntry &e) {
+    e.last_used=now();
+    if(e.pending)return; // The writer publishes the latest timestamp.
+    touched_paths_[e.path]=e.last_used;
+    writer_cv_.notify_one();
 }
 
 void DiskPrefixCache::remove_entry(size_t idx, const char * why) {
@@ -848,11 +845,16 @@ void DiskPrefixCache::remove_entry(size_t idx, const char * why) {
         // Not on disk yet: drop it from the queue; a write in progress
         // finds its entry gone and deletes its temporary file.
         queue_.erase(std::remove(queue_.begin(), queue_.end(), e.id), queue_.end());
-        release_pending_locked(e);
+        if(e.id==writing_id_) {
+            // The worker still owns this payload after its index entry leaves.
+            orphaned_write_bytes_+=e.file_size;
+            e.pending.reset();
+        } else release_pending_locked(e);
         ++stats_.write_cancelled;
     } else {
-        std::error_code ec;
-        fs::remove(e.path, ec);
+        delete_paths_.push_back(e.path);
+        touched_paths_.erase(e.path);
+        writer_cv_.notify_one();
     }
     total_bytes_ -= std::min<size_t>(total_bytes_, e.file_size);
     entries_.erase(entries_.begin() + (long)idx);
@@ -866,28 +868,30 @@ void DiskPrefixCache::expire_locked() {
     }
 }
 
-uint64_t DiskPrefixCache::budget_locked() {
-    uint64_t budget = config_.budget_bytes;
-    // Never plan past the filesystem: the cache's bytes already on disk
-    // plus the free space, minus a reserve for everything else.
-    uint64_t available = 0;
-    uint64_t reserve = config_.free_space_reserve_bytes;
-    bool known = false;
-    if (free_space_) {
-        available = free_space_();
-        known = true;
+DiskPrefixCache::DiskSpaceSample DiskPrefixCache::query_disk_space() const {
+    DiskSpaceSample sample;
+    sample.reserve=config_.free_space_reserve_bytes;
+    if(free_space_) {
+        sample.available=free_space_();sample.known=true;
     } else {
-        std::error_code ec;
-        const auto space = fs::space(config_.cache_dir, ec);
-        if (!ec) {
-            available = (uint64_t)space.available;
-            reserve = std::max<uint64_t>(
-                reserve, std::min<uint64_t>((uint64_t)space.capacity / 20, 16ull << 30));
-            known = true;
+        std::error_code error;
+        const auto space=fs::space(config_.cache_dir,error);
+        if(!error) {
+            sample.available=uint64_t(space.available);sample.known=true;
+            sample.reserve=std::max<uint64_t>(sample.reserve,
+                std::min<uint64_t>(uint64_t(space.capacity)/20,16ull<<30));
         }
     }
+    return sample;
+}
+uint64_t DiskPrefixCache::budget_locked() {
+    uint64_t budget = config_.budget_bytes;
+    const auto available=space_sample_.available;
+    const auto reserve=space_sample_.reserve;
+    const auto known=space_sample_.known;
     if (known) {
-        const uint64_t on_disk = total_bytes_ - std::min<uint64_t>(total_bytes_, pending_bytes_);
+        const uint64_t indexed_pending=pending_bytes_-std::min(pending_bytes_,orphaned_write_bytes_);
+        const uint64_t on_disk=total_bytes_-std::min<uint64_t>(total_bytes_,indexed_pending);
         const uint64_t room = available > reserve ? available - reserve : 0;
         const uint64_t limit = on_disk + room;
         if (limit < budget) budget = limit;
@@ -930,6 +934,7 @@ DiskPrefixCache::Stats DiskPrefixCache::stats() const {
     out.pending_bytes = pending_bytes_;
     out.pending_files = 0;
     for (const auto & e : entries_) out.pending_files += e.pending ? 1 : 0;
+    if(orphaned_write_bytes_)++out.pending_files;
     return out;
 }
 
@@ -1020,8 +1025,7 @@ bool DiskPrefixCache::adopt(OwnedSnapshot snap, int slot) {
                 layout_id_ = id;
                 layout_from_disk_ = false;
                 layout_dir_ = config_.cache_dir + "/" + hex(layout_id_.data(), 16);
-                mkdir_p(layout_dir_);
-                return false;
+                            return false;
             }
         }
     }
@@ -1243,8 +1247,24 @@ bool DiskPrefixCache::save(int slot, const std::vector<int32_t> & prompt_ids,
 void DiskPrefixCache::writer_loop() {
     std::unique_lock<std::mutex> lock(mu_);
     while (true) {
-        writer_cv_.wait(lock, [&] { return stop_writer_ || !queue_.empty(); });
-        if (queue_.empty()) break;  // stopping
+        writer_cv_.wait(lock,[&]{return stop_writer_||!queue_.empty()||
+            !delete_paths_.empty()||!touched_paths_.empty();});
+        if(!delete_paths_.empty()||!touched_paths_.empty()) {
+            std::string path;uint64_t timestamp=0;bool removing=!delete_paths_.empty();
+            if(removing){path=std::move(delete_paths_.front());delete_paths_.pop_front();}
+            else {auto item=touched_paths_.begin();path=item->first;timestamp=item->second;touched_paths_.erase(item);}
+            metadata_busy_=true;
+            lock.unlock();
+            run_worker_task("disk-cache metadata",[&]{
+                if(removing){std::error_code error;fs::remove(path,error);}
+                else if(FILE *file=std::fopen(path.c_str(),"r+b")) {
+                    if(std::fseek(file,DISK_CACHE_LAST_USED_OFFSET,SEEK_SET)==0)write_u64(file,timestamp);
+                    std::fclose(file);
+                }
+            });
+            lock.lock();metadata_busy_=false;done_cv_.notify_all();continue;
+        }
+        if(queue_.empty())break;
         const uint64_t id = queue_.front();
         queue_.pop_front();
         const int idx = find_entry_id(id);
@@ -1254,13 +1274,20 @@ void DiskPrefixCache::writer_loop() {
         writing_id_ = id;
         abort_write_.store(false);
         lock.unlock();
+        DiskSpaceSample fresh_space;
+        const bool space_ok=run_worker_task("disk-cache space probe",[&]{fresh_space=query_disk_space();});
+        lock.lock();
+        if(space_ok)space_sample_=fresh_space;
+        make_room_locked(0);
+        const bool still_owned=find_entry_id(id)>=0;
+        lock.unlock();
 
         std::string tmp_path;
         std::string dir;
         const auto t0 = std::chrono::steady_clock::now();
         bool ok = false;
         int err = EIO;
-        const bool completed = run_worker_task("disk-cache writer", [&] {
+        const bool completed = still_owned && run_worker_task("disk-cache writer", [&] {
             tmp_path = job->path + ".tmp";
             dir = fs::path(job->path).parent_path().string();
             mkdir_p(dir);
@@ -1270,24 +1297,34 @@ void DiskPrefixCache::writer_loop() {
         ok = completed && ok;
 
         lock.lock();
-        const int at = find_entry_id(id);
-        if (ok && at >= 0 && !abort_write_.load()) {
-            ok = std::rename(tmp_path.c_str(), job->path.c_str()) == 0;
-            if (ok) sync_directory(dir);
-        }
-        if (!ok || at < 0 || abort_write_.load()) std::remove(tmp_path.c_str());
+        const int before_publish=find_entry_id(id);
+        const bool publish=ok&&before_publish>=0&&!abort_write_.load();
+        const uint64_t timestamp=before_publish>=0?entries_[size_t(before_publish)].last_used:0;
+        lock.unlock();
+        // Publication and cleanup may wait on NVMe; neither holds the index
+        // mutex needed by inference-side probe/enqueue/expiry operations.
+        bool published=false;
+        if(publish) {
+            ok=std::rename(tmp_path.c_str(),job->path.c_str())==0;
+            published=ok;
+            if(ok)sync_directory(dir);
+            if(ok&&timestamp!=job->last_used) {
+                if(FILE *file=std::fopen(job->path.c_str(),"r+b")) {
+                    if(std::fseek(file,DISK_CACHE_LAST_USED_OFFSET,SEEK_SET)==0)write_u64(file,timestamp);
+                    std::fclose(file);
+                }
+            }
+        } else ok=false;
+        if(!tmp_path.empty()&&(!ok||abort_write_.load()))std::remove(tmp_path.c_str());
+        const bool refreshed=run_worker_task("disk-cache space refresh",[&]{fresh_space=query_disk_space();});
+        lock.lock();
+        if(refreshed)space_sample_=fresh_space;
+        const int at=find_entry_id(id);
+        if(published&&(at<0||abort_write_.load()))delete_paths_.push_back(job->path);
         if (at >= 0) {
             DiskEntry & e = entries_[(size_t)at];
             if (ok && !abort_write_.load()) {
-                // A hit while the file was being written: record it too.
-                if (e.last_used != job->last_used) {
-                    if (FILE * f = std::fopen(e.path.c_str(), "r+b")) {
-                        if (std::fseek(f, DISK_CACHE_LAST_USED_OFFSET, SEEK_SET) == 0) {
-                            write_u64(f, e.last_used);
-                        }
-                        std::fclose(f);
-                    }
-                }
+                if(e.last_used!=timestamp)touched_paths_[e.path]=e.last_used;
                 release_pending_locked(e);
                 ++stats_.writes;
                 stats_.write_bytes += e.file_size;
@@ -1306,6 +1343,8 @@ void DiskPrefixCache::writer_loop() {
             }
         }
         job.reset();  // frees the payload unless a lookup still copies it
+        pending_bytes_-=std::min(pending_bytes_,orphaned_write_bytes_);
+        orphaned_write_bytes_=0;
         writing_id_ = 0;
         done_cv_.notify_all();
     }
@@ -1318,7 +1357,8 @@ DiskPrefixCache::DrainResult DiskPrefixCache::drain(double max_seconds) {
     std::unique_lock<std::mutex> lock(mu_);
     const uint64_t files0 = stats_.writes;
     const uint64_t bytes0 = stats_.write_bytes;
-    const auto idle = [&] { return queue_.empty() && writing_id_ == 0; };
+    const auto idle = [&] { return queue_.empty() && writing_id_ == 0 &&
+        delete_paths_.empty() && touched_paths_.empty() && !metadata_busy_; };
     if (max_seconds < 0) {
         done_cv_.wait(lock, idle);
     } else if (!done_cv_.wait_until(
