@@ -19,3 +19,10 @@ Unique benchmark branch tips are retained in the `archive/bench-*-20261112` tags
 The local cleanup also preserved untracked research files outside this checkout;
 no model weights or runtime state were removed. New qualification output belongs
 under ignored state/qualification or an explicitly selected external directory.
+
+On the development machine, the complete pre-cleanup docs and benchmark folders,
+including untracked captures, are at
+`~/llm-lab/archives/ds41-serving-20261112`. Its manifest records the source revision.
+A small timing-parser log fixture was relocated into tests/fixtures so the test
+no longer depends on a historical capture directory. Transitive Python fixture
+imports are retained and checked by the standard CPU suite.

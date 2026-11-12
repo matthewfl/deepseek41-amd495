@@ -123,10 +123,10 @@ retire. Image prefixes remain excluded from token-only caching.
 
 ## Reproduction and evidence
 
-- `scripts/check.sh`: 122 CPU tests passed, including ownership, transport,
+- `scripts/check.sh`: 124 CPU tests passed, including ownership, transport,
   retention, pressure, alias validation, corruption and serving lifecycle cases.
-- The broader model-free Python run passed 276 tests before the final shared-head
-  assessment case was added; 15 optional cases were skipped.
+- The broader model-free Python run passed 277 tests; 15 optional cases were
+  skipped. The cleaned master tree passed both this run and the full CPU check.
 - `tools/qualify_fair_serving.py`: use `--clients 1 2 3 4 5 6 7 8 9 10` and inspect
   per-client payload gaps rather than aggregate throughput.
 - `tools/qualify_native_cache.py`: `seed` / `restore` test native disk recovery;
@@ -142,3 +142,17 @@ allocation-denial edge cases use deterministic CPU/HTTP fixtures.
 Detailed local artifacts are retained in
 `state/qualification/serving-fairness-20261112` and the serving-fairness evidence
 archive. See [configuration](configuration.md) for defaults and operational limits.
+
+## Repository state after acceptance
+
+The implementation is merged locally into master and develop. Their production
+runtime and launcher sources match; master has the curated public tree and
+develop retains the research material. Historical branch tips have archive tags,
+and the three unused worktrees and merged feature/performance branches were
+removed. Raw captures and unreferenced prototype probes remain recoverable from
+Git and a local archive; see [archive access](archive.md).
+
+The live service passed a final arithmetic/API smoke request after cleanup.
+It remains running and linked for manual control. Automatic startup is off.
+The cleanup changed documentation, test fixtures and research files; production
+sources match the native-tested shared-prefix revision.
