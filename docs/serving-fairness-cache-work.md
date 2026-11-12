@@ -549,3 +549,36 @@ qualification pipeline (session65980) waits for all ten, then runs the real pi
 coding test with its existing 17 TPS gate and an uncached/continued capture check
 whose expected restored position is34115. No competing API benchmark is launched
 while the current matrix is active.
+
+
+### Full scenario matrix, coding and exact restore position passed; shared-head bug found (2026-11-12)
+
+Every client count1–10 passed with persistence enabled:55 completed requests,
+96 outputs each. Maximum per-client inter-payload gaps ranged0.281–0.584 seconds;
+worst first-payload wait was91.31 seconds at10 clients. That wait includes queue
+and prefill time, not decode starvation. The gate was2 seconds for real payload
+gaps and300 seconds per scenario; heartbeats and role-only events do not count.
+
+The real pi coding test passed three consecutive file-edit/test tasks at
+22.508,22.639 and22.312 decode TPS, with its existing17 TPS and cached bulk-suffix
+guards. An uncached34084-token prompt with32 outputs then produced the exact
+34115-token checkpoint. Its continuation restored34115 successfully. Artifacts
+are in state/qualification/serving-fairness-20261112. scripts/check.sh passed all
+119 CPU tests before the subsequent shared-page guard change.
+
+A separate cross-conversation system-head test correctly restored the same
+2450-token prefix into two active slots, but execution failed. The gathered graph
+still rejected every cross-slot physical-page alias, including immutable history.
+The guard now builds the complete writer set before validating readers. Shared
+read-only pages are allowed only at the same logical coordinates; every written
+page remains exclusive to its slot. A reader aliasing another slot's writer is
+rejected regardless of lane order. Other range and chronological-lane checks stay
+in place. The same two control arrays are used, without increasing asymptotic
+memory or changing arithmetic.
+
+New CPU cases reproduce the2450-token maps and cover writable-tail collisions,
+reader/writer order, misaligned logical aliases, consecutive verifier rows,
+inactive padding and1000 randomized two-to-four-slot prefix maps. The alias,
+prefix-boundary and HTTP suites pass in6.14 seconds. Full server build succeeds.
+The shared-head native test is NOT yet a pass; it must be rerun with the new
+binary before cleanup/merge completion.

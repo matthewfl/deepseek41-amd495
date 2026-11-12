@@ -51,6 +51,7 @@ target_link_libraries(ds41-official-source-hash PRIVATE ds41_checkpoint)
 ds41_cpu_test(ds41-candidate-restart tests/runtime/check_candidate_restart.cpp)
 
 ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
+ds41_cpu_test(ds41-paged-step-alias tests/runtime/check_paged_step_alias.cpp)
 ds41_cpu_test(ds41-expert-churn-policy tests/runtime/check_expert_churn_policy.cpp)
 ds41_cpu_test(ds41-numeric-upload-layout tests/runtime/check_numeric_upload_layout.cpp)
 

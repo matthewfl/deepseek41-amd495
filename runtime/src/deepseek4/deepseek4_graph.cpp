@@ -27,6 +27,7 @@
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
 #include "paged_shared_maps.h"
+#include "paged_step_alias.h"
 #include "paged_engram_worker.h"
 #include "paged_engram_graph_split.h"
 #include "dspark_context_geometry.h"
@@ -11531,24 +11532,12 @@ static bool ds4_paged_gathered_step_impl(
         if (previous_position >= 0 && (hybrid || bucket_history ||
                          positions[lane] != previous_position + 1)) return false;
     }
-    // Active logical pages must have valid, exclusive physical ownership.
-    // Aliasing would make one lane's compressor write mutate another lane's
-    // chronological history and is therefore malformed addressing.
-    std::vector<int32_t> physical_owner(cache.plan.physical_blocks, -1);
-    std::vector<int64_t> physical_logical(cache.plan.physical_blocks, -1);
-    for (uint32_t lane = 0; lane < lanes; ++lane) {
-        if (slots[lane] < 0) continue;
-        const uint64_t last_block = (uint64_t) positions[lane] / DS4_PAGE_TOKENS;
-        if (last_block >= block_table_stride) return false;
-        for (uint64_t logical = 0; logical <= last_block; ++logical) {
-            const int32_t physical = block_tables[(size_t) lane * block_table_stride + logical];
-            if (physical < 0 || (uint32_t) physical >= cache.plan.physical_blocks ||
-                (physical_owner[(size_t)physical] >= 0 &&
-                 (physical_owner[(size_t)physical] != slots[lane] ||
-                  physical_logical[(size_t)physical] != (int64_t)logical))) return false;
-            physical_owner[(size_t)physical] = slots[lane];
-            physical_logical[(size_t)physical] = (int64_t)logical;
-        }
+    // Immutable prefix pages may alias across slots. Every page written by
+    // this invocation must remain exclusive, including reads by other rows.
+    if (!paged_step_aliases_valid(cache.plan.physical_blocks,DS4_PAGE_TOKENS,
+            positions,slots,lanes,block_tables,block_table_stride)) {
+        std::fprintf(stderr,"[deepseek4-paged] writable or misaligned shared page mapping\n");
+        return false;
     }
     const auto build_t0 = Ds4TimingClock::now();
     const DeepSeek4RoctxRange roctx_range(
