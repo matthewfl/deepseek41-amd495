@@ -1159,20 +1159,13 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
     const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size());
 
     std::unique_lock<std::mutex> lock(mu_);
-    // Snapshots waiting for the writer hold host memory: bound it.
-    if (pending_bytes_ > 0 && pending_bytes_ + est_size > config_.max_pending_bytes) {
-        ++stats_.backpressure_waits;
-        const auto t0 = std::chrono::steady_clock::now();
-        done_cv_.wait(lock, [&] {
-            return pending_bytes_ == 0 ||
-                pending_bytes_ + est_size <= config_.max_pending_bytes;
-        });
-        std::fprintf(stderr,
-                     "[disk-cache] waited %.2fs for the writer (queued writes over "
-                     "%.0f MB)\n",
-                     std::chrono::duration<double>(
-                         std::chrono::steady_clock::now() - t0).count(),
-                     mib(config_.max_pending_bytes));
+    // Persistence is optional. Never make the inference owner wait for a
+    // slow NVMe writer, and never admit one oversized payload past the bound.
+    if (est_size>config_.max_pending_bytes ||
+        pending_bytes_>config_.max_pending_bytes-est_size) {
+        ++stats_.backpressure_skips;
+        std::fprintf(stderr,"[disk-cache] skip save: writer queue is at its host-memory bound\n");
+        return false;
     }
     expire_locked();
     // Already on disk (or queued): count it as a use.

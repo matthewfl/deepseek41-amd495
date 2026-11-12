@@ -235,3 +235,25 @@ wait for NVMe. The adapter also needs native snapshot export/adoption, displaced
 checkpoint ownership, valid rolling/MTP state, TTL configuration and chunk
 manifest sharing. The server deliberately still launches with disk caching off
 until those requirements are implemented and qualified.
+
+## Large-prompt fairness correction verified
+
+After preparing all geometric history classes at startup, the fresh 38208-token
+request again triggered physical KV growth while an established decoder ran.
+The anchor's maximum payload gap was 0.283 s (previously 9.901 s), passing the
+stricter 2 s gate. Its first payload arrived at 3.641 s; the large request's first
+payload arrived at 121.078 s and its subsequent largest gap was 0.150 s. Both
+completed. The serving thread no longer performed multi-second allocation
+metadata sizing in this scenario. Cold-start preparation took about ten minutes
+including model loading and all 28 row/history profiles; startup cost remains a
+limitation. Evidence: `live/prewarmed-physical-growth-38k.json`.
+
+Disk writer backpressure now declines an optional save when its bounded host
+queue is full, including a single oversized snapshot, instead of waiting for
+the writer. A CPU test blocks the real writer on a FIFO and verifies a second
+save returns promptly; it also verifies the oversized case and pending-byte
+accounting. CTest passes in 0.04 s. `backpressure_skips` records those misses;
+the compatibility wait counter remains zero. Evidence: `disk/backpressure-test.log`.
+This fixes queue waiting only: the other filesystem/lock hazards listed above
+and native snapshot integration remain open, so DS41 disk persistence is still
+disabled.

@@ -59,7 +59,8 @@ struct DiskCacheConfig {
     // save, and when a lookup meets one). 0 = never expire.
     uint64_t    ttl_seconds = 72ull * 3600;
     // Snapshots handed to save_async() but not yet on disk hold host memory.
-    // Past this many bytes, save_async() waits for the writer (logged).
+    // Past this many bytes, save_async() declines optional persistence.
+    // It must never wait for the writer on the inference owner.
     uint64_t    max_pending_bytes = 4ull * 1024 * 1024 * 1024;
     // The budget never exceeds what fits on the filesystem: the cache's own
     // bytes plus the free space, minus this reserve or 5% of the disk (at
@@ -274,7 +275,8 @@ public:
         uint64_t write_cancelled = 0; // removed (budget, TTL, superseded) before written
         uint64_t pending_files = 0;
         uint64_t pending_bytes = 0;
-        uint64_t backpressure_waits = 0;
+        uint64_t backpressure_waits = 0; // retained for compatibility; enqueue never waits
+        uint64_t backpressure_skips = 0;
         uint64_t loads = 0;           // hits served (file or queued write)
         uint64_t load_failures = 0;   // corrupt, partial or mismatched files
     };
