@@ -74,3 +74,8 @@ The test first exposed partial fallback admission, an oversized static workspace
 promise, a conflicting legacy device reserve, and a longer-history reservation
 stall. Runtime fixes and fast accounting regressions accompany the live result.
 Other hardware, precisions and configurations need their own qualification.
+
+After the soak, the normal systemd service was restored without fault injection.
+The original `pi --model ds41 --provider local-ds41 -p 'say hi'` command answered
+in **21.40 seconds** with complete fallback coverage, zero expert waits and zero
+swap. [Normal-service smoke report](evidence/serving-recovery-20261112/normal-service-smoke/report.json).

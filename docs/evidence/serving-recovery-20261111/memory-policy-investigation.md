@@ -219,3 +219,14 @@ Native parser/launcher tests also now keep concurrency=1 on the admitted paged
 engine and prefix-store protocol, rather than silently selecting the legacy
 single-sequence path. Four-slot behavior is unchanged by that parser correction;
 a dedicated one-slot live run has not yet been measured.
+
+### Qualification complete
+
+The second churn run passed 10 real coding turns over 637.87 seconds with
+914 demotions, 23.053 pooled decode TPS (22.64–23.41 per turn), complete fallback
+coverage, zero expert disk waits, zero loader failures and zero swap. Raw metrics
+show actual native routing and 19.23 GB of asynchronous expert loading/reclamation.
+The normal ds41-server service was restored with the unchanged user configuration.
+The original pi command (`pi --model ds41 --provider local-ds41 -p 'say hi'`)
+then returned `Hi!` in 21.40 seconds; fault injection was disabled and all fallback
+coverage/wait/swap checks passed. See the November 12 evidence reports.

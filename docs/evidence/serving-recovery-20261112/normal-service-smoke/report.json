@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "seconds": 21.400687822024338,
+  "baseline": {
+    "demand_loaded_bytes": 0,
+    "demand_loaded_groups": 0,
+    "demand_wait_count": 0,
+    "demand_wait_ns": 0,
+    "missing_groups": 0,
+    "ready": true,
+    "reason_code": 0,
+    "reclaimed_bytes": 0,
+    "reloaded_bytes": 0,
+    "total_groups": 7680
+  },
+  "expert_churn": {
+    "attempts": 0,
+    "demotions": 0,
+    "enabled": false,
+    "retirement_enqueued_bytes": 0,
+    "seed": 0,
+    "upgrade_requests": 0
+  },
+  "swap_bytes": 0
+}
