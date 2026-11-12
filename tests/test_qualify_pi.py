@@ -57,6 +57,28 @@ class PiAcceptanceTest(unittest.TestCase):
                 result = pi.performance_since('unit', 'cursor', 17, Path(directory) / 'log')
             self.assertEqual(result['decode_tps'], 20)
 
+    def test_unrelated_or_missing_request_logs_cannot_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            text = '[server] chat DONE abc ok=true in=100 out=40 finish=stop slot=0 prefill=1.0s decode=2.0s'
+            with patch.object(pi.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, stdout=text)):
+                with self.assertRaisesRegex(AssertionError, 'pi model responses'):
+                    pi.performance_since('unit', 'cursor', 17, Path(directory) / 'log', 2)
+
+    def test_independent_checks_accept_complete_solution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'calc.py').write_text(
+                'def add(a,b): return a+b\n'
+                'def clamp(v,lo,hi):\n'
+                '    if lo>hi: raise ValueError()\n'
+                '    return min(hi,max(lo,v))\n'
+                'def sum_nonnegative(v): return sum(x for x in v if x>=0)\n')
+            (root / 'test_calc.py').write_text(
+                'import unittest, calc\n'
+                'class TestCalc(unittest.TestCase):\n'
+                '    def test_add(self): self.assertEqual(calc.add(1,2),3)\n')
+            self.assertIn('Ran 1 test', pi.verify(root, 3))
+
     def test_client_timeout_is_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

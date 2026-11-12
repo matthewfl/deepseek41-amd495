@@ -16,6 +16,9 @@ of the earlier functionality. Tool execution and completed assistant messages
 are required; client errors, cancellation, empty test discovery and deadlines
 are failures.
 
+The test waits up to 600 seconds for `/health` before starting (`--ready-timeout`
+and `--server-url` configure this separately from per-prompt deadlines).
+
 Every turn must also achieve **at least 17 output tokens/second of decode**,
 aggregating its model requests as total output tokens divided by total decode
 seconds. The threshold is configurable with `--min-decode-tps`. This measures
@@ -27,8 +30,8 @@ the separate 64k-context performance benchmark.
 Performance evidence comes from completion records in the user service journal
 (`--journal-unit ds41-server`), using a fresh journal cursor before each prompt.
 Do not run other clients against the service during the test: their completion
-records would contaminate this measurement. Missing/failed completion records
-fail the test rather than silently skipping the performance assertion. Journal
+records would contaminate this measurement. The number of completion records must match the number of pi assistant
+responses. Missing/failed completion records fail the test rather than silently skipping the performance assertion. Journal
 timings have 0.1-second precision, so short generations are noisy. Inspect the
 individual request timings as well as the aggregate.
 

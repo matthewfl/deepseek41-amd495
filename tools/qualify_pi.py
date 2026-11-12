@@ -17,6 +17,7 @@ import signal
 import subprocess
 import sys
 import time
+from urllib.request import urlopen
 
 PROMPTS = (
     "Read calc.py. Fix add(a, b) to return their sum. Create test_calc.py using "
@@ -107,8 +108,10 @@ def validate_events(path):
     errors = [m for m in messages if m.get('stopReason') in ('error', 'aborted')]
     if errors:
         raise AssertionError(f'pi returned an error/aborted message: {errors}')
-    if not any(m.get('role') == 'assistant' for m in messages):
+    assistants = [m for m in messages if m.get('role') == 'assistant']
+    if not assistants:
         raise AssertionError('missing completed assistant message')
+    return len(assistants)
 
 
 def journal_cursor(unit):
@@ -121,7 +124,7 @@ def journal_cursor(unit):
     return match.group(1)
 
 
-def performance_since(unit, cursor, minimum, evidence):
+def performance_since(unit, cursor, minimum, evidence, expected_requests=None):
     # Run against an otherwise idle local service: unrelated client traffic would
     # contaminate these service-side measurements. Tool wall time is excluded.
     result = subprocess.run(['journalctl', '--user', '-u', unit,
@@ -141,6 +144,13 @@ def performance_since(unit, cursor, minimum, evidence):
             raise AssertionError('server request failed: ' + line)
         records.append(dict(id=identity, tokens=int(tokens), prefill_seconds=float(prefill),
                             decode_seconds=float(decode)))
+    if expected_requests is not None and len(records) != expected_requests:
+        raise AssertionError(f'{len(records)} server completions but {expected_requests} pi model responses; '
+                             'missing logs or concurrent client traffic')
+    for record in records:
+        if record['decode_seconds'] <= 0 or record['tokens'] <= 0:
+            raise AssertionError('completion lacks measurable output/decode timing')
+        record['decode_tps'] = record['tokens'] / record['decode_seconds']
     seconds = sum(r['decode_seconds'] for r in records)
     tokens = sum(r['tokens'] for r in records)
     if not records or seconds <= 0 or tokens <= 0:
@@ -154,6 +164,21 @@ def performance_since(unit, cursor, minimum, evidence):
     return measurements
 
 
+def wait_ready(url, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            with urlopen(url.rstrip('/') + '/health', timeout=2) as response:
+                if response.status == 200:
+                    return
+        except OSError:
+            pass
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('DS41 service did not become healthy before readiness deadline')
+        time.sleep(min(1, remaining))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -163,10 +188,14 @@ def main():
     parser.add_argument('--timeout', type=float, default=300, help='seconds per prompt')
     parser.add_argument('--min-decode-tps', type=float, default=17.0)
     parser.add_argument('--journal-unit', default='ds41-server')
+    parser.add_argument('--server-url', default='http://127.0.0.1:8142')
+    parser.add_argument('--ready-timeout', type=float, default=600)
     args = parser.parse_args()
+    if not math.isfinite(args.ready_timeout) or args.ready_timeout <= 0:
+        parser.error('--ready-timeout must be finite and positive')
     if not math.isfinite(args.min_decode_tps) or args.min_decode_tps <= 0:
         parser.error('--min-decode-tps must be finite and positive')
-    if args.timeout <= 0:
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('--timeout must be positive')
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
@@ -175,6 +204,8 @@ def main():
     (workspace / 'calc.py').write_text('def add(a, b):\n    return a - b\n')
     report = {'passed': False, 'turns': [], 'provider': args.provider, 'model': args.model}
     try:
+        print('Waiting for DS41 service readiness...', flush=True)
+        wait_ready(args.server_url, args.ready_timeout)
         for stage, prompt in enumerate(PROMPTS, 1):
             out, err = root / f'turn-{stage}.jsonl', root / f'turn-{stage}.stderr'
             command = [args.pi, '--provider', args.provider, '--model', args.model,
@@ -188,11 +219,11 @@ def main():
             report['turns'].append(turn)
             cursor = journal_cursor(args.journal_unit)
             turn['seconds'] = run_bounded(command, workspace, args.timeout, out, err)
-            validate_events(out)
+            expected_requests = validate_events(out)
             (root / f'turn-{stage}.checks.txt').write_text(verify(workspace, stage))
             turn['performance'] = performance_since(
                 args.journal_unit, cursor, args.min_decode_tps,
-                root / f'turn-{stage}.server.log')
+                root / f'turn-{stage}.server.log', expected_requests)
             turn['passed'] = True
             print(f'Turn {stage}: PASS ({turn["seconds"]:.2f}s)', flush=True)
         report['passed'] = True
