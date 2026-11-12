@@ -144,7 +144,7 @@ class ServerConfigTests(unittest.TestCase):
     def test_paged_checkpoint_retention_uses_admitted_capacity_not_decoder_count(self):
         # Two decoders need spare capture slots while their original prefix
         # checkpoints are still held; the native startup plan reserves eight.
-        for concurrency, slots in ((1, "1"), (2, "4"), (3, "6"), (4, "8")):
+        for concurrency, slots in ((1, "2"), (2, "4"), (3, "6"), (4, "8")):
             config = self.load('[model]\ncheckpoint="weights"\nprepared_model="prepared.gguf"\nmtp=false\n'
                                f'[server]\nconcurrency={concurrency}\n')
             command = config.command(ROOT / "build/server/ds41-server")
@@ -166,10 +166,9 @@ class ServerConfigTests(unittest.TestCase):
             command=prepared.command(Path('/server'))
             self.assertEqual(command[command.index('--max-concurrency')+1],str(concurrency))
             self.assertEqual(command[-2:],['--draft','/prepared/draft.gguf'])
-            # --draft does not select paged attention. Native parsing uses
-            # max_concurrency>1; serial MTP keeps the one-entry live alias.
+            # Every slot count uses the admitted paged prefix-store protocol.
             self.assertEqual(command[command.index('--prefix-cache-slots')+1],
-                             '1' if concurrency == 1 else str(2 * concurrency))
+                             str(2 * concurrency))
 
     def test_paged_strict_mtp_matches_candidate_launch_environment(self):
         import json

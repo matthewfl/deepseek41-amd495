@@ -100,11 +100,9 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         std::fprintf(stderr, "[server] chunk must not exceed context\n");
         return 2;
     }
-    backend.paged_attention = backend.max_concurrency > 1;
-    if (!backend.paged_attention && server.prefix_cache_cap > 1) {
-        std::fprintf(stderr, "[server] serial prefix reuse supports at most one live entry\n");
-        return 2;
-    }
+    // A one-slot server uses the same admitted engine and prefix-store
+    // protocol; concurrency is capacity, not an execution-path selector.
+    backend.paged_attention = true;
     if (backend.ds41_hilo_policy == Ds41HiloPolicy::ExperimentalQ12Hilo &&
         (backend.max_concurrency != 4 || !backend.draft_path)) {
         std::fprintf(stderr,"[server] experimental_q12_hilo requires --max-concurrency 4 and --draft\n");

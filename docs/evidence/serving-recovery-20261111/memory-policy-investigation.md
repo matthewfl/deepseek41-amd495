@@ -211,3 +211,11 @@ BEFORE checking materialization room. Keeping the old promise while waiting to
 admit a smaller new profile could otherwise wait forever with no optional owners
 to reclaim. A native bank/materialization-deficit regression checks this ordering
 without model weights or GPU work. The next full interactive churn run is pending.
+
+The second live run has confirmed 8k -> 16k workspace growth at 512 rows,
+complete fallback coverage, actual native routing, and more than 100 demotions
+with zero expert disk waits. The full duration/TPS qualification is still running.
+Native parser/launcher tests also now keep concurrency=1 on the admitted paged
+engine and prefix-store protocol, rather than silently selecting the legacy
+single-sequence path. Four-slot behavior is unchanged by that parser correction;
+a dedicated one-slot live run has not yet been measured.

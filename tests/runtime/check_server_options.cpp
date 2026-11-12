@@ -40,20 +40,19 @@ int main() {
     }
     ModelOptions serial;
     assert(parse({"server", "unused.gguf", "--prefix-cache-slots", "1"}, serial) == 0);
-    assert(!serial.bargs.paged_attention && serial.sconfig.agent_turn_cache);
+    assert(serial.bargs.paged_attention && !serial.sconfig.agent_turn_cache);
     assert(serial.sconfig.pflash_mode == ServerConfig::PflashMode::OFF);
     assert(!serial.bargs.remote_draft.enabled());
     ModelOptions draft;
     assert(parse({"server", "unused.gguf", "--draft", "prepared-mtp.gguf"}, draft) == 0);
     assert(draft.bargs.draft_path && *draft.bargs.draft_path == "prepared-mtp.gguf");
-    for (int concurrency:{2,3,4}) {
+    for (int concurrency:{1,2,3,4}) {
         ModelOptions concurrent;
         assert(parse({"server","unused.gguf","--draft","prepared-mtp.gguf","--max-concurrency",
                       std::to_string(concurrency)},concurrent)==0);
         assert(concurrent.bargs.paged_attention&&concurrent.bargs.draft_path);
     }
     for (const auto &args : std::vector<std::vector<std::string>>{
-             {"server", "unused.gguf", "--prefix-cache-slots", "2"},
              {"server", "unused.gguf", "--draft", ""},
              {"server", "unused.gguf", "--prefill-compression", "always"},
              {"server", "unused.gguf", "--remote-draft", "worker"},

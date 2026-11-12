@@ -148,7 +148,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     // This rewrites ServerConfig rather than rejecting the launch, which is
     // why it lives here and not in the gate.
     if (backend_cache.paged_attention) {
-        if (backend_execution.max_concurrency > 1 && sconfig.prefix_cache_cap > 0) {
+        if (backend_cache.paged_attention && sconfig.prefix_cache_cap > 0) {
             std::fprintf(stderr,
                          "[server] concurrent paged serving enables in-memory "
                          "prefix checkpoints and %s; the full-prefill cache stays disabled\n",
@@ -171,7 +171,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
     // adaptive paged engines share immutable pages; qwen4exp copies full-cache snapshots. Both use
     // the concurrent budget and no single-sequence superseded pruning.
     sconfig.concurrent_prefix_cache =
-        backend_execution.max_concurrency > 1 && sconfig.prefix_cache_cap > 0;
+        backend_cache.paged_attention && sconfig.prefix_cache_cap > 0;
 
     if (sconfig.agent_turn_cache && backend_cache.paged_attention) {
         std::fprintf(stderr, "[server] --agent-turn-cache is not yet supported with "
