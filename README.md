@@ -60,6 +60,8 @@ in the background while existing clients decode. Set `ttl_hours = 8` in `[cache]
 for shorter retention, or `directory = ""` to disable disk spill. Context capacity
 is a limit: physical KV storage grows with actual history rather than allocating
 the maximum upfront. [Cache settings and limits](docs/configuration.md#context-storage-and-continuation-caching).
+[Serving acceptance](docs/serving-acceptance.md) records the 1–10-client matrix,
+native restart restores, shared-head regression and coding-client checks.
 
 First startup prepares the official safetensors checkpoint; later starts reuse compatible artifacts. Preparation is locked and restartable. No separate quantizer checkout or experiment binary is needed. `--check` validates the schema only. Serving starts manually. An optional [systemd user service](docs/systemd.md) wraps the same launcher; on this machine it is installed for manual starts without boot enablement.
 

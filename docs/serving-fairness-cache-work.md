@@ -602,3 +602,19 @@ with the corrected native guard and all recent runtime changes (PID1206056).
 Watcher session29255 will run the shared-prefix phase after readiness; the earlier
 failed artifact is preserved separately. Final cleanup and merges still wait for
 that result.
+
+
+### Corrected shared-head native test passed (2026-11-12)
+
+The rebuilt service passed the permanent shared-prefix phase. A fresh system head
+was2473 tokens; the two overlapping questions restored that same RAM checkpoint,
+prefilled10 and9 new tokens and completed in5.03 and4.79 seconds. Peak active
+requests was2, and disk loads stayed0→0. The earlier failure remains preserved.
+The new server includes the address guard, RAM TTL and adoption-retry changes.
+
+All122 CPU tests pass in37.73 seconds. Functional validation is now complete for
+the recorded acceptance scope. docs/serving-acceptance.md consolidates thinking,
+fairness, native disk/RAM reuse, coding, capture, retention and limits. Remaining
+goal work is repository presentation, preserving experiments before removing
+unused branches/worktrees, and merging develop/master. No completion notification
+has been sent.
