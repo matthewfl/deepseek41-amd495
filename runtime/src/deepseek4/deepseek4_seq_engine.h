@@ -103,6 +103,9 @@ public:
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
     void reclaim_feature_headroom(size_t allocation_bytes = 0);
+    bool ensure_paged_capacity(uint64_t required_blocks);
+    void trim_idle_paged_capacity();
+    uint32_t paged_block_limit_ = 0;
     struct MtpSlot;
     bool mtp_configured() const;
     MtpSlot &ensure_mtp_slot(const StepInput &input, bool cohort);
@@ -162,7 +165,7 @@ public:
     std::shared_ptr<AdaptivePrefillStager> adaptive_stager_;
     std::shared_ptr<AdaptivePrefillCohortCoordinator> adaptive_prefill_cohort_;
     int adaptive_stager_slot_ = -1;
-    bool phase_prefill_active_ = false;
+    bool phase_prefill_active_ = false, phase_decode_due_ = false;
     uint64_t phase_prefill_entries_ = 0, phase_decode_entries_ = 0, phase_deferred_rows_ = 0;
 
     DeepSeek4Backend & b_;

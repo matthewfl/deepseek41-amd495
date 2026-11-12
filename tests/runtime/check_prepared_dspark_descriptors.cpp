@@ -75,6 +75,7 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
+            const bool operating = argc == 5 && std::string(argv[4]) == "--operating-four-metadata";
             const bool cohort128 = argc == 5 && (std::string(argv[4]) == "--startup-four-cohort-metadata" ||
                 std::string(argv[4]) == "--startup-four-cohort-128-metadata");
             const bool capture256 = argc == 5 && std::string(argv[4]) == "--startup-four-capture256-metadata";
@@ -83,7 +84,7 @@ int main(int argc, char **argv) {
                 (argc == 5 && std::string(argv[4]) == "--startup-four-capture128-metadata");
             const bool four128 = cohort128 || ar_capture128 || (argc == 5 && std::string(argv[4]) == "--startup-four-128-metadata");
             const int selected_prefill_rows = cohort128 || capture512 ? 512 : capture256 ? 256 : four128 ? 128 : 4096;
-            const bool four = four128 || (argc == 5 && std::string(argv[4]) == "--startup-four-metadata");
+            const bool four = operating || four128 || (argc == 5 && std::string(argv[4]) == "--startup-four-metadata");
             const bool startup = four || (argc == 5 && std::string(argv[4]) == "--startup-hip");
             const bool hip = !four && argc == 5 && (std::string(argv[4]) == "--hip" || startup);
             // Device metadata only in four-stream sizing mode: no stream, payload,
@@ -95,10 +96,26 @@ int main(int argc, char **argv) {
             PreparedModelDescriptorRequest request;
             request.slots = four ? 4 : 2;
             request.capture_layers = owner->drafter().capture_layer_ids;
-            request.max_context = four ? 401408 : 73728;
+            request.max_context = operating ? 460800 : four ? 401408 : 73728;
+            request.images = operating;
             request.physical_blocks = request.slots * ((request.max_context + 127) / 128);
             request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
             auto target = PreparedModelDescriptors::load(argv[3], argv[2], request);
+            if (operating) {
+                for(uint32_t history=8192;;) {
+                    for(int rows:{512,256,128}) {
+                        const auto plan=size_startup_execution_working_set(*target,*owner,buft,rows,false,history);
+                        std::printf("Operating history=%u rows=%d complete=%d floor=%llu kernel=%llu reason=%s\n",
+                            history,rows,int(plan.complete),(unsigned long long)plan.execution_floor,
+                            (unsigned long long)plan.kernel_pool_bytes,plan.reason.c_str());
+                        assert(plan.complete);
+                    }
+                    if(history>=request.max_context)break;
+                    history=uint32_t(std::min<uint64_t>(request.max_context,uint64_t(history)*2));
+                }
+                std::printf("PASS all 450k-context operating history proofs; metadata only, no weights or GPU execution\n");
+                return 0;
+            }
             if (four) {
                 const auto metadata = inspect_dspark_startup_metadata(argv[1], buft);
                 std::printf("Four-stream immutable MTP bytes=%llu context=%u slots=%u blocks=%u\n",

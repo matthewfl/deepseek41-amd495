@@ -333,13 +333,19 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         uint32_t table_stride)
     : prefix_store_(backend.w_.adaptive_runtime?backend.w_.adaptive_runtime->owner_metadata_pool()->resource():std::pmr::get_default_resource()),
       b_(backend), pool_(pool), slots_(pool, max_ctx),
-      offload_(slots_, pool, backend.backend_, ds4_paged_kv_planes(backend.paged_cache_)),
+      // Adaptive cache migration invalidates tensor addresses. Its legacy
+      // pageable offloader is disabled and must not retain stale plane pointers.
+      offload_(slots_, pool, backend.backend_, backend.w_.adaptive_runtime
+          ? std::vector<PagedKvTensor>{} : ds4_paged_kv_planes(backend.paged_cache_)),
       stride_(table_stride),
       host_tables_((size_t)pool.max_sequences() * table_stride, -1),
       reserve_growth_((size_t)pool.max_sequences(), 0),
       slot_has_images_((size_t)pool.max_sequences(), 0) {
     adaptive_paged_=bool(b_.w_.adaptive_runtime);
     if(adaptive_paged_) {
+        if (!plan_deepseek4_paged_pool_blocks(uint32_t(max_ctx),pool.max_sequences(),
+                b_.cfg_.kv_pool_tokens>0?uint64_t(b_.cfg_.kv_pool_tokens):0,paged_block_limit_))
+            throw std::invalid_argument("invalid dynamic paged capacity limit");
         if(pool.max_sequences()>4 || b_.moe_hybrid_)
             throw std::invalid_argument("adaptive paged profile supports local 1..4 slots");
 #if defined(GGML_USE_HIP)
@@ -410,6 +416,47 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
 #endif
     }
 }
+bool DeepSeek4SeqEngine::ensure_paged_capacity(uint64_t required_blocks) {
+    if (!adaptive_paged_ || required_blocks<=pool_.physical_block_count()) return true;
+    if (required_blocks>paged_block_limit_) return false;
+    // Geometric growth amortizes migration. Context capacity and all existing
+    // page IDs stay fixed; only graph borrowers and backing buffers change.
+    const uint32_t target=uint32_t(std::min<uint64_t>(paged_block_limit_,
+        std::max<uint64_t>(required_blocks,uint64_t(pool_.physical_block_count())*2)));
+    ggml_backend_synchronize(b_.backend_);
+    deepseek4_release_runtime_graphs(b_.w_);
+    try {
+        if (!resize_deepseek4_paged_cache(b_.backend_,b_.w_,target,b_.paged_cache_)) return false;
+    } catch (const std::bad_alloc &) {
+        return false; // Preserve the current buffer and retry after reclamation.
+    }
+    std::fprintf(stderr,"[ds41-kv-growth] physical_blocks=%u limit_blocks=%u bytes=%llu\n",
+        target,paged_block_limit_,(unsigned long long)b_.paged_cache_.plan.total_persistent_bytes);
+    return true;
+}
+
+void DeepSeek4SeqEngine::trim_idle_paged_capacity() {
+    if (!adaptive_paged_ || has_active_requests()) return;
+    // Never move live page IDs. Retained prefix leases determine the physical
+    // high-water mark; dropping a cold lease makes its tail reclaimable.
+    constexpr uint64_t quantum=64; // 8192-token allocation chunks
+    const uint64_t minimum=pool_.minimum_physical_blocks();
+    const uint32_t target=uint32_t(std::min<uint64_t>(paged_block_limit_,
+        std::max<uint64_t>(quantum,(minimum+quantum-1)/quantum*quantum)));
+    if (uint64_t(target)*2>pool_.physical_block_count()) return;
+    try {
+        ggml_backend_synchronize(b_.backend_);
+        deepseek4_release_runtime_graphs(b_.w_);
+        if(resize_deepseek4_paged_cache(b_.backend_,b_.w_,target,b_.paged_cache_))
+            std::fprintf(stderr,"[ds41-kv-shrink] physical_blocks=%u retained_page_floor=%llu bytes=%llu\n",
+                target,(unsigned long long)minimum,(unsigned long long)b_.paged_cache_.plan.total_persistent_bytes);
+    } catch (const std::exception &error) {
+        // Idle retirement also runs from admission-scope cleanup: optional
+        // shrinking must not throw through a destructor on metadata OOM.
+        std::fprintf(stderr,"[ds41-kv-shrink] deferred=%s\n",error.what());
+    }
+}
+
 bool DeepSeek4SeqEngine::has_active_requests() const {
     // A cancelled slot can leave a child owning GPU buffers until its fence retires.
     if (staged_pass_ || (adaptive_stager_ && adaptive_stager_->waiting_for_retired_payloads())) return true;
@@ -439,6 +486,7 @@ void DeepSeek4SeqEngine::release_adaptive_activity_if_idle() {
     adaptive_activity_.release_if_idle(active,[this]{
         ggml_backend_synchronize(b_.backend_);
         mtp_round_scratch_.reset();
+        trim_idle_paged_capacity();
         // Cached cohort graphs retain slices of this one admitted owner bank.
         // Reuse it across idle periods rather than allocating a second bank
         // while those graph references still keep the first one pinned.
@@ -581,6 +629,22 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         return refused;
     }
 #endif
+    if(adaptive_paged_ && !prompt.empty() && prompt.size()<=size_t(slots_.max_context()) &&
+            pool_.active_sequence_count()<pool_.max_sequences()) {
+        const uint64_t page=pool_.block_size();
+        const uint64_t prompt_capacity=std::min<uint64_t>(slots_.max_context(),prompt.size()+page);
+        uint64_t additional=(prompt_capacity+page-1)/page;
+        if(prefix && prefix->valid())additional-=std::min<uint64_t>(additional,prefix->tokens()/page);
+        const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
+        // Existing decoders get first claim on next-page reserves. A retained
+        // prefix's private tail and checkpoint publication need spare pages too.
+        const uint64_t required=used+additional+2*pool_.active_sequence_count()+1;
+        if (!ensure_paged_capacity(std::min<uint64_t>(required,paged_block_limit_))) {
+            AdmitResult refused;refused.status=AdmitStatus::busy;
+            refused.error="KV growth awaits physical workspace headroom";
+            return refused;
+        }
+    }
     AdmitResult result = slots_.admit(
         request_id, prompt, sampler,prefix,copy);
     if (result.status != AdmitStatus::admitted) return result;
@@ -1033,13 +1097,36 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     }
     if (inputs.empty() && plan.prefills.empty()) return result;
 
+    if(adaptive_paged_) {
+        const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
+        const uint64_t required=std::min<uint64_t>(paged_block_limit_,used+2*slots_.slot_count());
+        if(!ensure_paged_capacity(required)) {
+            result.awaiting_owned_work=true;
+            for(const auto &input:plan.decode){DecodeOutput out;out.slot=input.slot;out.deferred=true;result.decode.push_back(std::move(out));}
+            for(const auto &slice:plan.prefills){PrefillOutput out;out.slot=slice.slot;result.prefills.push_back(std::move(out));}
+            return result;
+        }
+    }
+
+    bool decode_only_quantum=false;
     if(b_.w_.admitted_cohort_phase_handoff && adaptive_stager_) {
         const bool bulk_pending=adaptive_stager_slot_>=0 || adaptive_stager_->waiting_for_retired_payloads() ||
             std::any_of(pending_images_.begin(),pending_images_.end(),[](const auto &pending) {
                 return pending.adaptive_bulk && pending.staged.error.empty() &&
                     pending.staged.done<pending.staged.prefix;
             });
-        if(bulk_pending) {
+        // The normal profile admits one resumable stager alongside decode.
+        // The legacy packed-cohort profile has a different ownership proof;
+        // do not assume its four private payloads fit that same overlap.
+        const bool serial_yield=bulk_pending && phase_decode_due_ && !inputs.empty() &&
+            !(adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active());
+        if(serial_yield) {
+            adaptive_stager_->suspend_graphs_for_decode();
+            deepseek4_release_runtime_graphs(b_.w_);
+            phase_prefill_active_=false;phase_decode_due_=false;
+            decode_only_quantum=true;++phase_decode_entries_;
+            std::fprintf(stderr,"[ds41-phase-handoff] phase=decode resumable_prefill=1 decoders=%zu\n",inputs.size());
+        } else if(bulk_pending) {
             result.awaiting_owned_work=plan.prefills.empty();
             if(!phase_prefill_active_) {
                 ggml_backend_synchronize(b_.backend_);
@@ -1052,6 +1139,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             // state of decoders are untouched. Cancellation still reaches the
             // scheduler after every bounded asynchronous prefill slice.
             advance_pending_images(false,true);
+            phase_decode_due_=!inputs.empty();
             for(const auto &input:plan.decode) {
                 DecodeOutput output;output.slot=input.slot;output.deferred=true;
                 result.decode.push_back(std::move(output));++phase_deferred_rows_;
@@ -1069,7 +1157,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             }
             return result;
         }
-        if(phase_prefill_active_) {
+        if(!bulk_pending)phase_decode_due_=false;
+        if(phase_prefill_active_ && !decode_only_quantum) {
             ggml_backend_synchronize(b_.backend_);
             // reset() already retired all stager/cache owners. The shared
             // model allocator/selection and layer-major graph owners need an
@@ -1105,7 +1194,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         }
     }
 
-    if (!pending_images_.empty()) {
+    if (!pending_images_.empty() && !decode_only_quantum) {
         bool idle = inputs.empty();
         for (const PrefillSlice & slice : plan.prefills) idle = idle && pending_image(slice.slot);
         advance_pending_images(!inputs.empty(), idle);

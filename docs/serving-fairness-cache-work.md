@@ -141,3 +141,54 @@ and aligned cone fixtures pass when graph scratch is retired between layers;
 continued logits remain within their existing numerical gates. This verifies
 resumption after retirement, not yet actual prefill/decode interleaving. Evidence:
 `docs/evidence/serving-fairness-cache-20261112/kv/`.
+
+## First live fair-serving qualification
+
+The normal adaptive profile now alternates one bounded prefill-layer slice with
+a decode quantum when existing decoders are present. Each handoff retires graph
+scratch and preserves the stager's private state. The legacy packed-cohort
+profile still needs its separate overlap ownership proof; this does not claim
+that every prefill topology or queued-client preemption is implemented.
+
+`tools/qualify_fair_serving.py` starts an anchor decoder, then releases seeded
+new clients after its first real payload. One newcomer has a longer prompt. It
+records every generated-payload timestamp, excludes SSE heartbeats, fails on
+missing completion or excessive per-client output gaps, and requires observed
+anchor progress during a newcomer's queue/prefill interval. Unit tests verify
+that aggregate completion and heartbeats cannot hide starvation.
+
+Live configuration: four slots, context 460800, vision and MTP retained, balanced
+hardware mode, native activation precision. The initial text scenarios passed:
+
+| Clients | Largest output-event gap | Longest first-output wait |
+| --- | ---: | ---: |
+| 1 | 0.224 s | 3.65 s |
+| 2 | 0.323 s | 15.11 s |
+| 4 | 0.428 s | 23.88 s |
+| 6 | 0.477 s | 37.33 s |
+| 10 | 0.506 s | 60.95 s |
+
+These are short-output, seeded staggered text scenarios, not proof of fairness
+for arbitrarily long generations, coding tools or persistent disk caches. First
+output latency remains substantial. Raw reports are under
+`docs/evidence/serving-fairness-cache-20261112/live/`. Both Chat Completions and
+Responses also returned HTTP 400 for invalid thinking efforts in live checks;
+`/props` advertises numeric budgets 1–100 and supported aliases.
+
+Canonical KV now starts at the operating history instead of maximum configured
+context; admission and decode can grow physical backing geometrically, preserving
+live page IDs. A larger live growth test is still running. Idle tail trimming
+has been added and builds, but is not in the currently running qualification
+binary yet. The workspace reservation still conservatively includes maximum
+KV capacity: dynamically returning that reservation to optional experts remains
+necessary, along with async spill/restore and TTL/chunked prefix transport.
+
+The larger live test has now completed: a 38206-token prompt triggered growth
+to 512 physical pages (230785024 tensor bytes) under the unchanged 14400-page
+maximum. Both streams completed and the anchor made progress during prefill.
+Its largest payload gap was 9.901 s, however: metadata sizing for the new 65536
+history class ran on the serving thread for about ten seconds. This is a real
+fairness latency defect despite narrowly passing the harness's 10 s gate.
+Startup preparation now covers every geometric history class through the
+configured maximum; its metadata-only full-range test and a live requalification
+are pending. Avoid claiming that the gap is fixed until those checks pass.

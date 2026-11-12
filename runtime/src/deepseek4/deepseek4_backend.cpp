@@ -3733,8 +3733,17 @@ bool DeepSeek4Backend::init() {
         if (!plan_deepseek4_paged_pool_blocks(
                 (uint32_t)max_ctx, (uint32_t)cfg_.max_concurrency,
                 cfg_.kv_pool_tokens > 0 ? (uint64_t)cfg_.kv_pool_tokens : 0,
-                physical_blocks) ||
-            !create_deepseek4_paged_cache(
+                physical_blocks)) return false;
+        // The limit remains configured max_ctx, but physical KV begins at the
+        // admitted operating history and grows under the serialized engine.
+        if (adaptive_paged && w_.admitted_history_ceiling) {
+            uint32_t initial_blocks = 0;
+            if (!plan_deepseek4_paged_pool_blocks(
+                    std::min<uint32_t>(max_ctx,w_.admitted_history_ceiling),
+                    uint32_t(cfg_.max_concurrency),0,initial_blocks)) return false;
+            physical_blocks = std::min(physical_blocks,initial_blocks);
+        }
+        if (!create_deepseek4_paged_cache(
                 backend_, w_, (uint32_t)cfg_.max_concurrency,
                 (uint32_t)max_ctx, physical_blocks, paged_cache_)) {
             std::fprintf(stderr,
@@ -3898,18 +3907,24 @@ bool DeepSeek4Backend::init() {
     }
     image_capable_ = lazy_vision_ || vision_ != nullptr;
     // These are payload-free allocation proofs, not GPU graph captures.
-    // Prepare the initial/adjacent history classes before accepting requests
-    // so ordinary tool continuations do not pay multi-second metadata sizing.
+    // Prepare every geometric history class before accepting requests. A
+    // previously unseen long prompt must not stop unrelated decoders while
+    // the owner thread sizes allocation metadata for several seconds.
     if (w_.adaptive_runtime && w_.admitted_history_ceiling && !cfg_.draft_path.empty()) {
         try {
             const auto initial = w_.admitted_history_ceiling;
-            const auto next = uint32_t(std::min(uint64_t(cfg_.max_ctx),uint64_t(initial)*2));
+            std::vector<uint32_t> histories;
+            for(uint32_t history=initial;;) {
+                histories.push_back(history);
+                if(history>=uint32_t(cfg_.max_ctx))break;
+                history=uint32_t(std::min(uint64_t(cfg_.max_ctx),uint64_t(history)*2));
+            }
             std::vector<int> rows{w_.admitted_prefill_max_rows};
             for (int row : {512,256,128}) if (row < w_.admitted_prefill_max_rows) rows.push_back(row);
-            for (auto history : {initial,next}) for (int row : rows)
+            for (auto history : histories) for (int row : rows)
                 (void)size_operating_workspace(history,row);
-            std::fprintf(stderr,"[ds41-workspace-profile-cache] initial=%u next=%u profiles=%zu payload_free=1\n",
-                initial,next,operating_profiles_.size());
+            std::fprintf(stderr,"[ds41-workspace-profile-cache] initial=%u maximum=%u histories=%zu profiles=%zu payload_free=1\n",
+                initial,histories.back(),histories.size(),operating_profiles_.size());
         } catch (const std::exception &error) {
             std::fprintf(stderr,"[ds41-workspace-profile-cache] failed: %s\n",error.what());
             return false;

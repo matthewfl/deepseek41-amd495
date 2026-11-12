@@ -1,0 +1,57 @@
+Nov 12 13:54:16 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000000 format=chat stream=true prompt_tokens=45 max_tokens=96 live=0 parallel
+Nov 12 13:54:26 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000000 ok=true in=45 out=96 9.4s 10.2 tok/s finish=length slot=0 prefill=3.642s decode=5.790s(16.6tok/s) parallel
+Nov 12 13:54:26 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000001 format=chat stream=true prompt_tokens=45 max_tokens=96 live=0 parallel
+Nov 12 13:54:29 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000002 format=chat stream=true prompt_tokens=2092 max_tokens=96 live=1 parallel
+Nov 12 13:54:29 MFL-GMK ds41-server[1184604]: [ds41-bulk-prefill] restored_tokens=0 new_tokens=2091 rows=1280
+Nov 12 13:54:41 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000001 ok=true in=45 out=96 15.0s 6.4 tok/s finish=length slot=0 prefill=3.202s decode=11.774s(8.2tok/s) parallel
+Nov 12 13:54:50 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000002 ok=true in=2092 out=96 21.2s 4.5 tok/s finish=length slot=1 prefill=14.996s decode=6.155s(15.6tok/s) parallel
+Nov 12 13:55:10 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000003 format=chat stream=true prompt_tokens=45 max_tokens=64 live=0 parallel
+Nov 12 13:55:14 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000004 format=chat stream=true prompt_tokens=45 max_tokens=64 live=1 parallel
+Nov 12 13:55:14 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000005 format=chat stream=true prompt_tokens=45 max_tokens=64 live=2 parallel
+Nov 12 13:55:14 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000006 format=chat stream=true prompt_tokens=2092 max_tokens=64 live=3 parallel
+Nov 12 13:55:14 MFL-GMK ds41-server[1184604]: [ds41-bulk-prefill] restored_tokens=0 new_tokens=2091 rows=1280
+Nov 12 13:55:25 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000003 ok=true in=45 out=64 14.7s 4.3 tok/s finish=length slot=0 prefill=3.477s decode=11.255s(5.7tok/s) parallel
+Nov 12 13:55:41 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000004 ok=true in=45 out=64 26.9s 2.4 tok/s finish=length slot=1 prefill=16.612s decode=10.337s(6.2tok/s) parallel
+Nov 12 13:55:42 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000006 ok=true in=2092 out=64 27.7s 2.3 tok/s finish=length slot=3 prefill=16.630s decode=11.027s(5.8tok/s) parallel
+Nov 12 13:55:44 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000005 ok=true in=45 out=64 30.0s 2.1 tok/s finish=length slot=2 prefill=23.711s decode=6.270s(10.2tok/s) parallel
+Nov 12 13:55:44 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000009 format=chat stream=true prompt_tokens=45 max_tokens=64 live=0 parallel
+Nov 12 13:55:47 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000a format=chat stream=true prompt_tokens=2092 max_tokens=64 live=1 parallel
+Nov 12 13:55:47 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000b format=chat stream=true prompt_tokens=45 max_tokens=64 live=2 parallel
+Nov 12 13:55:47 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000c format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:55:47 MFL-GMK ds41-server[1184604]: [ds41-bulk-prefill] restored_tokens=0 new_tokens=2091 rows=1280
+Nov 12 13:55:58 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000009 ok=true in=45 out=64 14.1s 4.5 tok/s finish=length slot=0 prefill=3.211s decode=10.895s(5.9tok/s) parallel
+Nov 12 13:55:58 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000d format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:56:17 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000c ok=true in=45 out=64 29.4s 2.2 tok/s finish=length slot=3 prefill=16.821s decode=12.573s(5.1tok/s) parallel
+Nov 12 13:56:17 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000e format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:56:17 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000b ok=true in=45 out=64 30.0s 2.1 tok/s finish=length slot=2 prefill=16.821s decode=13.161s(4.9tok/s) parallel
+Nov 12 13:56:18 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000a ok=true in=2092 out=64 30.6s 2.1 tok/s finish=length slot=1 prefill=17.148s decode=13.437s(4.8tok/s) parallel
+Nov 12 13:56:25 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000d ok=true in=45 out=64 27.0s 2.4 tok/s finish=length slot=0 prefill=20.763s decode=6.230s(10.3tok/s) parallel
+Nov 12 13:56:29 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000e ok=true in=45 out=64 11.7s 5.5 tok/s finish=length slot=3 prefill=7.970s decode=3.718s(17.2tok/s) parallel
+Nov 12 13:56:29 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000000f format=chat stream=true prompt_tokens=45 max_tokens=64 live=0 parallel
+Nov 12 13:56:32 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000010 format=chat stream=true prompt_tokens=2091 max_tokens=64 live=1 parallel
+Nov 12 13:56:32 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000011 format=chat stream=true prompt_tokens=45 max_tokens=64 live=2 parallel
+Nov 12 13:56:32 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000012 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:56:32 MFL-GMK ds41-server[1184604]: [ds41-bulk-prefill] restored_tokens=0 new_tokens=2090 rows=1280
+Nov 12 13:56:43 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000000f ok=true in=45 out=64 14.3s 4.5 tok/s finish=length slot=0 prefill=3.267s decode=11.020s(5.8tok/s) parallel
+Nov 12 13:56:43 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000013 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:02 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000011 ok=true in=45 out=64 30.1s 2.1 tok/s finish=length slot=2 prefill=16.994s decode=13.135s(4.9tok/s) parallel
+Nov 12 13:57:02 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000014 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:03 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000012 ok=true in=45 out=64 30.8s 2.1 tok/s finish=length slot=3 prefill=16.994s decode=13.798s(4.6tok/s) parallel
+Nov 12 13:57:03 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000015 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:03 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000010 ok=true in=2091 out=64 31.2s 2.0 tok/s finish=length slot=1 prefill=17.322s decode=13.909s(4.6tok/s) parallel
+Nov 12 13:57:03 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000016 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:12 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000013 ok=true in=45 out=64 29.0s 2.2 tok/s finish=length slot=0 prefill=21.795s decode=7.218s(8.9tok/s) parallel
+Nov 12 13:57:12 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000017 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:24 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000014 ok=true in=45 out=64 22.2s 2.9 tok/s finish=length slot=2 prefill=10.022s decode=12.166s(5.3tok/s) parallel
+Nov 12 13:57:24 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000018 format=chat stream=true prompt_tokens=45 max_tokens=64 live=3 parallel
+Nov 12 13:57:26 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000015 ok=true in=45 out=64 22.8s 2.8 tok/s finish=length slot=3 prefill=10.070s decode=12.714s(5.0tok/s) parallel
+Nov 12 13:57:27 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000016 ok=true in=45 out=64 23.6s 2.7 tok/s finish=length slot=1 prefill=10.579s decode=13.002s(4.9tok/s) parallel
+Nov 12 13:57:33 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000017 ok=true in=45 out=64 21.5s 3.0 tok/s finish=length slot=0 prefill=15.256s decode=6.260s(10.2tok/s) parallel
+Nov 12 13:57:37 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000018 ok=true in=45 out=64 12.2s 5.2 tok/s finish=length slot=2 prefill=8.662s decode=3.556s(18.0tok/s) parallel
+Nov 12 13:58:05 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_0000000000000019 format=chat stream=true prompt_tokens=45 max_tokens=64 live=0 parallel
+Nov 12 13:58:08 MFL-GMK ds41-server[1184604]: [server] chat START chatcmpl_000000000000001a format=chat stream=true prompt_tokens=38206 max_tokens=64 live=1 parallel
+Nov 12 13:58:08 MFL-GMK ds41-server[1184604]: [ds41-kv-growth] physical_blocks=512 limit_blocks=14400 bytes=230785024
+Nov 12 13:58:18 MFL-GMK ds41-server[1184604]: [ds41-workspace-growth] history=65536 rows=512 capacity=14493880320 baseline_preserved=1
+Nov 12 13:58:18 MFL-GMK ds41-server[1184604]: [ds41-bulk-prefill] restored_tokens=0 new_tokens=38205 rows=512
+Nov 12 13:58:23 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_0000000000000019 ok=true in=45 out=64 18.6s 3.4 tok/s finish=length slot=0 prefill=3.432s decode=15.217s(4.2tok/s) parallel
+Nov 12 14:00:24 MFL-GMK ds41-server[1184604]: [server] chat DONE chatcmpl_000000000000001a ok=true in=38206 out=64 135.9s 0.5 tok/s finish=length slot=1 prefill=131.995s decode=3.926s(16.3tok/s) parallel
