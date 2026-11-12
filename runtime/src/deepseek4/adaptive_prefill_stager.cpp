@@ -520,6 +520,16 @@ void AdaptivePrefillStager::start_engram_read(int first_layer) {
         return;
     }
 }
+void AdaptivePrefillStager::suspend_graphs_for_decode() {
+    if (layer_prepared_ || cache_.layer_major_band || band_.preferred_version_lease)
+        throw std::logic_error("cannot suspend an unfinished prefill layer");
+    if (!cache_live_) return;
+    ggml_backend_synchronize(backend_);
+    // Do not release_cache_graphs(): it deletes the selection store required
+    // by later layers in this same chunk. Retry retirement keeps that store.
+    deepseek4_release_retry_scratch(cache_, nullptr);
+}
+
 AdaptivePrefillStager::Progress AdaptivePrefillStager::step(bool decoders, std::string &error) {
     if (layer_prepared_) throw std::logic_error("serial step cannot consume a cohort boundary");
     return step_impl(decoders, error, nullptr);

@@ -89,7 +89,12 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
   need(bool(peer_admission),"conepeerreservation");
  }
 
- int steps=0;for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(p==AdaptivePrefillStager::Progress::Complete)break;need(++steps<32,"coneboundedsteps");}
+ const bool suspend = std::getenv("DS41_CONE_SUSPEND") != nullptr;
+ int suspensions=0;
+ int steps=0;for(;;){auto p=executor->step(decoders,error);if(p==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(p==AdaptivePrefillStager::Progress::Complete)break;
+  if(suspend){executor->suspend_graphs_for_decode();++suspensions;}
+  need(++steps<32,"coneboundedsteps");}
+ if(suspend){need(suspensions>layers,"conesuspendcrosseschunkboundary");printf("PASS suspended prefill graphs at %d layer boundaries; KV/selection/journals retained\n",suspensions);}
  auto*actual=executor->completed_cache();need(actual,"conecompletedcache");
   if(large)need(peer_retirements==2&&!peer_admission,"conebeginplusforcedretrypeerretirement");
  if(large){

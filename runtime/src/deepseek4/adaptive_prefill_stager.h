@@ -54,6 +54,10 @@ class AdaptivePrefillStager {
                const DeepSeek4PagedTargetCapturePlan *capture = nullptr,
                AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {});
     Progress step(bool decoders, std::string &error);
+    // Owner-thread yield after a completed layer. Retire reproducible graph
+    // scratch while preserving private HC, KV, selection and journal state.
+    // Never use while a cohort boundary is prepared but unfinished.
+    void suspend_graphs_for_decode();
     DeepSeek4Cache *completed_cache() noexcept { return complete_ ? &cache_ : nullptr; }
     DeepSeek4Cache *checkpoint_cache() noexcept { return checkpoint_ready_?&cache_:nullptr; }
     int completed_tokens() const noexcept { return position_; }
