@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 #include <limits>
@@ -355,6 +356,60 @@ bool create_deepseek4_paged_cache(ggml_backend_t backend,
     out.buf = ggml_backend_alloc_ctx_tensors(out.ctx, backend);
     if (!out.buf) { free_deepseek4_paged_cache(out); return false; }
     ggml_backend_buffer_clear(out.buf, 0);
+    return true;
+}
+
+bool resize_deepseek4_paged_cache(ggml_backend_t backend, const DeepSeek4Weights &w,
+                                 uint32_t blocks, DeepSeek4PagedCache &cache) {
+    if (!backend || !cache.buf || !cache.pool || !blocks ||
+        uint64_t(blocks) * DS4_PAGE_TOKENS > UINT32_MAX ||
+        blocks < cache.pool->minimum_physical_blocks()) return false;
+    if (blocks == cache.plan.physical_blocks) return true;
+    ggml_backend_synchronize(backend);
+    deepseek4_release_paged_gathered_runtime(cache);
+    DeepSeek4PagedCache replacement;
+    struct Cleanup {
+        DeepSeek4PagedCache &cache;
+        ~Cleanup() { free_deepseek4_paged_cache(cache); }
+    } cleanup{replacement};
+    if (!create_deepseek4_paged_cache(backend, w, cache.plan.slots,
+                                     cache.plan.max_ctx, blocks, replacement)) return false;
+    auto copy = [&](ggml_tensor *src, ggml_tensor *dst) {
+        if (!src || !dst) return src == dst;
+        const size_t bytes = std::min(ggml_nbytes(src), ggml_nbytes(dst));
+#if defined(LUCE_BACKEND_HIP)
+        // Direct device copy only: no hidden pageable staging allocation.
+        auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
+        return hipMemcpyAsync(dst->data, src->data, bytes,
+                              hipMemcpyDeviceToDevice, stream) == hipSuccess;
+#else
+        if (!ggml_backend_buffer_is_host(src->buffer) ||
+            !ggml_backend_buffer_is_host(dst->buffer)) return false;
+        std::memcpy(dst->data, src->data, bytes);
+        return true;
+#endif
+    };
+    for (size_t il = 0; il < cache.layers.size(); ++il) {
+        const auto &src = cache.layers[il];
+        auto &dst = replacement.layers[il];
+        if (!copy(src.raw_kv, dst.raw_kv) || !copy(src.comp_kv, dst.comp_kv) ||
+            !copy(src.index_comp_kv, dst.index_comp_kv) ||
+            !copy(src.attn_compressor.state_kv, dst.attn_compressor.state_kv) ||
+            !copy(src.attn_compressor.state_score, dst.attn_compressor.state_score) ||
+            !copy(src.indexer_compressor.state_kv, dst.indexer_compressor.state_kv) ||
+            !copy(src.indexer_compressor.state_score, dst.indexer_compressor.state_score)) {
+            ggml_backend_synchronize(backend);
+            return false;
+        }
+    }
+    ggml_backend_synchronize(backend);
+    // Do not replace the pool: prefix leases and slot managers reference its
+    // identity. All payload migration is complete before capacity publication.
+    if (cache.pool->resize_physical_blocks(blocks) != PagedKvStatus::Ok) return false;
+    std::swap(cache.ctx, replacement.ctx);
+    std::swap(cache.buf, replacement.buf);
+    std::swap(cache.plan, replacement.plan);
+    cache.layers.swap(replacement.layers);
     return true;
 }
 

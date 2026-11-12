@@ -119,3 +119,25 @@ and verifies the smaller physical cache allocation. Admission retains private
 KV, selection and transport owners across a future decode yield; only graph
 arenas may share phase capacity. This is preparation for fair interleaving, not
 evidence that fair interleaving or dynamic canonical KV is complete.
+
+## KV growth and prefill suspension component evidence
+
+The page allocator can now grow/shrink its capacity without changing pool
+identity, live page IDs, prefix leases or sequence handles. Shrink refuses to
+remove any referenced page, including private reservations and rollback pages.
+The prefix-page and concurrent-slot CPU tests pass.
+
+A fenced physical KV resize helper migrates raw, compressed, index and compressor
+planes to a replacement backend buffer, preserves Engram history and the original
+pool object, and retires gathered graphs before replacing tensor addresses.
+Its synthetic HIP test passes repeated growth/shrink with byte-exact payloads
+and live shared prefixes. This reallocation needs temporary headroom for both
+buffers; it is not yet wired into automatic serving admission or reclamation.
+External graph borrowers must also be retired by that integration.
+
+The stager now exposes a layer-boundary graph suspension method which retains
+its private KV, HC, selection store and provenance journals. Both thin (129-row)
+and aligned cone fixtures pass when graph scratch is retired between layers;
+continued logits remain within their existing numerical gates. This verifies
+resumption after retirement, not yet actual prefill/decode interleaving. Evidence:
+`docs/evidence/serving-fairness-cache-20261112/kv/`.

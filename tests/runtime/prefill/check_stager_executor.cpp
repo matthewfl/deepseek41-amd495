@@ -32,6 +32,61 @@ static void check(int ratio,int hot){
  ds41_fixture::initialize_random_target(w, backend, ratio, hot, ptr);
  auto &L = w.layers[0];
 
+ if(std::getenv("DS41_PAGED_RESIZE_FIXTURE")) {
+  DeepSeek4PagedCache cache;
+  need(create_deepseek4_paged_cache(backend,w,2,1024,2,cache),"resizeinitialcache");
+  auto *pool=cache.pool.get();
+  PagedKvSequenceHandle handle;
+  need(pool->acquire_reserved(901,256,handle)==PagedKvStatus::Ok,"resizeadmission");
+  need(bool(pool->append(handle,256)),"resizeappend");
+  PagedKvPrefix prefix;
+  PagedKvPrefixCopy copy;
+  need(pool->retain_prefix(handle,256,prefix,copy)==PagedKvStatus::Ok,"resizeprefix");
+  auto tensors=[](DeepSeek4PagedCache &c){
+   std::vector<ggml_tensor*> out;
+   for(auto &l:c.layers)for(auto *t:{l.raw_kv,l.comp_kv,l.index_comp_kv,
+       l.attn_compressor.state_kv,l.attn_compressor.state_score,
+       l.indexer_compressor.state_kv,l.indexer_compressor.state_score})if(t)out.push_back(t);
+   return out;
+  };
+  std::vector<std::vector<uint8_t>> original;
+  for(auto *t:tensors(cache)){
+   original.emplace_back(ggml_nbytes(t));auto &bytes=original.back();
+   for(size_t i=0;i<bytes.size();++i)bytes[i]=uint8_t(i*13+original.size()*17);
+   ggml_backend_tensor_set(t,bytes.data(),0,bytes.size());
+  }
+  cache.engram_tokens[0].put(255,123);
+  const auto original_bytes=cache.plan.total_persistent_bytes;
+  const auto original_buffer_bytes=ggml_backend_buffer_get_size(cache.buf);
+  auto verify=[&]{
+   auto current=tensors(cache);need(current.size()==original.size(),"resizetensorroster");
+   for(size_t i=0;i<current.size();++i){
+    std::vector<uint8_t> bytes(original[i].size());
+    ggml_backend_tensor_get(current[i],bytes.data(),0,bytes.size());
+    need(bytes==original[i],"resizepayloadexact");
+   }
+   need(cache.pool.get()==pool&&prefix.valid(),"resizepoolidentityandleases");
+   need(cache.engram_tokens[0].at(255)==123,"resizeengramhistory");
+  };
+  need(!resize_deepseek4_paged_cache(backend,w,1,cache),"resizecannotdroplivepage");
+  for(auto blocks:{8u,3u,16u,2u}){
+   need(resize_deepseek4_paged_cache(backend,w,blocks,cache),"resizephysicalbuffer");
+   verify();need(cache.plan.physical_blocks==blocks,"resizepublishedcapacity");
+  }
+  need(cache.plan.total_persistent_bytes==original_bytes,"resizeshrinkphysicalbytes");
+  need(pool->release(handle)==PagedKvStatus::Ok,"resizereleaseactive");
+  prefix.reset();
+  need(resize_deepseek4_paged_cache(backend,w,1,cache),"resizeaftereviction");
+  need(cache.plan.total_persistent_bytes<original_bytes,"resizeactuallyreleasespayload");
+  need(ggml_backend_buffer_get_size(cache.buf)<original_buffer_bytes,"resizesmallerphysicalbuffer");
+  free_deepseek4_paged_cache(cache);
+  deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);
+  ggml_backend_cuda_trim_pool(backend);
+  need(ggml_backend_cuda_clear_workspace_provider(0,test_provider),"resizephysicalproviderclear");
+  ggml_backend_free(backend);test_provider->context_destroyed();
+  need(test_bank->snapshot().used==0,"resizeallphysicalticketsrefunded");
+  printf("PASS physical KV growth/shrink: byte-exact planes, live prefix leases, Engram, real buffer sizing and owner refunds\n");return;
+ }
  if(std::getenv("DS41_CONE_FIXTURE")) {
   check_stager_cone(w,backend,test_bank,ptr);
   deepseek4_release_runtime_graphs(w);w.shared_hc_mirrors.reset();ggml_backend_buffer_free(w.buf);ggml_free(w.ctx);

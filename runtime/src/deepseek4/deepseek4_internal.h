@@ -919,6 +919,12 @@ bool create_deepseek4_paged_cache(ggml_backend_t backend,
                                   uint32_t slots, uint32_t max_ctx,
                                   uint32_t physical_blocks,
                                   DeepSeek4PagedCache & out);
+// Fenced owner-thread physical resize. Preserves pool identity, live page IDs,
+// compressor/raw state and Engram history. May temporarily require both buffers;
+// the workspace allocator must admit that peak before allocation succeeds.
+// Callers must retire any graph borrowers outside gathered_runtime first.
+bool resize_deepseek4_paged_cache(ggml_backend_t backend, const DeepSeek4Weights &w,
+                                 uint32_t physical_blocks, DeepSeek4PagedCache &cache);
 // Copies the first n_tokens of a single-request cache (prefilled from position
 // 0) into one paged slot: the raw SWA ring, the completed compressed and
 // indexer rows through the slot's block table, and the compressor states.
