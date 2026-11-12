@@ -108,6 +108,76 @@ void deepseek4_paged_prefix_restore(DeepSeek4PagedCache &cache, uint32_t slot, c
         data += plane->nb[2];
     });
 }
+namespace {
+constexpr uint32_t prefix_chunk_tokens = 512;
+template <class Visit>
+void chunk_planes(const DeepSeek4PagedCache &cache, Visit visit) {
+    for (const auto &layer : cache.layers) {
+        if (!layer.comp_kv && !layer.index_comp_kv) continue;
+        if (!layer.ratio || DS4_PAGE_TOKENS % layer.ratio)
+            throw std::invalid_argument("unsupported prefix chunk compression ratio");
+        for (auto *plane : {layer.comp_kv,layer.index_comp_kv}) if (plane) {
+            const uint64_t rows=uint64_t(cache.plan.physical_blocks)*(DS4_PAGE_TOKENS/layer.ratio);
+            if (!plane->buffer || !ggml_is_contiguous(plane) || plane->ne[1]<0 ||
+                uint64_t(plane->ne[1])<rows || plane->ne[2]!=1 || plane->ne[3]!=1 ||
+                plane->nb[1]>SIZE_MAX/(prefix_chunk_tokens/layer.ratio))
+                throw std::invalid_argument("invalid prefix chunk plane geometry");
+            visit(plane,layer.ratio);
+        }
+    }
+}
+void validate_chunk(const DeepSeek4PagedCache &cache,const uint32_t *pages,
+        size_t page_count,uint32_t tokens,const void *data,size_t bytes,bool restoring) {
+    if (!data || !pages || !tokens || tokens>prefix_chunk_tokens ||
+        page_count<(tokens+DS4_PAGE_TOKENS-1)/DS4_PAGE_TOKENS ||
+        bytes<deepseek4_paged_prefix_chunk_bytes(cache))
+        throw std::invalid_argument("prefix chunk transport bounds");
+    const size_t count=(tokens+DS4_PAGE_TOKENS-1)/DS4_PAGE_TOKENS;
+    for(size_t i=0;i<count;++i) {
+        if(pages[i]>=cache.plan.physical_blocks)
+            throw std::invalid_argument("prefix chunk physical page bounds");
+        if(restoring)for(size_t j=0;j<i;++j)if(pages[i]==pages[j])
+            throw std::invalid_argument("prefix chunk restore aliases a writable page");
+    }
+}
+}
+size_t deepseek4_paged_prefix_chunk_bytes(const DeepSeek4PagedCache &cache) {
+    size_t bytes=0;
+    chunk_planes(cache,[&](const ggml_tensor *plane,uint32_t ratio) {
+        bytes=add(bytes,size_t(prefix_chunk_tokens/ratio)*plane->nb[1]);
+    });
+    if(!bytes)throw std::invalid_argument("prefix chunk has no compressed planes");
+    return bytes;
+}
+void deepseek4_paged_prefix_pack_chunk(const DeepSeek4PagedCache &cache,
+        const uint32_t *pages,size_t page_count,uint32_t tokens,void *data,size_t bytes) {
+    validate_chunk(cache,pages,page_count,tokens,data,bytes,false);
+    auto *target=static_cast<unsigned char*>(data);
+    std::memset(target,0,deepseek4_paged_prefix_chunk_bytes(cache));
+    chunk_planes(cache,[&](const ggml_tensor *plane,uint32_t ratio) {
+        const size_t rows_per_page=DS4_PAGE_TOKENS/ratio;
+        const size_t visible=tokens/ratio;
+        for(size_t row=0;row<visible;row+=rows_per_page) {
+            const size_t count=std::min(rows_per_page,visible-row);
+            ggml_backend_tensor_get(plane,target+row*plane->nb[1],
+                size_t(pages[row/rows_per_page])*rows_per_page*plane->nb[1],count*plane->nb[1]);
+        }
+        target+=size_t(prefix_chunk_tokens/ratio)*plane->nb[1];
+    });
+}
+void deepseek4_paged_prefix_unpack_chunk(DeepSeek4PagedCache &cache,
+        const uint32_t *pages,size_t page_count,uint32_t tokens,const void *data,size_t bytes) {
+    validate_chunk(cache,pages,page_count,tokens,data,bytes,true);
+    const auto *source=static_cast<const unsigned char*>(data);
+    const size_t count=(tokens+DS4_PAGE_TOKENS-1)/DS4_PAGE_TOKENS;
+    chunk_planes(cache,[&](ggml_tensor *plane,uint32_t ratio) {
+        const size_t page_bytes=size_t(DS4_PAGE_TOKENS/ratio)*plane->nb[1];
+        for(size_t i=0;i<count;++i)
+            ggml_backend_tensor_set(plane,source+i*page_bytes,size_t(pages[i])*page_bytes,page_bytes);
+        source+=size_t(prefix_chunk_tokens/ratio)*plane->nb[1];
+    });
+}
+
 void deepseek4_paged_prefix_copy_page(DeepSeek4PagedCache &cache, uint32_t source,
                                       uint32_t destination, void *scratch, size_t bytes) {
     if (source >= cache.plan.physical_blocks || destination >= cache.plan.physical_blocks ||

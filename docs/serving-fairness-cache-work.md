@@ -204,3 +204,34 @@ Live valid-thinking requests also completed for none, low, max and native "37".
 None emitted no reasoning channel; the enabled efforts emitted separate reasoning
 and answer fields. Their 32-token cap is a protocol check, not a quality or effort
 strength benchmark. Evidence is `live/thinking-controls.json`.
+
+## Native disk transport component and remaining integration hazards
+
+A canonical 512-token compressed-KV transport is implemented in
+`deepseek4_paged_prefix.cpp`. It packs source planes in logical token order,
+independent of physical page IDs; partial chunks zero everything beyond completed
+compression groups. Restore remaps the same bytes into private destination pages.
+CPU tests cover ratios 1/2, fragmented and remapped pages, 1/127/128/129/130/255/511/512
+tokens, byte-exact round trips, zero tails, and rejection of malformed/aliased
+destination maps before any mutation. The existing paged-prefix-state regression
+also passes. This is a memory transport component, not enabled disk persistence.
+
+The legacy DiskPrefixCache already normalizes the sequence-length dimension in
+its layout fingerprint, so compact native snapshots can reuse that structure.
+Its current implementation is not suitable to enable unchanged for DS41:
+
+- save_async waits on the writer when queued host bytes exceed its bound.
+- lookup touches an on-disk timestamp synchronously.
+- layout learning creates directories on the caller thread.
+- eviction/TTL removes files and budget checks query filesystem space under the
+  shared cache mutex; writer publication also renames/syncs directories while
+  holding that mutex.
+- read_file allocates pageable CPU buffers; native transport needs admitted,
+  pinned ownership and strict model-specific validation.
+
+These operations must move off the inference owner and outside locks used by
+lookup/enqueue. Queue saturation should decline optional persistence rather than
+wait for NVMe. The adapter also needs native snapshot export/adoption, displaced
+checkpoint ownership, valid rolling/MTP state, TTL configuration and chunk
+manifest sharing. The server deliberately still launches with disk caching off
+until those requirements are implemented and qualified.

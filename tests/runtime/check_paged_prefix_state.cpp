@@ -5,7 +5,67 @@
 #include <cstring>
 #include <vector>
 using namespace luce::common;
+static void chunk_transport() {
+    auto *ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});
+    assert(ctx);
+    DeepSeek4PagedCache cache;
+    cache.plan.physical_blocks=8;
+    cache.layers.resize(2);
+    for(size_t i=0;i<2;++i) {
+        auto &layer=cache.layers[i];layer.ratio=uint32_t(i+1);
+        layer.comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,3,8*128/layer.ratio);
+        layer.index_comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,2,8*128/layer.ratio);
+    }
+    auto *buffer=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());
+    assert(buffer);
+    for(auto &layer:cache.layers)for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+        std::vector<uint8_t> data(ggml_nbytes(plane));
+        for(size_t i=0;i<data.size();++i)data[i]=uint8_t(i*7+i/13+layer.ratio*11);
+        ggml_backend_tensor_set(plane,data.data(),0,data.size());
+    }
+    const uint32_t source[]{6,2,7,0}, destination[]{5,1,3,4};
+    const auto bytes=deepseek4_paged_prefix_chunk_bytes(cache);
+    for(uint32_t tokens:{1u,127u,128u,129u,130u,255u,511u,512u}) {
+        std::vector<uint8_t> packed(bytes,0xCC), restored(bytes,0xDD);
+        deepseek4_paged_prefix_pack_chunk(cache,source,4,tokens,packed.data(),packed.size());
+        size_t offset=0;
+        for(auto &layer:cache.layers)for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+            const size_t visible=tokens/layer.ratio, capacity=512/layer.ratio;
+            std::vector<uint8_t> original(ggml_nbytes(plane));
+            ggml_backend_tensor_get(plane,original.data(),0,original.size());
+            for(size_t row=0;row<capacity;++row)for(size_t b=0;b<plane->nb[1];++b) {
+                const size_t physical=source[row/(128/layer.ratio)]*(128/layer.ratio)+row%(128/layer.ratio);
+                const auto expected=row<visible?original[physical*plane->nb[1]+b]:0;
+                assert(packed[offset+row*plane->nb[1]+b]==expected);
+            }
+            offset+=capacity*plane->nb[1];
+        }
+        deepseek4_paged_prefix_unpack_chunk(cache,destination,4,tokens,packed.data(),packed.size());
+        deepseek4_paged_prefix_pack_chunk(cache,destination,4,tokens,restored.data(),restored.size());
+        assert(packed==restored); // Remapping cannot change canonical bytes.
+    }
+    auto rejects=[](auto operation){bool rejected=false;try{operation();}catch(const std::invalid_argument&){rejected=true;}assert(rejected);};
+    std::vector<uint8_t> packet(bytes,0xAB);
+    const auto untouched=packet;
+    const uint32_t invalid[]{6,2,7,8}, aliases[]{5,5,3,4};
+    rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,invalid,4,512,packet.data(),bytes);});
+    assert(packet==untouched); // Validate the last page before clearing output.
+    rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,source,3,512,packet.data(),bytes);});
+    rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,source,4,513,packet.data(),bytes);});
+    rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,source,4,1,packet.data(),bytes-1);});
+    const auto allocation=ggml_backend_buffer_get_size(buffer);
+    std::vector<uint8_t> before(allocation);
+    std::memcpy(before.data(),ggml_backend_buffer_get_base(buffer),allocation);
+    rejects([&]{deepseek4_paged_prefix_unpack_chunk(cache,invalid,4,512,packet.data(),bytes);});
+    rejects([&]{deepseek4_paged_prefix_unpack_chunk(cache,aliases,4,512,packet.data(),bytes);});
+    assert(std::memcmp(before.data(),ggml_backend_buffer_get_base(buffer),allocation)==0);
+    cache.layers.back().ratio=3;
+    rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,source,4,512,packet.data(),bytes);});
+    assert(packet==untouched);
+    ggml_backend_buffer_free(buffer);ggml_free(ctx);
+}
 int main() {
+    chunk_transport();
     ggml_init_params params{ggml_tensor_overhead() * 32 + 4096, nullptr, true};
     auto *ctx = ggml_init(params);
     assert(ctx);
