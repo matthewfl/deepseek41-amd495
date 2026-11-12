@@ -1,6 +1,8 @@
 #include "deepseek4_seq_engine.h"
 #include "deepseek4_backend.h"
 #include "deepseek4_paged_prefix.h"
+#include "deepseek4_prefix_snapshot.h"
+#include "common/pinned_ggml_context.h"
 #include "paged_target_feature_storage.h"
 #include "deepseek4_page_layout.h"
 #include "adaptive_mixed_registry.h"
@@ -17,6 +19,44 @@ struct DeepSeek4SeqEngine::PrefixPayload {
     size_t state_bytes = 0, scratch_bytes = 0;
     explicit PrefixPayload(std::pmr::memory_resource *resource) : pages(resource) {}
 };
+PrefixStoreRef DeepSeek4SeqEngine::prefix_snapshot_ref(int slot) const {
+    if(slot<0)return {};
+    const uint64_t id=uint64_t(slot)+1;
+    auto found=prefix_store_.find(id);
+    if(found==prefix_store_.end()||!found->second->pages.valid())return {};
+    return {id,int(found->second->pages.tokens())};
+}
+OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
+    const auto ref=prefix_snapshot_ref(slot);
+    if(!ref.valid())return {};
+    const auto payload=prefix_store_.at(ref.id);
+    ggml_context *ctx=nullptr;
+    try {
+        const auto pool=b_.w_.adaptive_runtime->owner_metadata_pool();
+        const size_t metadata_bytes=ggml_tensor_overhead()*8+4096;
+        auto ticket=ggml_backend_cuda_reserve_workspace(b_.backend_,metadata_bytes,
+            ggml_cuda_workspace_kind::HostGraphBuffer);
+        auto metadata=PinnedGraphMetadata::create(pool,metadata_bytes,std::move(ticket));
+        ctx=pinned_ggml_init({metadata->size(),metadata->data(),true},pool,metadata);
+        if(!ctx)return {};
+        define_deepseek4_prefix_snapshot(ctx,b_.paged_cache_,uint32_t(ref.tokens),payload->features);
+        auto *buffer=b_.allocate_snapshot_host_buffer(ctx);
+        if(!buffer){ggml_free(ctx);return {};}
+        OwnedSnapshot out(ctx,buffer,ref.tokens,-1);
+        ctx=nullptr; // The independent transport now owns both allocations.
+        ggml_backend_synchronize(b_.backend_);
+        pack_deepseek4_prefix_snapshot(out.ctx(),b_.paged_cache_,payload->pages.pages().data(),
+            payload->pages.pages().size(),uint32_t(ref.tokens),payload->state->data(),
+            payload->state_bytes,payload->features);
+        return out;
+    } catch(const std::bad_alloc &) {
+        if(ctx)ggml_free(ctx);
+        return {}; // Persistence is optional; inference keeps its resident KV.
+    } catch(...) {
+        if(ctx)ggml_free(ctx);
+        throw;
+    }
+}
 size_t DeepSeek4SeqEngine::estimate_prefix_store_bytes(int tokens) const {
     if (!adaptive_paged_ || tokens <= 0 || tokens > max_context())
         return 0;

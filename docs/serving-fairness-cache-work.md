@@ -332,3 +332,32 @@ target builds. Evidence: `disk/pinned-read-tests.log`. This is not yet a live na
 disk-cache qualification: backend snapshot export/adoption and displaced payloads,
 chunk sharing, pressure-triggered spill and complete serving configuration remain
 to be connected before the DS41 launcher enables persistence.
+
+## Native resident checkpoint export
+
+The backend now has an explicit independent host-copy hook. The DeepSeek paged
+engine exports a resident checkpoint's immutable pages, frozen rolling state and
+feature tail into the native snapshot codec, using admitted pinned descriptor and
+payload owners. Copy failure from capacity pressure declines optional persistence
+and retains resident inference state. Detach copies first and then releases the
+checkpoint reference; other active page references remain valid. Paged snapshot
+existence/position/free operations now address the engine's checkpoint map.
+
+Readable SnapshotRef remains distinct from this export hook: the paged pool is
+not advertised as a contiguous snapshot. The common copy-hook test verifies
+independent data lifetime and locked-buffer retirement after the source is freed.
+The cache and HTTP regressions pass in 1.35 s and the server builds. The native
+engine export itself still needs qualification through the completed serving
+adapter; this is not yet a live disk-persistence pass. Evidence:
+`disk/native-export-tests.log`.
+
+Next binding work must separate disk-transport capability from the legacy
+`prefix_store_in_backend_snapshots` flag: that flag currently disables the generic
+completion-prefix capture path, which DS41 still needs for coding continuations.
+Layout-only descriptors need their own contract, not hollow SnapshotRefs. The
+scheduler must claim/release displaced payloads for both prefill and completion
+captures (including when persistence is off). Imported snapshots must validate,
+wait for page capacity, materialize detached pages, restore pinned state/features
+and release read transport before normal inference resumes. Pressure-triggered
+spill and actual pool/reservation reclamation, shared chunk manifests, TTL/config
+wiring, broader fairness scenarios and final branch cleanup/merges remain open.

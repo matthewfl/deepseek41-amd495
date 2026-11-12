@@ -6781,6 +6781,11 @@ bool DeepSeek4Backend::snapshot_save(int slot) {
 }
 
 void DeepSeek4Backend::snapshot_free(int slot) {
+    if(cfg_.paged_attention&&seq_engine_) {
+        const auto ref=seq_engine_->prefix_snapshot_ref(slot);
+        if(ref.valid())seq_engine_->discard_prefix_store(ref);
+        return;
+    }
     if (slot == live_session_slot_) invalidate_live_session();
     if (slot < 0 || slot >= PREFIX_SLOTS) return;
     free_deepseek4_snapshot(snapshots_[slot]);
@@ -6788,6 +6793,7 @@ void DeepSeek4Backend::snapshot_free(int slot) {
 }
 
 bool DeepSeek4Backend::snapshot_used(int slot) const {
+    if(cfg_.paged_attention)return seq_engine_&&seq_engine_->prefix_snapshot_ref(slot).valid();
     if (slot < 0 || slot >= PREFIX_SLOTS) return false;
     if (slot == live_session_slot_) return live_session_pos_ == cache_.cur_pos &&
         last_logits_pos_ == cache_.cur_pos && !last_logits_.empty();
@@ -6799,6 +6805,7 @@ bool DeepSeek4Backend::snapshot_used(int slot) const {
 }
 
 int DeepSeek4Backend::snapshot_cur_pos(int slot) const {
+    if(cfg_.paged_attention)return seq_engine_?seq_engine_->prefix_snapshot_ref(slot).tokens:0;
     if (slot < 0 || slot >= PREFIX_SLOTS) return 0;
     if (slot == live_session_slot_) return snapshot_used(slot) ? live_session_pos_ : 0;
     return snapshots_[slot].cur_pos;
@@ -6932,6 +6939,16 @@ ggml_backend_buffer_t DeepSeek4Backend::allocate_snapshot_host_buffer(ggml_conte
     }
 #endif
     return ModelBackend::allocate_snapshot_host_buffer(ctx);
+}
+
+OwnedSnapshot DeepSeek4Backend::snapshot_copy_to_host(int slot) {
+    if(cfg_.paged_attention)return seq_engine_?seq_engine_->copy_prefix_snapshot(slot):OwnedSnapshot{};
+    return ModelBackend::snapshot_copy_to_host(slot);
+}
+OwnedSnapshot DeepSeek4Backend::snapshot_detach(int slot) {
+    auto out=snapshot_copy_to_host(slot);
+    snapshot_free(slot);
+    return out;
 }
 
 ModelBackend::SnapshotRef DeepSeek4Backend::snapshot_ref(int slot) const {

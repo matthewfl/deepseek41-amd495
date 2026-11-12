@@ -219,7 +219,19 @@ static void admitted_pin_lifetime() {
     assert(bank->snapshot().pending==0&&bank->snapshot().used==baseline);
     ggml_free(ctx);provider->context_destroyed();assert(bank->snapshot().used==0);
 }
+static void independent_host_copy_hook() {
+    Backend backend;auto original=snapshot();
+    backend.ref={original.ctx(),original.buf(),original.cur_pos(),original.last_tok()};
+    auto copy=backend.snapshot_copy_to_host(0);assert(!copy.empty());
+    assert(backend.host_allocation_calls==1&&*backend.host_unmaps==0);
+    backend.ref={};original.reset();
+    auto *tensor=ggml_get_tensor(copy.ctx(),"test.state");assert(tensor);
+    std::vector<uint8_t> bytes(1024);ggml_backend_tensor_get(tensor,bytes.data(),0,bytes.size());
+    for(auto byte:bytes)assert(byte==42);
+    copy.reset();assert(*backend.host_unmaps==1);
+}
 int main() {
+    independent_host_copy_hook();
     admitted_pin_lifetime();
     native_paged_snapshot_round_trip();
     mixed_expiry_and_eviction();

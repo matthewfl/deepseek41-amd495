@@ -482,17 +482,21 @@ struct ModelBackend {
         return false;
     }
 
+    // Independent readable host transport, allowing paged engines to export
+    // compact snapshots without pretending their live pages form SnapshotRef.
+    virtual OwnedSnapshot snapshot_copy_to_host(int slot) {
+        const auto ref=snapshot_ref(slot);
+        return ref.ctx?OwnedSnapshot::clone_to_host(ref.ctx,ref.cur_pos,ref.last_tok,
+            [this](ggml_context *ctx){return allocate_snapshot_host_buffer(ctx);}):OwnedSnapshot{};
+    }
+
     // Take a slot's snapshot out of the backend, leaving the slot empty, as a
     // host-memory payload the caller owns. Used when a RAM eviction hands the
-    // snapshot to the disk writer. The default copies snapshot_ref() to a
-    // host buffer, then frees the slot; backends that keep snapshots in host
-    // memory hand over the buffer itself. Empty when the slot has none or
-    // the backend exports no SnapshotRef.
+    // snapshot to the disk writer. The default uses the independent host-copy
+    // hook, then frees the slot; backends that keep snapshots in host memory
+    // may hand over their buffer. Empty when no payload can be exported.
     virtual OwnedSnapshot snapshot_detach(int slot) {
-        const SnapshotRef ref = snapshot_ref(slot);
-        OwnedSnapshot out = ref.ctx
-            ? OwnedSnapshot::clone_to_host(ref.ctx, ref.cur_pos, ref.last_tok)
-            : OwnedSnapshot{};
+        OwnedSnapshot out=snapshot_copy_to_host(slot);
         snapshot_free(slot);
         return out;
     }

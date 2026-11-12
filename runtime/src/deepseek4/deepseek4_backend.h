@@ -138,10 +138,12 @@ public:
     int  snapshot_cur_pos(int slot) const override;
     size_t snapshot_bytes_estimate(int tokens) const override;
     MemoryReport memory_report() const override;
-    // Ondisk prefix cache: DeepSeek snapshots are CPU ggml contexts whose
-    // tensors carry stable names plus a meta/logits/feature sidecar, so they
-    // serialize and rebind like the Qwen snapshots do.
+    // Legacy monolithic snapshots expose a readable CPU SnapshotRef. Paged
+    // checkpoints export independent canonical chunk/state/feature snapshots
+    // through the host-copy hook; live KV pages are never hollow SnapshotRefs.
     SnapshotRef snapshot_ref(int slot) const override;
+    OwnedSnapshot snapshot_copy_to_host(int slot) override;
+    OwnedSnapshot snapshot_detach(int slot) override;
     ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override;
     bool snapshot_adopt(int slot, ggml_context * ctx,
                         ggml_backend_buffer_t buf, int cur_pos,

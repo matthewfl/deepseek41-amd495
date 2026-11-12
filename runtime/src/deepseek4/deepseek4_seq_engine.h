@@ -23,6 +23,7 @@ namespace luce::common {
 class AdaptivePrefillStager;
 class AdaptivePrefillCohortCoordinator;
 class PinnedGraphMetadata;
+class OwnedSnapshot;
 class DSparkTargetSession;
 class DeepSeek4PagedDSparkTarget;
 
@@ -65,6 +66,8 @@ public:
     int completion_prefix_tokens(int slot, const std::vector<int32_t> &delivered) const override;
     PrefixStoreEvent capture_completion_prefix(int slot, PrefixCaptureTicket ticket) override;
     void discard_prefix_store(PrefixStoreRef ref) override;
+    PrefixStoreRef prefix_snapshot_ref(int slot) const;
+    OwnedSnapshot copy_prefix_snapshot(int slot);
     StepResult step(const StepPlan & plan) override;
     StepPlanLimits step_plan_limits(int decode_rows) const override;
     bool reserve_decode(const StepPlan & plan) override;
