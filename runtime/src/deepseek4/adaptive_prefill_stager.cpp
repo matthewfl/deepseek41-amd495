@@ -560,7 +560,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         const int endpoint = checkpoint_ > position_ ? checkpoint_ : prefix_;
         const auto cone = ds4_prefill_layer_rows(endpoint, w_.n_layer, layer_,
                                                 decoder_cut_, w_.n_swa, causal_tail_);
-        const auto slice = ds4_prefill_suffix_slice(position_, rows_, cone.first);
+        const auto slice = ds4_prefill_bulk_suffix_slice(position_, rows_, cone.first);
         const int offset = slice.first - position_;
         const bool kv_only = causal_tail_ && layer_ == decoder_cut_ &&
             w_.compress_ratios[size_t(layer_)] == 1 && !w_.layers[size_t(layer_)].engram_q &&
@@ -938,7 +938,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
                 throw std::logic_error("prefill cohort members left the admitted uniform band family");
             const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
-            const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
+            const auto slice=ds4_prefill_bulk_suffix_slice(m.position_,m.rows_,cone.first);
             if(effective_rows<0)effective_rows=slice.count;
             if(slice.count!=effective_rows || (slice.count && (slice.count<6 || slice.count>p.member_rows)))
                 throw std::logic_error("prefill cohort members left the admitted uniform FFN family");
@@ -989,7 +989,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             auto &m=*p.members[i];
             const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
-            const auto slice=ds4_prefill_suffix_slice(m.position_,m.rows_,cone.first);
+            const auto slice=ds4_prefill_bulk_suffix_slice(m.position_,m.rows_,cone.first);
             // The admitted packed family is 6..member_rows. Production cone
             // boundaries are 64-aligned; reject any future policy escaping it
             // before preparing a member, rather than widening the producer.

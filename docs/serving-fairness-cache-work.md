@@ -61,3 +61,19 @@ ranges; simply removing the guard is insufficient.
 Thinking support exists in request parsing and DS4.1 rendering, but mappings and
 real multi-client behavior still need verification. Current DS4.1 renderer maps
 low/high/max to numeric model budgets and supports numeric budgets internally.
+
+## Capture correction in progress
+
+Adaptive bulk capture now retains up to five extra rows when a causal slice
+would otherwise have fewer than the six rows its grouped operator requires.
+All original coordinates/required rows remain intact. The metadata sizing path
+and cohort execution use the same slice rule. The lease/journal guard remains
+strict. CPU tests sweep position residues/chunk sizes and verify that added HC
+inputs lie in the prior layer's computed region, including the exact reported
+34115/128/34531 case. A small GPU fixture reproduces thin slices using 129-row
+chunks and passes retained-state and next-token numerical checks. A real cached
+continuation at the reported geometry still needs qualification after restart.
+The other feature/fairness/cache/merge requirements remain open.
+
+Request history metrics also incorrectly label adaptive prefix restores as
+cache_hit=false. Correct metrics are required for the new RAM/disk cache tests.

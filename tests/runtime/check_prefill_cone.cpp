@@ -41,6 +41,33 @@ int main() {
         }
     }
 
+    // Exact production failure: restored prefix 34115, 128-row chunk,
+    // endpoint 34531. A late-layer cone begins at 34240: three rows.
+    auto failing_cone=ds4_prefill_layer_rows(34531,40,39,20,128,true);
+    auto thin=ds4_prefill_suffix_slice(34115,128,failing_cone.first);
+    assert(thin.first==34240 && thin.count==3);
+    auto grouped=ds4_prefill_bulk_suffix_slice(34115,128,failing_cone.first);
+    assert(grouped.first==34237 && grouped.count==6);
+    // Sweep all restored-position residues and chunk sizes, including the
+    // public six-row minimum. Expansion must stay within the chunk and
+    // already computed parent HC; empty cones remain empty.
+    for(int swa : {128,256}) for(int end : {419,1024,34531})
+      for(int il=21;il<40;++il) for(int residue=0;residue<64;++residue)
+       for(int rows : {6,7,32,64,128,129,512}) {
+        const int start=std::max(0,end-1024)+residue;
+        auto cone=ds4_prefill_layer_rows(end,40,il,20,swa,true);
+        auto parent=ds4_prefill_layer_rows(end,40,il-1,20,swa,true);
+        auto exact=ds4_prefill_suffix_slice(start,rows,cone.first);
+        auto bulk=ds4_prefill_bulk_suffix_slice(start,rows,cone.first);
+        auto previous=ds4_prefill_bulk_suffix_slice(start,rows,parent.first);
+        if(!exact.count) {assert(!bulk.count);continue;}
+        assert(bulk.count>=6 && bulk.first>=start);
+        assert(bulk.first+bulk.count==start+rows);
+        assert(bulk.first<=exact.first && bulk.count>=exact.count);
+        assert(previous.count && previous.first<=bulk.first);
+        assert(bulk.count-exact.count<=5);
+       }
+
     assert(cone_error_metrics({1.f,-1.f},{1.001f,-1.001f}).within_q8_budget());
     assert(!cone_error_metrics({1.f,-1.f},{1.015f,-1.015f}).within_q8_budget()); // NMSE
     std::vector<float> reference(1000,1.f), changed=reference;

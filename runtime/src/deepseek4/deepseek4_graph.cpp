@@ -12910,7 +12910,7 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
         for (int layer = 0; layer < w.n_layer; ++layer) {
             const auto cone = ds4_prefill_layer_rows(endpoint, w.n_layer, layer,
                                                      decoder_cutoff, w.n_swa, causal);
-            const auto slice = ds4_prefill_suffix_slice(position, chunk.rows, cone.first);
+            const auto slice = ds4_prefill_bulk_suffix_slice(position, chunk.rows, cone.first);
             if (!slice.count) continue;
             const auto &L = w.layers[size_t(layer)];
             const bool kv_only = causal && layer == decoder_cutoff &&

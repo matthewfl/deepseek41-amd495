@@ -32,6 +32,16 @@ inline Ds4PrefillSlice ds4_prefill_suffix_slice(int band_first, int count, int s
     const int first = std::min(end, std::max(band_first, suffix_first));
     return {first, end - first};
 }
+// The adaptive grouped capture operator requires six rows. A restored prefix
+// can shift a chunk off the global 64-row cone grid, leaving a 1..5-row
+// intersection. Retain up to five additional HC rows from the same chunk;
+// keep original absolute coordinates and all logically required rows.
+inline Ds4PrefillSlice ds4_prefill_bulk_suffix_slice(int band_first,int count,int suffix_first) {
+    auto slice=ds4_prefill_suffix_slice(band_first,count,suffix_first);
+    if (slice.count>0 && slice.count<6 && count>=6)
+        return {band_first+count-6,6};
+    return slice;
+}
 inline std::vector<int> ds4_plan_prompt_bands(int total, int chunk, int minimum, int maximum, int merge_tail_below = 0) {
     if (total < minimum || chunk < minimum || chunk > maximum) return {};
     std::vector<int> bands;

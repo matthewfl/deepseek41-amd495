@@ -5,7 +5,9 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
         const std::shared_ptr<MandatoryWorkspaceBank> &bank, const std::vector<uint64_t> &ptr) {
  const bool large = std::getenv("DS41_CONE_LARGE") != nullptr;
  if(large)setenv("LUCE_DS4_PREFILL_ARENA_CHUNK_MB","0",1);
- const int N = large ? 2048 : 1024;
+ const bool thin = std::getenv("DS41_CONE_THIN") != nullptr;
+ const int N = thin ? 640 : large ? 2048 : 1024;
+ if (thin) w.admitted_prefill_max_rows=129;
  const int swa = large ? 256 : 128;
  constexpr int layers=4;
  const bool decoders = !large;
@@ -42,7 +44,7 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  // A logits-only final band returns final HC in band_out; the diagnostic
  // tail would otherwise read the pre-final-layer device residual. Request
  // the HC boundary itself for this independent feature oracle.
- need(deepseek4_prefill_layer_major(backend,0,w,canonical,embed.data(),tokens.data(),0,{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,large?&feature_gold:nullptr,nullptr),"conedensereference");
+ need(deepseek4_prefill_layer_major(backend,0,w,canonical,embed.data(),tokens.data(),0,thin?ds4_plan_prompt_bands(N,129,6,8192):std::vector<int>{N/2,N/2},nullptr,nullptr,nullptr,nullptr,0,large?&feature_gold:nullptr,nullptr),"conedensereference");
  if(large){
   // Both advertised outputs must describe the same final layer boundary.
   DeepSeek4Cache combined;need(create_deepseek4_cache(backend,w,N+128,combined),"conecombinedcache");combined.prefill_mode=PrefillAttentionMode::Dense;
@@ -106,7 +108,10 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
   const auto cone=ds4_prefill_layer_rows(N,layers,il,1,swa,true);
   if(large)need(cone.count>=512,"conelargecroppedtasksstayF16dispatch");
   const auto *tail=reinterpret_cast<const ds41_sample_tail*>(journal.data()+il*stride+12);
-  need(tail->counter==uint64_t(cone.count),"conehonestexecutedrows");expected_total+=cone.count;
+  uint64_t executed=0;
+  for(int pos=0;pos<N;){int rows=ds41_stager_chunk_rows(pos,N,0,decoders,w.admitted_prefill_max_rows);
+    executed+=ds4_prefill_bulk_suffix_slice(pos,rows,cone.first).count;pos+=rows;}
+  need(tail->counter==executed,"conehonestexecutedrows");expected_total+=executed;
  }
  need(expected_total < uint64_t(N*layers),"coneactuallyprunedwork");
  for(int il=0;il<2;il++)for(auto pair:{std::pair<ggml_tensor*,ggml_tensor*>{canonical.layers[il].raw_kv,actual->layers[il].raw_kv},{canonical.layers[il].comp_kv,actual->layers[il].comp_kv},{canonical.layers[il].index_comp_kv,actual->layers[il].index_comp_kv},{canonical.layers[il].attn_compressor.state_kv,actual->layers[il].attn_compressor.state_kv},{canonical.layers[il].attn_compressor.state_score,actual->layers[il].attn_compressor.state_score},{canonical.layers[il].indexer_compressor.state_kv,actual->layers[il].indexer_compressor.state_kv},{canonical.layers[il].indexer_compressor.state_score,actual->layers[il].indexer_compressor.state_score}}){
@@ -152,13 +157,16 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  const auto logit_error=error_stats("continued-logits",gold_next,actual_next);
  need(large ? logit_error.exact : logit_error.within_q8_budget(),"conecontinuedlogitsacceptance");
  printf("PASS realstagercone: %llu FFNrows versus%d; %s/4layers; retainedstate+continuedlogits %s\n",(unsigned long long)expected_total,N*layers,large?"large-cropped-tasks>=512":"2chunks",large?"exact":"Q8-budget-late-raw/logits; otherstate exact");
+ // Checkpoint/restart is covered by the aligned fixture. The odd-grid
+ // variant keeps the same numerical bands as its independent dense oracle.
+ if(!thin) {
  // Stop at a real interior checkpoint, retain its exact bounded state, then
  // resume the SAME executor/cache to the final prompt boundary.
  executor->reset();
  DeepSeek4Cache checkpoint_gold;need(create_deepseek4_cache(backend,w,N+128,checkpoint_gold),"conecheckpointgoldcache");checkpoint_gold.prefill_mode=PrefillAttentionMode::Dense;
  setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","0",1);
  std::vector<float>checkpoint_logits;
- need(deepseek4_prefill_layer_major(backend,0,w,checkpoint_gold,embed.data(),tokens.data(),0,{N/2},nullptr,nullptr,nullptr,nullptr,0,nullptr,&checkpoint_logits),"conecheckpointreference");
+ need(deepseek4_prefill_layer_major(backend,0,w,checkpoint_gold,embed.data(),tokens.data(),0,thin?ds4_plan_prompt_bands(N/2,129,6,8192):std::vector<int>{N/2},nullptr,nullptr,nullptr,nullptr,0,nullptr,&checkpoint_logits),"conecheckpointreference");
  const auto checkpoint_state=bounded_state(checkpoint_gold);
  registry->initialize_paged_journal();setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","1",1);
  need(executor->begin(783,tokens.data(),N,decoders,error,N/2),error.c_str());
@@ -171,6 +179,10 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  compare_bounded(final_state,bounded_state(*executor->completed_cache()),"resumed");
  printf("PASS realstagercone checkpoint%d resume%d: raw/comp/index/compressor counters + Engramhistory exact; late-raw %s at both boundaries\n",N/2,N,large?"exact":"Q8-budget");
  free_deepseek4_cache(checkpoint_gold);
+ } else {
+  printf("PASS thin-cone capture: 129-row chunks, finite retained state, exact source KV and bounded continuation error\n");
+ }
+
  executor->reset();executor.reset();w.adaptive_runtime.reset();registry.reset();
  free_deepseek4_cache(canonical);ggml_backend_buffer_free(jbuf);ggml_free(jctx);
 }
