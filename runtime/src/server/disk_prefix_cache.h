@@ -193,14 +193,18 @@ public:
 
     // Read the snapshot keyed by exactly `prompt_ids` into host memory: from
     // the file (verifying key tokens and checksum; a bad file is deleted),
-    // or from memory while its write is still queued. Touches the backend
-    // not at all, so it may run on another thread. Empty on miss.
+    // or from memory while its write is still queued. Uses the backend's
+    // thread-safe host allocator, without accessing execution state, and may
+    // run on a reader thread. Empty on miss.
     // retry is set for temporary allocation denial; that file stays indexed.
     OwnedSnapshot load(const std::vector<int32_t> & prompt_ids, bool *retry = nullptr);
 
     // Hand a loaded snapshot to the backend in `slot` (checks the layout
     // against the live model on the first hit after startup).
     bool adopt(OwnedSnapshot snap, int slot);
+    // A temporary metadata-admission failure preserves the caller's pinned
+    // frame so a queued request can retry without reading the file again.
+    bool try_adopt(OwnedSnapshot &snap, int slot, bool *retry = nullptr);
 
     // Take ownership of a snapshot that left RAM and write it in the
     // background, keyed by `prompt_ids`, with an optional auxiliary blob.

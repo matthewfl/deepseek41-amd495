@@ -25,6 +25,12 @@ struct Backend final:ModelBackend {
             [this](ggml_context *ctx){return allocate_snapshot_host_buffer(ctx);}):OwnedSnapshot{};
     }
     bool deny_host_allocation=false,throw_host_allocation=false;
+    bool throw_adoption=false;
+    OwnedSnapshot adopted;
+    bool snapshot_adopt(int,ggml_context *ctx,ggml_backend_buffer_t buffer,int pos,int32_t last) override {
+        if(throw_adoption)throw std::bad_alloc();
+        adopted=OwnedSnapshot(ctx,buffer,pos,last);return true;
+    }
     std::atomic<int> host_allocation_calls{0};
     std::shared_ptr<std::atomic<int>> host_unmaps=std::make_shared<std::atomic<int>>(0);
     ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override {
@@ -110,6 +116,15 @@ static void filesystem_work_does_not_hold_index_lock() {
         auto *tensor=ggml_get_tensor(restored.ctx(),"test.state");assert(tensor);
         std::vector<uint8_t> data(1024);ggml_backend_tensor_get(tensor,data.data(),0,data.size());
         for(auto byte:data)assert(byte==42);
+        auto *original_ctx=restored.ctx();
+        backend.throw_adoption=true;retry=false;
+        assert(!cache.try_adopt(restored,1,&retry)&&retry);
+        assert(restored.ctx()==original_ctx&&cache.entry_count()==2);
+        assert(cache.stats().load_deferred==4&&cache.stats().load_failures==0);
+        backend.throw_adoption=false;retry=true;
+        assert(cache.try_adopt(restored,1,&retry)&&!retry&&restored.empty());
+        assert(backend.adopted.ctx()==original_ctx); // Same allocation, no reload/copy.
+        backend.adopted={};
         cache.drain(5); // includes asynchronous last-used persistence
     }
     {

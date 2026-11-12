@@ -1020,13 +1020,17 @@ OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids, boo
 }
 
 bool DiskPrefixCache::adopt(OwnedSnapshot snap, int slot) {
-    if (snap.empty()) return false;
-    {
-        // The first hit after startup confirms the layout read from disk.
-        const auto id = layout_of(snap.ctx());
-        std::lock_guard<std::mutex> lock(mu_);
-        if (layout_from_disk_) {
-            if (id != layout_id_) {
+    return try_adopt(snap,slot);
+}
+bool DiskPrefixCache::try_adopt(OwnedSnapshot & snap, int slot, bool * retry) {
+    if (retry) *retry = false;
+    try {
+        if (snap.empty()) return false;
+        {
+            // The first hit after startup confirms the layout read from disk.
+            const auto id = layout_of(snap.ctx());
+            std::lock_guard<std::mutex> lock(mu_);
+            if (layout_from_disk_ && id != layout_id_) {
                 std::fprintf(stderr,
                              "[disk-cache] adopted layout mismatch: disk=%s model=%s\n",
                              hex(layout_id_.data(), 16).c_str(),
@@ -1034,18 +1038,23 @@ bool DiskPrefixCache::adopt(OwnedSnapshot snap, int slot) {
                 layout_id_ = id;
                 layout_from_disk_ = false;
                 layout_dir_ = config_.cache_dir + "/" + hex(layout_id_.data(), 16);
-                            return false;
+                return false;
             }
         }
+        if (!backend_.snapshot_adopt(slot, snap.ctx(), snap.buf(), snap.cur_pos(),
+                                     snap.last_tok())) {
+            return false; // Caller still owns the payload.
+        }
+        snap.release();
+        std::lock_guard<std::mutex> lock(mu_);
+        layout_from_disk_ = false;
+        return true;
+    } catch (const std::bad_alloc &) {
+        if (retry) *retry = true;
+        std::lock_guard<std::mutex> lock(mu_);
+        ++stats_.load_deferred;
+        return false;
     }
-    if (!backend_.snapshot_adopt(slot, snap.ctx(), snap.buf(), snap.cur_pos(),
-                                 snap.last_tok())) {
-        return false;  // `snap` still owns and frees the payload
-    }
-    snap.release();
-    std::lock_guard<std::mutex> lock(mu_);
-    layout_from_disk_ = false;
-    return true;
 }
 
 bool DiskPrefixCache::lookup(const std::vector<int32_t> & prompt_ids, int slot) {

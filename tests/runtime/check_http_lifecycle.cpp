@@ -208,6 +208,8 @@ struct DiskRetryBackend final : ModelBackend {
     OwnedSnapshot staged;
     int stage_slot=-1;
     std::atomic<int> adoptions{0}, frees{0};
+    std::atomic<int> adoption_attempts{0};
+    ggml_context *first_adoption_ctx=nullptr;
     SeqEngine *seq_engine() override {return engine;}
     GenerateResult generate_impl(const GenerateRequest &,const DaemonIO &) override {std::abort();}
     GenerateResult restore_and_generate_impl(int,const GenerateRequest &,const DaemonIO &) override {std::abort();}
@@ -223,6 +225,8 @@ struct DiskRetryBackend final : ModelBackend {
     bool snapshot_used(int slot) const override {return slot==stage_slot&&!staged.empty();}
     int snapshot_cur_pos(int slot) const override {return snapshot_used(slot)?staged.cur_pos():0;}
     bool snapshot_adopt(int slot,ggml_context *ctx,ggml_backend_buffer_t buf,int pos,int32_t last) override {
+        if(++adoption_attempts==1) {first_adoption_ctx=ctx;throw std::bad_alloc();}
+        assert(ctx==first_adoption_ctx); // Temporary metadata denial must not reread the file.
         assert(staged.empty());staged=OwnedSnapshot(ctx,buf,pos,last);stage_slot=slot;++adoptions;return true;
     }
     void free_drafter() override {}
@@ -481,6 +485,7 @@ void disk_capacity_retry_http(Tokenizer &tokenizer) {
             std::to_string(body.size())+"\r\n\r\n"+body),"200 OK");
         assert(fixture.attempts==2&&fixture.restores==1);
         assert(observer->adoptions==1&&observer->frees==1&&observer->staged.empty());
+        assert(observer->adoption_attempts==2);
         server.request_stop();listener.join();
     }
     std::filesystem::remove_all(directory);

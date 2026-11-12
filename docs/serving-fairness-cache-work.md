@@ -466,3 +466,29 @@ RAM. Artifacts are under docs/evidence/serving-fairness-cache-20261112/native-di
 The service is configured with that private cache directory and a 24-hour TTL.
 Cold native restore qualification is still pending; no completion claim follows
 from successful writes alone.
+
+
+### Temporary adoption admission denial (2026-11-12)
+
+Disk reads already preserved valid files on temporary pinned-buffer admission
+failure. Adoption could still throw when allocating native prefix metadata on
+the execution owner. `try_adopt` now preserves the caller's frame and reports a
+retry on `bad_alloc`; the scheduler keeps that completed read across deferral
+instead of losing the request, falling through to cold prefill, or rereading NVMe.
+The compatibility by-value adopt wrapper retains its existing ownership API.
+
+The HTTP regression now injects both an adoption allocation failure and a later
+busy sequence admission. It requires identical frame-context identity across
+adoption retries, exactly one successful adoption, two sequence admission
+attempts, and exactly one final release. The disk-cache and HTTP CPU suites pass
+in 5.54 seconds, and the full server builds.
+
+The native cold-restore qualification is running after a deliberate restart
+(service PID 1199302; watcher session 36635 at the time recorded). Successful
+writes alone are not a restore pass. Additional remaining checks include shared
+prefix behavior across independent clients, the full 1–10-client scenario matrix,
+long coding/tool continuations and the reported capture geometry. Disk idle TTL
+is implemented; RAM checkpoint expiry still needs to follow the configured
+retention as well. Conservative execution reservations and physical pool
+fragmentation remain limits. Final repository cleanup and develop/master merges
+must follow qualification, not precede it.

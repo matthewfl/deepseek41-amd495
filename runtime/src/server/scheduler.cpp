@@ -718,17 +718,22 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 }
                 if (disk_load->reader.joinable()) disk_load->reader.join();
                 const bool retry=disk_load->result->retry;
+                if(retry) {disk_load.reset();return AdmissionDisposition::Deferred;}
                 OwnedSnapshot snap = std::move(disk_load->result->snap);
-                disk_load.reset();
-                if(retry)return AdmissionDisposition::Deferred;
                 const int pos = snap.cur_pos();
+                bool adopt_retry=false;
                 if (!snap.empty() &&
-                    disk_cache_.adopt(std::move(snap), kDiskStagingIndex)) {
+                    disk_cache_.try_adopt(snap,kDiskStagingIndex,&adopt_retry)) {
+                    disk_load.reset();
                     disk_staging_job = job;
                     disk_restore = true;
                     restore_policy_slot = -1;
                     prefix_plan.restore = {(uint64_t)kDiskStagingIndex + 1, pos};
+                } else if(adopt_retry) {
+                    disk_load->result->snap=std::move(snap);
+                    return AdmissionDisposition::Deferred;
                 } else {
+                    disk_load.reset();
                     std::fprintf(stderr,
                         "[disk-cache] %s: disk state unusable, %s\n",
                         req.response_id.c_str(),
