@@ -2966,7 +2966,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 request.capture_layers = mtp_capture_layers;
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
-                execution_tiers = size_startup_execution_tiers(*target, *draft, buft);
+                execution_tiers = size_startup_execution_tiers(*target, *draft, buft,
+                    std::min(paged_workspace.max_ctx, uint32_t(8192)));
                 const auto &execution = execution_tiers.front();
                 if (!execution.complete)
                     throw std::runtime_error("normal execution sizing incomplete: " + execution.reason);
@@ -3125,6 +3126,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     workspace = luce::deepseek4::with_derived_execution_workspace(workspace,
                         {true, floors[selected]});
                     out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+                    out.admitted_history_ceiling = execution.history_ceiling;
+                    out.admitted_cohort_phase_handoff = execution.phase_exclusive_saved > 0;
                     out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
                 out.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
                     std::fprintf(stderr,
@@ -3137,9 +3140,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     workspace.derived_execution_complete
                         ? luce::deepseek4::StartupWorkspacePreference::floor_only
                         : luce::deepseek4::StartupWorkspacePreference::preferred);
-                if(!plan.ds41_startup_mtp&&plan.ds41_paged_workspace&&plan.ds41_workspace_slots==4&&
-                    plan.ds41_workspace_context==401408&&workspace.derived_execution_complete&&admission.baseline.partial)
-                    throw std::runtime_error("complete four-stream AR execution does not fit with the full baseline");
+                if (admission.baseline.partial)
+                    throw std::runtime_error("execution workspace does not fit with a resident fallback for every expert");
                 workspace = admission.workspace;
                 workspace_and_io = workspace.capacity;
                 out.admitted_workspace_capacity = workspace.capacity;

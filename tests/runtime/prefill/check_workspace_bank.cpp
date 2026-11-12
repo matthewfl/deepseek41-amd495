@@ -5,6 +5,7 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
+#include <random>
 using Bank=luce::common::MandatoryWorkspaceBank;
 using D=Bank::Domain;
 int main(){
@@ -70,5 +71,29 @@ int main(){
  auto lifetime_pool=luce::common::PinnedOwnerPool::create(1u<<20);std::weak_ptr<luce::common::PinnedOwnerPool>weak=lifetime_pool;
  auto lifetime=Bank::create_pinned(lifetime_pool,1024);auto held=lifetime->try_acquire(64,D::Decode);
  lifetime.reset();lifetime_pool.reset();assert(!weak.expired());held.reset();assert(weak.expired());
+ // Growth requires fresh authority, and shrink cannot erase a pending or
+ // physical ticket. Exercise randomized capacity/booking interleavings.
+ auto dynamic=Bank::create_pinned(pool,1024);
+ auto kept=dynamic->try_acquire(300,D::Decode);assert(kept);
+ assert(!dynamic->resize_after_admission(299));
+ assert(dynamic->resize_after_admission(512));
+ assert(!dynamic->resize_after_admission(1100,587));
+ assert(dynamic->resize_after_admission(1100,588));
+ assert(dynamic->snapshot().pending==300&&dynamic->snapshot().used==300);
+ kept.mark_materialized();
+ assert(!dynamic->resize_after_admission(299));
+ dynamic->retire_after_physical_free(std::move(kept),false);
+ std::mt19937 rng(0xD541);
+ for(int n=0;n<10000;++n) {
+   auto ticket=dynamic->try_acquire(1+rng()%1024,D::Decode);
+   const auto before=dynamic->snapshot();
+   const size_t capacity=1+rng()%4096, grant=rng()%2048;
+   const bool expected=capacity>=before.used &&
+       (capacity<=before.capacity || capacity-before.capacity<=grant);
+   assert(dynamic->resize_after_admission(capacity,grant)==expected);
+   const auto after=dynamic->snapshot();
+   assert(after.used==before.used&&after.physical==before.physical&&after.used<=after.capacity);
+ }
+ dynamic->shutdown();assert(!dynamic->resize_after_admission(8192,8192));
  puts("PASS prematurephysicalticketdrop FAILSCLOSED withoutcredit; pinnedmetadata outlivesbankfacade untilfinalticket");
 }

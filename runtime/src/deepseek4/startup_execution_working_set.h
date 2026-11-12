@@ -16,6 +16,7 @@ struct StartupExecutionWorkingSet {
     uint64_t execution_floor = 0, kernel_pool_bytes = 0;
     uint64_t vision_workspace_bytes = 0;
     int maximum_prefill_rows = 0;
+    uint32_t history_ceiling = 0;
     uint64_t prefill_cohort_phase_arena_bytes = 0, prefill_cohort_packed_arena_bytes = 0;
     uint32_t prefill_cohort_members = 0, prefill_cohort_history = 0, prefill_cohort_member_rows = 0;
     uint64_t prefill_native = 0, prefill_host = 0, prefill_metadata = 0;
@@ -48,7 +49,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
     ggml_backend_buffer_type_t, int maximum_prefill_rows = 4096);
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
-    ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures);
+    ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures,
+    uint32_t history_ceiling = 0);
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);
@@ -83,5 +85,6 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 // Ordered largest first; each authenticated producer is sized exactly once.
 using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
 StartupExecutionTiers size_startup_execution_tiers(
-    PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t);
+    PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t,
+    uint32_t history_ceiling = 0);
 } // namespace luce::common

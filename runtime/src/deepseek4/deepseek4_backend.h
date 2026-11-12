@@ -24,6 +24,7 @@
 #include "deepseek4_image_assembly.h"
 #include "deepseek4_image_admission.h"
 #include "deepseek4_seq_engine.h"
+#include "startup_execution_working_set.h"
 #include "../common/optional_workspace_loans.h"
 #include "../common/execution_admission.h"
 
@@ -191,6 +192,21 @@ private:
     bool readmit_materialized_workspace();
     bool configure_mandatory_workspace();
     bool detach_mandatory_workspace();
+    struct OperatingWorkspaceProfile {
+        uint32_t history = 0;
+        int rows = 0;
+        StartupExecutionWorkingSet execution;
+        uint64_t capacity = 0;
+    };
+    std::vector<OperatingWorkspaceProfile> operating_profiles_;
+    OperatingWorkspaceProfile growing_workspace_;
+    uint64_t workspace_fixed_bytes_ = 0;
+    uint32_t warm_workspace_history_ = 0;
+    int warm_workspace_rows_ = 0;
+    bool workspace_growth_active_ = false;
+    OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows);
+    bool ensure_workspace_history(uint32_t required, bool image_block = false);
+    bool shrink_idle_workspace();
 
     void configure_sequence_quality();
     void cancel_sequence_quality();

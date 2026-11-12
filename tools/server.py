@@ -187,10 +187,7 @@ class ServerConfig:
                        LUCE_DS4_CONFIDENCE_WIDTH="0",
                        LUCE_DS41_DSPARK_REFERENCE_LINEAR="1",
                        LUCE_DS41_DSPARK_INPUT_RMS="0")
-        strict_mtp = (self.mtp and self.concurrency == 2
-                      and self.speculation_min_probability_ratio == 1
-                      and self.indexer_lookup == "exact")
-        cohort_mtp = (self.mtp and self.concurrency == 4 and self.context == 401408
+        strict_mtp = (self.mtp
                       and self.speculation_min_probability_ratio == 1
                       and self.indexer_lookup == "exact")
         # Target workspace and bulk prompt processing are serving requirements,
@@ -204,7 +201,7 @@ class ServerConfig:
             GGML_CUDA_EAGER_POOL_ARENA="1", GGML_CUDA_EAGER_REPLAY="1",
             LUCE_DS4_FUSE_ROUTER="1", LUCE_DS41_HIP_BLOCKING_WAIT="1",
             LUCE_DS41_STATIC_NORM_MIRRORS="1", LUCE_DS41_BATCHED_VOCAB="1")
-        if strict_mtp or cohort_mtp:
+        if strict_mtp:
             # Preserve the separately qualified proposal/acceptance policy.
             # Four-stream joint execution additionally requires native startup
             # admission; these flags alone never authorize a wider graph.

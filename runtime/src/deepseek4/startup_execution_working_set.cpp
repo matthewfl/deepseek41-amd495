@@ -26,7 +26,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
         ggml_backend_buffer_type_t buft, int maximum_prefill_rows,
-        bool preserve_concurrent_captures) {
+        bool preserve_concurrent_captures, uint32_t history_ceiling) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -59,10 +59,11 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             !(maximum_prefill_rows == 512 || maximum_prefill_rows == 256 || maximum_prefill_rows == 128))
             throw std::invalid_argument("unsupported startup prefill topology tier");
         request.maximum_chunk_rows = maximum_prefill_rows;
+        request.history_ceiling = history_ceiling;
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
-        const auto verifier = size_paged_verifier_working_set(target, buft,preserve_concurrent_captures);
+        const auto verifier = size_paged_verifier_working_set(target, buft,preserve_concurrent_captures,history_ceiling);
         if (!verifier.supported)
             throw std::runtime_error("verifier working set: " + verifier.reason);
         const auto mtp = size_mtp_graph_working_set(prepared_draft, w.output, buft,
@@ -105,6 +106,14 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             result.execution_floor = workspace_add(result.execution_floor, owner);
         add_startup_vision_workspace(result, request.images);
         result.maximum_prefill_rows = request.maximum_chunk_rows;
+        result.history_ceiling = history_ceiling ? history_ceiling : target.cache().plan.max_ctx;
+        // Operating-history profiles use the existing fenced phase handoff:
+        // the gathered runtime is retired before staging, and every stager
+        // child/native graph is retired before gathered target execution.
+        if (history_ceiling) {
+            result.phase_exclusive_saved = std::min(result.prefill_native, result.verifier);
+            result.execution_floor -= result.phase_exclusive_saved;
+        }
         result.complete = true;
     } catch (const std::exception &error) {
         result.complete = false;
@@ -351,13 +360,13 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 }
 StartupExecutionTiers size_startup_execution_tiers(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
-        ggml_backend_buffer_type_t buft) {
+        ggml_backend_buffer_type_t buft, uint32_t history_ceiling) {
     StartupExecutionTiers tiers;
     const auto &w = target.weights();
     const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
         !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx);
     for (size_t i = 0; i < tiers.size(); ++i) {
-        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i]);
+        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling);
         if (!tiers[i].complete)
             throw std::runtime_error("startup execution tier sizing incomplete: " + tiers[i].reason);
     }

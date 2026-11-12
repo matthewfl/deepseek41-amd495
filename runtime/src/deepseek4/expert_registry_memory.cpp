@@ -453,6 +453,41 @@ void AdaptiveMixedRegistry::prepare_optional_materialization() {
     throw std::runtime_error("optional model physical admission timed out after bounded payload retirement");
 }
 
+bool AdaptiveMixedRegistry::prepare_workspace_materialization() {
+    if (!optional_owner_transition_ || !mtp_transition_quiescent() || owner_freeze_ ||
+        mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
+        return false;
+    collect();
+    const auto sample = common::LinuxPressureProbe{}.sample();
+    const auto deficit = mtp_materialization_deficit(
+        std::min(sample.available, sample.cgroup_headroom), future_resource_reserve(),
+        unallocated_execution_reserve(), host_reserve);
+    if (!deficit) return true;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        cancel_pending_upgrades_locked();
+    }
+    // Retire at most one optional owner per scheduler slice. Never reclaim
+    // the resident baseline and never wait for a loader or GPU event here.
+    Key victim{};
+    bool found = false;
+    double frequency = 0;
+    for (const auto &key : active_hot_keys_) {
+        const auto &layer = *layers_.at(key.layer);
+        if (!layer.active[key.expert].storage) continue;
+        if (!found || layer.usage[key.expert].frequency < frequency) {
+            found = true; victim = key; frequency = layer.usage[key.expert].frequency;
+        }
+    }
+    if (found) {
+        auto &layer = *layers_.at(victim.layer);
+        install(victim, layer.active[victim.expert].format == 4
+            ? layer.preferred[victim.expert] : layer.baseline[victim.expert], true);
+    }
+    wake_.notify_one();
+    return false;
+}
+
 void AdaptiveMixedRegistry::finish_optional_owner_control_transition() {
     if (!optional_owner_transition_ || !mtp_transition_quiescent() ||
         mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
@@ -496,46 +531,13 @@ void AdaptiveMixedRegistry::prepare_mtp_materialization() {
     // freed malloc pages are reclaimable host memory, not resident model state.
     if (common::release_unused_host_heap())
         std::fprintf(stderr, "[ds41-mtp-handoff] released unused host heap pages before physical admission\n");
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-    for (unsigned attempt = 0; attempt <= 3; ++attempt) {
-        const auto sample = common::LinuxPressureProbe{}.sample();
-        const auto available = std::min(sample.available, sample.cgroup_headroom);
-        const auto workspace = unallocated_execution_reserve();
-        const auto future = future_resource_reserve();
-        const auto deficit = mtp_materialization_deficit(available, future, workspace, host_reserve);
-        std::fprintf(stderr,
-            "[ds41-mtp-handoff] available=%llu future_draft=%llu future_workspace=%llu host_guard=%llu deficit=%llu attempt=%u\n",
-            (unsigned long long)available, (unsigned long long)future, (unsigned long long)workspace,
-            (unsigned long long)host_reserve, (unsigned long long)deficit, attempt);
-        if (!deficit)
-            return;
-        auto catalog = std::atomic_load(&baseline_catalog_);
-        if (!catalog || budget_.physical_bytes() != 0)
-            throw std::runtime_error("MTP reservation deficit requires retired optional payload and a reclaimable baseline");
-        const auto now = std::chrono::steady_clock::now();
-        if (attempt == 3 || now >= deadline)
-            break;
-        // Control transition closes inference admission. Do not bind owner_ to
-        // this startup thread: subsequent requests retain normal owner setup.
-        check(hipDeviceSynchronize());
-        if (!mtp_transition_quiescent())
-            throw std::runtime_error("MTP materialization lost quiescence before baseline reclaim");
-        const auto after_fence = std::chrono::steady_clock::now();
-        if (after_fence >= deadline)
-            break;
-        const auto reclaimed = catalog->reclaim_for_materialization(size_t(deficit),
-                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - after_fence));
-        if (reclaimed.outcome != common::VmmBaselineCatalog::MaterializationReclaim::Outcome::completed)
-            throw std::runtime_error("MTP baseline materialization admission refused: outcome=" +
-                std::to_string(unsigned(reclaimed.outcome)) + " deficit=" + std::to_string(deficit) +
-                " reclaimed=" + std::to_string(reclaimed.reclaimed) +
-                " resident=" + std::to_string(reclaimed.resident) +
-                " minimum=" + std::to_string(reclaimed.minimum) +
-                " eligible=" + std::to_string(reclaimed.eligible));
-        // Only actual worker frees authorize another telemetry sample. Final
-        // mapped allocation independently repeats strict physical admission.
-    }
-    throw std::runtime_error("MTP reservation still does not fit after bounded baseline retirement");
+    const auto sample = common::LinuxPressureProbe{}.sample();
+    const auto deficit = mtp_materialization_deficit(
+        std::min(sample.available, sample.cgroup_headroom), future_resource_reserve(),
+        unallocated_execution_reserve(), host_reserve);
+    if (deficit)
+        throw std::runtime_error("MTP/optional materialization lacks physical headroom; resident expert fallback must be preserved");
+
 }
 
 void AdaptiveMixedRegistry::set_mtp_materialized_bytes(uint64_t actual) {
@@ -606,7 +608,9 @@ void AdaptiveMixedRegistry::notify_pressure(const common::LinuxPressureDecision 
     // subsequent physical sample still reports a host-reserve deficit.
     if (decision.severe && decision.reclaim_bytes && budget_.stats()[0] == 0 && catalog) {
         severe_cancel_.store(true, std::memory_order_release);
-        catalog->request_severe_reclaim(decision.reclaim_bytes);
+        // Preserve every last resident fallback. The scheduler defers model
+        // work under severe pressure while optional owners are retired.
+        wake_.notify_one();
     }
     if (catalog) {
         if (!decision.pause_promotions && !decision.severe)

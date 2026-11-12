@@ -741,6 +741,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // Optional reservations are independent of draft residency/accounting.
     void begin_optional_owner_control_transition(uint64_t bytes);
     void prepare_optional_materialization();
+    bool prepare_workspace_materialization();
+    uint64_t workspace_growth_headroom() const { return baseline_growth_->physical_headroom(); }
+    size_t optional_physical_bytes() const { return budget_.physical_bytes(); }
     void finish_optional_owner_control_transition();
     void begin_mtp_reserve_transition();
     // Only the serialized backend/daemon execution owner may use this mode.

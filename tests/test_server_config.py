@@ -232,13 +232,17 @@ class ServerConfigTests(unittest.TestCase):
                 env = changed.environment({'GGML_CUDA_EAGER_REPLAY':'1',
                     'LUCE_DS41_DRAFT_BLOCK_SIZE':'3', 'LUCE_DS4_SPEC_Q':'4'})
                 self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '1')
-                self.assertNotIn('LUCE_DS41_DRAFT_BLOCK_SIZE', env)
+                strict = changed.mtp and changed.speculation_min_probability_ratio == 1 and changed.indexer_lookup == 'exact'
+                if strict:
+                    self.assertEqual(env['LUCE_DS41_DRAFT_BLOCK_SIZE'], '2')
+                else:
+                    self.assertNotIn('LUCE_DS41_DRAFT_BLOCK_SIZE', env)
                 self.assertEqual(env['LUCE_DS41_STATIC_NORM_MIRRORS'], '1')
                 self.assertEqual(env['LUCE_DS41_BATCHED_VOCAB'], '1')
                 if changed.mtp:
                     self.assertEqual(env['LUCE_DS4_SPEC_Q'], '3')
-                    self.assertEqual(env['LUCE_DS4_ADAPTIVE_WIDTH'], '0')
-                    self.assertEqual(env['LUCE_DS4_CONFIDENCE_WIDTH'], '0')
+                    self.assertEqual(env['LUCE_DS4_ADAPTIVE_WIDTH'], '1' if strict else '0')
+                    self.assertEqual(env['LUCE_DS4_CONFIDENCE_WIDTH'], '1' if strict else '0')
                 else:
                     self.assertNotIn('LUCE_DS4_SPEC_Q', env)
         exact_vocab = replace(config, vocab_lookup='exact').environment({})

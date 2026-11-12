@@ -1488,7 +1488,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 tiers.fill(execution);
             } else {
                 tiers = size_startup_execution_tiers(*target, *draft,
-                    ggml_backend_get_default_buffer_type(backend_));
+                    ggml_backend_get_default_buffer_type(backend_), w_.admitted_history_ceiling);
             }
         }
         // All sizing descriptors and arenas are gone before authorization.
@@ -1510,8 +1510,8 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         const auto floor = floors[selected];
         const bool preserve_baseline = baseline_ready && luce::deepseek4::startup_physical_workspace_fits(
             available, fixed_workspace, floor, future, uint64_t(8) << 30);
-        if(draft_path.empty()&&!preserve_baseline) {
-            std::fprintf(stderr,"[ds41-physical-readmission] AR denied available=%llu host_available=%llu "
+        if(!preserve_baseline) {
+            std::fprintf(stderr,"[ds41-physical-readmission] denied available=%llu host_available=%llu "
                 "cgroup_headroom=%llu fixed=%llu floor=%llu future_mtp=%llu future_nonworkspace=%llu "
                 "future_total=%llu guard=8589934592 baseline_ready=%d rows=%d\n",
                 (unsigned long long)available,(unsigned long long)sample.available,
@@ -1519,7 +1519,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 (unsigned long long)floor,(unsigned long long)w_.adaptive_runtime->future_mtp_reserve_bytes(),
                 (unsigned long long)w_.admitted_future_nonworkspace_bytes,(unsigned long long)future,
                 int(baseline_ready),execution.maximum_prefill_rows);
-            throw std::runtime_error("physical AR execution owners do not fit with the full resident baseline and host guard");
+            throw std::runtime_error("physical execution owners do not fit with the full resident baseline and host guard");
         }
         const auto capacity = luce::deepseek4::workspace_add(fixed_workspace, floor);
         std::fprintf(stderr, "[ds41-physical-readmission] available=%llu previous_rows=%d "
@@ -1529,6 +1529,8 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
             (unsigned long long)w_.admitted_workspace_capacity,
             (unsigned long long)capacity, (unsigned long long)future, int(preserve_baseline));
         w_.admitted_execution_floor = floor;
+        w_.admitted_history_ceiling = execution.history_ceiling;
+        w_.admitted_cohort_phase_handoff = execution.phase_exclusive_saved > 0;
         w_.admitted_workspace_capacity = capacity;
         w_.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
         w_.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
@@ -1548,6 +1550,143 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
     }
 #else
     return true;
+#endif
+}
+
+DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::size_operating_workspace(
+        uint32_t history, int rows) {
+    for (const auto &profile : operating_profiles_)
+        if (profile.history == history && profile.rows == rows) return profile;
+    const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");
+    if (!catalog || !*catalog || cfg_.draft_path.empty())
+        throw std::logic_error("operating workspace lost its authenticated target/draft sources");
+    auto draft = PreparedDSparkDescriptors::load(cfg_.draft_path, catalog, PlacementBackend::Hip);
+    PreparedModelDescriptorRequest request;
+    request.images = !cfg_.mmproj_path.empty();
+    request.slots = cfg_.max_concurrency;
+    request.max_context = uint32_t(cfg_.max_ctx);
+    request.capture_layers = draft->drafter().capture_layer_ids;
+    request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
+    if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
+            cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0, request.physical_blocks))
+        throw std::logic_error("invalid operating workspace paged geometry");
+    auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
+    auto execution = size_startup_execution_working_set(*target, *draft,
+        ggml_backend_get_default_buffer_type(backend_), rows, false, history);
+    if (!execution.complete) throw std::runtime_error("operating workspace sizing: " + execution.reason);
+    // Retain the startup kernel-pool ceiling throughout graph retirement and
+    // rebinding; smaller row/history classes must fit its admitted union.
+    if (execution.kernel_pool_bytes > w_.admitted_kernel_pool_bytes)
+        throw std::runtime_error("operating workspace exceeds the admitted kernel pool");
+    execution.execution_floor += w_.admitted_kernel_pool_bytes - execution.kernel_pool_bytes;
+    execution.kernel_pool_bytes = w_.admitted_kernel_pool_bytes;
+    if (!workspace_fixed_bytes_)
+        workspace_fixed_bytes_ = w_.admitted_workspace_capacity - w_.admitted_execution_floor;
+    const uint64_t fixed = workspace_fixed_bytes_;
+    const uint64_t extra_quality = w_.admitted_quality_inside_mandatory_bank
+        ? w_.admitted_quality_workspace_bytes : 0;
+    OperatingWorkspaceProfile profile{history, rows, execution,
+        luce::deepseek4::workspace_add(fixed,
+            luce::deepseek4::workspace_add(execution.execution_floor, extra_quality))};
+    operating_profiles_.push_back(profile);
+    release_unused_host_heap();
+    return profile;
+}
+
+bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_block) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!w_.adaptive_runtime || !w_.admitted_history_ceiling) return true;
+    if (!warm_workspace_history_) {
+        workspace_fixed_bytes_ = w_.admitted_workspace_capacity - w_.admitted_execution_floor;
+        warm_workspace_history_ = w_.admitted_history_ceiling;
+        warm_workspace_rows_ = w_.admitted_prefill_max_rows;
+    }
+    auto registry = w_.adaptive_runtime;
+    if (!workspace_growth_active_ && required <= w_.admitted_history_ceiling &&
+            (!image_block || w_.admitted_prefill_max_rows >= 1280))
+        return !registry->severe_request_cancel();
+    auto bank = mandatory_workspace_bank();
+    if (!bank) throw std::logic_error("operating workspace has no admitted bank");
+    if (!workspace_growth_active_) {
+        uint32_t history = std::max(w_.admitted_history_ceiling, uint32_t(128));
+        while (history < required && history < uint32_t(cfg_.max_ctx))
+            history = uint32_t(std::min(uint64_t(cfg_.max_ctx), uint64_t(history) * 2));
+        if (required > uint32_t(cfg_.max_ctx)) throw std::out_of_range("request exceeds configured context");
+        std::vector<int> rows{warm_workspace_rows_};
+        if (!image_block) for (int row : {512, 256, 128})
+            if (row < warm_workspace_rows_) rows.push_back(row);
+        const auto headroom = registry->workspace_growth_headroom();
+        const auto optional = registry->optional_physical_bytes();
+        bool selected = false;
+        for (int row : rows) {
+            auto profile = size_operating_workspace(history, row);
+            const uint64_t delta = profile.capacity > bank->snapshot().capacity
+                ? profile.capacity - bank->snapshot().capacity : 0;
+            if (delta > headroom && delta - headroom > optional) continue;
+            growing_workspace_ = profile;
+            selected = true;
+            break;
+        }
+        if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
+        ggml_backend_synchronize(backend_);
+        deepseek4_release_paged_gathered_runtime(paged_cache_);
+        const auto capacity = bank->snapshot().capacity;
+        const auto delta = growing_workspace_.capacity > capacity ? growing_workspace_.capacity - capacity : 0;
+        registry->begin_optional_owner_control_transition(std::min<uint64_t>(delta, uint64_t(16) << 30));
+        workspace_growth_active_ = true;
+    }
+    if (!registry->mtp_transition_quiescent() || !registry->prepare_workspace_materialization()) return false;
+    auto current = bank->snapshot().capacity;
+    if (growing_workspace_.capacity > current) {
+        const auto delta = std::min<uint64_t>(growing_workspace_.capacity - current, uint64_t(16) << 30);
+        if (!bank->resize_after_admission(current + delta, delta))
+            throw std::logic_error("admitted workspace growth could not preserve live tickets");
+        w_.admitted_workspace_capacity = current + delta;
+        w_.admitted_execution_floor = current + delta - workspace_fixed_bytes_;
+    }
+    registry->finish_optional_owner_control_transition();
+    workspace_growth_active_ = false;
+    if (bank->snapshot().capacity < growing_workspace_.capacity) return false;
+    w_.admitted_history_ceiling = growing_workspace_.history;
+    w_.admitted_prefill_max_rows = growing_workspace_.rows;
+    // Capacity can retain an old larger owner until the idle shrink fence.
+    // Track its execution share separately so fixed KV/checkpoint owners never
+    // move into the reusable execution budget on a subsequent growth.
+    w_.admitted_execution_floor = growing_workspace_.execution.execution_floor +
+        (w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0) +
+        (bank->snapshot().capacity - growing_workspace_.capacity);
+    std::fprintf(stderr, "[ds41-workspace-growth] history=%u rows=%d capacity=%zu baseline_preserved=1\n",
+        w_.admitted_history_ceiling, w_.admitted_prefill_max_rows, bank->snapshot().capacity);
+    return true;
+#else
+    (void)required; (void)image_block;
+    return true;
+#endif
+}
+
+bool DeepSeek4Backend::shrink_idle_workspace() {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    if (!warm_workspace_history_ || !w_.admitted_history_ceiling ||
+            (seq_engine_ && seq_engine_->has_active_requests())) return false;
+    if (workspace_growth_active_) return ensure_workspace_history(warm_workspace_history_);
+    if (w_.admitted_history_ceiling == warm_workspace_history_ &&
+            w_.admitted_prefill_max_rows == warm_workspace_rows_) return false;
+    auto profile = size_operating_workspace(warm_workspace_history_, warm_workspace_rows_);
+    auto bank = mandatory_workspace_bank();
+    ggml_backend_synchronize(backend_);
+    deepseek4_release_paged_gathered_runtime(paged_cache_);
+    deepseek4_release_runtime_graphs(w_);
+    if (!bank->resize_after_admission(profile.capacity)) return false;
+    w_.admitted_history_ceiling = profile.history;
+    w_.admitted_prefill_max_rows = profile.rows;
+    w_.admitted_workspace_capacity = profile.capacity;
+    w_.admitted_execution_floor = profile.execution.execution_floor +
+        (w_.admitted_quality_inside_mandatory_bank ? w_.admitted_quality_workspace_bytes : 0);
+    std::fprintf(stderr, "[ds41-workspace-shrink] history=%u rows=%d capacity=%zu baseline_preserved=1\n",
+        profile.history, profile.rows, bank->snapshot().capacity);
+    return true;
+#else
+    return false;
 #endif
 }
 

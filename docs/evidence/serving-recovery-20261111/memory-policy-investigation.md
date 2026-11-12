@@ -152,3 +152,32 @@ least 600 seconds with 17 TPS per-turn gates, samples fallback coverage and
 expert disk-wait counters, and requires actual native routing, >=20 demotions,
 loaded bytes and physical reclamation. The existing service fails its initial
 resident-fallback precondition. Full positive qualification is still pending.
+
+
+### Operating-history integration, November 12 (qualification pending)
+
+The normal MTP startup profile now admits an 8k temporary-history working set
+while retaining configured canonical KV and staging-cache capacity. Before
+longer histories execute, the scheduler sizes the larger temporary owner,
+retires incompatible graphs, and uses a drained registry transaction to admit
+checked bank growth. It can select smaller legal text chunks when needed.
+Idle shrink waits for active slots and escaped stager payloads to retire.
+The existing fenced prefill/decode phase handoff provides the shared native
+workspace credit; canonical KV and target feature tails remain intact.
+
+Startup and physical re-admission now reject partial fallback coverage instead
+of silently accepting an inference path dependent on expert disk reads.
+Memory-pressure handling no longer requests baseline reclaim, and optional/MTP
+materialization cannot reclaim the last resident fallback to make space.
+The current four-slot, 460800-context, image-capable configuration initially
+admitted the complete payload with 14.3 GiB workspace versus the old roughly
+33 GiB promise. This is admission evidence, not yet a passing serving result.
+
+Validation: server builds; 81 qualification-tool unit tests and 30 launcher
+tests pass; native expert-churn policy, startup-workspace and bank tests pass.
+The bank test includes 10,000 randomized capacity/ticket transitions. A real
+pi coding qualification is waiting for this cold model load to finish.
+Remaining qualifications include real coding TPS, the seeded ten-minute live
+churn soak, workspace-history growth/shrink, and configuration/image regressions.
+The special 401408 cohort and non-MTP profiles still use their prior full-history
+workspace proofs; one-slot native paged routing also needs separate audit.

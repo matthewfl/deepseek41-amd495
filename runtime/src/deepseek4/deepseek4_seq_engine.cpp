@@ -410,6 +410,14 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
 #endif
     }
 }
+bool DeepSeek4SeqEngine::has_active_requests() const {
+    // A cancelled slot can leave a child owning GPU buffers until its fence retires.
+    if (staged_pass_ || (adaptive_stager_ && adaptive_stager_->waiting_for_retired_payloads())) return true;
+    for (int slot = 0; slot < slots_.slot_count(); ++slot)
+        if (slots_.is_active(slot)) return true;
+    return false;
+}
+
 DeepSeek4SeqEngine::~DeepSeek4SeqEngine() {
     // The backend still owns streams/weights here. Destruction must fence
     // even if a direct caller abandoned active slots without retiring them.
@@ -813,6 +821,8 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
+        if (!b_.ensure_workspace_history(uint32_t(pending->staged.prefix + 1),
+                                        bool(pending->staged.images))) return;
         std::string error;
         const auto capture = paged_target_capture_plan();
         if (!capture.layer_ids.empty()) {
@@ -1058,6 +1068,30 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             release_unused_host_heap();
             phase_prefill_active_=false;++phase_decode_entries_;
             std::fprintf(stderr,"[ds41-phase-handoff] phase=decode prefill_runtime_retired=1 stager_children=0\n");
+        }
+    }
+
+    if (adaptive_paged_) {
+        uint32_t required = 128;
+        for (const auto &input : inputs)
+            required = std::max(required, uint32_t(std::min(slots_.slot(input.slot).cur_pos + 16,
+                                                           b_.cfg_.max_ctx)));
+        for (const auto &slice : plan.prefills) {
+            if (pending_image(slice.slot)) continue;
+            required = std::max(required, uint32_t(std::min(slots_.slot(slice.slot).cur_pos + slice.max_tokens,
+                                                           b_.cfg_.max_ctx)));
+        }
+        if (!b_.ensure_workspace_history(required)) {
+            result.awaiting_owned_work = true;
+            for (const auto &input : inputs) {
+                DecodeOutput output; output.slot = input.slot; output.deferred = true;
+                result.decode.push_back(std::move(output));
+            }
+            for (const auto &slice : plan.prefills) {
+                PrefillOutput output; output.slot = slice.slot;
+                result.prefills.push_back(std::move(output));
+            }
+            return result;
         }
     }
 

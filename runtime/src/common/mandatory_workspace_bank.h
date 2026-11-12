@@ -254,6 +254,18 @@ class MandatoryWorkspaceBank {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->s.stopped = true;
     }
+    // The execution owner must first admit the delta against host/cgroup
+    // headroom with competing growth drained. A resize never frees or hides
+    // tickets; shrinking waits until the corresponding physical owners retire.
+    bool resize_after_admission(size_t capacity, size_t admitted_growth = 0) {
+        std::lock_guard<std::mutex> lock(state_->mutex);
+        auto &s = state_->s;
+        if (!capacity || s.stopped || s.poisoned || capacity < s.used ||
+            (capacity > s.capacity && capacity - s.capacity > admitted_growth))
+            return false;
+        s.capacity = capacity;
+        return true;
+    }
     Snapshot snapshot() const {
         std::lock_guard<std::mutex> lock(state_->mutex);
         return state_->s;
