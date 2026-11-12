@@ -210,7 +210,10 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(), size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
         cache_live_ = true;
-        if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, maximum_chunk_rows_))
+        const int cache_context = w_.admitted_history_ceiling
+            ? std::min(max_context_,int(w_.admitted_history_ceiling)) : max_context_;
+        if (prefix>cache_context) throw std::runtime_error("bulk prefix exceeds admitted temporary cache history");
+        if (!create_deepseek4_cache(backend_, w_, cache_context, cache_, maximum_chunk_rows_))
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
         if (resume.tokens) {

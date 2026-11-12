@@ -25,6 +25,7 @@ struct StartupExecutionWorkingSet {
     uint32_t cohort_rows = 0, cohort_min_context = 0, cohort_max_context = 0;
     size_t cohort_topology_families = 0;
     uint64_t phase_exclusive_saved = 0;
+    uint64_t prefill_resumable_native = 0;
     bool cohort_hilo_allocation_complete = false;
     uint64_t cohort_hilo_pool_request = 0, cohort_hilo_pool_charge = 0;
 };

@@ -353,6 +353,14 @@ int main(int argc, char **argv) {
                 assert(operating.shared_hc_native_bytes == envelope.shared_hc_native_bytes);
                 assert(operating.native_bytes <= envelope.native_bytes);
                 assert(operating.host_bytes <= envelope.host_bytes);
+                request.bounded_cache = true;
+                const auto bounded = deepseek4_size_prefill_owner_envelope(
+                    w, ggml_backend_cpu_buffer_type(), request);
+                assert(bounded.cache_and_selection_bytes < operating.cache_and_selection_bytes);
+                assert(bounded.native_transport_bytes == operating.native_transport_bytes);
+                assert(bounded.native_bytes < operating.native_bytes);
+                assert(bounded.host_bytes <= operating.host_bytes);
+                request.bounded_cache = false;
                 request.history_ceiling = 0;
                 assert(!envelope.kernel_scratch.complete); // CPU metadata is not a HIP pool qualification.
                 assert(!envelope.kernel_scratch.reason.empty());

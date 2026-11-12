@@ -60,6 +60,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             throw std::invalid_argument("unsupported startup prefill topology tier");
         request.maximum_chunk_rows = maximum_prefill_rows;
         request.history_ceiling = history_ceiling;
+        request.bounded_cache = history_ceiling != 0;
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
@@ -111,7 +112,14 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         // the gathered runtime is retired before staging, and every stager
         // child/native graph is retired before gathered target execution.
         if (history_ceiling) {
-            result.phase_exclusive_saved = std::min(result.prefill_native, result.verifier);
+            // Cached KV, selection tables and private chunk inputs survive
+            // a layer-boundary yield. Only retired graph arenas are shared.
+            result.prefill_resumable_native = workspace_add(page(prefill.cache_and_selection_bytes),
+                page(prefill.native_transport_bytes));
+            if (result.prefill_resumable_native>result.prefill_native)
+                throw std::logic_error("resumable prefill owners exceed native allocation proof");
+            result.phase_exclusive_saved = std::min(
+                result.prefill_native-result.prefill_resumable_native,result.verifier);
             result.execution_floor -= result.phase_exclusive_saved;
         }
         result.complete = true;

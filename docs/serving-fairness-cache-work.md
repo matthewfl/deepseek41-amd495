@@ -88,3 +88,34 @@ The real HTTP completion-cache lifecycle test now verifies /metrics marks a cold
 request as cache_hit=false and its restored continuation as cache_hit=true.
 Scheduler perf records previously forgot to copy that flag from timing metadata;
 the correction passes the HTTP regression.
+
+## Physical KV allocation requirement
+
+The configured approximately 450k-token context is an upper bound, not a request
+to physically allocate that capacity for every sequence at startup. Typical
+conversations are 50–100k tokens. Both canonical paged KV and temporary prefill
+state must grow with observed history in bounded increments. Reserving address
+space is acceptable; committing and pinning the full maximum upfront is not.
+
+Growth must preserve existing KV and continuation state without recomputing the
+prefix. Reallocation must safely retire or rebind graphs that reference old
+storage. Spilling or evicting idle cache entries must release actual physical
+memory for experts and other sessions, rather than merely freeing logical slots
+in a permanently allocated maximum-sized buffer. Active inference memory stays
+resident; cold cache transport remains asynchronous. Tests must cover growth
+across allocation boundaries, prefix reuse after growth, and physical memory
+reclamation and restore. These are acceptance criteria, not completed features.
+
+## Additional component checks
+
+Request validation tests now cover native numeric DS41 thinking budgets 1–100,
+nullable optional fields, boolean thinking controls, malformed levels, negative
+and overflowing budgets. Invalid values are rejected instead of silently using
+a different thinking level. The HTTP lifecycle executable passes these checks.
+
+Temporary chronological prefill storage now uses its admitted history horizon
+rather than the configured context maximum. The owner-sizing regression passes
+and verifies the smaller physical cache allocation. Admission retains private
+KV, selection and transport owners across a future decode yield; only graph
+arenas may share phase capacity. This is preparation for fair interleaving, not
+evidence that fair interleaving or dynamic canonical KV is complete.

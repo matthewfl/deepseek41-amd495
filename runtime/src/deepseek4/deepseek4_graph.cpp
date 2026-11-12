@@ -12804,7 +12804,10 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
         ~CacheOwner() { if (cache.ctx) quality_ggml_free(cache.ctx); }
     } cache_owner;
     auto &cache = cache_owner.cache;
-    if (!deepseek4_define_cache(w, request.max_context, cache)) throw std::bad_alloc();
+    const int cache_context = request.bounded_cache ? request.history_ceiling : request.max_context;
+    if (cache_context<6 || cache_context>request.max_context)
+        throw std::invalid_argument("invalid bounded prefill cache horizon");
+    if (!deepseek4_define_cache(w, cache_context, cache)) throw std::bad_alloc();
     DeepSeek4PrefillOwnerPlan plan;
     plan.cache_native_bytes = ggml_backend_alloc_ctx_tensors_from_buft_size(cache.ctx, buft);
     plan.cache_metadata_bytes = pinned(ggml_get_mem_size(cache.ctx));
@@ -13014,7 +13017,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
         if (ratio < 0 || ratio > 2)
             throw std::invalid_argument("unsupported prefill envelope compressor period");
     auto concrete_request = request;
-    concrete_request.prefix_tokens = request.max_context;
+    concrete_request.prefix_tokens = request.bounded_cache ? history : request.max_context;
     auto concrete = deepseek4_size_prefill_owners_impl(w, buft, concrete_request, true);
     struct CacheOwner {
         DeepSeek4Cache cache;
