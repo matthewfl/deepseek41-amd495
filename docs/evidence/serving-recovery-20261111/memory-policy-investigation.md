@@ -191,3 +191,23 @@ smaller of the legacy reserve and the admitted kernel-pool plus opaque platform
 reserve. Other paths retain the legacy rule. This does not alter the 8 GiB host
 guard, bank capacity, physical admission checks, pinned-memory ownership, or
 fallback coverage. A fresh dedicated churn boot is testing the resulting path.
+
+### First live operating-history run
+
+The full-fallback service served the first two real pi coding turns successfully
+in 64.19 and 77.67 seconds. Turn one produced 441 output tokens at a pooled
+21.08 decode TPS; both turns passed their 17 TPS gates and independent code tests.
+The initial 5893-token prompt prefilled in 23.987 seconds. All 7680 fallback
+groups remained resident; demand-loaded expert bytes and expert wait counters
+remained zero. This is a substantial fix to the prior 300-second/no-output run,
+but not a positive churn qualification: the unused workspace promise prevented
+native promotions, and the first longer-history continuation exposed an admission
+stall. The dedicated server was stopped, retaining failed-run evidence.
+
+Two follow-up corrections are under live test: idle pressure may reduce the
+legal text chunk tier to return unused workspace to the expert cache; and a
+longer-history/smaller-row transition must release its old larger bank promise
+BEFORE checking materialization room. Keeping the old promise while waiting to
+admit a smaller new profile could otherwise wait forever with no optional owners
+to reclaim. A native bank/materialization-deficit regression checks this ordering
+without model weights or GPU work. The next full interactive churn run is pending.

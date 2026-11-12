@@ -1630,6 +1630,16 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
         ggml_backend_synchronize(backend_);
         deepseek4_release_paged_gathered_runtime(paged_cache_);
+        // A smaller row class may use LESS total workspace even at a longer
+        // history. Release its old reservation before checking physical room;
+        // otherwise the old unallocated promise can deadlock admission with
+        // no optional payload left to retire.
+        if (growing_workspace_.capacity < bank->snapshot().capacity) {
+            deepseek4_release_runtime_graphs(w_);
+            if (!bank->resize_after_admission(growing_workspace_.capacity)) return false;
+            w_.admitted_workspace_capacity = growing_workspace_.capacity;
+            w_.admitted_execution_floor = growing_workspace_.capacity - workspace_fixed_bytes_;
+        }
         const auto capacity = bank->snapshot().capacity;
         const auto delta = growing_workspace_.capacity > capacity ? growing_workspace_.capacity - capacity : 0;
         registry->begin_optional_owner_control_transition(std::min<uint64_t>(delta, uint64_t(16) << 30));
@@ -1669,9 +1679,17 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     if (!warm_workspace_history_ || !w_.admitted_history_ceiling ||
             (seq_engine_ && seq_engine_->has_active_requests())) return false;
     if (workspace_growth_active_) return ensure_workspace_history(warm_workspace_history_);
+    int rows = std::min(warm_workspace_rows_, w_.admitted_prefill_max_rows);
+    // Temporary execution owners should yield space to the adaptive expert
+    // cache instead of permanently reserving the largest legal text chunk.
+    // Preserve the same precision, context capacity and all expert fallbacks.
+    if (w_.adaptive_runtime->workspace_growth_headroom() == 0) {
+        if (rows > 512) rows = 512;
+        else if (rows > 128) rows = 128;
+    }
     if (w_.admitted_history_ceiling == warm_workspace_history_ &&
-            w_.admitted_prefill_max_rows == warm_workspace_rows_) return false;
-    auto profile = size_operating_workspace(warm_workspace_history_, warm_workspace_rows_);
+            w_.admitted_prefill_max_rows == rows) return false;
+    auto profile = size_operating_workspace(warm_workspace_history_, rows);
     auto bank = mandatory_workspace_bank();
     ggml_backend_synchronize(backend_);
     deepseek4_release_paged_gathered_runtime(paged_cache_);

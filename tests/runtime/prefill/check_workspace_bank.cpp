@@ -1,4 +1,5 @@
 #include "common/mandatory_workspace_bank.h"
+#include "deepseek4/mtp_memory_admission.h"
 #include <cassert>
 #include <atomic>
 #include <cstdio>
@@ -83,6 +84,18 @@ int main(){
  kept.mark_materialized();
  assert(!dynamic->resize_after_admission(299));
  dynamic->retire_after_physical_free(std::move(kept),false);
+ // Longer history with a smaller row class must release the old unused
+ // promise BEFORE testing physical admission. No optional payload exists to
+ // free, and preserving the old promise would otherwise wait forever.
+ auto transition=Bank::create_pinned(pool,1024);
+ auto resident=transition->try_acquire(300,D::Decode);assert(resident);
+ resident.mark_materialized();
+ auto deficit=[&] {const auto q=transition->snapshot();
+   return luce::deepseek4::mtp_materialization_deficit(800,0,q.capacity-q.physical,100);};
+ assert(deficit()>0);
+ assert(transition->resize_after_admission(512));
+ assert(deficit()==0 && transition->snapshot().physical==300);
+ transition->retire_after_physical_free(std::move(resident),false);
  std::mt19937 rng(0xD541);
  for(int n=0;n<10000;++n) {
    auto ticket=dynamic->try_acquire(1+rng()%1024,D::Decode);
