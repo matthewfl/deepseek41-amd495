@@ -63,7 +63,9 @@ curl http://127.0.0.1:8142/v1/chat/completions \
 ```
 
 For real coding-client regression testing, see the [pi-in-the-loop test](docs/pi-acceptance.md),
-which checks file edits, tool continuations and decode throughput. The
+which checks file edits, tool continuations and decode throughput. Cached
+continuations now [bulk-prefill their new suffix](docs/evidence/cached-suffix-bulk-20261112/README.md),
+with explicit execution-path and prefill-latency regression gates. The
 [expert-churn soak](docs/expert-churn-test.md) additionally unloads higher-precision
 expert copies during a continued coding session and fails on any expert disk wait;
 the qualified ten-minute run completed 914 demotions at 22.64–23.41 decode TPS.

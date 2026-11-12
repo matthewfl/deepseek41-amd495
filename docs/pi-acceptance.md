@@ -35,6 +35,14 @@ responses. Missing/failed completion records fail the test rather than silently 
 can still be noisy. Inspect the
 individual request timings as well as the aggregate.
 
+Cached continuations have separate performance guards. Any restored suffix of
+64 or more tokens must log bulk prefill of the new suffix, retaining its cached
+prefix. Suffixes of 256 or more tokens must achieve at least 50 prefill tokens/s,
+including state transfer and workspace-history growth. Coding turns after the
+first must exercise cached bulk prefill; a run that silently recomputes the whole
+prompt cannot pass. The 17 TPS decode gate remains separate. These guards catch
+the former 494-token suffix taking 36 seconds despite a valid cache hit.
+
 For a longer interactive run, `--rounds 2 --min-seconds 600` continues adding
 new unit-test methods in the same session for at least ten minutes. Every turn
 must change a source file and all earlier behavior remains independently checked.
@@ -52,3 +60,6 @@ Fast harness regression tests (no running model needed):
 ```sh
 python3 -m unittest discover -s tests -p test_qualify_pi.py
 ```
+
+The [cached-suffix qualification](evidence/cached-suffix-bulk-20261112/README.md)
+records the passing real coding run and the small GPU state-transfer reference tests.

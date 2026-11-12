@@ -1,0 +1,44 @@
+PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio1 hot0
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] KV cache: 0.8 MB for ctx=128
+SIGNAL input size327680 l2sq1638.44950901 max0.0999755859375
+PASS causal-tail profile rejects full-HC-tail reference before allocation
+PROFILE fullcanonicalreference causal_tail0 (complete HC residual comparison)
+[deepseek4] layer-major residual on device (5.0 MiB, free 163345.9 MiB)
+[deepseek4] read-only HC-pre borrowed input active
+[deepseek4] shared prefill scratch grew 0.0->17.8 MiB across 1 chunk(s)
+SIGNAL baselineHCtail size1310720 l2sq1176239.94234 max4.64405536652
+SIGNAL baselinePRE size256 l2sq63.6600280833 max0.521807134151
+SIGNAL baselineLogits size64 l2sq55.4750905754 max2.38958144188
+[deepseek4] shared prefill scratch grew 0.0->17.8 MiB across 1 chunk(s)
+SIGNAL resumedDeviceHC size1310720 l2sq446991.191254 max3.01365590096
+SIGNAL resumedHostHC size1310720 l2sq6553.79803603 max0.0999755859375
+SIGNAL resumedPRE size256 l2sq63.9190555519 max0.51994407177
+[deepseek4] fused explicit F16 K/V active: tokens=1 compressed=16 segmented=no
+[deepseek4] fused explicit short-cache F32 K/V active: n_attn=144 threshold=512
+[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
+[ds41-vocab] exact_lanes=1
+[ds41-verify-q1] whole-model verifier graph active
+SIGNAL resumedDeviceHC size1310720 l2sq446991.191254 max3.01365590096
+SIGNAL resumedHostHC size1310720 l2sq1176239.94234 max4.64405536652
+SIGNAL resumedPRE size256 l2sq63.6600280833 max0.521807134151
+PASS resumedqualifiedprefill ratio1 hot0 two_layers rows64: allHC/carriedpre/logits exact after3 interleaved q1 forwards
+PASS raw/comp/index/compressor bytes andcounts ratio1; no historical tokens/NVMe
+[ds41-boundary] initial HC ready on device rows=64 host_hc_replication=0
+[ds41-boundary] released 0.0 MiB host boundary after layer0
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] shared prefill scratch grew 0.0->17.8 MiB across 1 chunk(s)
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] shared prefill scratch grew 0.0->17.8 MiB across 1 chunk(s)
+PASS pinned gathered output capacity/canaries/nolegacyvector/equalcontinuation/paddedzero
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] shared prefill scratch grew 0.0->8.9 MiB across 1 chunk(s)
+[deepseek4] shared prefill scratch grew 0.0->9.0 MiB across 1 chunk(s)
+[deepseek4] KV cache: 0.8 MB for ctx=128
+[deepseek4] shared prefill scratch grew 0.0->9.0 MiB across 1 chunk(s)
+PASS cachedpagedprefix/newbulkrequest: suffix-only execution, all KV/compressor states and MTP overlap exact ratio1
+PASS exactcheckpoint/rangedimport/samecachebulkresume/immutableprefix ratio1
+PASS actual executor ratio1 cancel/rebegin/layer-yield/state/import/retire; synthetic-domain coverage only
