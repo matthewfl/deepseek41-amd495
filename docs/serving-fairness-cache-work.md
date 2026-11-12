@@ -582,3 +582,23 @@ inactive padding and1000 randomized two-to-four-slot prefix maps. The alias,
 prefix-boundary and HTTP suites pass in6.14 seconds. Full server build succeeds.
 The shared-head native test is NOT yet a pass; it must be rerun with the new
 binary before cleanup/merge completion.
+
+
+### Permanent live shared-head regression (2026-11-12)
+
+The native-cache qualification tool now has a shared-prefix phase. A fresh nonce
+prevents prior disk frames from satisfying the setup. Two different questions
+then start behind a barrier with the same system head. The gate requires the
+same nontrivial cached prefix, observed simultaneous activity, and unchanged disk
+load counters, so separate disk imports cannot masquerade as physical RAM page
+sharing. It also works with disk disabled, provided operational counters remain
+available. Assessment tests reject missing telemetry, different/absent heads,
+non-overlap and disk-copy substitution.
+
+Both cache and fairness assessment suites are registered in scripts/check.sh,
+rather than relying on manually invoked tests. The new alias guard and both
+Python suites pass in the CPU build (0.16 seconds total). The service is restarting
+with the corrected native guard and all recent runtime changes (PID1206056).
+Watcher session29255 will run the shared-prefix phase after readiness; the earlier
+failed artifact is preserved separately. Final cleanup and merges still wait for
+that result.

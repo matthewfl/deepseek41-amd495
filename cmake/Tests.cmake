@@ -25,7 +25,7 @@ endforeach()
 
 # Public launch policy, preparation transactions and benchmark accounting use
 # only the standard library here; first-time model preparation is not executed.
-foreach(test IN ITEMS server_config qualification_suite kernel_profile preparation vision_preparation)
+foreach(test IN ITEMS server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache)
     add_test(NAME python-${test} COMMAND ${Python3_EXECUTABLE}
         -m unittest discover -s tests -p test_${test}.py -v)
     set_tests_properties(python-${test} PROPERTIES

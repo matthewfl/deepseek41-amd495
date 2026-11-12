@@ -5,6 +5,8 @@ Run seed against an idle server, restart it, then run restore against the same
 cache directory. Numerical inference is real; neither phase manipulates cache
 files or calls an administrative eviction shortcut. Artifacts retain messages
 and generated text so the restarted request extends the actual conversation.
+Shared-prefix seeds a fresh system head, then runs two different questions
+concurrently, requiring RAM prefix reuse without substituting disk copies.
 """
 from __future__ import annotations
 
@@ -13,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import time
+import threading
+import uuid
 from urllib.request import urlopen
 
 from benchmark import deadline, fit_prompt, post, read_stream
@@ -54,11 +58,64 @@ def assess_restores(results, before, after, minimum_cached):
     return errors
 
 
+def assess_shared_prefix(results, before, after, peak_active):
+    errors=[]
+    if len(results)!=3:
+        return ["shared-prefix phase requires one seed and two independent requests"]
+    cached=[]
+    for result in results[1:]:
+        reused=result.get("usage",{}).get("timings",{}).get("cached_prefix_tokens",0)
+        limit=min(results[0].get("usage",{}).get("prompt_tokens",0),
+                  result.get("usage",{}).get("prompt_tokens",0))
+        if reused<512 or reused>=limit:
+            errors.append(f"invalid shared head length: {reused}")
+        cached.append(reused)
+    if cached[0]!=cached[1]:
+        errors.append("independent requests restored different heads")
+    if type(before.get("loads")) is not int or type(after.get("loads")) is not int or after["loads"]!=before["loads"]:
+        errors.append("RAM page-sharing phase must not substitute independent disk copies")
+    if peak_active<2:
+        errors.append("independent prefix users were not observed active together")
+    return errors
+
+
+def shared_prefix_phase(url, output_tokens, timeout, report):
+    # The nonce precedes the shared head, preventing reuse of a prior disk
+    # snapshot. This phase must exercise RAM page sharing, not separate imports.
+    system=(f"Shared head qualification {uuid.uuid4().hex}. "
+            "You are a practical engineering assistant. Answer in two sentences.\n"+
+            "\n".join(f"Engineering note {i}: preserve ownership, validate inputs, bound resource use and record useful measurements."
+                       for i in range(128)))
+    questions=["Explain how a circular buffer handles capacity.",
+               "Explain why immutable data helps concurrency.",
+               "Explain why a database uses transactions."]
+    def messages(question):
+        return [{"role":"system","content":system},{"role":"user","content":question}]
+    before=get(url,"/metrics",timeout).get("disk_prefix_cache",{})
+    report["results"].append(generate(url,messages(questions[0]),output_tokens,timeout))
+    gate=threading.Barrier(2)
+    def request(question):
+        gate.wait(timeout=min(timeout,30))
+        return generate(url,messages(question),output_tokens,timeout)
+    peak=0
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        futures=[workers.submit(request,question) for question in questions[1:]]
+        while any(not future.done() for future in futures):
+            metrics=get(url,"/metrics",timeout)
+            peak=max(peak,metrics.get("server",{}).get("active_requests",0))
+            time.sleep(.02)
+        report["results"].extend(future.result() for future in futures)
+    after=get(url,"/metrics",timeout).get("disk_prefix_cache",{})
+    report.update(before=before,after=after,peak_active_requests=peak)
+    report["errors"]=assess_shared_prefix(report["results"],before,after,peak)
+    report["passed"]=not report["errors"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("seed", "restore"))
+    parser.add_argument("phase", choices=("seed", "restore", "shared-prefix"))
     parser.add_argument("--url", default="http://127.0.0.1:8142")
-    parser.add_argument("--seed-report", type=Path, required=True)
+    parser.add_argument("--seed-report", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--context-tokens", type=int, default=2048)
     parser.add_argument("--clients", type=int, default=10)
@@ -67,6 +124,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.clients <= 10 or args.context_tokens < 512 or args.output_tokens < 2 or args.deadline <= 0:
         parser.error("1–10 clients, >=512 context tokens, >=2 output tokens and positive deadline required")
+    if args.phase in ("seed","restore") and args.seed_report is None:
+        parser.error("seed and restore require --seed-report")
     if args.output.exists() or (args.phase == "seed" and args.seed_report.exists()):
         parser.error("refusing to replace existing evidence")
     url = args.url.rstrip("/")
@@ -88,6 +147,8 @@ def main():
                 report["passed"] = True
                 args.seed_report.parent.mkdir(parents=True, exist_ok=True)
                 args.seed_report.write_text(json.dumps(report, indent=2) + "\n")
+            elif args.phase=="shared-prefix":
+                shared_prefix_phase(url,args.output_tokens,args.deadline,report)
             else:
                 seeded = json.loads(args.seed_report.read_text())
                 if not seeded.get("passed") or len(seeded["results"]) < args.clients:

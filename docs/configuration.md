@@ -68,6 +68,18 @@ reserved conservatively; this does not promise that every freed byte immediately
 becomes an expert upgrade. `/props` exposes retention, and `/metrics` exposes
 disk loads, writes, failures, pending bytes and enqueue pressure.
 
+For a live shared-head regression against an otherwise idle server:
+
+```sh
+python3 tools/qualify_native_cache.py shared-prefix --output /tmp/ds41-shared-prefix.json
+```
+
+Use a new output path on each run. This seeds a fresh system head, starts two
+different questions together, and requires the same cached head, two observed
+active requests, and no disk imports that could hide a RAM-sharing failure.
+The `seed` and `restore` phases of the same tool qualify disk reuse across a
+server restart; they require `--seed-report` to preserve the actual conversation.
+
 ## Quality and experimental choices
 
 `vocab_lookup="exact"` is useful for comparison with the complete head. The
