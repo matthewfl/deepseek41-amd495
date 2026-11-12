@@ -1,0 +1,154 @@
+[
+  {
+    "effort": "none",
+    "wall_s": 3.670759050990455,
+    "message": {
+      "content": "Alright, let's compute \\( 17 \\times 19 \\) step-by-step.\n\nWe can use the trick:  \n\\( 17 \\times 19 =",
+      "role": "assistant"
+    },
+    "usage": {
+      "accept_rate": 0.6153846383094788,
+      "completion_tokens": 32,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens": 16,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": true,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 2287.1,
+        "decode_tokens_per_sec": 14.0,
+        "effective_prompt_tokens": 16,
+        "prefill_ms": 1373.3,
+        "prefilled_tokens": 16
+      },
+      "total_tokens": 48
+    },
+    "finish_reason": "length"
+  },
+  {
+    "effort": "low",
+    "wall_s": 5.081942988093942,
+    "message": {
+      "content": "323",
+      "reasoning": "We need answer simple. Need compute 17*19 = 323. Need",
+      "reasoning_content": "We need answer simple. Need compute 17*19 = 323. Need",
+      "reasoning_details": [
+        {
+          "text": "We need answer simple. Need compute 17*19 = 323. Need",
+          "type": "reasoning.text"
+        }
+      ],
+      "role": "assistant"
+    },
+    "usage": {
+      "accept_rate": 0.0,
+      "completion_tokens": 19,
+      "completion_tokens_details": {
+        "reasoning_tokens": 17
+      },
+      "prompt_tokens": 42,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": true,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 1539.0,
+        "decode_tokens_per_sec": 12.3,
+        "effective_prompt_tokens": 42,
+        "prefill_ms": 3536.0,
+        "prefilled_tokens": 42
+      },
+      "total_tokens": 61
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "effort": "max",
+    "wall_s": 4.781672678072937,
+    "message": {
+      "content": "323",
+      "reasoning": "We need answer simple. Need compute 17*19=323. Need \"",
+      "reasoning_content": "We need answer simple. Need compute 17*19=323. Need \"",
+      "reasoning_details": [
+        {
+          "text": "We need answer simple. Need compute 17*19=323. Need \"",
+          "type": "reasoning.text"
+        }
+      ],
+      "role": "assistant"
+    },
+    "usage": {
+      "accept_rate": 0.0,
+      "completion_tokens": 19,
+      "completion_tokens_details": {
+        "reasoning_tokens": 17
+      },
+      "prompt_tokens": 42,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": true,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 1516.0,
+        "decode_tokens_per_sec": 12.5,
+        "effective_prompt_tokens": 42,
+        "prefill_ms": 3259.3,
+        "prefilled_tokens": 42
+      },
+      "total_tokens": 61
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "effort": "37",
+    "wall_s": 4.894981094053946,
+    "message": {
+      "content": "17 \u00d7 19 = 323",
+      "reasoning": "We need answer compute 17*19. 17*(20-1)=",
+      "reasoning_content": "We need answer compute 17*19. 17*(20-1)=",
+      "reasoning_details": [
+        {
+          "text": "We need answer compute 17*19. 17*(20-1)=",
+          "type": "reasoning.text"
+        }
+      ],
+      "role": "assistant"
+    },
+    "usage": {
+      "accept_rate": 0.8333333134651184,
+      "completion_tokens": 25,
+      "completion_tokens_details": {
+        "reasoning_tokens": 17
+      },
+      "prompt_tokens": 42,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": true,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 1704.2,
+        "decode_tokens_per_sec": 14.7,
+        "effective_prompt_tokens": 42,
+        "prefill_ms": 3186.2,
+        "prefilled_tokens": 42
+      },
+      "total_tokens": 67
+    },
+    "finish_reason": "stop"
+  }
+]

@@ -1,0 +1,31 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
+  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
+[deepseek4] arch=deepseek41 model: layers=40 embd=5120 heads=64 head_dim=512 lora_q=1280 lora_o=1024 out_groups=8
+[deepseek4] moe: experts=384 used=6 shared=1 ff=2304 hash_layers=0
+[deepseek4] attention: swa=128 rot=64 indexer_heads=32 top_k=512 hc=4
+[deepseek4] compress_ratios=[0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] kv_sources=[2, 8, 14, 20] (declared) index_sources=[2, 8, 14, 20, 24, 28, 32, 36]
+[deepseek4] candidates: source_layer=20 topk_blocks=2048 block_size=8
+[deepseek4] engram: layers=[1, 14] heads=8 key_len=256 max_ngram=4 rows=[384006168, 384016682], 2 table(s) embedded in the GGUF (not mapped)
+[ds41-indexer] mode=exact candidates=0 max_query_columns=5 candidate_producer_exact=1 binary_candidate_pack_enabled=0
+Operating history=8192 rows=512 complete=1 floor=7586463744 kernel=364777472 reason=
+Operating history=8192 rows=256 complete=1 floor=7504748544 kernel=347713536 reason=
+Operating history=8192 rows=128 complete=1 floor=7472676864 kernel=339181568 reason=
+Operating history=16384 rows=512 complete=1 floor=7660953600 kernel=364777472 reason=
+Operating history=16384 rows=256 complete=1 floor=7570849792 kernel=347713536 reason=
+Operating history=16384 rows=128 complete=1 floor=7534583808 kernel=339181568 reason=
+Operating history=32768 rows=512 complete=1 floor=7804968960 kernel=364777472 reason=
+Operating history=32768 rows=256 complete=1 floor=7698087936 kernel=347713536 reason=
+Operating history=32768 rows=128 complete=1 floor=7653433344 kernel=339181568 reason=
+Operating history=65536 rows=512 complete=1 floor=8092803072 kernel=364777472 reason=
+Operating history=65536 rows=256 complete=1 floor=7952367616 kernel=347713536 reason=
+Operating history=65536 rows=128 complete=1 floor=7890935808 kernel=339181568 reason=
+Operating history=131072 rows=512 complete=1 floor=8883236864 kernel=364777472 reason=
+Operating history=131072 rows=256 complete=1 floor=8460926976 kernel=347713536 reason=
+Operating history=131072 rows=128 complete=1 floor=8365940736 kernel=339181568 reason=
+Operating history=262144 rows=512 complete=1 floor=11182239744 kernel=364777472 reason=
+Operating history=262144 rows=256 complete=1 floor=9734643712 kernel=347713536 reason=
+Operating history=262144 rows=128 complete=1 floor=9572548608 kernel=339181568 reason=
+Operating history=460800 rows=512 complete=1 floor=14666665984 kernel=364777472 reason=
+Operating history=460800 rows=256 complete=1 floor=12081504256 kernel=347713536 reason=
+Operating history=460800 rows=128 complete=1 floor=11817697280 kernel=339181568 reason=
+PASS all 450k-context operating history proofs; metadata only, no weights or GPU execution

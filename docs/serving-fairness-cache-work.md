@@ -192,3 +192,15 @@ fairness latency defect despite narrowly passing the harness's 10 s gate.
 Startup preparation now covers every geometric history class through the
 configured maximum; its metadata-only full-range test and a live requalification
 are pending. Avoid claiming that the gap is fixed until those checks pass.
+
+The metadata-only real-checkpoint test now passes all 21 history/row profiles:
+8192 through 460800 tokens, each at 512/256/128 rows. It loads descriptors only
+and performs no model-weight load or numerical GPU execution. Kernel-pool bounds
+remain constant within each row class. Evidence is `live/all-history-proofs.log`.
+This check takes several minutes, so the corresponding startup preparation
+increases cold-start time; it does not allocate maximum-context KV payloads.
+
+Live valid-thinking requests also completed for none, low, max and native "37".
+None emitted no reasoning channel; the enabled efforts emitted separate reasoning
+and answer fields. Their 32-token cap is a protocol check, not a quality or effort
+strength benchmark. Evidence is `live/thinking-controls.json`.
