@@ -130,6 +130,9 @@ set_tests_properties(pressure-cgroup PROPERTIES WORKING_DIRECTORY "${PROJECT_SOU
 add_test(NAME server-config COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_server_config.py -v)
 set_tests_properties(server-config PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+add_test(NAME pi-acceptance-harness COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_pi.py -v)
+set_tests_properties(pi-acceptance-harness PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
 add_test(NAME concurrent-acceptance-client COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_qualify_concurrency.py -v)
 set_tests_properties(concurrent-acceptance-client PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)

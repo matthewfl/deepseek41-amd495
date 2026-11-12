@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Opt-in real-pi coding/continuation acceptance test; requires a running DS41 server.
+
+Run: python3 tools/qualify_pi.py --output /tmp/ds41-pi-evidence
+The output directory must not exist. It retains the workspace, session, per-turn
+JSONL/stderr, independent checks and timings even when a turn fails.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import math
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+PROMPTS = (
+    "Read calc.py. Fix add(a, b) to return their sum. Create test_calc.py using "
+    "Python unittest with positive, negative and zero cases. Run python3 -m unittest -v. "
+    "Actually edit the files and run the tests; do not just describe a solution.",
+    "Keep the previous work. Add clamp(value, lower, upper) to calc.py: return value "
+    "bounded inclusively by lower and upper; raise ValueError when lower > upper. "
+    "Extend test_calc.py with below, inside, above, equal-bound and reversed-bound "
+    "cases. Run python3 -m unittest -v.",
+    "Keep both existing functions and tests. Add sum_nonnegative(values), summing "
+    "only values >= 0, returning zero for an empty input. Add tests for empty, mixed "
+    "and all-negative inputs. Run python3 -m unittest -v and briefly report the result.",
+)
+
+
+def run_bounded(command, cwd, timeout, stdout, stderr):
+    """Bound the entire client/tool process group, including on interruption."""
+    started = time.monotonic()
+    with stdout.open('w') as out, stderr.open('w') as err:
+        process = subprocess.Popen(command, cwd=cwd, stdout=out, stderr=err,
+                                   start_new_session=True)
+        try:
+            code = process.wait(timeout=timeout)
+        finally:
+            # Tools may outlive their immediate parent after cancellation.
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+            # A tool can ignore TERM even after the client exits. Do not leave
+            # such descendants running after a failed or completed test turn.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    if code:
+        raise RuntimeError(f'command exited {code}; see {stderr}')
+    return time.monotonic() - started
+
+
+def verify(workspace, stage):
+    # Execute in a fresh interpreter: no module cache or reliance on model tests.
+    checks = '''import calc
+assert calc.add(7, 4) == 11
+assert calc.add(-3, 1) == -2
+assert calc.add(0, 0) == 0
+'''
+    if stage >= 2:
+        checks += '''assert calc.clamp(-4, 0, 3) == 0
+assert calc.clamp(2, 0, 3) == 2
+assert calc.clamp(8, 0, 3) == 3
+assert calc.clamp(2, 1, 1) == 1
+try:
+    calc.clamp(0, 3, 1)
+except ValueError:
+    pass
+else:
+    raise AssertionError("reversed bounds must fail")
+'''
+    if stage >= 3:
+        checks += '''assert calc.sum_nonnegative([]) == 0
+assert calc.sum_nonnegative([-3, 0, 2, 5, -8]) == 7
+assert calc.sum_nonnegative([-1, -2]) == 0
+'''
+    if not (workspace / 'test_calc.py').is_file():
+        raise AssertionError('pi did not create test_calc.py')
+    subprocess.run([sys.executable, '-I', '-c',
+                    'import sys; sys.path.insert(0, ".");\n' + checks],
+                   cwd=workspace, check=True, timeout=15, capture_output=True)
+    result = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-v'],
+                            cwd=workspace, check=True, timeout=30,
+                            capture_output=True, text=True)
+    if 'Ran 0 tests' in result.stderr:
+        raise AssertionError('model tests did not discover any tests')
+    return result.stdout + result.stderr
+
+
+def validate_events(path):
+    events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    if not any(e.get('type') == 'tool_execution_start' for e in events):
+        raise AssertionError('pi did not execute any tools')
+    messages = [e.get('message', {}) for e in events if e.get('type') == 'message_end']
+    errors = [m for m in messages if m.get('stopReason') in ('error', 'aborted')]
+    if errors:
+        raise AssertionError(f'pi returned an error/aborted message: {errors}')
+    if not any(m.get('role') == 'assistant' for m in messages):
+        raise AssertionError('missing completed assistant message')
+
+
+def journal_cursor(unit):
+    result = subprocess.run(['journalctl', '--user', '-u', unit, '-n', '1',
+                             '--show-cursor', '--no-pager'], check=True,
+                            capture_output=True, text=True, timeout=10)
+    match = re.search(r'-- cursor: (.+)', result.stdout)
+    if not match:
+        raise RuntimeError('cannot obtain server journal cursor for TPS checks')
+    return match.group(1)
+
+
+def performance_since(unit, cursor, minimum, evidence):
+    # Run against an otherwise idle local service: unrelated client traffic would
+    # contaminate these service-side measurements. Tool wall time is excluded.
+    result = subprocess.run(['journalctl', '--user', '-u', unit,
+                             '--after-cursor', cursor, '-o', 'cat', '--no-pager'],
+                            check=True, capture_output=True, text=True, timeout=10)
+    evidence.write_text(result.stdout)
+    records = []
+    for line in result.stdout.splitlines():
+        if '[server] chat DONE ' not in line:
+            continue
+        match = re.search(r'chat DONE (\S+) ok=(\w+).*?out=(\d+).*?'
+                          r'finish=(\S+).*?prefill=([\d.]+)s decode=([\d.]+)s', line)
+        if not match:
+            raise AssertionError('unrecognized server timing record: ' + line)
+        identity, ok, tokens, finish, prefill, decode = match.groups()
+        if ok != 'true' or finish in ('client_disconnect', 'error'):
+            raise AssertionError('server request failed: ' + line)
+        records.append(dict(id=identity, tokens=int(tokens), prefill_seconds=float(prefill),
+                            decode_seconds=float(decode)))
+    seconds = sum(r['decode_seconds'] for r in records)
+    tokens = sum(r['tokens'] for r in records)
+    if not records or seconds <= 0 or tokens <= 0:
+        raise AssertionError('missing usable server decode timing; refusing a performance pass')
+    tps = tokens / seconds
+    measurements = dict(requests=records, output_tokens=tokens, decode_seconds=seconds,
+                        decode_tps=tps, minimum_decode_tps=minimum)
+    if tps < minimum:
+        raise AssertionError(f'decode TPS {tps:.2f} below required {minimum:.2f}; '
+                             f'see {evidence}')
+    return measurements
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--pi', default='pi')
+    parser.add_argument('--provider', default='local-ds41')
+    parser.add_argument('--model', default='ds41')
+    parser.add_argument('--timeout', type=float, default=300, help='seconds per prompt')
+    parser.add_argument('--min-decode-tps', type=float, default=17.0)
+    parser.add_argument('--journal-unit', default='ds41-server')
+    args = parser.parse_args()
+    if not math.isfinite(args.min_decode_tps) or args.min_decode_tps <= 0:
+        parser.error('--min-decode-tps must be finite and positive')
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
+    root = args.output.resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    workspace = root / 'workspace'
+    workspace.mkdir()
+    (workspace / 'calc.py').write_text('def add(a, b):\n    return a - b\n')
+    report = {'passed': False, 'turns': [], 'provider': args.provider, 'model': args.model}
+    try:
+        for stage, prompt in enumerate(PROMPTS, 1):
+            out, err = root / f'turn-{stage}.jsonl', root / f'turn-{stage}.stderr'
+            command = [args.pi, '--provider', args.provider, '--model', args.model,
+                       '--offline', '--thinking', 'off', '--mode', 'json',
+                       '--session', str(root / 'session.jsonl'),
+                       '--append-system-prompt',
+                       'Work only in the current directory. Do not access the network. '
+                       'This is a small coding task; execute the requested file edits and tests.',
+                       '-p', prompt]
+            turn = {'stage': stage, 'prompt': prompt, 'passed': False}
+            report['turns'].append(turn)
+            cursor = journal_cursor(args.journal_unit)
+            turn['seconds'] = run_bounded(command, workspace, args.timeout, out, err)
+            validate_events(out)
+            (root / f'turn-{stage}.checks.txt').write_text(verify(workspace, stage))
+            turn['performance'] = performance_since(
+                args.journal_unit, cursor, args.min_decode_tps,
+                root / f'turn-{stage}.server.log')
+            turn['passed'] = True
+            print(f'Turn {stage}: PASS ({turn["seconds"]:.2f}s)', flush=True)
+        report['passed'] = True
+    except Exception as error:
+        report['error'] = f'{type(error).__name__}: {error}'
+        print(report['error'], file=sys.stderr)
+    finally:
+        (root / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    return 0 if report['passed'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
