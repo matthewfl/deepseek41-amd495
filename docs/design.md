@@ -315,6 +315,29 @@ this design; exact reproduction of a fixed-precision sequence is not its goal.
 There is no per-sequence expert-precision ledger or version pinning for the life
 of a conversation.
 
+The configured context limit is a capacity bound, not an instruction to pin one
+maximum-sized buffer per sequence. Physical KV storage grows with observed
+history in bounded increments. Growth preserves existing pages and continuation
+state; graph bindings must be retired or rebound when storage moves. Releasing
+cold cache entries should return actual RAM for other sessions and expert
+representations, while active inference state remains resident.
+
+Scheduling must give decoding, prefill and queued clients bounded opportunities
+to progress. A new long prompt must not monopolize the execution owner through
+its whole prefill or through expensive metadata preparation. Fairness is measured
+per request, including first-output waits and output stalls, rather than inferred
+from aggregate throughput.
+
+Idle compatible prefixes can outlive their active requests. Their retention TTL
+is configurable, including 8- or 24-hour lifetimes. Cold state may spill to disk
+when its RAM is useful elsewhere. Chunked prefix identity permits reuse of a
+matching prefix without requiring an exact whole-request match. Only complete,
+valid model state may be published as a resumable checkpoint: causal prefill
+pruning and MTP feature tails must be accounted for. Async spill and restore must
+not block unrelated decoding. Corrupt, incomplete or incompatible disk entries
+are safe misses, and power-loss durability is best effort. Implementation and
+qualification status is tracked in `serving-fairness-cache-work.md`.
+
 MTP is intended to improve decode by proposing tokens and verifying them with the
 main model. Its speedup depends on acceptance and verification cost, and must be
 measured against strict decode. Rejected proposals must not leave committed KV,
