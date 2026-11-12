@@ -65,6 +65,30 @@ PagedKvPool::PagedKvPool(uint32_t physical_block_count,
     refill(free_blocks_, physical_block_count);
 }
 
+uint32_t PagedKvPool::minimum_physical_blocks() const noexcept {
+    for (size_t i = references_.size(); i > 0; --i)
+        if (references_[i - 1]) return static_cast<uint32_t>(i);
+    return 1;
+}
+
+PagedKvStatus PagedKvPool::resize_physical_blocks(uint32_t blocks) {
+    if (!blocks || uint64_t(blocks) * block_size_ > UINT32_MAX)
+        return PagedKvStatus::InvalidArgument;
+    if (blocks == physical_block_count_) return PagedKvStatus::Ok;
+    if (blocks < minimum_physical_blocks()) return PagedKvStatus::BlocksExhausted;
+
+    // Preflight every allocation before changing any logical ownership. In
+    // particular a failed metadata allocation leaves existing leases valid.
+    std::vector<uint32_t> free;
+    free.reserve(blocks);
+    for (uint32_t i = 0; i < blocks; ++i)
+        if (i >= references_.size() || !references_[i]) free.push_back(i);
+    references_.resize(blocks, 0);
+    free_blocks_.swap(free); // ascending order is already a min-heap
+    physical_block_count_ = blocks;
+    return PagedKvStatus::Ok;
+}
+
 PagedKvStatus PagedKvPool::acquire(PagedKvRequestId request_id,
                                    PagedKvSequenceHandle & out_handle) {
     return acquire_reserved(request_id, 0, out_handle);

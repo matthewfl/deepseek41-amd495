@@ -126,6 +126,14 @@ public:
     PagedKvPool(const PagedKvPool&)=delete;
     PagedKvPool&operator=(const PagedKvPool&)=delete;
 
+    // Resize backing capacity without renumbering live pages or invalidating
+    // sequence/prefix handles. Shrink is permitted only above every referenced
+    // page (including reservations and retained prefixes). The caller must
+    // fence GPU users and migrate payload storage before publishing growth.
+    // This changes metadata only; it never allocates or releases K/V payload.
+    PagedKvStatus resize_physical_blocks(uint32_t blocks);
+    uint32_t minimum_physical_blocks() const noexcept;
+
     uint32_t block_size() const { return block_size_; }
     uint32_t physical_block_count() const { return physical_block_count_; }
     // Admission capacity: a concurrent engine sizes its slot table from this.
@@ -274,7 +282,7 @@ private:
     // released index is handed out again before any higher untouched one. A
     // heap keeps release at O(k log n) in the blocks actually returned, where
     // a sorted vector would re-sort the whole pool on every teardown. Their
-    // capacities are fixed at construction, so reset/release do not allocate.
+    // capacities change only on explicit resize, so reset/release do not allocate.
     // Contract: a fresh or reset() pool allocates physical blocks in ascending
     // order, which Qwen35Backend::begin_paged_sequence relies on for its
     // dense-prefill endpoint check.

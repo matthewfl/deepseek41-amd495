@@ -3,7 +3,54 @@
 #include <memory_resource>
 #include <vector>
 using namespace luce::common;
+static void resizing_preserves_live_prefixes() {
+    PagedKvPool pool(2, 2, 4);
+    PagedKvSequenceHandle a, b;
+    assert(pool.acquire_reserved(1, 8, a) == PagedKvStatus::Ok);
+    assert(pool.append(a, 8));
+    PagedKvPrefix prefix;
+    PagedKvPrefixCopy copy;
+    assert(pool.retain_prefix(a, 8, prefix, copy) == PagedKvStatus::Ok);
+    assert(pool.resize_physical_blocks(1) == PagedKvStatus::BlocksExhausted);
+    assert(pool.physical_block_count() == 2 && prefix.valid());
+    assert(pool.resize_physical_blocks(8) == PagedKvStatus::Ok);
+    assert(pool.free_block_count() == 6 && prefix.valid());
+    assert(pool.acquire_reserved(2, 12, b) == PagedKvStatus::Ok);
+    assert(pool.restore_prefix(b, prefix, copy) == PagedKvStatus::Ok);
+    PagedKvSequenceSnapshot before, after;
+    assert(pool.sequence(b, before) == PagedKvStatus::Ok);
+    assert(pool.release(a) == PagedKvStatus::Ok);
+    prefix.reset();
+    assert(pool.resize_physical_blocks(1) == PagedKvStatus::BlocksExhausted);
+    assert(pool.resize_physical_blocks(16) == PagedKvStatus::Ok);
+    assert(pool.sequence(b, after) == PagedKvStatus::Ok);
+    assert(before.block_table == after.block_table && before.kv_seq_len == after.kv_seq_len);
+    assert(pool.append(b, 4));
+    // Rollback reservations are still physical owners, even when invisible in
+    // the logical table. Shrinking cannot invalidate retry page addresses.
+    assert(pool.rollback_append(b, 4) == PagedKvStatus::Ok);
+    const auto retry_minimum = pool.minimum_physical_blocks();
+    assert(retry_minimum > 1);
+    assert(pool.resize_physical_blocks(retry_minimum - 1) == PagedKvStatus::BlocksExhausted);
+    assert(pool.append(b, 4));
+    assert(pool.release(b) == PagedKvStatus::Ok);
+    assert(pool.minimum_physical_blocks() == 1);
+    assert(pool.resize_physical_blocks(1) == PagedKvStatus::Ok);
+    assert(pool.free_block_count() == 1);
+    assert(pool.resize_physical_blocks(0) == PagedKvStatus::InvalidArgument);
+    assert(pool.resize_physical_blocks(UINT32_MAX) == PagedKvStatus::InvalidArgument);
+    // Repeated growth/shrink must preserve lowest-page-first allocation.
+    for (uint32_t n = 2; n < 100; ++n) {
+        assert(pool.resize_physical_blocks(n) == PagedKvStatus::Ok);
+        assert(pool.acquire(n + 10, a) == PagedKvStatus::Ok);
+        auto row = pool.append(a, 1);
+        assert(row && row.first.physical_block == 0);
+        assert(pool.release(a) == PagedKvStatus::Ok);
+        assert(pool.resize_physical_blocks(1) == PagedKvStatus::Ok);
+    }
+}
 int main() {
+    resizing_preserves_live_prefixes();
     std::byte arena[4096];
     std::pmr::monotonic_buffer_resource resource(arena, sizeof(arena),
                                                  std::pmr::null_memory_resource());
