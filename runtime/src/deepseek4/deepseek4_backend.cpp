@@ -3953,7 +3953,25 @@ bool DeepSeek4Backend::log_device_memory(const char * when) const {
     for (int device : devices) {
         size_t free_b = 0, total_b = 0;
         ggml_backend_cuda_get_device_memory(device, &free_b, &total_b);
-        const size_t headroom = ds4_device_headroom_bytes(device);
+        size_t headroom = ds4_device_headroom_bytes(device);
+        // The typed adaptive provider permits explicitly pinned host mappings
+        // for graph buffers. Its admitted kernel pool and opaque platform
+        // owners still need device space; an additional legacy graph reserve
+        // would count those same owners twice and can reject a fully resident
+        // baseline on an integrated GPU. Keep the legacy rule elsewhere.
+        if (device == cfg_.device.gpu && w_.adaptive_runtime && mandatory_workspace_provider_) {
+            const auto bank = mandatory_workspace_bank();
+            constexpr unsigned required = MandatoryWorkspaceBank::PoolPhysical |
+                MandatoryWorkspaceBank::GraphPhysical | MandatoryWorkspaceBank::ReceiptLoans |
+                MandatoryWorkspaceBank::OpaquePlatform;
+            if (bank && !bank->snapshot().poisoned &&
+                    (bank->snapshot().coverage & required) == required &&
+                    w_.admitted_kernel_pool_bytes) {
+                const auto admitted_device = luce::deepseek4::workspace_add(
+                    w_.admitted_kernel_pool_bytes, mandatory_workspace_provider_->total_opaque_bytes());
+                headroom = std::min<uint64_t>(headroom, admitted_device);
+            }
+        }
         const size_t need = when ? headroom / 2 : headroom;
         std::fprintf(stderr, "[deepseek4] device %d memory%s%s: %.2f of %.2f GiB used, %.2f GiB free "
                      "(headroom %.2f GiB)%s\n", device, when ? " " : "", when ? when : "",

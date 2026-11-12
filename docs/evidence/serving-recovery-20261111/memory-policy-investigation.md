@@ -181,3 +181,13 @@ Remaining qualifications include real coding TPS, the seeded ten-minute live
 churn soak, workspace-history growth/shrink, and configuration/image regressions.
 The special 401408 cohort and non-MTP profiles still use their prior full-history
 workspace proofs; one-slot native paged routing also needs separate audit.
+
+The first complete-residency boot reached MTP load but was rejected by the
+legacy 4 GiB free-device heuristic (3.74 GiB free). That heuristic assumes
+unaccounted graph allocations; the typed adaptive workspace instead admits
+pinned host-mapped graphs separately. For an authenticated, unpoisoned provider
+with pool/graph/receipt/platform coverage, the device check now retains the
+smaller of the legacy reserve and the admitted kernel-pool plus opaque platform
+reserve. Other paths retain the legacy rule. This does not alter the 8 GiB host
+guard, bank capacity, physical admission checks, pinned-memory ownership, or
+fallback coverage. A fresh dedicated churn boot is testing the resulting path.
