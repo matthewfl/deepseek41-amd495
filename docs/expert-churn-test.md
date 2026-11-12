@@ -63,9 +63,14 @@ isolated working directory rather than a security sandbox.
 
 ## Current qualification status
 
-The fast fault-policy and monitor tests exist. The existing running service
-fails the live test's resident-fallback precondition, consistent with the
-[small-client failure](evidence/serving-recovery-20261111/README.md).
-The full positive soak is **not qualified yet**. It must pass after runtime
-memory admission is fixed; the test is not evidence that serving already never
-blocks on expert I/O.
+The [November 12 live run](evidence/serving-recovery-20261112/churn-operating-history-2/README.md)
+passed ten coding turns over 637.87 seconds with 914 actual demotions,
+22.64–23.41 decode TPS per turn, zero expert disk waits, complete fallback
+coverage, zero loader failures and zero swap. It exercised one continued
+conversation from about 5.9k to 15.5k context, with four slots and 460800-token
+capacity configured. It is not a full-capacity concurrency benchmark.
+
+The test first exposed partial fallback admission, an oversized static workspace
+promise, a conflicting legacy device reserve, and a longer-history reservation
+stall. Runtime fixes and fast accounting regressions accompany the live result.
+Other hardware, precisions and configurations need their own qualification.
