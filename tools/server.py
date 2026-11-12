@@ -106,8 +106,10 @@ class ServerConfig:
         if indexer_lookup not in ("binary", "exact"):
             raise ValueError("model.indexer_lookup must be binary or exact")
 
+        state_directory=location(adaptive.get("state", "../state"), "adaptive.state")
         config = cls(
-            cache_directory=location(cache.get("directory"), "cache.directory", True),
+            cache_directory=location(cache.get("directory", str(state_directory / "kv-cache")),
+                                     "cache.directory", True),
             cache_ttl_hours=integer(cache, "ttl_hours", 24, 0, 87600),
             cache_disk_budget_mb=integer(cache, "disk_budget_mb", 131072, 1, 2147483647),
             vision=vision,
@@ -120,7 +122,7 @@ class ServerConfig:
             checkpoint=location(model.get("checkpoint"), "model.checkpoint"),
             prepared_model=location(model.get("prepared_model"), "model.prepared_model", True),
             hot_index=location(model.get("hot_index"), "model.hot_index", True),
-            state=location(adaptive.get("state", "../state"), "adaptive.state"),
+            state=state_directory,
             host=text(server.get("host", "127.0.0.1"), "server.host"),
             port=integer(server, "port", 8142, 1, 65535),
             context=integer(server, "context", 73728, 128, 524288),
@@ -264,6 +266,7 @@ def main() -> None:
         binary = ROOT / "build/server/ds41-server"
         if not binary.is_file() or not os.access(binary, os.X_OK):
             raise ValueError(f"build the in-repository server first: {binary}")
+        os.umask(0o077) # Prepared state and retained conversation tokens belong to this user.
         config = config.prepared(binary.parent / "ds41-checkpoint-converter")
         config.check_inputs(binary)
         (config.state / "experts").mkdir(parents=True, exist_ok=True)

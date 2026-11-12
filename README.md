@@ -54,6 +54,13 @@ scripts/serve.sh --check
 scripts/serve.sh
 ```
 
+Idle text conversations keep reusable prefixes in RAM and spill cold checkpoints
+under `state/kv-cache` by default, with 24-hour idle retention. Disk restore runs
+in the background while existing clients decode. Set `ttl_hours = 8` in `[cache]`
+for shorter retention, or `directory = ""` to disable disk spill. Context capacity
+is a limit: physical KV storage grows with actual history rather than allocating
+the maximum upfront. [Cache settings and limits](docs/configuration.md#context-storage-and-continuation-caching).
+
 First startup prepares the official safetensors checkpoint; later starts reuse compatible artifacts. Preparation is locked and restartable. No separate quantizer checkout or experiment binary is needed. `--check` validates the schema only. Serving starts manually. An optional [systemd user service](docs/systemd.md) wraps the same launcher; on this machine it is installed for manual starts without boot enablement.
 
 ```sh

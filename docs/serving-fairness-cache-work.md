@@ -527,3 +527,25 @@ The all-client-counts live fairness matrix is running (session37605), covering
 every count from one through ten with persistence enabled. Further live coding,
 shared-prefix and capture-regression checks, followed by cleanup and merges,
 remain before goal completion.
+
+
+### Public cache defaults and broader regression run (2026-11-12)
+
+Following the native cold-restore pass, the public TOML launcher defaults to
+adaptive.state/kv-cache with a 24-hour TTL. Explicit directory="" keeps disk off;
+RAM reuse and TTL remain enabled. Custom adaptive.state automatically relocates
+the default cache. The launcher uses a private umask for new prepared and
+conversation state. README and configuration documentation describe dynamic KV,
+checkpoint boundaries, pressure-driven spill, expiry, and present limits.
+
+The full set of 276 model-free Python unit tests passes, with 15 optional cases
+skipped. The first ad-hoc invocation used stdin as __main__ and omitted the
+DS41_SERVER environment expected by CLI tests; that invocation was invalid for
+spawn-based tests. Rerunning with python -m unittest and the built native server
+path passed without weakening assertions or changing runtime code.
+
+The live fairness matrix has passed counts one through nine so far. A serialized
+qualification pipeline (session65980) waits for all ten, then runs the real pi
+coding test with its existing 17 TPS gate and an uncached/continued capture check
+whose expected restored position is34115. No competing API benchmark is launched
+while the current matrix is active.

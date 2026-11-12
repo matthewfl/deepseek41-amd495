@@ -27,6 +27,46 @@ explicitly changed. Startup prepares and validates both target and draft data.
 | `server.threads` | `32` | CPU thread limit. |
 | `server.concurrency` | `2` | Configured serving slots; supported range 1–4. Published rates use one active request. |
 | `adaptive.state` | `"../state"` | Server-owned prepared artifacts, checkpoint catalog and expert candidates. |
+| `cache.directory` | `<adaptive.state>/kv-cache` | Best-effort disk spill and restart reuse for idle native prefixes. Empty string disables disk spill. |
+| `cache.ttl_hours` | `24` | Idle retention in RAM and disk; 8 is supported, 0 disables expiry. Actual use refreshes retention; probes do not. |
+| `cache.disk_budget_mb` | `131072` | Disk budget in MiB, additionally bounded by actual free space. |
+
+## Context storage and continuation caching
+
+The context setting is a per-request limit, including generated tokens. A 450k
+limit does not preallocate a 450k buffer for every slot. Paged KV backing starts
+small, grows as histories need it, and can shrink while idle when retained page
+references permit it. Active sequence state stays pinned.
+
+Completed text conversations retain resumable checkpoints, including their
+consumed generated tokens and MTP feature tails. A longer compatible request can
+reuse a saved prefix; it does not need to match the whole old request. Checkpoint
+transport groups compressed history in 512-token chunks. Rolling compressor and
+MTP state make checkpoint boundaries meaningful: arbitrary offsets are not
+advertised as resumable states. Image prefixes remain excluded until their cache
+identity includes the images.
+
+Cold checkpoints spill when cache slots or physical capacity are needed, or when
+fresh Linux telemetry reports real memory pressure. Background readers and
+writers handle NVMe; queued restores leave existing decoders running. Temporary
+allocation denial queues a retry while preserving a completed read. A missing,
+corrupt or incompatible entry can be recomputed. Persistence is best effort,
+including at shutdown; power loss can discard recent state.
+
+For an eight-hour cache with a 32 GiB disk allowance:
+
+```toml
+[cache]
+ttl_hours = 8
+disk_budget_mb = 32768
+```
+
+Retention expiry releases idle RAM checkpoint owners rather than merely removing
+lookup metadata. Reclaiming physical backing can wait for an idle engine or for
+other references to its high pages to retire. Execution headroom is still
+reserved conservatively; this does not promise that every freed byte immediately
+becomes an expert upgrade. `/props` exposes retention, and `/metrics` exposes
+disk loads, writes, failures, pending bytes and enqueue pressure.
 
 ## Quality and experimental choices
 

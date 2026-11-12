@@ -46,8 +46,11 @@ class ServerConfigTests(unittest.TestCase):
             self.assertEqual(command[command.index("--kv-cache-budget-mb") + 1], "8192")
             self.assertEqual(config.cache_directory.parent, config.checkpoint.parent)
         default = replace(self.load(base), prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
-        self.assertEqual(default.command(Path("server"))[default.command(Path("server")).index("--disk-prefix-cache") + 1], "off")
-        ram_only = replace(self.load(base + '[cache]\nttl_hours=8\n'),
+        self.assertEqual(default.command(Path("server"))[default.command(Path("server")).index("--disk-prefix-cache") + 1], "full")
+        self.assertEqual(default.cache_directory, default.state / "kv-cache")
+        owned = self.load(base + '[adaptive]\nstate="custom-state"\n')
+        self.assertEqual(owned.cache_directory, owned.state / "kv-cache")
+        ram_only = replace(self.load(base + '[cache]\ndirectory=""\nttl_hours=8\n'),
                            prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
         ram_command = ram_only.command(Path("server"))
         self.assertEqual(ram_command[ram_command.index("--kv-cache-ttl-hours") + 1], "8")

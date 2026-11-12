@@ -37,9 +37,9 @@ concurrency = 2 # Throughput measurements use one active request in two slots.
 state = "../state"
 # Expert residency is managed automatically from Linux memory pressure.
 
-# Optional best-effort continuation cache. Empty directory disables disk writes.
-# Native transport is undergoing live qualification; RAM prefix reuse stays on.
+# Best-effort continuation cache; by default this lives at adaptive.state/kv-cache.
+# Set directory="" to disable disk spill while retaining RAM prefix reuse.
 [cache]
-directory = ""
+# directory = "../state/kv-cache"
 ttl_hours = 24 # Idle retention for RAM and disk; 8 is supported, 0 disables expiry.
 disk_budget_mb = 131072 # MiB; also bounded by actual free disk space.
