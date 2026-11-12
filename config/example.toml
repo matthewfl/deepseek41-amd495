@@ -41,5 +41,5 @@ state = "../state"
 # Native transport is undergoing live qualification; RAM prefix reuse stays on.
 [cache]
 directory = ""
-ttl_hours = 24 # Hours since last use; 8 is also supported, 0 disables expiry.
+ttl_hours = 24 # Idle retention for RAM and disk; 8 is supported, 0 disables expiry.
 disk_budget_mb = 131072 # MiB; also bounded by actual free disk space.

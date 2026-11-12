@@ -21,7 +21,7 @@ static void print_usage(const char *prog) {
                  "  --prefix-cache-slots N  Live prefixes (serial 0..1; paged 0..8)\n"
                  "  --disk-prefix-cache full|off  Optional persistent prefix transport\n"
                  "  --kv-cache-dir PATH  Private cache directory\n"
-                 "  --kv-cache-ttl-hours N  Unused disk retention (0=never expire)\n"
+                 "  --kv-cache-ttl-hours N  Unused KV retention (0=never expire)\n"
                  "  --kv-cache-budget-mb N  Disk cache budget in MiB\n"
                  "Use scripts/serve.sh with config/local.toml for the supported launch.\n",
                  prog);
@@ -47,6 +47,7 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
     backend.ds4_prefill_mode_set = true;
     server.model_name = "ds41";
     server.disk_cache_dir.clear();
+    server.disk_cache_ttl_hours=24.0;
     server.disk_cache_policy = DiskPrefixCachePolicy{};
     server.prefix_cache_cap = 0;
     auto integer = [](const std::string &value, int &out, int low, int high) {

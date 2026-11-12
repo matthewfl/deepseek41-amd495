@@ -17,6 +17,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <chrono>
 #include <functional>
 #include <initializer_list>
 #include <map>
@@ -314,6 +315,11 @@ public:
     // touches in-flight reservation credits or the current restore source.
     // Protected heads are considered only after ordinary entries.
     bool reclaim_oldest(Evicted &out, int skip_slot = -1);
+    // Expired entries are discarded, not persisted with a fresh lifetime.
+    // In-flight reservations keep their owners until they finish.
+    bool reclaim_expired(Evicted &out);
+    void set_inline_ttl_seconds(uint64_t seconds) { inline_ttl_seconds_=seconds; }
+    void set_inline_clock(std::function<std::chrono::steady_clock::time_point()> clock);
 
     // Declares that the caller prunes after every commit, so the budget check
     // counts the entries a capture supersedes as freed when it lands.
@@ -396,7 +402,13 @@ private:
         // Kept behind a deeper snapshot of its conversation only so an
         // edit of the last message can resume (prune_superseded_ancestors).
         bool                 edit_backup = false;
+        std::chrono::steady_clock::time_point last_used{};
     };
+    uint64_t inline_ttl_seconds_=0;
+    std::function<std::chrono::steady_clock::time_point()> inline_clock_=[] {
+        return std::chrono::steady_clock::now();
+    };
+    bool inline_expired(const LruEntry &entry,std::chrono::steady_clock::time_point now) const;
     std::vector<LruEntry> entries_;
     int next_slot_ = 0;
     // Captures in flight, one per prefilling request. Each holds its slot (a

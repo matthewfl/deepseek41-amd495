@@ -1160,6 +1160,11 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         const auto cache_now=std::chrono::steady_clock::now();
         if(cache_now>=next_cache_pressure_check) {
             next_cache_pressure_check=cache_now+std::chrono::milliseconds(250);
+            PrefixCache::Evicted expired;
+            while(prefix_cache_.reclaim_expired(expired)) {
+                engine.discard_prefix_store({uint64_t(expired.slot)+1,int(expired.ids.size())});
+                forget_inline_slot_metadata(expired.slot);
+            }
             if(backend_.idle_cache_under_memory_pressure())reclaim_cold_checkpoint(-1);
         }
         // Phase 1 — Admission: deferred job first (FIFO), then the queue.

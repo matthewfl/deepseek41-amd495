@@ -168,8 +168,8 @@ class ServerConfig:
             # must not evict the other conversation while its own source is held.
             "--prefix-cache-slots", str(2 * self.concurrency),
             "--disk-prefix-cache", "full" if self.cache_directory else "off",
+            "--kv-cache-ttl-hours", str(self.cache_ttl_hours),
         ] + (["--kv-cache-dir", str(self.cache_directory),
-              "--kv-cache-ttl-hours", str(self.cache_ttl_hours),
               "--kv-cache-budget-mb", str(self.cache_disk_budget_mb)] if self.cache_directory else []) + (
                   ["--draft", str(self.draft_model)] if self.mtp else [])
 

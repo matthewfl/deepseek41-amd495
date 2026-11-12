@@ -101,5 +101,42 @@ int main() {
         assert(pressure.stats().in_use==0);
     }
 
+    // Eight-hour RAM expiry uses a fake monotonic clock: no sleeps, and
+    // candidate probes must not silently refresh an unused checkpoint.
+    {
+        auto now=std::chrono::steady_clock::time_point{}+std::chrono::hours(100);
+        PrefixCache timed(1,tokenizer);
+        timed.set_inline_clock([&]{return now;});
+        timed.set_inline_ttl_seconds(8*3600);
+        timed.confirm_inline_snap(0,int(prompt.size()),prompt,true,1024);
+        now+=std::chrono::hours(7);
+        assert(timed.lookup_candidate(prompt,int(prompt.size())).first==0);
+        now+=std::chrono::hours(1);
+        assert(timed.lookup_candidate(prompt,int(prompt.size())).first==-1);
+        PrefixCache::Evicted expired;
+        assert(timed.reclaim_expired(expired)&&expired.slot==0&&!expired.persist);
+        assert(timed.stats().in_use==0);
+
+        timed.confirm_inline_snap(0,int(prompt.size()),prompt,false,1024);
+        now+=std::chrono::hours(7);
+        assert(timed.lookup(prompt).first==0); // An actual restore refreshes TTL.
+        now+=std::chrono::hours(7);
+        assert(!timed.reclaim_expired(expired));
+        auto incoming=prompt;incoming[2]=200;
+        auto held=timed.reserve_inline_snap(incoming,0,false,0,-1,
+            [](int){return size_t(1024);},6);
+        assert(held.active());
+        now+=std::chrono::hours(2);
+        assert(held.slot()==0);
+        assert(!timed.reclaim_expired(expired)); // The expired incumbent is reserved.
+        held.cancel();
+        assert(timed.reclaim_expired(expired)&&expired.slot==0);
+        timed.set_inline_ttl_seconds(0);
+        timed.confirm_inline_snap(0,int(prompt.size()),incoming,false,1024);
+        now+=std::chrono::hours(24*365);
+        assert(!timed.reclaim_expired(expired));
+        assert(timed.lookup_candidate(incoming,int(incoming.size())).first==0);
+    }
+
 
 }

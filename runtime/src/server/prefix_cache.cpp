@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cerrno>
 #include <climits>
+#include <stdexcept>
 #include <cstdlib>
 #include <cstring>
 #include <chrono>
@@ -415,6 +416,7 @@ void PrefixCache::erase_inline_entry(int idx) {
 void PrefixCache::move_to_end(int idx) {
     if (idx < 0 || idx >= (int)entries_.size()) return;
     auto e = std::move(entries_[idx]);
+    e.last_used=inline_clock_();
     entries_.erase(entries_.begin() + idx);
     entries_.push_back(std::move(e));
 }
@@ -453,6 +455,7 @@ std::pair<int, int> PrefixCache::lookup_impl(
         bool record_hit) {
     if (disabled_ || max_prefix_tokens <= 0) return {-1, 0};
 
+    const auto now=inline_clock_();
     auto boundaries = find_all_boundaries(prompt_ids, markers_);
     int best_slot = -1, best_len = 0;
     int best_idx = -1;
@@ -462,6 +465,7 @@ std::pair<int, int> PrefixCache::lookup_impl(
         auto key = hash_prefix(prompt_ids.data(), cut);
         int idx = find_entry(key);
         if (idx >= 0) {
+            if(inline_expired(entries_[idx],now))continue;
             const int committed = (int)entries_[idx].ids.size();
             if (committed != cut) {
                 // Slot was refreshed in-place at a deeper boundary; a shallow
@@ -484,6 +488,7 @@ std::pair<int, int> PrefixCache::lookup_impl(
     // pin_end cuts that are not chat-template boundaries.
     for (int i = 0; i < (int)entries_.size(); ++i) {
         const auto & e = entries_[(size_t)i];
+        if(inline_expired(e,now))continue;
         const int len = (int)e.ids.size();
         if (len <= best_len || len > (int)prompt_ids.size() ||
             len > max_prefix_tokens) continue;
@@ -1022,7 +1027,7 @@ void PrefixCache::replace_inline_entry(
     std::vector<int32_t> ids(
         prompt_ids.begin(), prompt_ids.begin() + target_cut);
     entries_.push_back(
-        {key, slot, std::move(ids), protect, resident_bytes});
+        {key, slot, std::move(ids), protect, resident_bytes, false, inline_clock_()});
     entries_size_count_.fetch_add(1, std::memory_order_relaxed);
     resident_bytes_ += resident_bytes;
     resident_bytes_count_.store(
@@ -1249,6 +1254,27 @@ void PrefixCache::record_eviction(int idx) {
     if (!record_evictions_ || idx < 0 || idx >= (int)entries_.size()) return;
     const auto & entry = entries_[(size_t)idx];
     evicted_log_.push_back({entry.slot, entry.ids, persist_on_evict(entry.slot)});
+}
+
+void PrefixCache::set_inline_clock(std::function<std::chrono::steady_clock::time_point()> clock) {
+    if(!clock)throw std::invalid_argument("inline cache clock is empty");
+    inline_clock_=std::move(clock);
+}
+bool PrefixCache::inline_expired(const LruEntry &entry,std::chrono::steady_clock::time_point now) const {
+    if(!inline_ttl_seconds_||now<entry.last_used)return false;
+    return uint64_t(std::chrono::duration_cast<std::chrono::seconds>(now-entry.last_used).count())>=inline_ttl_seconds_;
+}
+bool PrefixCache::reclaim_expired(Evicted &out) {
+    const auto now=inline_clock_();
+    for(size_t i=0;i<entries_.size();++i) {
+        const auto &entry=entries_[i];
+        if(!inline_expired(entry,now)||slot_reserved(entry.slot)||slot_credited(entry.slot))continue;
+        Evicted victim{entry.slot,entry.ids,false};
+        out=std::move(victim);
+        erase_inline_entry(int(i));
+        return true;
+    }
+    return false;
 }
 
 bool PrefixCache::reclaim_oldest(Evicted &out,int skip_slot) {

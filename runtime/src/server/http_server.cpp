@@ -2142,6 +2142,7 @@ json build_props_body(const ServerConfig & config,
             {"in_use",             pcs.in_use},
             {"lifetime_hits",      pcs.lifetime_hits},
             {"agent_turn_enabled", config.agent_turn_cache},
+            {"ttl_hours",          config.disk_cache_ttl_hours},
             {"max_resident_bytes", pcs.max_resident_bytes},
             {"resident_bytes",     pcs.resident_bytes},
             {"budget_skips",        pcs.budget_skips},
@@ -2714,6 +2715,7 @@ HttpServer::HttpServer(luce::engine::LuceEngine & engine,
     #ifdef LUCE_HAS_CURL
     curl_global_init(CURL_GLOBAL_DEFAULT);
     #endif
+    prefix_cache_.set_inline_ttl_seconds(disk_cache_ttl_seconds(config.disk_cache_ttl_hours));
     prefix_cache_.init_full_cache(config.prefill_cache_cap);
     // Commits prune the snapshots they supersede: single-sequence serving in
     // trim_snapshots_after_commit, the concurrent scheduler as each capture lands.

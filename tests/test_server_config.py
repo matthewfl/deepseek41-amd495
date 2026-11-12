@@ -47,6 +47,11 @@ class ServerConfigTests(unittest.TestCase):
             self.assertEqual(config.cache_directory.parent, config.checkpoint.parent)
         default = replace(self.load(base), prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
         self.assertEqual(default.command(Path("server"))[default.command(Path("server")).index("--disk-prefix-cache") + 1], "off")
+        ram_only = replace(self.load(base + '[cache]\nttl_hours=8\n'),
+                           prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
+        ram_command = ram_only.command(Path("server"))
+        self.assertEqual(ram_command[ram_command.index("--kv-cache-ttl-hours") + 1], "8")
+        self.assertNotIn("--kv-cache-dir", ram_command)
         for setting in ('ttl_hours=true', 'ttl_hours=-1', 'ttl_hours=1.5', 'ttl_hours=87601',
                         'disk_budget_mb=0', 'disk_budget_mb=true', 'directory=false'):
             with self.subTest(setting=setting), self.assertRaises(ValueError):

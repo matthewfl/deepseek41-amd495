@@ -492,3 +492,38 @@ is implemented; RAM checkpoint expiry still needs to follow the configured
 retention as well. Conservative execution reservations and physical pool
 fragmentation remain limits. Final repository cleanup and develop/master merges
 must follow qualification, not precede it.
+
+
+### Native cold restore passed; RAM retention implemented (2026-11-12)
+
+After restart, old, middle, and newest seeded conversations each restored a
+2079-token completed checkpoint from disk and prefilling covered only an
+11-token suffix. The three concurrent continuations took 7.10–8.05 seconds wall
+time. Native disk counters advanced from zero to three loads, with zero load
+failures, deferred allocations, or blocked enqueues. The startup scanner found
+20 frames (391.3 MB) and the log confirmed actual disk reads for all three.
+The pool subsequently shrank to 64 physical pages (47,284,224 bytes), with a
+58-page retained floor. Artifact: native-disk/cold-restore-result.json under the
+existing evidence directory. This establishes real native restore, not just
+successful frame writes.
+
+The retention setting now covers idle RAM checkpoints too. Commit and actual
+restore hits refresh the monotonic timestamp; candidate probes do not. Expired
+entries are ignored by lookup, then the scheduler removes their metadata and
+engine payloads without persisting them with a fresh lifetime. Reservation
+incumbents and credited entries survive until the reservation releases them.
+Zero TTL disables expiry. The launcher passes TTL even when disk is off, and
+/props exposes RAM retention explicitly.
+
+Tests use a fake clock to exercise eight-hour expiry, real-hit refresh,
+probe-only non-refresh, protected heads, active reservations, and disabled TTL.
+The HTTP regression expires retained state while idle and verifies the engine's
+payload map is actually empty. All six affected CPU suites pass in 6.21 seconds;
+all 31 launcher tests pass. The full server builds. These latest RAM-TTL and
+adoption-retry changes are built but not in the currently running service
+(PID1199302 runs the earlier kernel-pressure/disk-transport commit).
+
+The all-client-counts live fairness matrix is running (session37605), covering
+every count from one through ten with persistence enabled. Further live coding,
+shared-prefix and capture-regression checks, followed by cleanup and merges,
+remain before goal completion.

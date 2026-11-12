@@ -25,6 +25,9 @@ namespace luce::common {
 struct HttpServerTestAccess {
     static void serve(HttpServer & server, int fd) { server.handle_client(fd); }
     static bool has_pending(HttpServer & server) { return server.has_pending_jobs(); }
+    static void set_inline_clock(HttpServer &server,std::function<std::chrono::steady_clock::time_point()> clock) {
+        server.prefix_cache_.set_inline_clock(std::move(clock));
+    }
 };
 } // namespace luce::common
 
@@ -546,6 +549,39 @@ void native_completion_disk_roundtrip(Tokenizer &tokenizer) {
     std::filesystem::remove_all(directory);
 }
 
+void idle_ram_ttl_http(Tokenizer &tokenizer) {
+    CompletionFixture fixture;
+    auto backend=std::make_unique<test::FakeServingBackend>();backend->concurrent_engine=&fixture;
+    luce::engine::LuceEngine engine(std::move(backend));
+    ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
+    config.max_ctx=1024;config.prefix_cache_cap=2;config.concurrent_prefix_cache=true;
+    config.chat_template_src="{{ messages[0]['content'] }}";config.disk_cache_ttl_hours=8;
+    std::atomic<int64_t> seconds{100*3600};
+    HttpServer server(engine,tokenizer,config);
+    HttpServerTestAccess::set_inline_clock(server,[&] {
+        return std::chrono::steady_clock::time_point{std::chrono::seconds(seconds.load())};
+    });
+    std::thread listener([&]{assert(server.run()==0);});
+    bool ready=false;
+    for(int i=0;i<500;++i) {int fd=connect_to(config.port);if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+    assert(ready);
+    const std::string body=R"({"model":"fixture","messages":[{"role":"user","content":"abca"}],"max_tokens":4,"stream":false})";
+    contains(request(config.port,"POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+
+        std::to_string(body.size())+"\r\n\r\n"+body),"200 OK");
+    assert(fixture.completions==1);
+    seconds+=8*3600;
+    bool expired=false;
+    for(int i=0;i<100;++i) {
+        const auto props=request(config.port,"GET /props HTTP/1.1\r\n\r\n");
+        const auto doc=json::parse(props.substr(props.find("\r\n\r\n")+4));
+        assert(doc["prefix_cache"]["ttl_hours"]==8);
+        if(doc["prefix_cache"]["in_use"]==0){expired=true;break;}
+        std::this_thread::sleep_for(10ms);
+    }
+    assert(expired);server.request_stop();listener.join();
+    assert(fixture.payloads.empty()); // Policy expiry really released engine payloads.
+}
+
 // Inspect the real terminal serializer for every API shape, including a true
 // speculative run that accepted no proposals and an autoregressive fallback.
 void streaming_execution_metadata() {
@@ -725,6 +761,7 @@ int main() {
     assert(tokenizer.load_from_gguf(vocabulary));
     disk_capacity_retry_http(tokenizer);
     native_completion_disk_roundtrip(tokenizer);
+    idle_ram_ttl_http(tokenizer);
     unlink(vocabulary);
     {
         ServerConfig props_config;
