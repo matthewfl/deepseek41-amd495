@@ -4,12 +4,14 @@
 #include "ggml-alloc.h"
 #include "ggml-backend-impl.h"
 #include "ggml-cpu.h"
+#include "ggml-cuda-workspace.h"
 #include "optional_workspace_loans.h"
 #include <cstring>
 #include <cstdlib>
 #include <cerrno>
 #include <limits>
 #include <memory>
+#include <functional>
 #if defined(__linux__)
 #include <sys/mman.h>
 #include <unistd.h>
@@ -18,6 +20,9 @@ namespace luce::common {
 struct SnapshotMemoryReservation {
     std::shared_ptr<void> lease;
     size_t bytes = 0;
+    // Optional physical accounting callback; must not throw. Runs after the
+    // mapping is released, before the reservation lease is destroyed.
+    std::function<void(bool)> after_unmap;
 };
 // Parsed identically at startup admission and at backend quota creation.
 inline size_t session_snapshot_quota_bytes() {
@@ -36,13 +41,16 @@ struct Allocation {
     void *data = nullptr;
     size_t mapped = 0;
     std::shared_ptr<void> reservation;
+    std::function<void(bool)> after_unmap;
     ggml_backend_buffer_type type{};
     ~Allocation() {
 #if defined(__linux__)
+        bool released=true;
         if (data) {
             munlock(data, mapped);
-            munmap(data, mapped);
+            released=munmap(data,mapped)==0;
         }
+        if(after_unmap)after_unmap(released);
 #endif
     }
 };
@@ -67,6 +75,7 @@ inline ggml_backend_buffer_t allocate(ggml_backend_buffer_type_t buft, size_t by
     if (mlock(data, mapped) != 0)
         return nullptr;
     owner->reservation = reservation.lease;
+    owner->after_unmap = reservation.after_unmap;
     owner->type = *ggml_backend_cpu_buffer_type();
     owner->type.context = nullptr;
     owner->type.iface.get_name = [](ggml_backend_buffer_type_t) { return "LOCKED_SNAPSHOT_CPU"; };
@@ -104,6 +113,30 @@ allocate_pinned_snapshot_context(ggml_context *ctx, SnapshotMemoryReservation re
     type.context = &reservation;
     type.iface.alloc_buffer = pinned_snapshot_detail::allocate;
     return ggml_backend_alloc_ctx_tensors_from_buft(ctx, &type);
+}
+// One mandatory physical reservation follows the actual locked mapping.
+// Failed allocation leaves the reservation pending; successful unmap retires
+// it. A failed unmap does not manufacture physical-free credit.
+inline ggml_backend_buffer_t allocate_admitted_pinned_snapshot_context(
+        ggml_context *ctx, size_t bytes,
+        std::unique_ptr<ggml_cuda_workspace_reservation> ticket) {
+    if (!ctx || !bytes || !ticket) return nullptr;
+    struct Admission {
+        std::unique_ptr<ggml_cuda_workspace_reservation> ticket;
+        bool materialized = false;
+    };
+    auto admission = std::make_shared<Admission>();
+    admission->ticket = std::move(ticket);
+    auto *buffer = allocate_pinned_snapshot_context(ctx, {admission, bytes,
+        [admission](bool released) {
+            if (admission->materialized && released)
+                admission->ticket->retire_after_physical_free();
+        }});
+    if (buffer) {
+        admission->ticket->mark_materialized_device(false);
+        admission->materialized = true;
+    }
+    return buffer;
 }
 // Size the declared context before booking; the returned buffer retains the
 // loan until after physical munlock/unmap. No allocation on denied admission.

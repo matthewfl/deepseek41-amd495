@@ -3,6 +3,8 @@
 #include "deepseek4/deepseek4_prefix_snapshot.h"
 #include "deepseek4/deepseek4_paged_prefix.h"
 #include "ggml-cpu.h"
+#include "common/pinned_snapshot_buffer.h"
+#include "common/mandatory_workspace_cuda_provider.h"
 #include <cassert>
 #include <filesystem>
 #include <fcntl.h>
@@ -13,6 +15,19 @@ using namespace luce::common;
 namespace fs=std::filesystem;
 struct Backend final:ModelBackend {
     SnapshotRef ref;
+    bool deny_host_allocation=false,throw_host_allocation=false;
+    std::atomic<int> host_allocation_calls{0};
+    std::shared_ptr<std::atomic<int>> host_unmaps=std::make_shared<std::atomic<int>>(0);
+    ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override {
+        ++host_allocation_calls;
+        if(throw_host_allocation)throw std::bad_alloc();
+        if(deny_host_allocation)return nullptr;
+        const size_t page=size_t(sysconf(_SC_PAGESIZE));
+        size_t bytes=ggml_backend_alloc_ctx_tensors_from_buft_size(ctx,ggml_backend_cpu_buffer_type());
+        bytes=(bytes+page-1)/page*page;
+        return allocate_pinned_snapshot_context(ctx,{std::make_shared<int>(1),bytes,
+            [counter=host_unmaps](bool released){assert(released);++*counter;}});
+    }
     void print_ready_banner()const override{}
     bool park(ParkTarget)override{return true;}
     bool unpark(ParkTarget)override{return true;}
@@ -65,8 +80,22 @@ static void filesystem_work_does_not_hold_index_lock() {
         assert(cache.stats().pending_bytes>0);
         assert(cache.save_async(snapshot(),second));
         assert(std::chrono::steady_clock::now()-started<std::chrono::seconds(1));
+        backend.deny_host_allocation=true;bool pending_retry=false;
+        assert(cache.load(first,&pending_retry).empty()&&pending_retry);
+        assert(cache.entry_count()==2);
+        backend.deny_host_allocation=false;
         {std::lock_guard<std::mutex> lock(mutex);released=true;}condition.notify_all();
         cache.drain(5);assert(cache.stats().writes==2);
+        backend.deny_host_allocation=true;
+        bool retry=false;
+        assert(cache.load(first,&retry).empty()&&retry);
+        assert(cache.entry_count()==2&&cache.longest_prefix(first).len==8);
+        assert(cache.stats().load_deferred==2&&cache.stats().load_failures==0);
+        backend.deny_host_allocation=false;backend.throw_host_allocation=true;
+        retry=false;
+        assert(cache.load(first,&retry).empty()&&retry&&cache.entry_count()==2);
+        assert(cache.stats().load_deferred==3&&cache.stats().load_failures==0);
+        backend.throw_host_allocation=false;
         clock=100+7*3600;
         auto restored=cache.load(first);assert(!restored.empty());
         auto *tensor=ggml_get_tensor(restored.ctx(),"test.state");assert(tensor);
@@ -158,7 +187,9 @@ static void native_paged_snapshot_round_trip() {
         assert(target.pool->acquire_reserved(1,384,active)==PagedKvStatus::Ok);
         PagedKvPrefix imported;
         assert(materialize_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,128,imported,error)==PagedKvStatus::Ok);
+        assert(backend.host_allocation_calls==1&&*backend.host_unmaps==0);
         restored.reset(); // GPU/cache pages are independent of disk-read memory.
+        assert(*backend.host_unmaps==1);
         std::vector<uint8_t> actual(expected.size());
         deepseek4_paged_prefix_pack_chunk(target,imported.pages().data(),5,512,actual.data(),chunk_bytes);
         deepseek4_paged_prefix_pack_chunk(target,imported.pages().data()+4,1,128,actual.data()+chunk_bytes,chunk_bytes);
@@ -167,7 +198,29 @@ static void native_paged_snapshot_round_trip() {
     }
     fs::remove_all(directory);ggml_backend_buffer_free(buffer);ggml_free(ctx);
 }
+static void admitted_pin_lifetime() {
+    auto metadata=PinnedOwnerPool::create(1u<<20);
+    auto bank=MandatoryWorkspaceBank::create_pinned(metadata,1u<<20);
+    auto provider=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,4096,metadata);
+    auto *ctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
+    ggml_new_tensor_1d(ctx,GGML_TYPE_I8,1024);
+    const auto baseline=bank->snapshot().used;
+    auto ticket=provider->reserve(4096,ggml_cuda_workspace_kind::HostGraphBuffer);assert(ticket);
+    assert(bank->snapshot().pending==4096);
+    auto *buffer=allocate_admitted_pinned_snapshot_context(ctx,4096,std::move(ticket));assert(buffer);
+    assert(bank->snapshot().physical==4096&&bank->snapshot().pending==0);
+    ggml_backend_buffer_free(buffer);
+    assert(bank->snapshot().physical==0&&bank->snapshot().used==baseline);
+    // An under-admitted mapping fails without materializing or leaking credit.
+    ggml_free(ctx);ctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
+    ggml_new_tensor_1d(ctx,GGML_TYPE_I8,1024);
+    ticket=provider->reserve(1,ggml_cuda_workspace_kind::HostGraphBuffer);assert(ticket);
+    assert(!allocate_admitted_pinned_snapshot_context(ctx,1,std::move(ticket)));
+    assert(bank->snapshot().pending==0&&bank->snapshot().used==baseline);
+    ggml_free(ctx);provider->context_destroyed();assert(bank->snapshot().used==0);
+}
 int main() {
+    admitted_pin_lifetime();
     native_paged_snapshot_round_trip();
     mixed_expiry_and_eviction();
     filesystem_work_does_not_hold_index_lock();

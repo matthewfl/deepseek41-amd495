@@ -951,7 +951,8 @@ void DiskPrefixCache::make_room_locked(uint64_t incoming) {
 
 // ─── Lookup ─────────────────────────────────────────────────────────────
 
-OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids) {
+OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids, bool *retry_out) {
+    if(retry_out)*retry_out=false;
     if (disabled()) return {};
     const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size());
     std::shared_ptr<PendingWrite> pending;
@@ -974,21 +975,29 @@ OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids) {
         cur_pos = e.cur_pos;
     }
     OwnedSnapshot out;
+    bool retry=false;
     const auto t_read = std::chrono::steady_clock::now();
     if (pending) {
         // Still queued for the writer: copy it from memory. The shared
         // pointer keeps it alive even if the write finishes meanwhile.
         if (pending->key != prompt_ids) return {};
-        out = OwnedSnapshot::clone_to_host(pending->snap.ctx(),
-                                           pending->snap.cur_pos(),
-                                           pending->snap.last_tok());
-        if (out.empty()) return {};
+        try {
+            out=OwnedSnapshot::clone_to_host(pending->snap.ctx(),pending->snap.cur_pos(),
+                pending->snap.last_tok(),[this](ggml_context *ctx){return backend_.allocate_snapshot_host_buffer(ctx);});
+        } catch(const std::bad_alloc &) {retry=true;}
+        if(out.empty())retry=true;
     } else {
-        out = read_file(path, prompt_ids);
+        try { out = read_file(path, prompt_ids, retry); }
+        catch(const std::bad_alloc &) { retry=true; }
     }
     std::lock_guard<std::mutex> lock(mu_);
     const int idx = find_entry_id(id);
     if (out.empty()) {
+        if(retry) {
+            ++stats_.load_deferred;
+            if(retry_out)*retry_out=true;
+            return {};
+        }
         ++stats_.load_failures;
         // A corrupt, partial or mismatched file is never retried.
         if (idx >= 0 && !entries_[(size_t)idx].pending) {
@@ -1531,17 +1540,21 @@ bool DiskPrefixCache::write_file(const std::string & path, const PendingWrite & 
 // ─── File I/O: Read ─────────────────────────────────────────────────────
 
 OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
-                                         const std::vector<int32_t> & prompt_ids) {
+                                         const std::vector<int32_t> & prompt_ids, bool &retry) {
     std::array<uint8_t, 16> layout_id{};
     {
         std::lock_guard<std::mutex> lock(mu_);
         layout_id = layout_id_;
     }
     FILE * f = std::fopen(path.c_str(), "rb");
-    if (!f) return {};
+    if (!f) {
+        retry=errno==ENOMEM||errno==EMFILE||errno==ENFILE||errno==EAGAIN||errno==EINTR;
+        return {};
+    }
+    std::unique_ptr<FILE,decltype(&std::fclose)> file(f,&std::fclose);
     const auto fail = [&](const char * why) {
-        if (why) std::fprintf(stderr, "[disk-cache] rejecting %s: %s\n", path.c_str(), why);
-        std::fclose(f);
+        if (why) std::fprintf(stderr, "[disk-cache] %s %s: %s\n",
+            retry?"deferred":"rejecting",path.c_str(),why);
         return OwnedSnapshot{};
     };
     HashedReader r{f, {}};
@@ -1611,7 +1624,7 @@ OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
     ip.mem_size = ggml_tensor_overhead() * (size_t)(hdr.n_tensors + 4) + 4096;
     ip.no_alloc = true;
     ggml_context * ctx = ggml_init(ip);
-    if (!ctx) return fail("ggml_init");
+    if (!ctx) {retry=true;return fail("metadata allocation deferred");}
     for (const auto & ent : table) {
         ggml_tensor * t = ggml_new_tensor(ctx, (ggml_type)ent.type, 4, ent.ne);
         if (!t || ggml_nbytes(t) != ent.nbytes) {
@@ -1622,11 +1635,13 @@ OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
     }
     // Host buffer from the CPU buffer type: no backend object to keep alive;
     // the adopting backend frees the buffer in snapshot_free().
-    ggml_backend_buffer_t buf =
-        ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
+    ggml_backend_buffer_t buf=nullptr;
+    try { buf=backend_.allocate_snapshot_host_buffer(ctx); }
+    catch(const std::bad_alloc &) { retry=true; }
+    catch(...) {ggml_free(ctx);throw;}
     if (!buf) {
-        ggml_free(ctx);
-        return fail("buffer allocation");
+        ggml_free(ctx);retry=true;
+        return fail("host-buffer admission deferred");
     }
     OwnedSnapshot out(ctx, buf, (int)hdr.cur_pos, hdr.last_tok);
     for (ggml_tensor * t = ggml_get_first_tensor(ctx); t; t = ggml_get_next_tensor(ctx, t)) {
@@ -1636,7 +1651,6 @@ OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
     if (std::fread(&stored_sum, 1, 8, f) != 8) return fail("missing checksum");
     if (std::fgetc(f) != EOF) return fail("trailing bytes");
     if (stored_sum != r.sum.digest()) return fail("checksum mismatch (corrupt file)");
-    std::fclose(f);
     return out;
 }
 

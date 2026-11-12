@@ -6913,6 +6913,27 @@ ModelBackend::MemoryReport DeepSeek4Backend::memory_report() const {
     return report;
 }
 
+ggml_backend_buffer_t DeepSeek4Backend::allocate_snapshot_host_buffer(ggml_context *ctx) {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    // Reader threads use the published ownership handle, never mutable model
+    // weights or a backend stream that could be parked by the execution owner.
+    auto handle=std::atomic_load_explicit(&foreground_handle_,std::memory_order_acquire);
+    if(!handle)return nullptr;
+    if(handle->adaptive) {
+        if(!ctx||!handle->workspace)return nullptr;
+        const long page_query=::sysconf(_SC_PAGESIZE);
+        if(page_query<=0)return nullptr;
+        const size_t page=size_t(page_query);
+        size_t bytes=ggml_backend_alloc_ctx_tensors_from_buft_size(ctx,ggml_backend_cpu_buffer_type());
+        if(!bytes||bytes>SIZE_MAX-(page-1))return nullptr;
+        bytes=(bytes+page-1)/page*page;
+        auto ticket=handle->workspace->reserve(bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+        return allocate_admitted_pinned_snapshot_context(ctx,bytes,std::move(ticket));
+    }
+#endif
+    return ModelBackend::allocate_snapshot_host_buffer(ctx);
+}
+
 ModelBackend::SnapshotRef DeepSeek4Backend::snapshot_ref(int slot) const {
     SnapshotRef ref;
     // Paged concurrent serving has no monolithic cache to restore into.

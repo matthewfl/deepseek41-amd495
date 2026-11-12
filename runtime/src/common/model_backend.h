@@ -81,7 +81,8 @@ public:
 
     // Copy every tensor of `ctx` into a fresh host (CPU) buffer.
     static OwnedSnapshot clone_to_host(ggml_context * ctx, int cur_pos,
-                                       int32_t last_tok) {
+                                       int32_t last_tok,
+                                       const std::function<ggml_backend_buffer_t(ggml_context*)> &allocator = {}) {
         if (!ctx) return {};
         int n = 0;
         for (ggml_tensor * t = ggml_get_first_tensor(ctx); t;
@@ -96,15 +97,17 @@ public:
             ggml_tensor * c = ggml_new_tensor(out, t->type, GGML_MAX_DIMS, t->ne);
             ggml_set_name(c, t->name);
         }
-        ggml_backend_buffer_t buf =
-            ggml_backend_alloc_ctx_tensors_from_buft(out, ggml_backend_cpu_buffer_type());
+        ggml_backend_buffer_t buf=nullptr;
+        try {buf=allocator?allocator(out):ggml_backend_alloc_ctx_tensors_from_buft(out,ggml_backend_cpu_buffer_type());}
+        catch(...){ggml_free(out);throw;}
         if (!buf) { ggml_free(out); return {}; }
+        OwnedSnapshot result(out,buf,cur_pos,last_tok);
         for (ggml_tensor * t = ggml_get_first_tensor(ctx),
                          * c = ggml_get_first_tensor(out);
              t && c; t = ggml_get_next_tensor(ctx, t), c = ggml_get_next_tensor(out, c)) {
             ggml_backend_tensor_get(t, c->data, 0, ggml_nbytes(t));
         }
-        return OwnedSnapshot(out, buf, cur_pos, last_tok);
+        return result;
     }
 
 private:
@@ -461,6 +464,13 @@ struct ModelBackend {
     // Ownership is NOT transferred — caller must only read tensor data.
     // Returns empty ref (ctx==nullptr) if slot is invalid or unused.
     virtual SnapshotRef snapshot_ref(int slot) const { (void)slot; return {}; }
+
+    // Disk-reader worker allocation. Native backends may require admitted,
+    // pinned host transport. nullptr is temporary capacity pressure, not a
+    // corrupt snapshot; the reader preserves the file and retries admission.
+    virtual ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) {
+        return ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
+    }
 
     // Import a deserialized snapshot into the given slot. Backend takes
     // ownership of ctx and buf on success. On failure (returns false),

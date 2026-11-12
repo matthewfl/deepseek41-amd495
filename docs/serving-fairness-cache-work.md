@@ -307,3 +307,28 @@ not advertise hollow snapshots as data. A completed checkpoint must retain valid
 rolling state and MTP features, rather than treating arbitrary pruned prefill chunk
 boundaries as resumable. Chunk manifest sharing, configuration and live restore/
 fairness qualification remain required before enabling persistence.
+
+## Admitted pinned reads and retryable allocation denial
+
+Disk reads and pending-write copies now use a backend host-buffer allocation hook.
+The adaptive DeepSeek backend books mandatory workspace before allocating a locked
+mapping. Its reservation remains charged until successful unmap; allocation failure
+returns the pending charge without inventing physical-free credit. Reader threads
+use the published foreground ownership handle/provider rather than mutable model
+weights or a driver stream that the execution owner may park.
+
+Temporary allocation denial (nullptr or bad_alloc) preserves the valid disk entry
+and reports a retry separately from corruption. The scheduler defers that request
+for capacity while existing slots keep running. Temporary descriptor/open-resource
+failures also preserve the file. File and context ownership now unwind safely on
+allocation exceptions. The pending-write-copy path uses the same admission policy
+rather than a hidden pageable clone.
+
+The expanded cache test verifies denied reads and copies preserve the index, retry
+after capacity returns, actual locked-buffer ownership, and mandatory-bank physical
+charges before/after unmap. The HTTP lifecycle regression still passes. Both tests
+complete in 1.35 s with no model loading or GPU numerical execution; the server
+target builds. Evidence: `disk/pinned-read-tests.log`. This is not yet a live native
+disk-cache qualification: backend snapshot export/adoption and displaced payloads,
+chunk sharing, pressure-triggered spill and complete serving configuration remain
+to be connected before the DS41 launcher enables persistence.

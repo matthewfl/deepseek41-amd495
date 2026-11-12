@@ -142,6 +142,7 @@ public:
     // tensors carry stable names plus a meta/logits/feature sidecar, so they
     // serialize and rebind like the Qwen snapshots do.
     SnapshotRef snapshot_ref(int slot) const override;
+    ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override;
     bool snapshot_adopt(int slot, ggml_context * ctx,
                         ggml_backend_buffer_t buf, int cur_pos,
                         int32_t last_tok = -1) override;

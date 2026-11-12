@@ -150,6 +150,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         struct Result {
             std::atomic<bool> done{false};
             OwnedSnapshot snap;
+            bool retry=false;
         };
         std::shared_ptr<Result> result;
         std::thread reader;
@@ -648,7 +649,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                         disk_load->reader = std::thread(
                             [this, key = disk_load->key, out = disk_load->result]() {
                                 run_worker_task("disk-cache reader", [&] {
-                                    out->snap = disk_cache_.load(key);
+                                    out->snap = disk_cache_.load(key,&out->retry);
                                 });
                                 out->done.store(true, std::memory_order_release);
                             });
@@ -665,8 +666,10 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     return AdmissionDisposition::Loading;
                 }
                 if (disk_load->reader.joinable()) disk_load->reader.join();
+                const bool retry=disk_load->result->retry;
                 OwnedSnapshot snap = std::move(disk_load->result->snap);
                 disk_load.reset();
+                if(retry)return AdmissionDisposition::Deferred;
                 const int pos = snap.cur_pos();
                 if (!snap.empty() &&
                     disk_cache_.adopt(std::move(snap), kDiskStagingIndex)) {

@@ -195,7 +195,8 @@ public:
     // the file (verifying key tokens and checksum; a bad file is deleted),
     // or from memory while its write is still queued. Touches the backend
     // not at all, so it may run on another thread. Empty on miss.
-    OwnedSnapshot load(const std::vector<int32_t> & prompt_ids);
+    // retry is set for temporary allocation denial; that file stays indexed.
+    OwnedSnapshot load(const std::vector<int32_t> & prompt_ids, bool *retry = nullptr);
 
     // Hand a loaded snapshot to the backend in `slot` (checks the layout
     // against the live model on the first hit after startup).
@@ -279,6 +280,7 @@ public:
         uint64_t backpressure_waits = 0; // retained for compatibility; enqueue never waits
         uint64_t backpressure_skips = 0;
         uint64_t loads = 0;           // hits served (file or queued write)
+        uint64_t load_deferred = 0;   // temporary host-buffer admission denial
         uint64_t load_failures = 0;   // corrupt, partial or mismatched files
     };
     Stats stats() const;
@@ -409,7 +411,7 @@ private:
 
     bool write_file(const std::string & path, const PendingWrite & job);
     OwnedSnapshot read_file(const std::string & path,
-                            const std::vector<int32_t> & prompt_ids);
+                            const std::vector<int32_t> & prompt_ids, bool &retry);
 
     // Header I/O.
     static bool write_header(FILE * f, const DiskCacheHeader & hdr);
