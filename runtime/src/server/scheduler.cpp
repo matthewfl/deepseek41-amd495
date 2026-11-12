@@ -159,6 +159,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     std::vector<DiskLoad> finished_readers;
     // Staging checkpoint for a disk restore: PrefixCache never uses it.
     constexpr int kDiskStagingIndex = PrefixCache::MAX_CACHE_SLOTS;
+    // A completed disk read belongs to the waiting job until admission can
+    // consume it. Capacity retries must not turn into repeated NVMe reads.
+    ServerJob * disk_staging_job = nullptr;
+    auto clear_disk_staging = [&]() {
+        if (disk_staging_job) backend_.snapshot_free(kDiskStagingIndex);
+        disk_staging_job = nullptr;
+    };
     auto drop_disk_load = [&]() {
         if (!disk_load) return;
         if (disk_load->reader.joinable()) {
@@ -636,7 +643,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     mode == DiskPrefixCacheMode::Full ? nullptr : &scoped_lengths)
                 : DiskPrefixCache::PrefixProbe{};
             if (disk_load && disk_load->job != job) drop_disk_load();
-            if (probe.cur_pos > prefix_plan.restore.tokens &&
+            if (disk_staging_job && disk_staging_job != job) clear_disk_staging();
+            if (disk_staging_job == job) {
+                disk_restore = true;
+                restore_policy_slot = -1;
+                prefix_plan.restore = {(uint64_t)kDiskStagingIndex + 1,
+                    backend_.snapshot_cur_pos(kDiskStagingIndex)};
+            } else if (probe.cur_pos > prefix_plan.restore.tokens &&
                 probe.cur_pos == probe.len &&
                 probe.cur_pos < (int)req.prompt_tokens.size()) {
                 if (!disk_load) {
@@ -673,6 +686,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 const int pos = snap.cur_pos();
                 if (!snap.empty() &&
                     disk_cache_.adopt(std::move(snap), kDiskStagingIndex)) {
+                    disk_staging_job = job;
                     disk_restore = true;
                     restore_policy_slot = -1;
                     prefix_plan.restore = {(uint64_t)kDiskStagingIndex + 1, pos};
@@ -690,9 +704,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             if (prefix_plan.restore.valid() && disk_cache_digest_enabled()) {
                 int n_tensors = 0;
                 uint64_t n_bytes = 0;
-                const uint64_t digest = snapshot_state_digest(
-                    backend_.snapshot_ref((int)prefix_plan.restore.id - 1),
-                    &n_tensors, &n_bytes);
+                auto readable=backend_.snapshot_ref((int)prefix_plan.restore.id-1);
+                OwnedSnapshot transport;
+                if(!readable.ctx&&backend_.snapshot_host_export_supported()) {
+                    transport=backend_.snapshot_copy_to_host((int)prefix_plan.restore.id-1);
+                    readable={transport.ctx(),transport.buf(),transport.cur_pos(),transport.last_tok()};
+                }
+                const uint64_t digest = snapshot_state_digest(readable,&n_tensors,&n_bytes);
                 std::fprintf(stderr,
                     "[disk-cache] digest %s source=%s pos=%d tensors=%d "
                     "bytes=%llu xxh64=%016llx\n",
@@ -783,9 +801,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             }
         }
         if (disk_restore) {
-            // The engine copied the staging checkpoint into the sequence's
-            // pages during admission (or rejected it); it is not kept.
-            backend_.snapshot_free(kDiskStagingIndex);
+            // A busy result has not consumed the checkpoint. Keep its pinned
+            // host frame for the next admission attempt; terminal outcomes
+            // release it below, including exceptions and protocol failures.
             if (prefix.restored.valid() &&
                 prefix.restored == requested_plan.restore) {
                 std::fprintf(stderr,
@@ -1150,6 +1168,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             }
             if (job->client_disconnected.load(std::memory_order_acquire)) {
                 if (disk_load && disk_load->job == job) drop_disk_load();
+                if (disk_staging_job == job) clear_disk_staging();
                 finish_job(job);
                 continue;
             }
@@ -1172,6 +1191,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 continue;
             }
             const AdmissionDisposition outcome = admit_job(job);
+            if (outcome != AdmissionDisposition::Loading &&
+                outcome != AdmissionDisposition::Deferred && disk_staging_job == job)
+                clear_disk_staging();
             if (outcome == AdmissionDisposition::Loading) {
                 deferred = job;
                 deferred_retry_at = std::chrono::steady_clock::now() +
@@ -1661,6 +1683,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         catch(const std::exception&error) {std::fprintf(stderr,"[scheduler] idle shutdown retirement error: %s\n",error.what());}
     }
     drop_disk_load();
+    clear_disk_staging();
     for (auto & reader : finished_readers) reader.reader.join();
     finished_readers.clear();
 

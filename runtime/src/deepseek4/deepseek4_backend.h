@@ -143,6 +143,8 @@ public:
     // through the host-copy hook; live KV pages are never hollow SnapshotRefs.
     SnapshotRef snapshot_ref(int slot) const override;
     OwnedSnapshot snapshot_copy_to_host(int slot) override;
+    ggml_context *snapshot_layout_context(int slot) override;
+    bool snapshot_host_export_supported() const override;
     OwnedSnapshot snapshot_detach(int slot) override;
     ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override;
     bool snapshot_adopt(int slot, ggml_context * ctx,

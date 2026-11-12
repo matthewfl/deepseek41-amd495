@@ -740,9 +740,9 @@ void DiskPrefixCache::learn_layout(int slot) {
         std::lock_guard<std::mutex> lock(mu_);
         if (layout_known_ && !layout_from_disk_) return;
     }
-    auto ref = backend_.snapshot_ref(slot);
-    if (!ref.ctx) {
-        if (backend_.snapshot_used(slot)) {
+    auto *ctx=backend_.snapshot_layout_context(slot);
+    if (!ctx) {
+        if (backend_.snapshot_used(slot)&&!backend_.snapshot_host_export_supported()) {
             backend_snapshot_unsupported_ = true;
             std::fprintf(stderr,
                          "[disk-cache] disabled: backend snapshots are "
@@ -750,7 +750,7 @@ void DiskPrefixCache::learn_layout(int slot) {
         }
         return;
     }
-    learn_layout_from(ref.ctx);
+    learn_layout_from(ctx);
 }
 
 // ─── Directory scanning ─────────────────────────────────────────────────
@@ -1229,12 +1229,12 @@ bool DiskPrefixCache::save(int slot, const std::vector<int32_t> & prompt_ids,
     learn_layout(slot);
     if (disabled()) return false;
     if ((int)prompt_ids.size() < config_.min_tokens) return false;
-    const auto ref = backend_.snapshot_ref(slot);
-    if (!ref.ctx) return false;
-    if (ref.cur_pos > (int)prompt_ids.size()) {
+    const int position=backend_.snapshot_cur_pos(slot);
+    if(position<=0)return false;
+    if (position > (int)prompt_ids.size()) {
         std::fprintf(stderr,
                      "[disk-cache] skip save: snapshot pos=%d exceeds key of "
-                     "%zu tokens\n", ref.cur_pos, prompt_ids.size());
+                     "%zu tokens\n", position, prompt_ids.size());
         return false;
     }
     {
@@ -1247,7 +1247,7 @@ bool DiskPrefixCache::save(int slot, const std::vector<int32_t> & prompt_ids,
             return true;
         }
     }
-    return save_async(OwnedSnapshot::clone_to_host(ref.ctx, ref.cur_pos, ref.last_tok),
+    return save_async(backend_.snapshot_copy_to_host(slot),
                       prompt_ids, aux);
 }
 

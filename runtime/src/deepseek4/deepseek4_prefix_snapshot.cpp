@@ -2,6 +2,7 @@
 #include "deepseek4_internal.h"
 #include "deepseek4_paged_prefix.h"
 #include "deepseek4_page_layout.h"
+#include "common/concurrency/seq_slot_manager.h"
 #include <array>
 #include <algorithm>
 #include <cstring>
@@ -110,8 +111,8 @@ bool inspect_deepseek4_prefix_snapshot(ggml_context *ctx,
         return fail("negative snapshot feature metadata");
     const size_t rows = size_t(header[6]), columns = size_t(header[7]);
     if (rows) {
-        if (!expected_columns || columns != expected_columns || rows > maximum_rows ||
-            rows > tokens || uint64_t(header[5]) != uint64_t(tokens) - rows)
+        if (!expected_columns || !maximum_rows || columns != expected_columns ||
+            rows != std::min<size_t>(tokens,maximum_rows) || rows > tokens || uint64_t(header[5]) != uint64_t(tokens) - rows)
             return fail("snapshot feature tail mismatch");
     } else if (expected_columns || columns || header[5]) {
         return fail("snapshot lacks required MTP features");
@@ -167,6 +168,30 @@ void pack_deepseek4_prefix_snapshot(ggml_context *ctx,
     if (features.rows)
         std::memcpy(const_cast<float *>(view.features), features.data,
                     features.rows * features.columns * sizeof(float));
+}
+DeepSeek4PrefixSnapshotView restore_deepseek4_prefix_snapshot_to_slot(
+        ggml_context *ctx,DeepSeek4PagedCache &cache,SeqSlotManager &slots,
+        int slot,uint32_t tokens,size_t columns,size_t maximum_rows,
+        std::vector<uint32_t> &block_table) {
+    DeepSeek4PrefixSnapshotView view;std::string error;
+    if(!inspect_deepseek4_prefix_snapshot(ctx,cache,tokens,columns,maximum_rows,view,error))
+        throw std::invalid_argument(error);
+    if(!cache.pool||slot<0||uint32_t(slot)>=cache.plan.slots||
+       size_t(slot)>=cache.engram_tokens.size())
+        throw std::invalid_argument("snapshot target slot geometry");
+    const auto seeded=slots.seed_restored_prefix(slot,int(tokens));
+    if(!seeded.ok)throw std::logic_error("snapshot restore lost its prompt reservation");
+    PagedKvSequenceSnapshot sequence;
+    if(cache.pool->sequence(slots.slot(slot).handle,sequence)!=PagedKvStatus::Ok)
+        throw std::logic_error("snapshot restore has no admitted page table");
+    block_table=std::move(sequence.block_table);
+    for(size_t chunk=0;chunk<view.chunk_count;++chunk)
+        deepseek4_paged_prefix_unpack_chunk(cache,block_table.data()+chunk*chunk_pages,
+            block_table.size()-chunk*chunk_pages,
+            std::min(chunk_tokens,tokens-uint32_t(chunk*chunk_tokens)),
+            view.chunks+chunk*view.chunk_bytes,view.chunk_bytes);
+    deepseek4_paged_prefix_restore(cache,uint32_t(slot),view.rolling_state,view.rolling_bytes);
+    return view;
 }
 PagedKvStatus materialize_deepseek4_prefix_snapshot(ggml_context *ctx,
         DeepSeek4PagedCache &cache, uint32_t tokens,

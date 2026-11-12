@@ -482,6 +482,11 @@ struct ModelBackend {
         return false;
     }
 
+    // Layout-only descriptors for disk compatibility checks, execution-owner
+    // thread only. They need not expose readable payload buffers.
+    virtual ggml_context *snapshot_layout_context(int slot) {return snapshot_ref(slot).ctx;}
+    virtual bool snapshot_host_export_supported() const {return false;}
+
     // Independent readable host transport, allowing paged engines to export
     // compact snapshots without pretending their live pages form SnapshotRef.
     virtual OwnedSnapshot snapshot_copy_to_host(int slot) {

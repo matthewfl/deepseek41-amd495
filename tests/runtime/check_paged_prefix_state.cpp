@@ -77,7 +77,9 @@ static void chunk_transport() {
     std::vector<uint8_t> rolling(deepseek4_paged_prefix_state_bytes(cache),0x42);
     pack_deepseek4_prefix_snapshot(snapshot_ctx,cache,source,4,130,rolling.data(),rolling.size(),features);
     DeepSeek4PrefixSnapshotView view;std::string error;
-    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
     assert(view.tokens==130&&view.chunk_count==1&&view.chunk_bytes==bytes);
     assert(view.feature_first==126&&view.feature_rows==4&&view.feature_columns==6);
     assert(std::memcmp(view.rolling_state,rolling.data(),rolling.size())==0);
@@ -89,13 +91,13 @@ static void chunk_transport() {
     PagedKvSequenceHandle running;
     assert(cache.pool->acquire_reserved(99,768,running)==PagedKvStatus::Ok);
     PagedKvPrefix imported;
-    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,imported,error)==PagedKvStatus::Ok);
+    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,imported,error)==PagedKvStatus::Ok);
     assert(imported.valid()&&cache.pool->active_sequence_count()==1);
     std::vector<uint8_t> imported_data(bytes);
     deepseek4_paged_prefix_pack_chunk(cache,imported.pages().data(),imported.pages().size(),130,imported_data.data(),bytes);
     assert(std::memcmp(view.chunks,imported_data.data(),bytes)==0);
     PagedKvPrefix waiting;
-    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,waiting,error)==PagedKvStatus::BlocksExhausted);
+    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,waiting,error)==PagedKvStatus::BlocksExhausted);
     assert(!waiting.valid());
     imported.reset();
     assert(cache.pool->release(running)==PagedKvStatus::Ok);
@@ -105,17 +107,17 @@ static void chunk_transport() {
     for(auto field:{0,1,3,4,5,6,7,8}) {
         auto damaged=std::array<int64_t,9>{};std::memcpy(damaged.data(),header,sizeof(header));++damaged[field];
         ggml_backend_tensor_set(meta,damaged.data(),0,sizeof(header));
-        assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+        assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
         assert(!error.empty()&&view.tokens==0);
     }
     ggml_backend_tensor_set(meta,header,0,sizeof(header));
     assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,0,128,view,error));
-    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
     cache.layers[0].comp_kv->type=GGML_TYPE_BF16; // Same byte width, different numerics.
-    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
     cache.layers[0].comp_kv->type=GGML_TYPE_F16;
     ggml_new_tensor_1d(snapshot_ctx,GGML_TYPE_I8,1);
-    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,4,view,error));
     ggml_backend_buffer_free(snapshot_buffer);ggml_free(snapshot_ctx);
     auto *plain_ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(plain_ctx);
     define_deepseek4_prefix_snapshot(plain_ctx,cache,512,{});

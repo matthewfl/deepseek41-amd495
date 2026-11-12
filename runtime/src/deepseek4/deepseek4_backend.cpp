@@ -6941,6 +6941,13 @@ ggml_backend_buffer_t DeepSeek4Backend::allocate_snapshot_host_buffer(ggml_conte
     return ModelBackend::allocate_snapshot_host_buffer(ctx);
 }
 
+bool DeepSeek4Backend::snapshot_host_export_supported() const {
+    return !cfg_.paged_attention || (seq_engine_&&seq_engine_->supports_prefix_store());
+}
+ggml_context *DeepSeek4Backend::snapshot_layout_context(int slot) {
+    if(cfg_.paged_attention)return seq_engine_?seq_engine_->prefix_snapshot_layout(slot):nullptr;
+    return ModelBackend::snapshot_layout_context(slot);
+}
 OwnedSnapshot DeepSeek4Backend::snapshot_copy_to_host(int slot) {
     if(cfg_.paged_attention)return seq_engine_?seq_engine_->copy_prefix_snapshot(slot):OwnedSnapshot{};
     return ModelBackend::snapshot_copy_to_host(slot);
@@ -6971,7 +6978,7 @@ bool DeepSeek4Backend::snapshot_adopt(int slot, ggml_context * ctx,
                                       ggml_backend_buffer_t buf, int cur_pos,
                                       int32_t last_tok) {
     (void) last_tok;
-    if (cfg_.paged_attention) return false;  // see snapshot_ref()
+    if(cfg_.paged_attention)return seq_engine_&&seq_engine_->adopt_prefix_snapshot(slot,ctx,buf,cur_pos,last_tok);
     if (slot < 0 || slot >= PREFIX_SLOTS || !ctx || !buf || cur_pos <= 0) {
         return false;
     }

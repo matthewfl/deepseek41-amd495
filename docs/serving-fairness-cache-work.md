@@ -361,3 +361,26 @@ wait for page capacity, materialize detached pages, restore pinned state/feature
 and release read transport before normal inference resumes. Pressure-triggered
 spill and actual pool/reservation reclamation, shared chunk manifests, TTL/config
 wiring, broader fairness scenarios and final branch cleanup/merges remain open.
+
+
+### Native import and capacity retry ownership (2026-11-12)
+
+Native prefix frames now import as independent pinned host state without taking
+an active sequence slot. Admission restores canonical chunks into the new
+request's reserved pages and restores rolling state and the complete MTP feature
+tail. Incomplete feature tails are rejected before mutation. Layout descriptors
+are separate from readable snapshot payloads; transient layout allocation failure
+does not permanently disable persistence.
+
+A disk-restored job now retains its staging frame across busy admission retries.
+Success, terminal failure, disconnect, and shutdown release it. The real HTTP
+scheduler regression test prewrites a checkpoint, injects a busy admission, then
+requires two admission attempts, exactly one adoption, a successful prefix restore,
+and exactly one release. The three CPU suites (paged-prefix-state,
+disk-cache-backpressure, http-lifecycle) passed in 2.64 seconds. No full model
+reload or GPU benchmark was needed for these ownership checks.
+
+Native disk caching is still not enabled in the running service. Displaced
+checkpoint export, cold-pressure spill, shared chunk manifests, and end-to-end
+live persistence qualification remain outstanding; these tests do not establish
+completion of those features or the broader fairness goal.

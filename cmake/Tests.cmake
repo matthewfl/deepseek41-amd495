@@ -89,7 +89,8 @@ target_link_libraries(ds41-paged-mtp-rollback PRIVATE ggml-cpu)
 ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
 target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp
     runtime/src/deepseek4/deepseek4_prefix_snapshot.cpp
-    runtime/src/common/concurrency/paged_kv_pool.cpp)
+    runtime/src/common/concurrency/paged_kv_pool.cpp
+    runtime/src/common/concurrency/seq_slot_manager.cpp)
 target_link_libraries(ds41-paged-prefix-state PRIVATE ggml-cpu)
 
 ds41_cpu_test(ds41-prefix-pages tests/runtime/check_prefix_pages.cpp)

@@ -88,7 +88,7 @@ struct ConcurrentFixture final : SeqEngine {
     bool token_is_eos(int32_t)const override{return false;}
 };
 // Real HTTP/scheduler/cache policy with only numerical execution replaced.
-struct CompletionFixture final : SeqEngine {
+struct CompletionFixture : SeqEngine {
     struct State {
         bool active = false;
         int position = 0;
@@ -200,6 +200,48 @@ struct CompletionFixture final : SeqEngine {
     void discard_prefix_store(PrefixStoreRef ref) override { payloads.erase(ref.id); }
     void retire(int slot) override { state[slot].active = false; ++retirements; }
     bool token_is_eos(int32_t) const override { return false; }
+};
+// Real disk reader/adoption plus an injected capacity retry. The second
+// attempt must see the same owned frame, without another read or adoption.
+struct DiskRetryBackend final : ModelBackend {
+    SeqEngine *engine=nullptr;
+    OwnedSnapshot staged;
+    int stage_slot=-1;
+    std::atomic<int> adoptions{0}, frees{0};
+    SeqEngine *seq_engine() override {return engine;}
+    GenerateResult generate_impl(const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    GenerateResult restore_and_generate_impl(int,const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    bool handle_compress(const std::string &,const DaemonIO &) override {return false;}
+    void print_ready_banner() const override {}
+    bool park(ParkTarget) override {return true;}
+    bool unpark(ParkTarget) override {return true;}
+    bool is_target_parked() const override {return false;}
+    bool snapshot_save(int) override {return false;}
+    void snapshot_free(int slot) override {
+        if(slot==stage_slot) {staged={};stage_slot=-1;++frees;}
+    }
+    bool snapshot_used(int slot) const override {return slot==stage_slot&&!staged.empty();}
+    int snapshot_cur_pos(int slot) const override {return snapshot_used(slot)?staged.cur_pos():0;}
+    bool snapshot_adopt(int slot,ggml_context *ctx,ggml_backend_buffer_t buf,int pos,int32_t last) override {
+        assert(staged.empty());staged=OwnedSnapshot(ctx,buf,pos,last);stage_slot=slot;++adoptions;return true;
+    }
+    void free_drafter() override {}
+    void shutdown() override {}
+};
+struct DiskRetryFixture final : CompletionFixture {
+    DiskRetryBackend &backend;
+    int attempts=0;
+    explicit DiskRetryFixture(DiskRetryBackend &value):backend(value) {}
+    bool prefix_store_in_backend_snapshots() const override {return true;}
+    AdmitResult admit_with_prefix(uint64_t id,const std::vector<int32_t>&prompt,
+            const SamplerCfg &sampler,const PrefixStorePlan &plan) override {
+        assert(plan.restore.valid()&&plan.restore.tokens==3);
+        assert(backend.snapshot_used(int(plan.restore.id)-1));
+        assert(backend.adoptions==1);
+        if(++attempts==1) {AdmitResult out;out.status=AdmitResult::Status::busy;return out;}
+        payloads[plan.restore.id]={0,1,2};
+        return CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
+    }
 };
 int connect_to(int port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -325,6 +367,44 @@ void disk_lifecycle() {
         assert(cache.load(key).empty());
         assert(cache.load({3,2,1}).empty());
     }
+}
+
+void disk_capacity_retry_http(Tokenizer &tokenizer) {
+    char directory[]="/tmp/ds41-disk-retry-XXXXXX";
+    assert(mkdtemp(directory));
+    auto backend=std::make_unique<DiskRetryBackend>();
+    auto *observer=backend.get();
+    DiskRetryFixture fixture(*observer);observer->engine=&fixture;
+    {
+        DiskCacheConfig config;config.cache_dir=directory;config.min_tokens=1;
+        config.budget_bytes=1u<<20;config.free_space_reserve_bytes=0;
+        DiskPrefixCache cache(config,*observer);assert(cache.init());
+        ggml_init_params params{16384,nullptr,true};auto *ctx=ggml_init(params);assert(ctx);
+        auto *tensor=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,4);ggml_set_name(tensor,"fixture.kv");
+        auto *buf=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buf);
+        const float data[]{1,2,3,4};ggml_backend_tensor_set(tensor,data,0,sizeof(data));
+        assert(cache.save_async(OwnedSnapshot(ctx,buf,3,2),{0,1,2}));cache.drain();
+    }
+    {
+        luce::engine::LuceEngine engine(std::move(backend));
+        ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
+        config.max_ctx=1024;config.prefix_cache_cap=2;config.concurrent_prefix_cache=true;
+        config.chat_template_src="{{ messages[0]['content'] }}";
+        config.disk_cache_dir=directory;config.disk_cache_min_tokens=1;
+        config.disk_cache_policy.mode=DiskPrefixCacheMode::Full;
+        HttpServer server(engine,tokenizer,config);
+        std::thread listener([&]{assert(server.run()==0);});
+        bool ready=false;
+        for(int i=0;i<500;++i) {int fd=connect_to(config.port);if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+        assert(ready);
+        const std::string body=R"({"model":"fixture","messages":[{"role":"user","content":"abca"}],"max_tokens":1,"stream":false})";
+        contains(request(config.port,"POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+
+            std::to_string(body.size())+"\r\n\r\n"+body),"200 OK");
+        assert(fixture.attempts==2&&fixture.restores==1);
+        assert(observer->adoptions==1&&observer->frees==1&&observer->staged.empty());
+        server.request_stop();listener.join();
+    }
+    std::filesystem::remove_all(directory);
 }
 
 // Inspect the real terminal serializer for every API shape, including a true
@@ -502,6 +582,7 @@ int main() {
     assert(gguf_write_to_file(metadata, vocabulary, true));
     gguf_free(metadata);
     assert(tokenizer.load_from_gguf(vocabulary));
+    disk_capacity_retry_http(tokenizer);
     unlink(vocabulary);
     {
         ServerConfig props_config;

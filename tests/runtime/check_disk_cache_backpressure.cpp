@@ -4,6 +4,7 @@
 #include "deepseek4/deepseek4_paged_prefix.h"
 #include "ggml-cpu.h"
 #include "common/pinned_snapshot_buffer.h"
+#include "common/concurrency/seq_slot_manager.h"
 #include "common/mandatory_workspace_cuda_provider.h"
 #include <cassert>
 #include <filesystem>
@@ -15,6 +16,14 @@ using namespace luce::common;
 namespace fs=std::filesystem;
 struct Backend final:ModelBackend {
     SnapshotRef ref;
+    bool hide_reference=false,deny_layout=false;
+    ggml_context *snapshot_layout_context(int) override {return deny_layout?nullptr:ref.ctx;}
+    bool snapshot_host_export_supported()const override {return true;}
+    OwnedSnapshot snapshot_copy_to_host(int slot) override {
+        if(!hide_reference)return ModelBackend::snapshot_copy_to_host(slot);
+        return ref.ctx?OwnedSnapshot::clone_to_host(ref.ctx,ref.cur_pos,ref.last_tok,
+            [this](ggml_context *ctx){return allocate_snapshot_host_buffer(ctx);}):OwnedSnapshot{};
+    }
     bool deny_host_allocation=false,throw_host_allocation=false;
     std::atomic<int> host_allocation_calls{0};
     std::shared_ptr<std::atomic<int>> host_unmaps=std::make_shared<std::atomic<int>>(0);
@@ -38,7 +47,7 @@ struct Backend final:ModelBackend {
     void snapshot_free(int)override{}
     bool snapshot_used(int)const override{return bool(ref.ctx);}
     int snapshot_cur_pos(int)const override{return ref.cur_pos;}
-    SnapshotRef snapshot_ref(int)const override{return ref;}
+    SnapshotRef snapshot_ref(int)const override{return hide_reference?SnapshotRef{}:ref;}
     bool handle_compress(const std::string&,const DaemonIO&)override{return false;}
     void free_drafter()override{}
     void shutdown()override{}
@@ -178,7 +187,7 @@ static void native_paged_snapshot_round_trip() {
         ggml_backend_buffer_clear(buffer,0); // The source KV no longer exists.
         auto restored=disk.load(key);assert(!restored.empty());
         DeepSeek4PrefixSnapshotView view;std::string error;
-        assert(inspect_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,128,view,error));
+        assert(inspect_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,4,view,error));
         assert(std::memcmp(view.chunks,expected.data(),expected.size())==0);
         assert(std::memcmp(view.rolling_state,rolling.data(),rolling.size())==0);
         assert(std::memcmp(view.features,features->data(),24*sizeof(float))==0);
@@ -186,7 +195,7 @@ static void native_paged_snapshot_round_trip() {
         PagedKvSequenceHandle active;
         assert(target.pool->acquire_reserved(1,384,active)==PagedKvStatus::Ok);
         PagedKvPrefix imported;
-        assert(materialize_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,128,imported,error)==PagedKvStatus::Ok);
+        assert(materialize_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,4,imported,error)==PagedKvStatus::Ok);
         assert(backend.host_allocation_calls==1&&*backend.host_unmaps==0);
         restored.reset(); // GPU/cache pages are independent of disk-read memory.
         assert(*backend.host_unmaps==1);
@@ -195,6 +204,25 @@ static void native_paged_snapshot_round_trip() {
         deepseek4_paged_prefix_pack_chunk(target,imported.pages().data()+4,1,128,actual.data()+chunk_bytes,chunk_bytes);
         assert(actual==expected&&target.pool->active_sequence_count()==1);
         imported.reset();assert(target.pool->release(active)==PagedKvStatus::Ok);
+        // Exercise the exact production slot-restore helper: it consumes the
+        // admitted prompt reservation instead of allocating a second prefix.
+        target.plan.slots=1;target.engram_tokens.resize(1);
+        SeqSlotManager slots(*target.pool,1024);auto prompt=key;prompt.push_back(11);
+        auto admitted=slots.admit(2,prompt,SamplerCfg{});
+        assert(admitted.status==SeqEngine::AdmitResult::Status::admitted);
+        restored=disk.load(key);assert(!restored.empty());
+        std::vector<uint32_t> table;
+        const auto resumed=restore_deepseek4_prefix_snapshot_to_slot(restored.ctx(),target,
+            slots,admitted.slot,640,6,4,table);
+        assert(slots.slot(admitted.slot).cur_pos==640&&table.size()==5);
+        deepseek4_paged_prefix_pack_chunk(target,table.data(),5,512,actual.data(),chunk_bytes);
+        deepseek4_paged_prefix_pack_chunk(target,table.data()+4,1,128,actual.data()+chunk_bytes,chunk_bytes);
+        assert(actual==expected&&resumed.feature_rows==4);
+        std::vector<uint8_t> state(rolling.size());
+        deepseek4_paged_prefix_save(target,uint32_t(admitted.slot),state.data(),state.size());
+        assert(state==rolling);
+        assert(slots.append_prefill(admitted.slot,1).ok);
+        slots.retire(admitted.slot);
     }
     fs::remove_all(directory);ggml_backend_buffer_free(buffer);ggml_free(ctx);
 }
@@ -230,7 +258,29 @@ static void independent_host_copy_hook() {
     for(auto byte:bytes)assert(byte==42);
     copy.reset();assert(*backend.host_unmaps==1);
 }
+static void layout_does_not_require_readable_snapshot_ref() {
+    Backend backend;auto original=snapshot();
+    backend.ref={original.ctx(),original.buf(),8,-1};backend.hide_reference=true;
+    assert(!backend.snapshot_ref(0).ctx);
+    char directory[]="/tmp/ds41-layout-only-XXXXXX";assert(mkdtemp(directory));
+    DiskCacheConfig config;config.cache_dir=directory;config.min_tokens=1;
+    config.budget_bytes=1u<<20;config.max_pending_bytes=1u<<20;
+    {
+        DiskPrefixCache disk(config,backend);disk.set_free_space_probe([]{return uint64_t(2)<<30;});
+        assert(disk.init());backend.deny_layout=true;disk.learn_layout(0);
+        assert(!disk.disabled()); // Temporary descriptor pressure is not lack of support.
+        backend.deny_layout=false;
+        const std::vector<int32_t> key{1,2,3,4,5,6,7,8};
+        assert(disk.save(0,key));disk.drain(5);assert(disk.stats().writes==1);
+        backend.ref={};original.reset();
+        auto restored=disk.load(key);assert(!restored.empty());
+        auto *tensor=ggml_get_tensor(restored.ctx(),"test.state");assert(tensor);
+        uint8_t byte=0;ggml_backend_tensor_get(tensor,&byte,0,1);assert(byte==42);
+    }
+    fs::remove_all(directory);
+}
 int main() {
+    layout_does_not_require_readable_snapshot_ref();
     independent_host_copy_hook();
     admitted_pin_lifetime();
     native_paged_snapshot_round_trip();

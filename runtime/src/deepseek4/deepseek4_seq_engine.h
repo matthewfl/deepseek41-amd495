@@ -68,6 +68,9 @@ public:
     void discard_prefix_store(PrefixStoreRef ref) override;
     PrefixStoreRef prefix_snapshot_ref(int slot) const;
     OwnedSnapshot copy_prefix_snapshot(int slot);
+    ggml_context *prefix_snapshot_layout(int slot);
+    bool adopt_prefix_snapshot(int slot, ggml_context *ctx,
+        ggml_backend_buffer_t buffer, int tokens, int32_t last_token);
     StepResult step(const StepPlan & plan) override;
     StepPlanLimits step_plan_limits(int decode_rows) const override;
     bool reserve_decode(const StepPlan & plan) override;

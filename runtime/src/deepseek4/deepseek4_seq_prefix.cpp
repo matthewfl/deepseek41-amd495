@@ -9,6 +9,9 @@
 #include "common/pinned_graph_metadata.h"
 #include "common/pinned_shared_owner.h"
 #include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 namespace luce::common {
@@ -17,14 +20,18 @@ struct DeepSeek4SeqEngine::PrefixPayload {
     DeepSeek4PagedTargetFeatures features;
     std::shared_ptr<PinnedGraphMetadata> state;
     size_t state_bytes = 0, scratch_bytes = 0;
+    OwnedSnapshot host;
+    ggml_context *layout=nullptr;
+    ~PrefixPayload(){if(layout)ggml_free(layout);}
+    int tokens() const {return host.empty()?int(pages.tokens()):host.cur_pos();}
     explicit PrefixPayload(std::pmr::memory_resource *resource) : pages(resource) {}
 };
 PrefixStoreRef DeepSeek4SeqEngine::prefix_snapshot_ref(int slot) const {
     if(slot<0)return {};
     const uint64_t id=uint64_t(slot)+1;
     auto found=prefix_store_.find(id);
-    if(found==prefix_store_.end()||!found->second->pages.valid())return {};
-    return {id,int(found->second->pages.tokens())};
+    if(found==prefix_store_.end()||(!found->second->pages.valid()&&found->second->host.empty()))return {};
+    return {id,found->second->tokens()};
 }
 OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
     const auto ref=prefix_snapshot_ref(slot);
@@ -32,6 +39,8 @@ OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
     const auto payload=prefix_store_.at(ref.id);
     ggml_context *ctx=nullptr;
     try {
+        if(!payload->host.empty())return OwnedSnapshot::clone_to_host(payload->host.ctx(),ref.tokens,-1,
+            [this](ggml_context *ctx){return b_.allocate_snapshot_host_buffer(ctx);});
         const auto pool=b_.w_.adaptive_runtime->owner_metadata_pool();
         const size_t metadata_bytes=ggml_tensor_overhead()*8+4096;
         auto ticket=ggml_backend_cuda_reserve_workspace(b_.backend_,metadata_bytes,
@@ -56,6 +65,47 @@ OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
         if(ctx)ggml_free(ctx);
         throw;
     }
+}
+ggml_context *DeepSeek4SeqEngine::prefix_snapshot_layout(int slot) {
+    const auto ref=prefix_snapshot_ref(slot);
+    if(!ref.valid())return nullptr;
+    auto payload=prefix_store_.at(ref.id);
+    if(!payload->host.empty())return payload->host.ctx();
+    if(payload->layout)return payload->layout;
+    ggml_context *ctx=nullptr;
+    try {
+        auto pool=b_.w_.adaptive_runtime->owner_metadata_pool();
+        const size_t bytes=ggml_tensor_overhead()*8+4096;
+        auto ticket=ggml_backend_cuda_reserve_workspace(b_.backend_,bytes,ggml_cuda_workspace_kind::HostGraphBuffer);
+        auto owner=PinnedGraphMetadata::create(pool,bytes,std::move(ticket));
+        ctx=pinned_ggml_init({owner->size(),owner->data(),true},pool,owner);
+        if(!ctx)return nullptr;
+        define_deepseek4_prefix_snapshot(ctx,b_.paged_cache_,uint32_t(ref.tokens),payload->features);
+        payload->layout=ctx;
+        return ctx;
+    } catch(const std::bad_alloc &) {if(ctx)ggml_free(ctx);return nullptr;}
+    catch(...) {if(ctx)ggml_free(ctx);throw;}
+}
+bool DeepSeek4SeqEngine::adopt_prefix_snapshot(int slot,ggml_context *ctx,
+        ggml_backend_buffer_t buffer,int tokens,int32_t last_token) {
+    if(!adaptive_paged_||slot<0||tokens<=0||!ctx||!buffer||
+       std::strcmp(ggml_backend_buffer_name(buffer),"LOCKED_SNAPSHOT_CPU")!=0)return false;
+    const auto capture=paged_target_capture_plan();
+    const size_t columns=paged_feature_product(capture.layer_ids.size(),size_t(b_.w_.n_embd));
+    DeepSeek4PrefixSnapshotView view;std::string error;
+    if(!inspect_deepseek4_prefix_snapshot(ctx,b_.paged_cache_,uint32_t(tokens),columns,
+            capture.window_rows,view,error)) {
+        std::fprintf(stderr,"[ds41-prefix-import] rejected=%s\n",error.c_str());return false;
+    }
+    for(auto *tensor=ggml_get_first_tensor(ctx);tensor;tensor=ggml_get_next_tensor(ctx,tensor))
+        if(tensor->buffer!=buffer)return false;
+    auto pool=b_.w_.adaptive_runtime->owner_metadata_pool();
+    auto payload=pinned_shared_owner<PrefixPayload>(pool,pool->resource());
+    prefix_store_[uint64_t(slot)+1]=payload;
+    // No throwing operation follows ownership transfer. KV materialization
+    // waits for ordinary request admission, rather than consuming a live slot.
+    payload->host=OwnedSnapshot(ctx,buffer,tokens,last_token);
+    return true;
 }
 size_t DeepSeek4SeqEngine::estimate_prefix_store_bytes(int tokens) const {
     if (!adaptive_paged_ || tokens <= 0 || tokens > max_context())
@@ -87,7 +137,7 @@ size_t DeepSeek4SeqEngine::estimate_prefix_store_bytes(int tokens) const {
 }
 void DeepSeek4SeqEngine::discard_prefix_store(PrefixStoreRef ref) {
     auto found = prefix_store_.find(ref.id);
-    if (found == prefix_store_.end() || int(found->second->pages.tokens()) != ref.tokens)
+    if (found == prefix_store_.end() || found->second->tokens() != ref.tokens)
         return;
     ggml_backend_synchronize(b_.backend_);
     prefix_store_.erase(found);
@@ -103,15 +153,15 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     if (!plan.restore.empty()) {
         info.restore_attempted = true;
         auto found = prefix_store_.find(plan.restore.id);
-        if (plan.restore.valid() && found != prefix_store_.end() && found->second->pages.valid() &&
-            int(found->second->pages.tokens()) == plan.restore.tokens &&
+        if (plan.restore.valid() && found != prefix_store_.end() && (found->second->pages.valid()||!found->second->host.empty()) &&
+            found->second->tokens() == plan.restore.tokens &&
             size_t(plan.restore.tokens) < prompt.size())
             payload = found->second;
         else
             info.invalidated = plan.restore;
     }
     PagedKvPrefixCopy copy;
-    auto result = admit_slot(request, prompt, sampler, payload ? &payload->pages : nullptr, &copy);
+    auto result = admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy);
     // Inactive checkpoints yield to an arriving request. Active sequences hold
     // their own page references, so cache eviction cannot invalidate inference.
     if (result.status == AdmitResult::Status::busy && slots_.decoding_count() < slot_count()) {
@@ -126,7 +176,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
                 else
                     ++i;
             result =
-                admit_slot(request, prompt, sampler, payload ? &payload->pages : nullptr, &copy);
+                admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy);
         }
     }
     if (result.status != AdmitResult::Status::admitted)
@@ -135,15 +185,32 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     try {
         if (payload) {
             reclaim_feature_headroom();
-            if (copy.required())
-                deepseek4_paged_prefix_copy_page(b_.paged_cache_, copy.source, copy.destination,
-                                                 static_cast<char *>(payload->state->data()) +
-                                                     payload->state_bytes,
-                                                 payload->scratch_bytes);
-            deepseek4_paged_prefix_restore(b_.paged_cache_, uint32_t(slot), payload->state->data(),
-                                           payload->state_bytes);
-            ggml_backend_synchronize(b_.backend_);
-            store_target_feature_tail(slot, payload->features);
+            if(!payload->host.empty()) {
+                const auto capture=paged_target_capture_plan();
+                const size_t columns=paged_feature_product(capture.layer_ids.size(),size_t(b_.w_.n_embd));
+                std::vector<uint32_t> blocks;
+                ggml_backend_synchronize(b_.backend_);
+                const auto view=restore_deepseek4_prefix_snapshot_to_slot(payload->host.ctx(),
+                    b_.paged_cache_,slots_,slot,uint32_t(payload->tokens()),columns,capture.window_rows,blocks);
+                for(size_t i=0;i<blocks.size();++i)
+                    if(!set_block(slot,int(i),int32_t(blocks[i])))
+                        throw std::logic_error("imported prefix page table exceeds context");
+                DeepSeek4PagedTargetFeatures tail;
+                if(view.feature_rows)tail=clone_paged_target_features(b_.backend_,
+                    b_.w_.adaptive_runtime->owner_metadata_pool(),
+                    {view.feature_first,view.feature_rows,view.feature_columns,view.features,payload});
+                store_target_feature_tail(slot,std::move(tail));
+            } else {
+                if (copy.required())
+                    deepseek4_paged_prefix_copy_page(b_.paged_cache_, copy.source, copy.destination,
+                                                     static_cast<char *>(payload->state->data()) +
+                                                         payload->state_bytes,
+                                                     payload->scratch_bytes);
+                deepseek4_paged_prefix_restore(b_.paged_cache_, uint32_t(slot), payload->state->data(),
+                                               payload->state_bytes);
+                ggml_backend_synchronize(b_.backend_);
+                store_target_feature_tail(slot, payload->features);
+            }
             target_windows_.at(size_t(slot)) = {};
             info.restored = plan.restore;
         }
@@ -162,6 +229,10 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
             result.slot = -1;
             result.error = "prefix request staging failed";
         }
+    } catch (const std::bad_alloc &) {
+        retire(slot);
+        result.status=AdmitResult::Status::busy;result.slot=-1;
+        result.prefix_store={};result.error="prefix restore awaits workspace capacity";
     } catch (const std::exception &error) {
         retire(slot);
         result.status = AdmitResult::Status::failed;
