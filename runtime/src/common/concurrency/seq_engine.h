@@ -217,6 +217,11 @@ public:
     // (ModelBackend::snapshot_detach/snapshot_adopt reach it), which the
     // disk session cache needs.
     virtual bool prefix_store_in_backend_snapshots() const { return false; }
+    // Independent disk transport may be available for native paged checkpoints
+    // even when the engine must still capture completed conversations itself.
+    virtual bool prefix_store_disk_transport() const {
+        return prefix_store_in_backend_snapshots();
+    }
     // Conservative resident-byte estimate for one checkpoint. Returning zero
     // means the engine cannot safely participate in a configured byte budget.
     virtual size_t estimate_prefix_store_bytes(int) const { return 0; }

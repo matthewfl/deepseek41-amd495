@@ -38,6 +38,9 @@ class ServerConfig:
     indexer_lookup: str = "exact"
     indexer_candidates: int = 16384
     draft_model: Path | None = None
+    cache_directory: Path | None = None
+    cache_ttl_hours: int = 24
+    cache_disk_budget_mb: int = 131072
 
     @classmethod
     def read(cls, path: Path) -> ServerConfig:
@@ -48,6 +51,7 @@ class ServerConfig:
             "model": {"checkpoint", "prepared_model", "hot_index", "vision", "mtp", "cohort_mxfp8_hilo", "speculation_min_probability_ratio", "vocab_lookup", "indexer_lookup", "indexer_candidates"},
             "server": {"host", "port", "context", "chunk", "threads", "concurrency"},
             "adaptive": {"state"},
+            "cache": {"directory", "ttl_hours", "disk_budget_mb"},
         }
         if data.keys() - allowed.keys():
             raise ValueError("unknown configuration section")
@@ -57,6 +61,7 @@ class ServerConfig:
         model = data.get("model", {})
         server = data.get("server", {})
         adaptive = data.get("adaptive", {})
+        cache = data.get("cache", {})
 
         def text(value, name):
             if not isinstance(value, str) or not value.strip():
@@ -102,6 +107,9 @@ class ServerConfig:
             raise ValueError("model.indexer_lookup must be binary or exact")
 
         config = cls(
+            cache_directory=location(cache.get("directory"), "cache.directory", True),
+            cache_ttl_hours=integer(cache, "ttl_hours", 24, 0, 87600),
+            cache_disk_budget_mb=integer(cache, "disk_budget_mb", 131072, 1, 2147483647),
             vision=vision,
             mtp=mtp,
             cohort_mxfp8_hilo=cohort_mxfp8_hilo,
@@ -159,8 +167,11 @@ class ServerConfig:
             # active captures (common/paged_attention_config.h). A completion
             # must not evict the other conversation while its own source is held.
             "--prefix-cache-slots", str(2 * self.concurrency),
-            "--disk-prefix-cache", "off",
-        ] + (["--draft", str(self.draft_model)] if self.mtp else [])
+            "--disk-prefix-cache", "full" if self.cache_directory else "off",
+        ] + (["--kv-cache-dir", str(self.cache_directory),
+              "--kv-cache-ttl-hours", str(self.cache_ttl_hours),
+              "--kv-cache-budget-mb", str(self.cache_disk_budget_mb)] if self.cache_directory else []) + (
+                  ["--draft", str(self.draft_model)] if self.mtp else [])
 
     def environment(self, inherited: dict[str, str], *, profile: bool = False) -> dict[str, str]:
         # Historical shell flags must not silently change the selected engine.

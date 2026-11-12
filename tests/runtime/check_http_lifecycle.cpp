@@ -136,7 +136,7 @@ struct CompletionFixture : SeqEngine {
         return result;
     }
     StepPlanLimits step_plan_limits(int decoders) const override { return {2-decoders,64,128,1}; }
-    PrefixStoreEvent save(int slot, PrefixCaptureTicket ticket) {
+    virtual PrefixStoreEvent save(int slot, PrefixCaptureTicket ticket) {
         auto &current = state[slot];
         assert(current.position == ticket.checkpoint.tokens);
         payloads[ticket.checkpoint.id] = current.consumed;
@@ -242,6 +242,65 @@ struct DiskRetryFixture final : CompletionFixture {
         payloads[plan.restore.id]={0,1,2};
         return CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
     }
+};
+// Emulate native paged transport: no readable SnapshotRef and no classic
+// snapshot-slot completion shortcut. Numerical inference alone is replaced.
+struct NativeTransportFixture final : ModelBackend, CompletionFixture {
+    std::map<int,std::vector<int32_t>> displaced;
+    OwnedSnapshot layout;
+    std::atomic<int> imported{0},exported{0},displaced_exports{0};
+    SeqEngine *seq_engine() override {return this;}
+    bool prefix_store_disk_transport() const override {return true;}
+    bool snapshot_host_export_supported() const override {return true;}
+    GenerateResult generate_impl(const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    GenerateResult restore_and_generate_impl(int,const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    bool handle_compress(const std::string &,const DaemonIO &) override {return false;}
+    void print_ready_banner() const override {}
+    bool park(ParkTarget) override {return true;}
+    bool unpark(ParkTarget) override {return true;}
+    bool is_target_parked() const override {return false;}
+    bool snapshot_save(int) override {return false;}
+    void snapshot_free(int slot) override {payloads.erase(uint64_t(slot)+1);}
+    bool snapshot_used(int slot) const override {return payloads.count(uint64_t(slot)+1);}
+    int snapshot_cur_pos(int slot) const override {
+        const auto found=payloads.find(uint64_t(slot)+1);
+        return found==payloads.end()?0:int(found->second.size());
+    }
+    static OwnedSnapshot pack(const std::vector<int32_t> &ids) {
+        auto *ctx=ggml_init({16384,nullptr,true});assert(ctx);
+        auto *tensor=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,1,int64_t(ids.size()));
+        ggml_set_name(tensor,"native.fixture.tokens");
+        auto *buffer=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buffer);
+        ggml_backend_tensor_set(tensor,ids.data(),0,ids.size()*sizeof(int32_t));
+        return {ctx,buffer,int(ids.size()),-1};
+    }
+    OwnedSnapshot snapshot_copy_to_host(int slot) override {
+        const auto found=payloads.find(uint64_t(slot)+1);
+        if(found==payloads.end())return {};
+        ++exported;return pack(found->second);
+    }
+    ggml_context *snapshot_layout_context(int slot) override {
+        layout=snapshot_copy_to_host(slot);return layout.ctx();
+    }
+    bool snapshot_adopt(int slot,ggml_context *ctx,ggml_backend_buffer_t buffer,int pos,int32_t last) override {
+        OwnedSnapshot incoming(ctx,buffer,pos,last);
+        auto *tensor=ggml_get_tensor(ctx,"native.fixture.tokens");assert(tensor&&tensor->ne[1]==pos);
+        std::vector<int32_t> ids(size_t(pos),0);
+        ggml_backend_tensor_get(tensor,ids.data(),0,ids.size()*sizeof(int32_t));
+        payloads[uint64_t(slot)+1]=std::move(ids);++imported;return true;
+    }
+    PrefixStoreEvent save(int slot,PrefixCaptureTicket ticket) override {
+        const auto found=payloads.find(ticket.checkpoint.id);
+        if(found!=payloads.end())displaced[int(ticket.checkpoint.id)-1]=found->second;
+        return CompletionFixture::save(slot,ticket);
+    }
+    OwnedSnapshot snapshot_take_displaced(int slot) override {
+        const auto found=displaced.find(slot);if(found==displaced.end())return {};
+        auto out=pack(found->second);displaced.erase(found);++displaced_exports;return out;
+    }
+    void snapshot_discard_displaced(int slot) override {displaced.erase(slot);}
+    void free_drafter() override {}
+    void shutdown() override {}
 };
 int connect_to(int port) {
     const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -403,6 +462,46 @@ void disk_capacity_retry_http(Tokenizer &tokenizer) {
         assert(fixture.attempts==2&&fixture.restores==1);
         assert(observer->adoptions==1&&observer->frees==1&&observer->staged.empty());
         server.request_stop();listener.join();
+    }
+    std::filesystem::remove_all(directory);
+}
+
+void native_completion_disk_roundtrip(Tokenizer &tokenizer) {
+    char directory[]="/tmp/ds41-native-completion-XXXXXX";assert(mkdtemp(directory));
+    auto wire=[](const std::string &prompt) {
+        json body{{"model","fixture"},{"messages",json::array({{{"role","user"},{"content",prompt}}})},
+                  {"max_tokens",4},{"temperature",0},{"stream",false}};
+        const auto text=body.dump();
+        return "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+std::to_string(text.size())+"\r\n\r\n"+text;
+    };
+    // More independent conversations than RAM cache slots forces completed
+    // checkpoints to spill. Restart then extends the first completed prefix.
+    for(int epoch=0;epoch<2;++epoch) {
+        auto backend=std::make_unique<NativeTransportFixture>();auto *observer=backend.get();
+        luce::engine::LuceEngine engine(std::move(backend));
+        ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
+        config.max_ctx=1024;config.prefix_cache_cap=2;config.concurrent_prefix_cache=true;
+        config.chat_template_src="{{ messages[0]['content'] }}";
+        config.disk_cache_dir=directory;config.disk_cache_min_tokens=1;
+        config.disk_cache_policy.mode=DiskPrefixCacheMode::Full;
+        config.disk_cache_ttl_hours=8;
+        HttpServer server(engine,tokenizer,config);
+        std::thread listener([&]{assert(server.run()==0);});
+        bool ready=false;
+        for(int i=0;i<500;++i) {int fd=connect_to(config.port);if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+        assert(ready);
+        if(epoch==0) {
+            for(auto prompt:{"abca","bcab","cabc","babc","ccba"})
+                contains(request(config.port,wire(prompt)),"200 OK");
+            assert(observer->completions==5&&observer->displaced_exports>0);
+        } else {
+            const auto response=request(config.port,wire("abcaaaab"));
+            contains(response,"200 OK");contains(response,"\"cached_tokens\":7");
+            assert(observer->imported==1&&observer->restores==1&&observer->prefilled_rows==1);
+            assert(observer->completions==1); // Disk transport must retain this path.
+        }
+        server.request_stop();listener.join();
+        assert(observer->displaced.empty());
     }
     std::filesystem::remove_all(directory);
 }
@@ -585,6 +684,7 @@ int main() {
     gguf_free(metadata);
     assert(tokenizer.load_from_gguf(vocabulary));
     disk_capacity_retry_http(tokenizer);
+    native_completion_disk_roundtrip(tokenizer);
     unlink(vocabulary);
     {
         ServerConfig props_config;

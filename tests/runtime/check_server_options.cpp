@@ -38,6 +38,23 @@ int main() {
         assert(options.sconfig.prefix_cache_cap == slots);
         assert(!options.sconfig.agent_turn_cache);
     }
+    for(const auto hours:{"0","8","24"}) {
+        ModelOptions cached;
+        assert(parse({"server","unused.gguf","--prefix-cache-slots","8","--disk-prefix-cache","full",
+                      "--kv-cache-dir","/tmp/cache","--kv-cache-ttl-hours",hours,
+                      "--kv-cache-budget-mb","8192"},cached)==0);
+        assert(cached.sconfig.disk_cache_dir=="/tmp/cache"&&cached.sconfig.disk_cache_budget_mb==8192);
+        assert(cached.sconfig.disk_cache_ttl_hours==std::stoi(hours));
+        assert(cached.sconfig.disk_cache_policy.mode==DiskPrefixCacheMode::Full);
+    }
+    for(const auto args:std::vector<std::vector<std::string>>{
+        {"server","unused.gguf","--disk-prefix-cache","full"},
+        {"server","unused.gguf","--kv-cache-dir","/tmp/cache"},
+        {"server","unused.gguf","--kv-cache-ttl-hours","-1"},
+        {"server","unused.gguf","--kv-cache-ttl-hours","nan"},
+        {"server","unused.gguf","--kv-cache-budget-mb","0"}}) {
+        ModelOptions invalid;assert(parse(args,invalid)==2);
+    }
     ModelOptions serial;
     assert(parse({"server", "unused.gguf", "--prefix-cache-slots", "1"}, serial) == 0);
     assert(serial.bargs.paged_attention && !serial.sconfig.agent_turn_cache);

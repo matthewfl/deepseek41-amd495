@@ -406,3 +406,25 @@ The full server and affected CPU tests build successfully. The same three CPU
 suites pass in 2.59 seconds. Native GPU replacement/export still needs live
 qualification; native completion eviction persistence is not wired yet. Disk
 caching remains disabled in the live service pending those remaining pieces.
+
+
+### Completion spill integration and retention configuration (2026-11-12)
+
+Disk transport capability is now independent of the legacy backend-slot flag.
+This permits native paged transport while preserving engine-owned completion
+captures. Prefill and completion evictions share one spill/ownership path;
+completed checkpoints retain exact consumed token keys and tool-replay metadata.
+
+A new CPU HTTP regression uses a backend with no readable SnapshotRef. Five
+independent conversations overflow two RAM cache slots, spilling their completed
+checkpoints. After restarting the real HTTP server, an eight-token continuation
+restores seven consumed tokens and prefills only one new token. It also captures
+the new completed prefix, checking that disk capability does not disable this
+feature. The existing busy-retry regression remains enabled.
+
+The launcher now accepts [cache] directory, ttl_hours, and disk_budget_mb, with
+validated native CLI transport. Empty directory leaves persistence off; retention
+defaults to 24 hours and supports 8 hours or 0 for no expiry. Four affected CPU
+suites pass in 3.13 seconds; all 31 launcher configuration tests pass. Full server
+build succeeds. Live native-model disk qualification is the next step; these
+model-free tests are not numerical evidence for native GPU export/restore.

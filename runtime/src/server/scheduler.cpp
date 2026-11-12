@@ -130,15 +130,15 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     // its reservation's victim) are written by the disk writer thread; a
     // prompt whose deepest state is on disk waits at the head of the line
     // while a reader thread loads it, so live streams keep decoding. Only
-    // engines whose checkpoints live in the backend's snapshot slots
-    // (Qwen paged) take part.
+    // engines with an explicit backend disk transport take part. Native
+    // paged transport does not disable engine-owned completion captures.
     const bool disk_enabled = !disk_cache_.disabled() &&
         engine.supports_prefix_store() && !prefix_cache_.disabled() &&
-        engine.prefix_store_in_backend_snapshots();
+        engine.prefix_store_disk_transport();
     if (!disk_cache_.disabled() && !disk_enabled) {
         std::fprintf(stderr,
-            "[disk-cache] off for concurrent serving: this engine keeps no "
-            "checkpoints in backend snapshot slots\n");
+            "[disk-cache] off for concurrent serving: this engine has no "
+            "compatible checkpoint disk transport\n");
     }
     // Recorded with the disk off too: a capture whose resident-budget plan
     // evicts further checkpoints (PrefixCache::reserve_inline_snap) frees
@@ -349,6 +349,35 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         }
     };
 
+    auto take_displaced_checkpoint = [&](int destination) {
+        if(disk_enabled)return backend_.snapshot_take_displaced(destination);
+        backend_.snapshot_discard_displaced(destination);
+        return OwnedSnapshot{};
+    };
+    // One ownership path for both prefill and completion evictions. Metadata
+    // still identifies the old entry until this function retires it; the new
+    // capture already occupies `destination`, so only other slots are detached.
+    auto spill_capture_evictions = [&](int destination, OwnedSnapshot displaced) {
+        for(auto &evicted:prefix_cache_.take_evicted()) {
+            const bool persist=disk_enabled&&evicted.persist&&slot_tokens_.count(evicted.slot);
+            OwnedSnapshot snap;
+            if(evicted.slot==destination)snap=std::move(displaced);
+            else if(persist)snap=backend_.snapshot_detach(evicted.slot);
+            if(persist&&!snap.empty()) {
+                const auto aux=slot_aux_.find(evicted.slot);
+                const int pos=snap.cur_pos();
+                const bool queued=disk_cache_.save_async(std::move(snap),evicted.ids,
+                    aux==slot_aux_.end()?std::string():aux->second);
+                if(queued)disk_cache_.prune_ancestors(evicted.ids,config_.disk_cache_cold_max_tokens);
+                std::fprintf(stderr,"[disk-cache] ram eviction checkpoint=%d tokens=%zu pos=%d -> %s\n",
+                    evicted.slot+1,evicted.ids.size(),pos,queued?"write queued":"not written");
+            }
+            if(evicted.slot!=destination)engine.discard_prefix_store(
+                {uint64_t(evicted.slot)+1,int(evicted.ids.size())});
+            forget_inline_slot_metadata(evicted.slot);
+        }
+    };
+
     auto preserve_completed_prefix = [&](int idx, SchedSlot &s) {
         const ParsedRequest &req = s.job->req;
         // Keep only an exact, consumed prefix whose tokens were delivered.
@@ -375,7 +404,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                         if (next_prefix_capture_id == 0) next_prefix_capture_id = 1;
                         PrefixCaptureTxn transaction(std::move(reservation), engine, ticket);
                         auto event = engine.capture_completion_prefix(idx, ticket);
-                        backend_.snapshot_discard_displaced(destination);
+                        auto displaced=take_displaced_checkpoint(destination);
                         prefix_cache_.record_capture_attempt(event.elapsed_us,
                             event.status == PrefixStoreEvent::Status::saved);
                         // Cancellation may arrive during the bounded snapshot.
@@ -389,14 +418,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                             event.status == PrefixStoreEvent::Status::saved &&
                             resolution != PrefixCaptureTxn::Resolution::saved)
                             engine.discard_prefix_store(ticket.checkpoint);
-                        for (const auto &evicted : prefix_cache_.take_evicted()) {
-                            if (evicted.slot != destination)
-                                engine.discard_prefix_store(
-                                    {uint64_t(evicted.slot) + 1, int(evicted.ids.size())});
-                            forget_inline_slot_metadata(evicted.slot);
-                        }
+                        spill_capture_evictions(destination,std::move(displaced));
                         if (resolution == PrefixCaptureTxn::Resolution::saved) {
                             forget_inline_slot_metadata(destination);
+                            if(disk_enabled&&req.disk_cache_policy.mode==DiskPrefixCacheMode::Full) {
+                                slot_tokens_[destination]=std::vector<int32_t>(delivered.begin(),delivered.begin()+consumed);
+                                slot_aux_[destination]=session_replay_blob(req,s.emitter.get());
+                            }
                             std::vector<int> positions;
                             const auto pruned = prefix_cache_.prune_superseded_ancestors(
                                 destination, &positions);
@@ -1508,62 +1536,14 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 // The checkpoint this capture replaced in its slot (the
                 // reservation's victim) left RAM: write it to disk unless it
                 // was only an edit backup. Claimed on every outcome.
-                OwnedSnapshot displaced = disk_enabled
-                    ? backend_.snapshot_take_displaced(captured) : OwnedSnapshot{};
-                if(!disk_enabled)backend_.snapshot_discard_displaced(captured);
+                auto displaced=take_displaced_checkpoint(captured);
                 prefix_cache_.record_capture_attempt(
                     out.prefix_store.elapsed_us,
                     out.prefix_store.status == PrefixStoreEvent::Status::saved);
                 using Resolution = PrefixCaptureTxn::Resolution;
                 const Resolution resolution = s.cache_capture.resolve(
                     out.prefix_store, s.job->req.prompt_tokens);
-                for (auto & evicted : prefix_cache_.take_evicted()) {
-                    if (evicted.slot != captured) {
-                        // A further checkpoint the capture's resident-budget
-                        // plan evicted as it committed: its payload is still
-                        // in its own slot. Written like the displaced one,
-                        // then freed.
-                        bool queued = false;
-                        if (disk_enabled && evicted.persist && slot_tokens_.count(evicted.slot)) {
-                            const auto aux = slot_aux_.find(evicted.slot);
-                            const std::string blob =
-                                aux == slot_aux_.end() ? std::string() : aux->second;
-                            OwnedSnapshot snap = backend_.snapshot_detach(evicted.slot);
-                            const int pos = snap.empty() ? 0 : snap.cur_pos();
-                            queued = !snap.empty() &&
-                                disk_cache_.save_async(std::move(snap), evicted.ids, blob);
-                            if (queued) {
-                                disk_cache_.prune_ancestors(
-                                    evicted.ids, config_.disk_cache_cold_max_tokens);
-                            }
-                            std::fprintf(stderr,
-                                "[disk-cache] ram eviction checkpoint=%d tokens=%zu "
-                                "pos=%d -> %s\n", evicted.slot + 1, evicted.ids.size(),
-                                pos, queued ? "write queued" : "not written");
-                        }
-                        engine.discard_prefix_store(
-                            {(uint64_t)evicted.slot + 1, (int)evicted.ids.size()});
-                        forget_inline_slot_metadata(evicted.slot);
-                        continue;
-                    }
-                    if (displaced.empty()) continue;
-                    if (evicted.persist && slot_tokens_.count(captured)) {
-                        const auto aux = slot_aux_.find(captured);
-                        const int pos = displaced.cur_pos();
-                        const bool queued = disk_cache_.save_async(
-                            std::move(displaced), evicted.ids,
-                            aux == slot_aux_.end() ? std::string() : aux->second);
-                        if (queued) {
-                            disk_cache_.prune_ancestors(
-                                evicted.ids, config_.disk_cache_cold_max_tokens);
-                        }
-                        std::fprintf(stderr,
-                            "[disk-cache] ram eviction checkpoint=%d tokens=%zu "
-                            "pos=%d -> %s\n", captured + 1, evicted.ids.size(),
-                            pos, queued ? "write queued" : "not written");
-                    }
-                    displaced.reset();
-                }
+                spill_capture_evictions(captured,std::move(displaced));
                 if (resolution == Resolution::saved) {
                     // The slot holds the new checkpoint now.
                     forget_inline_slot_metadata(captured);

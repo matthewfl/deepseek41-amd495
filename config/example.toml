@@ -36,3 +36,10 @@ concurrency = 2 # Throughput measurements use one active request in two slots.
 [adaptive]
 state = "../state"
 # Expert residency is managed automatically from Linux memory pressure.
+
+# Optional best-effort continuation cache. Empty directory disables disk writes.
+# Native transport is undergoing live qualification; RAM prefix reuse stays on.
+[cache]
+directory = ""
+ttl_hours = 24 # Hours since last use; 8 is also supported, 0 disables expiry.
+disk_budget_mb = 131072 # MiB; also bounded by actual free disk space.

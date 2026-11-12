@@ -34,6 +34,24 @@ class ServerConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "experimental_q12_hilo requires"):
                 self.load('[model]\ncheckpoint="weights"\ncohort_mxfp8_hilo="experimental_q12_hilo"\n' + settings)
 
+    def test_disk_cache_retention_reaches_executor(self):
+        base = '[model]\ncheckpoint="weights"\n'
+        for hours in (0, 8, 24):
+            config = self.load(base + f'[cache]\ndirectory="kv-cache"\nttl_hours={hours}\ndisk_budget_mb=8192\n')
+            prepared = replace(config, prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
+            command = prepared.command(Path("server"))
+            self.assertEqual(command[command.index("--disk-prefix-cache") + 1], "full")
+            self.assertEqual(command[command.index("--kv-cache-dir") + 1], str(config.cache_directory))
+            self.assertEqual(command[command.index("--kv-cache-ttl-hours") + 1], str(hours))
+            self.assertEqual(command[command.index("--kv-cache-budget-mb") + 1], "8192")
+            self.assertEqual(config.cache_directory.parent, config.checkpoint.parent)
+        default = replace(self.load(base), prepared_model=Path("target.gguf"), draft_model=Path("draft.gguf"))
+        self.assertEqual(default.command(Path("server"))[default.command(Path("server")).index("--disk-prefix-cache") + 1], "off")
+        for setting in ('ttl_hours=true', 'ttl_hours=-1', 'ttl_hours=1.5', 'ttl_hours=87601',
+                        'disk_budget_mb=0', 'disk_budget_mb=true', 'directory=false'):
+            with self.subTest(setting=setting), self.assertRaises(ValueError):
+                self.load(base + '[cache]\n' + setting + '\n')
+
     def test_official_checkpoint_is_required(self):
         with self.assertRaisesRegex(ValueError, "checkpoint"):
             self.load("[server]\nport=8142\n")
