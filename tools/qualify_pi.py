@@ -203,6 +203,8 @@ def main():
     workspace.mkdir()
     (workspace / 'calc.py').write_text('def add(a, b):\n    return a - b\n')
     report = {'passed': False, 'turns': [], 'provider': args.provider, 'model': args.model}
+    cursor = None
+    turn_started = None
     try:
         print('Waiting for DS41 service readiness...', flush=True)
         wait_ready(args.server_url, args.ready_timeout)
@@ -218,6 +220,7 @@ def main():
             turn = {'stage': stage, 'prompt': prompt, 'passed': False}
             report['turns'].append(turn)
             cursor = journal_cursor(args.journal_unit)
+            turn_started = time.monotonic()
             turn['seconds'] = run_bounded(command, workspace, args.timeout, out, err)
             expected_requests = validate_events(out)
             (root / f'turn-{stage}.checks.txt').write_text(verify(workspace, stage))
@@ -231,6 +234,20 @@ def main():
         report['error'] = f'{type(error).__name__}: {error}'
         print(report['error'], file=sys.stderr)
     finally:
+        if report['turns'] and cursor is not None:
+            last = report['turns'][-1]
+            if 'seconds' not in last and turn_started is not None:
+                last['seconds'] = time.monotonic() - turn_started
+            evidence = root / f'turn-{last["stage"]}.server.log'
+            if not evidence.exists():
+                try:
+                    result = subprocess.run(
+                        ['journalctl', '--user', '-u', args.journal_unit,
+                         '--after-cursor', cursor, '-o', 'cat', '--no-pager'],
+                        check=True, capture_output=True, text=True, timeout=10)
+                    evidence.write_text(result.stdout)
+                except Exception as error:
+                    report['evidence_error'] = str(error)
         (root / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return 0 if report['passed'] else 1
 

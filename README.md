@@ -62,6 +62,9 @@ curl http://127.0.0.1:8142/v1/chat/completions \
   -d '{"model":"ds41","messages":[{"role":"user","content":"Explain how a KV cache works."}],"max_tokens":128,"temperature":0,"stream":true}'
 ```
 
+For real coding-client regression testing, see the [pi-in-the-loop test](docs/pi-acceptance.md),
+which checks file edits, tool continuations and decode throughput.
+
 ## How it works
 
 - **Server-owned preparation:** validates checkpoint ranges and tokenizer metadata, builds IQ2_XXS gate/up and Q2_K down compact experts, and preserves supported native nonexpert values and scales.

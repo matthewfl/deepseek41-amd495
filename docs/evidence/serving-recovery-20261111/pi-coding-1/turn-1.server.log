@@ -1,0 +1,14 @@
+[server] request path=/v1/responses body_bytes=24168
+[server] chat resp_0000000000000000 format=responses stream=true msgs=2 tools=14 prompt_tokens=5889 max_tokens=16384 max_ctx=460800 thinking=false reasoning_effort=none started_in_thinking=false stops=0 grammar=off model=ds41
+[server] chat START resp_0000000000000000 format=responses stream=true prompt_tokens=5889 max_tokens=16384 live=0 parallel
+[deepseek4] KV cache: 1511.4 MB for ctx=460800
+[deepseek4] released prior decode/tail arenas before new layer-major prefill
+[deepseek4] read-only HC-pre borrowed input active
+[cuda-admitted-arena] graphs=1 transient=0 retained=0 admitted_backing=415973376 physical=0
+[deepseek4] shared prefill scratch grew 0.0->356.3 MiB across 1 chunk(s)
+[cuda-admitted-arena] materialized_backing=415973376 cap=415973376 graphs=2
+[ds41-kv-only] layer=20 pos=0 rows=1280
+[deepseek4] shared prefill scratch grew 0.0->356.4 MiB across 1 chunk(s)
+[cuda-admitted-arena] graphs=128 transient=0 retained=0 admitted_backing=415973376 physical=415973376
+[ds41-kv-only] layer=20 pos=1280 rows=1280
+[server] chat DONE resp_0000000000000000 ok=true in=5889 out=0 301.2s 0.0 tok/s finish=client_disconnect slot=0 prefill=0.0s decode=301.2s(0.0tok/s) parallel

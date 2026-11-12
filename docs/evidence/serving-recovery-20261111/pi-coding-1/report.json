@@ -1,0 +1,13 @@
+{
+  "passed": false,
+  "turns": [
+    {
+      "stage": 1,
+      "prompt": "Read calc.py. Fix add(a, b) to return their sum. Create test_calc.py using Python unittest with positive, negative and zero cases. Run python3 -m unittest -v. Actually edit the files and run the tests; do not just describe a solution.",
+      "passed": false
+    }
+  ],
+  "provider": "local-ds41",
+  "model": "ds41",
+  "error": "TimeoutExpired: Command '['pi', '--provider', 'local-ds41', '--model', 'ds41', '--offline', '--thinking', 'off', '--mode', 'json', '--session', '/home/llm-server/ds41-adaptive-runtime/docs/evidence/serving-recovery-20261111/pi-coding-1/session.jsonl', '--append-system-prompt', 'Work only in the current directory. Do not access the network. This is a small coding task; execute the requested file edits and tests.', '-p', 'Read calc.py. Fix add(a, b) to return their sum. Create test_calc.py using Python unittest with positive, negative and zero cases. Run python3 -m unittest -v. Actually edit the files and run the tests; do not just describe a solution.']' timed out after 300 seconds"
+}
