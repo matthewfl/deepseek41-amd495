@@ -1,4 +1,7 @@
 #include "server/disk_prefix_cache.h"
+#include "deepseek4/deepseek4_internal.h"
+#include "deepseek4/deepseek4_prefix_snapshot.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
 #include "ggml-cpu.h"
 #include <cassert>
 #include <filesystem>
@@ -110,7 +113,62 @@ static void mixed_expiry_and_eviction() {
     }
     fs::remove_all(directory);
 }
+static void native_paged_snapshot_round_trip() {
+    auto *ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(ctx);
+    DeepSeek4PagedCache target;target.plan.max_ctx=1024;target.plan.physical_blocks=8;
+    target.layers.resize(1);auto &layer=target.layers[0];layer.ratio=2;
+    layer.comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,4,512);
+    layer.index_comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,2,512);
+    auto *buffer=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buffer);
+    for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
+        std::vector<uint8_t> values(ggml_nbytes(plane));
+        for(size_t i=0;i<values.size();++i)values[i]=uint8_t(i*17+i/7);
+        ggml_backend_tensor_set(plane,values.data(),0,values.size());
+    }
+    const uint32_t pages[]{6,2,7,0,5};
+    const auto chunk_bytes=deepseek4_paged_prefix_chunk_bytes(target);
+    std::vector<uint8_t> expected(2*chunk_bytes);
+    deepseek4_paged_prefix_pack_chunk(target,pages,5,512,expected.data(),chunk_bytes);
+    deepseek4_paged_prefix_pack_chunk(target,pages+4,1,128,expected.data()+chunk_bytes,chunk_bytes);
+    auto features=std::make_shared<std::vector<float>>(24,1.25f);
+    DeepSeek4PagedTargetFeatures tail{636,4,6,features->data(),features};
+    std::vector<uint8_t> rolling(deepseek4_paged_prefix_state_bytes(target),0x42);
+    auto *frame_ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(frame_ctx);
+    define_deepseek4_prefix_snapshot(frame_ctx,target,640,tail);
+    auto *frame_buf=ggml_backend_alloc_ctx_tensors_from_buft(frame_ctx,ggml_backend_cpu_buffer_type());assert(frame_buf);
+    pack_deepseek4_prefix_snapshot(frame_ctx,target,pages,5,640,rolling.data(),rolling.size(),tail);
+    char directory[]="/tmp/ds41-native-disk-XXXXXX";assert(mkdtemp(directory));
+    Backend backend;DiskCacheConfig config;config.cache_dir=directory;config.min_tokens=1;
+    config.budget_bytes=1u<<20;config.max_pending_bytes=1u<<20;
+    {
+        DiskPrefixCache disk(config,backend);disk.set_free_space_probe([]{return uint64_t(2)<<30;});
+        assert(disk.init());std::vector<int32_t> key(640);
+        for(size_t i=0;i<key.size();++i)key[i]=int32_t(i);
+        assert(disk.save_async(OwnedSnapshot(frame_ctx,frame_buf,640,-1),key));
+        disk.drain(5);assert(disk.stats().writes==1);
+        ggml_backend_buffer_clear(buffer,0); // The source KV no longer exists.
+        auto restored=disk.load(key);assert(!restored.empty());
+        DeepSeek4PrefixSnapshotView view;std::string error;
+        assert(inspect_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,128,view,error));
+        assert(std::memcmp(view.chunks,expected.data(),expected.size())==0);
+        assert(std::memcmp(view.rolling_state,rolling.data(),rolling.size())==0);
+        assert(std::memcmp(view.features,features->data(),24*sizeof(float))==0);
+        target.pool=std::make_unique<PagedKvPool>(8,1,128);
+        PagedKvSequenceHandle active;
+        assert(target.pool->acquire_reserved(1,384,active)==PagedKvStatus::Ok);
+        PagedKvPrefix imported;
+        assert(materialize_deepseek4_prefix_snapshot(restored.ctx(),target,640,6,128,imported,error)==PagedKvStatus::Ok);
+        restored.reset(); // GPU/cache pages are independent of disk-read memory.
+        std::vector<uint8_t> actual(expected.size());
+        deepseek4_paged_prefix_pack_chunk(target,imported.pages().data(),5,512,actual.data(),chunk_bytes);
+        deepseek4_paged_prefix_pack_chunk(target,imported.pages().data()+4,1,128,actual.data()+chunk_bytes,chunk_bytes);
+        assert(actual==expected&&target.pool->active_sequence_count()==1);
+        imported.reset();assert(target.pool->release(active)==PagedKvStatus::Ok);
+    }
+    fs::remove_all(directory);ggml_backend_buffer_free(buffer);ggml_free(ctx);
+}
 int main() {
+    native_paged_snapshot_round_trip();
     mixed_expiry_and_eviction();
     filesystem_work_does_not_hold_index_lock();
     char directory[]="/tmp/ds41-disk-backpressure-XXXXXX";assert(mkdtemp(directory));

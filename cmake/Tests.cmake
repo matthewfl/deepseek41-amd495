@@ -88,6 +88,7 @@ target_link_libraries(ds41-paged-mtp-rollback PRIVATE ggml-cpu)
 
 ds41_cpu_test(ds41-paged-prefix-state tests/runtime/check_paged_prefix_state.cpp)
 target_sources(ds41-paged-prefix-state PRIVATE runtime/src/deepseek4/deepseek4_paged_prefix.cpp
+    runtime/src/deepseek4/deepseek4_prefix_snapshot.cpp
     runtime/src/common/concurrency/paged_kv_pool.cpp)
 target_link_libraries(ds41-paged-prefix-state PRIVATE ggml-cpu)
 
@@ -188,7 +189,8 @@ if(DS41_BUILD_SERVER)
     add_executable(ds41-disk-cache-backpressure tests/runtime/check_disk_cache_backpressure.cpp)
     target_compile_features(ds41-disk-cache-backpressure PRIVATE cxx_std_17)
     target_compile_options(ds41-disk-cache-backpressure PRIVATE -UNDEBUG)
-    target_include_directories(ds41-disk-cache-backpressure PRIVATE runtime/src runtime/src/common runtime/src/server)
+    target_include_directories(ds41-disk-cache-backpressure PRIVATE runtime/src runtime/src/common runtime/src/server
+        runtime/deps/llama.cpp/ggml/src runtime/deps/llama.cpp/ggml/src/ggml-cuda)
     target_link_libraries(ds41-disk-cache-backpressure PRIVATE luce_common)
     add_test(NAME ds41-disk-cache-backpressure COMMAND ds41-disk-cache-backpressure)
     set_tests_properties(ds41-disk-cache-backpressure PROPERTIES LABELS cpu TIMEOUT 15)

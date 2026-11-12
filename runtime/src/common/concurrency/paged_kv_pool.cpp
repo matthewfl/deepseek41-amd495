@@ -390,6 +390,18 @@ void PagedKvPool::release_prefix(PagedKvPrefix &prefix) noexcept {
     prefix.tokens_ = 0;
     prefix.pages_.clear();
 }
+PagedKvStatus PagedKvPool::allocate_prefix(uint32_t tokens,PagedKvPrefix &prefix) {
+    if(!tokens || prefix.pool_)return PagedKvStatus::InvalidArgument;
+    const uint32_t count=blocks_for_tokens(tokens);
+    if(count>free_blocks_.size())return PagedKvStatus::BlocksExhausted;
+    prefix.pages_.reserve(count); // All throwing work precedes page ownership.
+    for(uint32_t i=0;i<count;++i)prefix.pages_.push_back(take_block());
+    prefix.pool_=this;
+    prefix.lifetime_=lifetime_;
+    prefix.epoch_=epoch_;
+    prefix.tokens_=tokens;
+    return PagedKvStatus::Ok;
+}
 PagedKvStatus PagedKvPool::retain_prefix(PagedKvSequenceHandle handle, uint32_t tokens,
                                          PagedKvPrefix &prefix, PagedKvPrefixCopy &copy) {
     auto status = validate(handle);

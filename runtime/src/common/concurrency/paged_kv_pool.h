@@ -202,6 +202,12 @@ public:
     // becomes stale.
     void reset();
 
+    // Allocate a detached immutable prefix for validated disk restore without
+    // consuming a live sequence slot. The caller fills every page before
+    // publishing it; reset() releases all pages after failed materialization.
+    // On status failure both pool and output are unchanged.
+    PagedKvStatus allocate_prefix(uint32_t tokens, PagedKvPrefix &prefix);
+
     // Retain full immutable pages; reserve a distinct partial-tail page. The
     // caller must copy the returned tail before publishing the checkpoint.
     PagedKvStatus retain_prefix(PagedKvSequenceHandle handle,uint32_t tokens,

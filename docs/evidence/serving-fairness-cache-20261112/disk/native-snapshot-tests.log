@@ -1,0 +1,14 @@
+Test project /home/llm-server/ds41-adaptive-runtime/build/server
+    Start 38: ds41-paged-prefix-state
+1/3 Test #38: ds41-paged-prefix-state ..........   Passed    0.03 sec
+    Start 39: ds41-prefix-pages
+2/3 Test #39: ds41-prefix-pages ................   Passed    0.03 sec
+    Start 86: ds41-disk-cache-backpressure
+3/3 Test #86: ds41-disk-cache-backpressure .....   Passed    0.04 sec
+
+100% tests passed out of 3
+
+Label Time Summary:
+cpu    =   0.10 sec*proc (3 tests)
+
+Total Test time (real) =   0.11 sec

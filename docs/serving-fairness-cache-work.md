@@ -276,3 +276,34 @@ this does not use model weights or GPU execution. Native DS41 snapshot export/
 adoption, pinned read transport, automatic memory-pressure spill, and chunk
 manifests are still pending. Disk persistence remains disabled in the DS41
 launcher until that integration and live qualification are complete.
+
+## Native snapshot codec and detached restore
+
+`deepseek4_prefix_snapshot.{h,cpp}` defines a compact host snapshot containing
+canonical 512-token KV chunks, bounded rolling state and an optional complete MTP
+feature tail. The schema validates context position, dimensions, feature bounds,
+tensor roster and an explicit geometry/type signature. F16 versus BF16 is rejected
+even when byte widths match. Physical pool capacity is excluded from the signature
+so growth/reallocation does not invalidate otherwise compatible state. Production
+callers must supply admitted pinned storage; the codec does not allocate payload
+RAM or perform filesystem I/O.
+
+PagedKvPool can allocate an immutable detached prefix without claiming an active
+sequence slot. The codec can materialize a validated host snapshot into these
+pages; insufficient capacity returns BlocksExhausted for queued reclamation/growth
+rather than declaring the checkpoint corrupt. Failed metadata allocation consumes
+no pages. Rolling state/features remain in the snapshot until slot restore.
+
+Three CPU tests pass in 0.12 s, including multi-chunk and partial-tail frames,
+malformed metadata/type/roster rejection, detached ownership with all live slots
+occupied, and a full write/read/materialization round trip through DiskPrefixCache
+after clearing source KV. These tests use synthetic data and no model/GPU execution.
+The server target also builds. Evidence: `disk/native-snapshot-tests.log`.
+
+The remaining binding needs explicit backend snapshot export/adoption and displaced
+checkpoint ownership, plus pinned read allocation and pressure-driven spill. Keep
+layout-only descriptors distinct from SnapshotRef's readable payload contract; do
+not advertise hollow snapshots as data. A completed checkpoint must retain valid
+rolling state and MTP features, rather than treating arbitrary pruned prefill chunk
+boundaries as resumable. Chunk manifest sharing, configuration and live restore/
+fairness qualification remain required before enabling persistence.

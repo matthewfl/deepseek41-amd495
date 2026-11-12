@@ -49,7 +49,41 @@ static void resizing_preserves_live_prefixes() {
         assert(pool.resize_physical_blocks(1) == PagedKvStatus::Ok);
     }
 }
+static void detached_restore_does_not_consume_sequence_slots() {
+    PagedKvPool pool(8,1,4);
+    PagedKvSequenceHandle active;
+    assert(pool.acquire_reserved(71,8,active)==PagedKvStatus::Ok);
+    assert(pool.append(active,8));
+    PagedKvPrefix imported;
+    assert(pool.allocate_prefix(9,imported)==PagedKvStatus::Ok);
+    assert(imported.valid()&&imported.tokens()==9&&imported.pages().size()==3);
+    assert(pool.active_sequence_count()==1&&pool.free_block_count()==3);
+    PagedKvSequenceHandle queued;
+    assert(pool.acquire(72,queued)==PagedKvStatus::SequenceSlotsExhausted);
+    assert(pool.allocate_prefix(1,imported)==PagedKvStatus::InvalidArgument);
+    PagedKvPrefix denied;
+    assert(pool.allocate_prefix(13,denied)==PagedKvStatus::BlocksExhausted);
+    assert(!denied.valid()&&pool.free_block_count()==3);
+    assert(pool.release(active)==PagedKvStatus::Ok);
+    assert(pool.acquire_reserved(72,12,queued)==PagedKvStatus::Ok);
+    PagedKvPrefixCopy copy;
+    assert(pool.restore_prefix(queued,imported,copy)==PagedKvStatus::Ok);
+    assert(copy.required()&&copy.source==imported.pages().back());
+    PagedKvSequenceSnapshot before,after;
+    assert(pool.sequence(queued,before)==PagedKvStatus::Ok);
+    imported.reset(); // The admitted sequence retains its own immutable pages.
+    assert(pool.sequence(queued,after)==PagedKvStatus::Ok&&before.block_table==after.block_table);
+    assert(pool.release(queued)==PagedKvStatus::Ok&&pool.free_block_count()==8);
+    assert(pool.allocate_prefix(0,denied)==PagedKvStatus::InvalidArgument);
+    // Metadata allocation failure consumes neither pages nor a sequence slot.
+    std::pmr::monotonic_buffer_resource unavailable(std::pmr::null_memory_resource());
+    PagedKvPrefix no_metadata(&unavailable);
+    bool failed=false;
+    try{(void)pool.allocate_prefix(8,no_metadata);}catch(const std::bad_alloc&){failed=true;}
+    assert(failed&&!no_metadata.valid()&&pool.free_block_count()==8);
+}
 int main() {
+    detached_restore_does_not_consume_sequence_slots();
     resizing_preserves_live_prefixes();
     std::byte arena[4096];
     std::pmr::monotonic_buffer_resource resource(arena, sizeof(arena),

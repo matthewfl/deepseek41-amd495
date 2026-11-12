@@ -1,7 +1,9 @@
 #include "deepseek4/deepseek4_internal.h"
 #include "deepseek4/deepseek4_paged_prefix.h"
+#include "deepseek4/deepseek4_prefix_snapshot.h"
 #include "ggml-cpu.h"
 #include <cassert>
+#include <array>
 #include <cstring>
 #include <vector>
 using namespace luce::common;
@@ -10,6 +12,7 @@ static void chunk_transport() {
     assert(ctx);
     DeepSeek4PagedCache cache;
     cache.plan.physical_blocks=8;
+    cache.plan.max_ctx=1024;
     cache.layers.resize(2);
     for(size_t i=0;i<2;++i) {
         auto &layer=cache.layers[i];layer.ratio=uint32_t(i+1);
@@ -62,6 +65,77 @@ static void chunk_transport() {
     cache.layers.back().ratio=3;
     rejects([&]{deepseek4_paged_prefix_pack_chunk(cache,source,4,512,packet.data(),bytes);});
     assert(packet==untouched);
+    cache.layers.back().ratio=2;
+    // The native disk frame keeps bounded rolling state and MTP features
+    // alongside canonical chunks, independently of physical page placement.
+    auto *snapshot_ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(snapshot_ctx);
+    auto feature_owner=std::make_shared<std::vector<float>>(24);
+    for(size_t i=0;i<feature_owner->size();++i)(*feature_owner)[i]=float(i)*.25f;
+    DeepSeek4PagedTargetFeatures features{126,4,6,feature_owner->data(),feature_owner};
+    define_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,features);
+    auto *snapshot_buffer=ggml_backend_alloc_ctx_tensors_from_buft(snapshot_ctx,ggml_backend_cpu_buffer_type());assert(snapshot_buffer);
+    std::vector<uint8_t> rolling(deepseek4_paged_prefix_state_bytes(cache),0x42);
+    pack_deepseek4_prefix_snapshot(snapshot_ctx,cache,source,4,130,rolling.data(),rolling.size(),features);
+    DeepSeek4PrefixSnapshotView view;std::string error;
+    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    assert(view.tokens==130&&view.chunk_count==1&&view.chunk_bytes==bytes);
+    assert(view.feature_first==126&&view.feature_rows==4&&view.feature_columns==6);
+    assert(std::memcmp(view.rolling_state,rolling.data(),rolling.size())==0);
+    assert(std::memcmp(view.features,feature_owner->data(),24*sizeof(float))==0);
+    std::vector<uint8_t> expected(bytes);
+    deepseek4_paged_prefix_pack_chunk(cache,source,4,130,expected.data(),bytes);
+    assert(std::memcmp(view.chunks,expected.data(),bytes)==0);
+    cache.pool=std::make_unique<PagedKvPool>(8,1,128);
+    PagedKvSequenceHandle running;
+    assert(cache.pool->acquire_reserved(99,768,running)==PagedKvStatus::Ok);
+    PagedKvPrefix imported;
+    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,imported,error)==PagedKvStatus::Ok);
+    assert(imported.valid()&&cache.pool->active_sequence_count()==1);
+    std::vector<uint8_t> imported_data(bytes);
+    deepseek4_paged_prefix_pack_chunk(cache,imported.pages().data(),imported.pages().size(),130,imported_data.data(),bytes);
+    assert(std::memcmp(view.chunks,imported_data.data(),bytes)==0);
+    PagedKvPrefix waiting;
+    assert(materialize_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,waiting,error)==PagedKvStatus::BlocksExhausted);
+    assert(!waiting.valid());
+    imported.reset();
+    assert(cache.pool->release(running)==PagedKvStatus::Ok);
+    assert(cache.pool->free_block_count()==8);
+    auto *meta=ggml_get_tensor(snapshot_ctx,"ds41.prefix.v1.meta");assert(meta);
+    int64_t header[9];std::memcpy(header,meta->data,sizeof(header));
+    for(auto field:{0,1,3,4,5,6,7,8}) {
+        auto damaged=std::array<int64_t,9>{};std::memcpy(damaged.data(),header,sizeof(header));++damaged[field];
+        ggml_backend_tensor_set(meta,damaged.data(),0,sizeof(header));
+        assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+        assert(!error.empty()&&view.tokens==0);
+    }
+    ggml_backend_tensor_set(meta,header,0,sizeof(header));
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,0,128,view,error));
+    assert(inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    cache.layers[0].comp_kv->type=GGML_TYPE_BF16; // Same byte width, different numerics.
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    cache.layers[0].comp_kv->type=GGML_TYPE_F16;
+    ggml_new_tensor_1d(snapshot_ctx,GGML_TYPE_I8,1);
+    assert(!inspect_deepseek4_prefix_snapshot(snapshot_ctx,cache,130,6,128,view,error));
+    ggml_backend_buffer_free(snapshot_buffer);ggml_free(snapshot_ctx);
+    auto *plain_ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(plain_ctx);
+    define_deepseek4_prefix_snapshot(plain_ctx,cache,512,{});
+    auto *plain_buffer=ggml_backend_alloc_ctx_tensors_from_buft(plain_ctx,ggml_backend_cpu_buffer_type());assert(plain_buffer);
+    pack_deepseek4_prefix_snapshot(plain_ctx,cache,source,4,512,rolling.data(),rolling.size(),{});
+    assert(inspect_deepseek4_prefix_snapshot(plain_ctx,cache,512,0,128,view,error));
+    assert(!inspect_deepseek4_prefix_snapshot(plain_ctx,cache,512,6,128,view,error));
+    ggml_backend_buffer_free(plain_buffer);ggml_free(plain_ctx);
+    auto *multi_ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(multi_ctx);
+    const uint32_t multi_pages[]{6,2,7,0,5};
+    define_deepseek4_prefix_snapshot(multi_ctx,cache,640,{});
+    auto *multi_buffer=ggml_backend_alloc_ctx_tensors_from_buft(multi_ctx,ggml_backend_cpu_buffer_type());assert(multi_buffer);
+    pack_deepseek4_prefix_snapshot(multi_ctx,cache,multi_pages,5,640,rolling.data(),rolling.size(),{});
+    assert(inspect_deepseek4_prefix_snapshot(multi_ctx,cache,640,0,128,view,error));
+    assert(view.chunk_count==2);
+    deepseek4_paged_prefix_pack_chunk(cache,multi_pages,5,512,expected.data(),bytes);
+    assert(std::memcmp(view.chunks,expected.data(),bytes)==0);
+    deepseek4_paged_prefix_pack_chunk(cache,multi_pages+4,1,128,expected.data(),bytes);
+    assert(std::memcmp(view.chunks+bytes,expected.data(),bytes)==0);
+    ggml_backend_buffer_free(multi_buffer);ggml_free(multi_ctx);
     ggml_backend_buffer_free(buffer);ggml_free(ctx);
 }
 int main() {
