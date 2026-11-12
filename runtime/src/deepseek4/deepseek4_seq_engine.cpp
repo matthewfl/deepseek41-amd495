@@ -332,6 +332,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
         DeepSeek4Backend & backend, PagedKvPool & pool, int max_ctx,
         uint32_t table_stride)
     : prefix_store_(backend.w_.adaptive_runtime?backend.w_.adaptive_runtime->owner_metadata_pool()->resource():std::pmr::get_default_resource()),
+      displaced_prefix_store_(backend.w_.adaptive_runtime?backend.w_.adaptive_runtime->owner_metadata_pool()->resource():std::pmr::get_default_resource()),
       b_(backend), pool_(pool), slots_(pool, max_ctx),
       // Adaptive cache migration invalidates tensor addresses. Its legacy
       // pageable offloader is disabled and must not retain stale plane pointers.
@@ -476,6 +477,7 @@ DeepSeek4SeqEngine::~DeepSeek4SeqEngine() {
         // engine before free_deepseek4_paged_cache() or any cache reallocation.
         ggml_backend_synchronize(b_.backend_);
         prefix_store_.clear();
+        displaced_prefix_store_.clear();
         for(auto &event:prefix_events_)event={};
     }
 }

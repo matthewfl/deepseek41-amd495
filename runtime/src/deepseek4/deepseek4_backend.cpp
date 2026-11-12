@@ -6952,6 +6952,12 @@ OwnedSnapshot DeepSeek4Backend::snapshot_copy_to_host(int slot) {
     if(cfg_.paged_attention)return seq_engine_?seq_engine_->copy_prefix_snapshot(slot):OwnedSnapshot{};
     return ModelBackend::snapshot_copy_to_host(slot);
 }
+OwnedSnapshot DeepSeek4Backend::snapshot_take_displaced(int slot) {
+    return cfg_.paged_attention&&seq_engine_?seq_engine_->take_displaced_prefix_snapshot(slot):OwnedSnapshot{};
+}
+void DeepSeek4Backend::snapshot_discard_displaced(int slot) {
+    if(cfg_.paged_attention&&seq_engine_)seq_engine_->discard_displaced_prefix_snapshot(slot);
+}
 OwnedSnapshot DeepSeek4Backend::snapshot_detach(int slot) {
     auto out=snapshot_copy_to_host(slot);
     snapshot_free(slot);

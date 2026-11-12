@@ -375,6 +375,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                         if (next_prefix_capture_id == 0) next_prefix_capture_id = 1;
                         PrefixCaptureTxn transaction(std::move(reservation), engine, ticket);
                         auto event = engine.capture_completion_prefix(idx, ticket);
+                        backend_.snapshot_discard_displaced(destination);
                         prefix_cache_.record_capture_attempt(event.elapsed_us,
                             event.status == PrefixStoreEvent::Status::saved);
                         // Cancellation may arrive during the bounded snapshot.
@@ -1502,13 +1503,6 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             SchedSlot & s = slots[(size_t)out.slot];
             if (!s.job) continue;
             if (out.prefix_store.attempted()) {
-                prefix_cache_.record_capture_attempt(
-                    out.prefix_store.elapsed_us,
-                    out.prefix_store.status ==
-                        PrefixStoreEvent::Status::saved);
-                using Resolution = PrefixCaptureTxn::Resolution;
-                const Resolution resolution = s.cache_capture.resolve(
-                    out.prefix_store, s.job->req.prompt_tokens);
                 const int captured =
                     (int)out.prefix_store.ticket.checkpoint.id - 1;
                 // The checkpoint this capture replaced in its slot (the
@@ -1516,6 +1510,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 // was only an edit backup. Claimed on every outcome.
                 OwnedSnapshot displaced = disk_enabled
                     ? backend_.snapshot_take_displaced(captured) : OwnedSnapshot{};
+                if(!disk_enabled)backend_.snapshot_discard_displaced(captured);
+                prefix_cache_.record_capture_attempt(
+                    out.prefix_store.elapsed_us,
+                    out.prefix_store.status == PrefixStoreEvent::Status::saved);
+                using Resolution = PrefixCaptureTxn::Resolution;
+                const Resolution resolution = s.cache_capture.resolve(
+                    out.prefix_store, s.job->req.prompt_tokens);
                 for (auto & evicted : prefix_cache_.take_evicted()) {
                     if (evicted.slot != captured) {
                         // A further checkpoint the capture's resident-budget

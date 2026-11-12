@@ -514,6 +514,11 @@ struct ModelBackend {
         (void)slot;
         return {};
     }
+    // Release a replaced checkpoint without allocating a transport when
+    // persistence is disabled. Backends with native payloads override cheaply.
+    virtual void snapshot_discard_displaced(int slot) {
+        auto discarded = snapshot_take_displaced(slot);
+    }
 
     // ── Compress (pflash) ────────────────────────────────────────────
     // Backend owns the DrafterContext lifecycle and park/unpark policy.

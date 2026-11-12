@@ -36,10 +36,24 @@ PrefixStoreRef DeepSeek4SeqEngine::prefix_snapshot_ref(int slot) const {
 OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
     const auto ref=prefix_snapshot_ref(slot);
     if(!ref.valid())return {};
-    const auto payload=prefix_store_.at(ref.id);
+    return copy_prefix_payload(prefix_store_.at(ref.id));
+}
+OwnedSnapshot DeepSeek4SeqEngine::take_displaced_prefix_snapshot(int slot) {
+    if(slot<0)return {};
+    auto found=displaced_prefix_store_.find(uint64_t(slot)+1);
+    if(found==displaced_prefix_store_.end())return {};
+    auto payload=std::move(found->second);
+    displaced_prefix_store_.erase(found);
+    return copy_prefix_payload(payload);
+}
+void DeepSeek4SeqEngine::discard_displaced_prefix_snapshot(int slot) {
+    if(slot>=0)displaced_prefix_store_.erase(uint64_t(slot)+1);
+}
+OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_payload(const std::shared_ptr<PrefixPayload> &payload) {
+    const int tokens=payload->tokens();
     ggml_context *ctx=nullptr;
     try {
-        if(!payload->host.empty())return OwnedSnapshot::clone_to_host(payload->host.ctx(),ref.tokens,-1,
+        if(!payload->host.empty())return OwnedSnapshot::clone_to_host(payload->host.ctx(),tokens,payload->host.last_tok(),
             [this](ggml_context *ctx){return b_.allocate_snapshot_host_buffer(ctx);});
         const auto pool=b_.w_.adaptive_runtime->owner_metadata_pool();
         const size_t metadata_bytes=ggml_tensor_overhead()*8+4096;
@@ -48,19 +62,19 @@ OwnedSnapshot DeepSeek4SeqEngine::copy_prefix_snapshot(int slot) {
         auto metadata=PinnedGraphMetadata::create(pool,metadata_bytes,std::move(ticket));
         ctx=pinned_ggml_init({metadata->size(),metadata->data(),true},pool,metadata);
         if(!ctx)return {};
-        define_deepseek4_prefix_snapshot(ctx,b_.paged_cache_,uint32_t(ref.tokens),payload->features);
+        define_deepseek4_prefix_snapshot(ctx,b_.paged_cache_,uint32_t(tokens),payload->features);
         auto *buffer=b_.allocate_snapshot_host_buffer(ctx);
         if(!buffer){ggml_free(ctx);return {};}
-        OwnedSnapshot out(ctx,buffer,ref.tokens,-1);
+        OwnedSnapshot out(ctx,buffer,tokens,-1);
         ctx=nullptr; // The independent transport now owns both allocations.
         ggml_backend_synchronize(b_.backend_);
         pack_deepseek4_prefix_snapshot(out.ctx(),b_.paged_cache_,payload->pages.pages().data(),
-            payload->pages.pages().size(),uint32_t(ref.tokens),payload->state->data(),
+            payload->pages.pages().size(),uint32_t(tokens),payload->state->data(),
             payload->state_bytes,payload->features);
         return out;
     } catch(const std::bad_alloc &) {
         if(ctx)ggml_free(ctx);
-        return {}; // Persistence is optional; inference keeps its resident KV.
+        return {}; // Optional export may be skipped under memory pressure.
     } catch(...) {
         if(ctx)ggml_free(ctx);
         throw;
@@ -261,6 +275,8 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
     }
     const auto started = std::chrono::steady_clock::now();
     try {
+        if(displaced_prefix_store_.count(ticket.checkpoint.id))
+            throw std::logic_error("previous displaced checkpoint was not claimed");
         if (position != ticket.checkpoint.tokens || position > sequence.cur_pos)
             throw std::logic_error("paged prefix capture missed its exact boundary");
         const auto capture_plan=paged_target_capture_plan();
@@ -299,7 +315,15 @@ PrefixStoreEvent DeepSeek4SeqEngine::capture_prefix(int slot, int completed_toke
                                                  payload->state_bytes,
                                              payload->scratch_bytes);
         ggml_backend_synchronize(b_.backend_);
-        prefix_store_[ticket.checkpoint.id] = std::move(payload);
+        auto previous=prefix_store_.find(ticket.checkpoint.id);
+        if(previous!=prefix_store_.end()) {
+            // Reserve the displaced-map node before replacing the live entry.
+            // Allocation failure therefore leaves the incumbent untouched.
+            displaced_prefix_store_[ticket.checkpoint.id]=previous->second;
+            previous->second=std::move(payload);
+        } else {
+            prefix_store_.emplace(ticket.checkpoint.id,std::move(payload));
+        }
         event.status = PrefixStoreEvent::Status::saved;
         event.bytes = estimate_prefix_store_bytes(ticket.checkpoint.tokens);
     } catch (const std::exception &error) {

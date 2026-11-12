@@ -146,6 +146,8 @@ public:
     ggml_context *snapshot_layout_context(int slot) override;
     bool snapshot_host_export_supported() const override;
     OwnedSnapshot snapshot_detach(int slot) override;
+    OwnedSnapshot snapshot_take_displaced(int slot) override;
+    void snapshot_discard_displaced(int slot) override;
     ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override;
     bool snapshot_adopt(int slot, ggml_context * ctx,
                         ggml_backend_buffer_t buf, int cur_pos,

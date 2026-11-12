@@ -68,6 +68,8 @@ public:
     void discard_prefix_store(PrefixStoreRef ref) override;
     PrefixStoreRef prefix_snapshot_ref(int slot) const;
     OwnedSnapshot copy_prefix_snapshot(int slot);
+    OwnedSnapshot take_displaced_prefix_snapshot(int slot);
+    void discard_displaced_prefix_snapshot(int slot);
     ggml_context *prefix_snapshot_layout(int slot);
     bool adopt_prefix_snapshot(int slot, ggml_context *ctx,
         ggml_backend_buffer_t buffer, int tokens, int32_t last_token);
@@ -124,9 +126,11 @@ public:
     std::array<DeepSeek4PagedTargetFeatures, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_features_{};
     std::array<DeepSeek4PagedTargetFeatureWindow, DEEPSEEK4_MAX_PAGED_SEQUENCES> target_windows_{};
     struct PrefixPayload;
+    OwnedSnapshot copy_prefix_payload(const std::shared_ptr<PrefixPayload> &payload);
     PrefixStoreEvent capture_prefix(int slot, int completed_tokens = -1,
                                     const DeepSeek4PagedTargetFeatures *features = nullptr);
     std::pmr::map<uint64_t, std::shared_ptr<PrefixPayload>> prefix_store_;
+    std::pmr::map<uint64_t, std::shared_ptr<PrefixPayload>> displaced_prefix_store_;
     std::array<PrefixStoreEvent,4> prefix_events_{};
     void fail_prefill(int slot, std::vector<PrefillOutput> & outputs,
                       const std::string & error);

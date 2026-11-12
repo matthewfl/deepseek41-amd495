@@ -446,6 +446,7 @@ void streaming_execution_metadata() {
 void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &base_config) {
     CompletionFixture completion_fixture;
     auto completion_backend = std::make_unique<test::FakeServingBackend>();
+    auto *completion_observer=completion_backend.get();
     completion_backend->concurrent_engine = &completion_fixture;
     luce::engine::LuceEngine completion_engine(std::move(completion_backend));
     auto completion_config = base_config;
@@ -476,6 +477,7 @@ void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &b
     };
     contains(request(completion_config.port, completion_wire("a", 4)), "200 OK");
     assert(completion_fixture.completions.load() == 1);
+    assert(completion_observer->displaced_discards.load()>=1);
     assert(completion_fixture.prefilled_rows.load() == 1);
     assert(completion_fixture.last_completion == std::vector<int32_t>({0, 0, 0, 0}));
     // Prompt(1) + generated(4), less the emitted pending bonus(1), gives4.

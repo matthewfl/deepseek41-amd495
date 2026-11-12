@@ -42,6 +42,8 @@ struct FakeServingBackend final : ModelBackend {
     int current_pos = 0;
     std::atomic<int> deferred_saves{0};
     std::atomic<int> snapshot_copies{0};
+    std::atomic<int> displaced_discards{0};
+    void snapshot_discard_displaced(int) override {++displaced_discards;}
     std::atomic<int> restores{0};
     std::atomic<int> foreground_count{0};
     std::shared_ptr<void> acquire_foreground_activity() override {

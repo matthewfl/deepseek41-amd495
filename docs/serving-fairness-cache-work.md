@@ -384,3 +384,25 @@ Native disk caching is still not enabled in the running service. Displaced
 checkpoint export, cold-pressure spill, shared chunk manifests, and end-to-end
 live persistence qualification remain outstanding; these tests do not establish
 completion of those features or the broader fairness goal.
+
+
+### Replaced-checkpoint lifetime (2026-11-12)
+
+A native capture now retains the incumbent checkpoint separately until the
+scheduler claims it. This allows export of the evicted state after publishing its
+replacement. The displaced-map allocation happens before replacing the incumbent;
+a failed allocation therefore leaves the incumbent unchanged. Repeated capture
+without claiming a previous displaced payload is an explicit protocol error.
+
+With persistence disabled, both normal-prefill and completion capture paths
+release the displaced payload without allocating or copying a host transport.
+The completion HTTP regression checks that the release hook is called. With disk
+transport enabled for a supported engine, the normal capture path takes the host
+transport before resolving policy metadata, so exceptions cannot retain hidden
+native page references. Native engine destruction also releases pending payloads
+while the backend is still alive.
+
+The full server and affected CPU tests build successfully. The same three CPU
+suites pass in 2.59 seconds. Native GPU replacement/export still needs live
+qualification; native completion eviction persistence is not wired yet. Disk
+caching remains disabled in the live service pending those remaining pieces.
