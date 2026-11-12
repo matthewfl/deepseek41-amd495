@@ -77,4 +77,29 @@ int main() {
                  constrained, admitted_views);
     assert(constrained < 4 && admitted_views == 4);
 
+    // Capacity reclamation must return the real key for asynchronous spill,
+    // preserve an active restore source and leave capture credits untouched.
+    {
+        PrefixCache pressure(3,tokenizer);
+        for(int slot=0;slot<3;++slot) {
+            auto tokens=prompt;tokens[2]=100+slot;
+            pressure.confirm_inline_snap(slot,int(tokens.size()),tokens,slot==0,1024);
+        }
+        auto incoming=prompt;incoming[2]=200;
+        auto held=pressure.reserve_inline_snap(incoming,0,false,0,0,
+            [](int){return size_t(1024);},6);
+        assert(held.active());
+        const int reserved=held.slot();
+        PrefixCache::Evicted victim;
+        assert(pressure.reclaim_oldest(victim,0));
+        assert(victim.slot!=0&&victim.slot!=reserved&&victim.ids[2]==100+victim.slot&&victim.persist);
+        assert(!pressure.reclaim_oldest(victim,0));
+        held.cancel();
+        assert(pressure.reclaim_oldest(victim,0)&&victim.slot==reserved);
+        assert(!pressure.reclaim_oldest(victim,0));
+        assert(pressure.reclaim_oldest(victim)&&victim.slot==0); // Cold protected heads can spill too.
+        assert(pressure.stats().in_use==0);
+    }
+
+
 }

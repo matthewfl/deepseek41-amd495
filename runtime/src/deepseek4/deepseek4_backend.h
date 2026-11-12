@@ -119,6 +119,7 @@ public:
 
     std::shared_ptr<void> acquire_foreground_activity() override;
     ServingReadiness serving_readiness() const override;
+    bool idle_cache_under_memory_pressure() const override;
     std::string serving_metrics_json() const override;
     luce::deepseek4::RollbackStatus request_expert_rollback(int, int, uint64_t) override;
     std::optional<luce::deepseek4::RollbackStatus> expert_rollback_status(uint64_t) const override;

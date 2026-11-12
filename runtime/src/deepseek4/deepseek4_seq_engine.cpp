@@ -1522,11 +1522,7 @@ bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
             ? std::min({maximum_speculative_width, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
     }
     if(slots_.reserve_decode(reserve_growth_))return true;
-    if(!prefix_store_.empty()){
-        ggml_backend_synchronize(b_.backend_);
-        prefix_store_.clear(); // Retained cache pages yield to live decode.
-        return slots_.reserve_decode(reserve_growth_);
-    }
+    if(!prefix_store_.empty())prefix_reclaim_requested_=true;
     return false;
 }
 

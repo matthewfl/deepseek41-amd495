@@ -249,6 +249,26 @@ struct NativeTransportFixture final : ModelBackend, CompletionFixture {
     std::map<int,std::vector<int32_t>> displaced;
     OwnedSnapshot layout;
     std::atomic<int> imported{0},exported{0},displaced_exports{0};
+    bool inject_capacity_retry=false,reclaim_pending=false,reclamation_verified=false;
+    std::atomic<bool> host_pressure{false};
+    bool idle_cache_under_memory_pressure() const override {return host_pressure.load();}
+    size_t before_reclaim=0;
+    int capacity_retries=0;
+    bool consume_prefix_reclaim_request() override {
+        const bool requested=reclaim_pending;reclaim_pending=false;return requested;
+    }
+    AdmitResult admit_with_prefix(uint64_t id,const std::vector<int32_t>&prompt,
+            const SamplerCfg &sampler,const PrefixStorePlan &plan) override {
+        if(inject_capacity_retry&&completions>0&&capacity_retries==0) {
+            before_reclaim=payloads.size();assert(before_reclaim>0);
+            ++capacity_retries;reclaim_pending=true;
+            AdmitResult result;result.status=AdmitResult::Status::busy;return result;
+        }
+        if(capacity_retries&&!reclamation_verified) {
+            assert(payloads.size()<before_reclaim);reclamation_verified=true;
+        }
+        return CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
+    }
     SeqEngine *seq_engine() override {return this;}
     bool prefix_store_disk_transport() const override {return true;}
     bool snapshot_host_export_supported() const override {return true;}
@@ -478,6 +498,7 @@ void native_completion_disk_roundtrip(Tokenizer &tokenizer) {
     // checkpoints to spill. Restart then extends the first completed prefix.
     for(int epoch=0;epoch<2;++epoch) {
         auto backend=std::make_unique<NativeTransportFixture>();auto *observer=backend.get();
+        observer->inject_capacity_retry=epoch==0;
         luce::engine::LuceEngine engine(std::move(backend));
         ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
         config.max_ctx=1024;config.prefix_cache_cap=2;config.concurrent_prefix_cache=true;
@@ -494,10 +515,24 @@ void native_completion_disk_roundtrip(Tokenizer &tokenizer) {
             for(auto prompt:{"abca","bcab","cabc","babc","ccba"})
                 contains(request(config.port,wire(prompt)),"200 OK");
             assert(observer->completions==5&&observer->displaced_exports>0);
+            assert(observer->capacity_retries==1&&observer->reclamation_verified);
+            observer->host_pressure=true;
+            bool emptied=false;
+            for(int tries=0;tries<100;++tries) {
+                const auto props=request(config.port,"GET /props HTTP/1.1\r\n\r\n");
+                const auto body_start=props.find("\r\n\r\n");assert(body_start!=std::string::npos);
+                if(json::parse(props.substr(body_start+4))["prefix_cache"]["in_use"]==0) {emptied=true;break;}
+                std::this_thread::sleep_for(10ms);
+            }
+            assert(emptied);observer->host_pressure=false;
+            const auto metrics=request(config.port,"GET /metrics HTTP/1.1\r\n\r\n");
+            contains(metrics,"\"disk_prefix_cache\":{");contains(metrics,"\"ttl_hours\":8.0");
+            contains(metrics,"\"backpressure_waits\":0");
         } else {
             const auto response=request(config.port,wire("abcaaaab"));
             contains(response,"200 OK");contains(response,"\"cached_tokens\":7");
             assert(observer->imported==1&&observer->restores==1&&observer->prefilled_rows==1);
+            contains(request(config.port,"GET /metrics HTTP/1.1\r\n\r\n"),"\"loads\":1");
             assert(observer->completions==1); // Disk transport must retain this path.
         }
         server.request_stop();listener.join();

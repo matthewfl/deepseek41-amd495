@@ -3347,6 +3347,16 @@ void HttpServer::handle_client(SocketHandle fd) {
                      {"pending_jobs", has_pending_jobs()},
                      {"server", status_.to_json()}, {"memory", memory_json()}};
         body["backend"] = json::parse(backend_.serving_metrics_json());
+        const auto disk=disk_cache_.stats(); // Index counters only; no filesystem access.
+        body["disk_prefix_cache"]={
+            {"enabled",!config_.disk_cache_dir.empty()},
+            {"ttl_hours",config_.disk_cache_ttl_hours},
+            {"writes",disk.writes},{"write_bytes",disk.write_bytes},
+            {"write_failures",disk.write_failures},{"write_cancelled",disk.write_cancelled},
+            {"loads",disk.loads},{"load_deferred",disk.load_deferred},{"load_failures",disk.load_failures},
+            {"pending_files",disk.pending_files},{"pending_bytes",disk.pending_bytes},
+            {"backpressure_waits",disk.backpressure_waits},{"backpressure_skips",disk.backpressure_skips}};
+
         send_response(fd, 200, "application/json", body.dump() + "\n");
         socket_close(fd);
         return;
@@ -9632,8 +9642,8 @@ void HttpServer::flush_sessions_to_disk(const char * reason) {
     const auto before = disk_cache_.stats();
     // Graceful shutdown evicts everything: each conversation's newest
     // snapshot and the heads, most recently used first, so the time limit
-    // drops the least valuable ones. Queuing can wait for the writer
-    // (bounded queued bytes), so the limit is checked between snapshots.
+    // drops the least valuable ones. Enqueue never waits for the writer;
+    // snapshots beyond the bounded pending-byte quota are skipped.
     for (const auto & entry : prefix_cache_.entries_for_shutdown()) {
         if (!entry.persist) {
             ++backups;

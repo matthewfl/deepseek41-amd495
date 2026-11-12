@@ -222,6 +222,9 @@ public:
     virtual bool prefix_store_disk_transport() const {
         return prefix_store_in_backend_snapshots();
     }
+    // Capacity pressure requests a policy-owned spill rather than silently
+    // deleting checkpoint payloads behind the scheduler's cache index.
+    virtual bool consume_prefix_reclaim_request() {return false;}
     // Conservative resident-byte estimate for one checkpoint. Returning zero
     // means the engine cannot safely participate in a configured byte budget.
     virtual size_t estimate_prefix_store_bytes(int) const { return 0; }

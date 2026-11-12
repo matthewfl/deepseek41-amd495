@@ -428,3 +428,41 @@ defaults to 24 hours and supports 8 hours or 0 for no expiry. Four affected CPU
 suites pass in 3.13 seconds; all 31 launcher configuration tests pass. Full server
 build succeeds. Live native-model disk qualification is the next step; these
 model-free tests are not numerical evidence for native GPU export/restore.
+
+
+### Capacity and kernel-pressure spill, native seed evidence (2026-11-12)
+
+Native admission/decode no longer erase cached checkpoint payloads behind the
+scheduler's index. A failed capacity reservation requests policy reclamation;
+the scheduler selects a cold entry, queues optional persistence, and releases its
+payload. The current restore source and in-flight reservation destinations and
+credits are excluded. Protected shared heads are considered after ordinary
+entries. Dropping a checkpoint while idle can shrink physical KV storage if its
+page high-water mark becomes reclaimable; active pages remain pinned. This does
+not yet solve conservative maximum-sized execution budget reservations or
+physical pool fragmentation.
+
+The scheduler also checks the native registry's published Linux-pressure sample
+at bounded intervals. Fresh real pressure can spill idle KV even without an
+incoming request. Reservation-only shortfalls, recovery-only signals, missing
+samples, and samples older than two seconds do not trigger this policy. No
+pressure-file reads occur on inference paths. An idle worker with retained KV
+wakes periodically even when the backend has no expert maintenance worker.
+
+The real HTTP fixture now injects a capacity wait and confirms a payload was
+reclaimed before the next admission; it also injects host pressure while idle,
+requires the RAM cache to drain, restarts, and restores a completed prefix from
+disk. Dedicated policy tests protect active reservation credits and distinguish
+physical pressure from future-reservation headroom. All six affected CPU suites
+pass in 4.69 seconds; 31 launcher tests and two qualification-assessment tests
+pass. The full native server builds.
+
+`tools/qualify_native_cache.py` seeds ten independent real conversations and can
+then require measured disk loads for restarted continuations. Its assessment
+rejects RAM-only hits. Native seeding passed for ten 2048-token prompts with
+32-token outputs (about 10–14 seconds each). Before shutdown, 12 native frames
+occupied approximately 235 MiB in state/kv-cache; eight checkpoints remained in
+RAM. Artifacts are under docs/evidence/serving-fairness-cache-20261112/native-disk.
+The service is configured with that private cache directory and a 24-hour TTL.
+Cold native restore qualification is still pending; no completion claim follows
+from successful writes alone.

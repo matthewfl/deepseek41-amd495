@@ -5998,6 +5998,19 @@ void DeepSeek4Backend::clear_foreground_handle() {
     std::atomic_store_explicit(&foreground_handle_, std::shared_ptr<ForegroundHandle>{}, std::memory_order_release);
 }
 
+bool DeepSeek4Backend::idle_cache_under_memory_pressure() const {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle=std::atomic_load_explicit(&foreground_handle_,std::memory_order_acquire);
+    auto registry=handle?handle->registry.lock():nullptr;
+    if(!registry)return false;
+    const auto snapshot=registry->maintenance_snapshot();
+    return pressure_requires_idle_cache_spill(snapshot.memory_decision,
+        snapshot.memory_sample_valid,snapshot.memory_sample_age_ms);
+#else
+    return false;
+#endif
+}
+
 ModelBackend::ServingReadiness DeepSeek4Backend::serving_readiness() const {
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
     if (!handle) return {false, "loading_or_parked"};

@@ -378,6 +378,15 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         }
     };
 
+    auto reclaim_cold_checkpoint = [&](int restore_slot) {
+        PrefixCache::Evicted victim;
+        if(!prefix_cache_.reclaim_oldest(victim,restore_slot))return false;
+        if(disk_enabled&&victim.persist)persist_evicted_slot(victim.slot,true,"capacity");
+        engine.discard_prefix_store({uint64_t(victim.slot)+1,int(victim.ids.size())});
+        forget_inline_slot_metadata(victim.slot);
+        return true;
+    };
+
     auto preserve_completed_prefix = [&](int idx, SchedSlot &s) {
         const ParsedRequest &req = s.job->req;
         // Keep only an exact, consumed prefix whose tokens were delivered.
@@ -915,6 +924,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         }
         if (ar.status == SeqEngine::AdmitResult::Status::busy) {
             prepared_capture.cancel();
+            if(engine.consume_prefix_reclaim_request())
+                reclaim_cold_checkpoint(restore_policy_slot);
             // A routed prompt the drafter already scored waits for this
             // model rather than being scored again for another.
             if (job->report_admission && !job->pflash_prepared) {
@@ -1138,8 +1149,14 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         finish_job(job);
     };
 
+    auto next_cache_pressure_check=std::chrono::steady_clock::time_point{};
     while (true) {
         reap_readers();
+        const auto cache_now=std::chrono::steady_clock::now();
+        if(cache_now>=next_cache_pressure_check) {
+            next_cache_pressure_check=cache_now+std::chrono::milliseconds(250);
+            if(backend_.idle_cache_under_memory_pressure())reclaim_cold_checkpoint(-1);
+        }
         // Phase 1 — Admission: deferred job first (FIFO), then the queue.
         // Blocking dequeue only when idle; between decode steps only a poll.
         // Engines reject atomically when their current slot, staging, or
@@ -1165,8 +1182,12 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     publish_live_count();
                     backend_.release_scratch();
                     const bool idle_enabled=backend_.has_idle_maintenance();
-                    job = finished_readers.empty() && !idle_enabled ? dequeue()
-                        : dequeue_for(std::chrono::milliseconds(idle_enabled?100:5));
+                    // Retained KV must respond to pressure even for a backend
+                    // without an expert-maintenance worker. No cache: keep the
+                    // ordinary blocking wait instead of polling needlessly.
+                    const bool periodic_idle=idle_enabled||prefix_cache_.stats().in_use>0;
+                    job = finished_readers.empty() && !periodic_idle ? dequeue()
+                        : dequeue_for(std::chrono::milliseconds(periodic_idle?100:5));
                     if(!job && idle_enabled && !stopping_.load() && !has_pending_jobs()) {
                         try {
                             if(backend_.run_idle_maintenance([this]{return stopping_.load()||has_pending_jobs();}))
@@ -1382,6 +1403,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         };
         build_plan();
         while (!engine.reserve_decode(step_plan)) {
+            if(engine.consume_prefix_reclaim_request()&&reclaim_cold_checkpoint(-1))continue;
             // A speculative burst is optional. Try a one-token round before
             // suspending a request to make room for a wider accepted chain.
             for (auto & input : step_plan.decode) input.allow_speculation = false;

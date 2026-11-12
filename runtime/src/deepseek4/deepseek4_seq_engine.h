@@ -60,6 +60,9 @@ public:
     bool supports_prefix_store() const override { return adaptive_paged_; }
     bool prefix_store_uses_admitted_pool() const override { return adaptive_paged_; }
     bool prefix_store_disk_transport() const override { return adaptive_paged_; }
+    bool consume_prefix_reclaim_request() override {
+        const bool requested=prefix_reclaim_requested_;prefix_reclaim_requested_=false;return requested;
+    }
     size_t estimate_prefix_store_bytes(int tokens) const override;
     int prefix_store_min_tokens() const override { return adaptive_bulk_prefill_ ? 6 : 0; }
     AdmitResult admit_with_prefix(uint64_t request_id,const std::vector<int32_t>&prompt,
@@ -132,6 +135,7 @@ public:
                                     const DeepSeek4PagedTargetFeatures *features = nullptr);
     std::pmr::map<uint64_t, std::shared_ptr<PrefixPayload>> prefix_store_;
     std::pmr::map<uint64_t, std::shared_ptr<PrefixPayload>> displaced_prefix_store_;
+    bool prefix_reclaim_requested_=false;
     std::array<PrefixStoreEvent,4> prefix_events_{};
     void fail_prefill(int slot, std::vector<PrefillOutput> & outputs,
                       const std::string & error);

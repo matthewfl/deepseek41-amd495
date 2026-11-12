@@ -282,6 +282,9 @@ struct ModelBackend {
     // Backend admission acquires it after waiting for any pressure drain, then
     // holds it while graphs may reference resident expert storage.
     virtual std::shared_ptr<void> acquire_foreground_activity() { return {}; }
+    // Published background telemetry only. The scheduler may spill one idle
+    // checkpoint at a time without reading pressure files on inference paths.
+    virtual bool idle_cache_under_memory_pressure() const {return false;}
     struct ServingReadiness { bool ready; const char *state; };
     // Operational observation only: the owning executor rechecks admission
     // after acquiring its foreground guard before it launches any weight graph.

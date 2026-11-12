@@ -155,6 +155,7 @@ void DeepSeek4SeqEngine::discard_prefix_store(PrefixStoreRef ref) {
         return;
     ggml_backend_synchronize(b_.backend_);
     prefix_store_.erase(found);
+    trim_idle_paged_capacity();
 }
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
                                                              const std::vector<int32_t> &prompt,
@@ -176,23 +177,10 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
     }
     PagedKvPrefixCopy copy;
     auto result = admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy);
-    // Inactive checkpoints yield to an arriving request. Active sequences hold
-    // their own page references, so cache eviction cannot invalidate inference.
-    if (result.status == AdmitResult::Status::busy && slots_.decoding_count() < slot_count()) {
-        bool free_slot = false;
-        for (int i = 0; i < slot_count(); ++i)
-            free_slot |= !slots_.is_active(i);
-        if (free_slot && !prefix_store_.empty()) {
-            ggml_backend_synchronize(b_.backend_);
-            for (auto i = prefix_store_.begin(); i != prefix_store_.end();)
-                if (i->second != payload)
-                    i = prefix_store_.erase(i);
-                else
-                    ++i;
-            result =
-                admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy);
-        }
-    }
+    // The scheduler owns eviction keys and persistence. Never erase its
+    // checkpoint payloads here: request a cold spill and retry admission.
+    if(result.status==AdmitResult::Status::busy&&!prefix_store_.empty())
+        prefix_reclaim_requested_=true;
     if (result.status != AdmitResult::Status::admitted)
         return result;
     const int slot = result.slot;

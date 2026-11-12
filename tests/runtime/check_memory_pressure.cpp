@@ -36,11 +36,15 @@ int main() {
     sample.additional_reserve = 2*GiB;
     auto pressure = policy.decide(sample, now);
     assert(pressure.pause_promotions && !pressure.severe && !pressure.optional_headroom);
+    assert(pressure.reserve_only&&!pressure_requires_idle_cache_spill(pressure,true,0));
     allowance = expert_memory_allowance(4*GiB, pressure);
     assert(allowance.reclaim == GiB/2 && allowance.limit == 7*GiB/2);
     sample.cgroup_headroom = 6*GiB;
     pressure = policy.decide(sample, now);
     assert(pressure.severe && pressure.reclaim_bytes == 2*GiB);
+    assert(pressure_requires_idle_cache_spill(pressure,true,2000));
+    assert(!pressure_requires_idle_cache_spill(pressure,false,0));
+    assert(!pressure_requires_idle_cache_spill(pressure,true,2001));
     allowance = expert_memory_allowance(GiB, pressure);
     assert(allowance.limit == 0 && allowance.reclaim == GiB);
     sample.cgroup_headroom = UINT64_MAX;
@@ -48,10 +52,12 @@ int main() {
     sample.some_avg10 = 8;
     pressure = policy.decide(sample, now);
     assert(pressure.pause_promotions && !pressure.severe && !pressure.reclaim_bytes);
+    assert(pressure_requires_idle_cache_spill(pressure,true,100));
     assert(expert_memory_allowance(4*GiB, pressure).reclaim == GiB/2);
     sample.some_avg10 = 0;
     auto recovering = policy.decide(sample, now+std::chrono::seconds(1));
     assert(recovering.reason == PressureReason::recovery);
+    assert(!pressure_requires_idle_cache_spill(recovering,true,0));
     assert(expert_memory_allowance(4*GiB, recovering).limit == 4*GiB);
     quiet = policy.decide(sample, now+std::chrono::seconds(31));
     assert(!quiet.pause_promotions);

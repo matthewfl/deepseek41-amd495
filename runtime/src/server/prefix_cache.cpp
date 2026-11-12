@@ -1251,6 +1251,21 @@ void PrefixCache::record_eviction(int idx) {
     evicted_log_.push_back({entry.slot, entry.ids, persist_on_evict(entry.slot)});
 }
 
+bool PrefixCache::reclaim_oldest(Evicted &out,int skip_slot) {
+    for(bool allow_protected:{false,true}) {
+        for(size_t i=0;i<entries_.size();++i) {
+            const auto &entry=entries_[i];
+            if(entry.slot==skip_slot||slot_reserved(entry.slot)||slot_credited(entry.slot)||
+               (!allow_protected&&entry.protect))continue;
+            Evicted victim{entry.slot,entry.ids,persist_on_evict(entry.slot)};
+            out=std::move(victim); // Allocate the key before removing policy state.
+            erase_inline_entry(int(i));
+            return true;
+        }
+    }
+    return false;
+}
+
 std::vector<PrefixCache::Evicted> PrefixCache::entries_for_shutdown() const {
     std::vector<Evicted> out;
     for (auto it = entries_.rbegin(); it != entries_.rend(); ++it) {

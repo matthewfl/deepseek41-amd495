@@ -310,6 +310,10 @@ public:
     // Every committed entry, most recently used first, with its
     // persist_on_evict() flag: graceful shutdown evicts them all.
     std::vector<Evicted> entries_for_shutdown() const;
+    // Remove one cold checkpoint for physical-capacity reclamation. Never
+    // touches in-flight reservation credits or the current restore source.
+    // Protected heads are considered only after ordinary entries.
+    bool reclaim_oldest(Evicted &out, int skip_slot = -1);
 
     // Declares that the caller prunes after every commit, so the budget check
     // counts the entries a capture supersedes as freed when it lands.

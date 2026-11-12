@@ -37,6 +37,14 @@ struct LinuxPressureDecision {
     bool reserve_only = false;
 };
 
+// Idle KV is optional resident state. Spill on fresh physical/PSI pressure,
+// not merely because a future execution reservation reduced expert headroom.
+inline bool pressure_requires_idle_cache_spill(const LinuxPressureDecision &decision,
+                                              bool valid,uint64_t age_ms) noexcept {
+    return valid&&age_ms<=2000&&!decision.reserve_only&&
+        (decision.reason==PressureReason::moderate||decision.reason==PressureReason::severe);
+}
+
 class LinuxPressureProbe {
     std::filesystem::path proc_, cgroup_;
     static std::string read(const std::filesystem::path & path, bool required = false) {
