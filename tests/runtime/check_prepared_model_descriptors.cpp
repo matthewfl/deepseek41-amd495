@@ -203,6 +203,12 @@ int main(int argc, char **argv) {
             !ar_unsupported.reason.empty());
         const auto unsupported = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());
         assert(!unsupported.supported && unsupported.mandatory_bytes == 0 && !unsupported.reason.empty());
+        for (uint32_t history : {127u, owner->cache().plan.max_ctx + 1}) {
+            const auto invalid = size_paged_verifier_working_set(
+                *owner, ggml_backend_cpu_buffer_type(), false, history);
+            assert(!invalid.supported && !invalid.mandatory_bytes &&
+                invalid.reason == "unsupported normal paged verifier geometry");
+        }
         const auto blocks = owner->cache().plan.physical_blocks;
         owner->cache().plan.physical_blocks = UINT32_MAX;
         const auto oversized = size_paged_verifier_working_set(*owner, ggml_backend_cpu_buffer_type());

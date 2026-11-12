@@ -1,0 +1,134 @@
+# Workspace admission investigation
+
+Status: investigation and sizing support only; live serving remains unqualified.
+The pi coding test is red. Do not send a completion notification yet.
+
+The failed first prompt had 5889 tokens and returned no generated token in 300
+seconds. `/metrics` subsequently reported:
+
+- Baseline demand waits: 55, totaling 294273844046 ns.
+- Baseline demand-loaded bytes: 136499281920, 6857 groups.
+- Baseline total groups: 7680; missing groups: 1002.
+- Workspace capacity: 35403026432 bytes.
+- Workspace physical: 6695911424 bytes.
+- Workspace unallocated reservation: 28707115008 bytes.
+- Host available: 37282598912 bytes; additional reserve: 28707115008 bytes.
+- Process swap: zero. This is expert rereading, not process swap.
+
+Thus nearly the whole failed request was waiting for expert data. The static
+worst-case workspace promise prevents full expert residency even though the
+small active prompt uses far less scratch. Weakening memory guards is unsafe:
+a later large request really can need the previously reserved space.
+
+## Fast sizing diagnostics
+
+`ds41-workspace-probe` takes a prepared target GGUF, checkpoint SQLite catalog,
+configured context, chunk ceiling, slot count and image-capable flag. An optional
+history ceiling limits only temporary phase histories. Persistent cache owners
+continue to cover the full configured context. The probe never loads model
+payloads or executes a GPU kernel. Use the environment produced by
+`ServerConfig.environment()` so metadata reflects production policies.
+
+At configured context 460800, 1280 rows, four slots and image capability, the
+unbounded prefill envelope contains 16530296832 native bytes, including a
+14468841472-byte all-temporaries attention bound. Its exact attention arena is
+7357878272 bytes. Host input/staging bound is 2438536192 bytes. All-temporaries
+is intentionally conservative; changing it alone does not solve the policy.
+
+The previous envelope builder also enumerated an entire hypothetical prefill
+schedule solely to obtain persistent-owner sizes. Those persistent sizes are
+now computed without that enumeration. All previously reported envelope fields
+were byte-for-byte identical in the before/after real-model probe. A 1280-row
+probe changed from about 5.54 to 2.56 seconds. Synthetic tests compare every
+persistent field against the full schedule builder.
+
+## Next implementation direction
+
+Use an internal operating-history envelope, not a public context restriction.
+The configured maximum context, canonical paged KV and persistent stager cache
+remain unchanged. Both verifier and prefill scratch need a bound on *active*
+history; clipping only prefill scratch still leaves a large verifier promise.
+A small initial operating envelope must grow before any target operation can
+exceed it, including restored prefixes, continued decode, image work and new
+bulk prompts. Initial/warm size is an allocation policy, never an allowed
+request-size whitelist or a silent fallback to row-at-a-time execution.
+
+Required pieces:
+
+1. Add a history ceiling to metadata sizing of temporary prefill and verifier
+   owners while retaining configured-capacity persistent/cache descriptors.
+   The prefill request/probe support exists; verifier/runtime integration does
+   not yet exist. Current production callers use the original full-context
+   default, so the smaller probe does not authorize runtime allocations.
+2. Admit an operating workspace from these actual owner bounds. Keep a complete
+   maximum kernel-pool allowance initially if needed to avoid rebinding a live
+   pool when history grows.
+3. Add an owner-thread growth transaction: reserve the pending delta in shared
+   memory accounting, freeze competing baseline/optional growth, reclaim cold
+   baseline groups asynchronously only when fresh host/cgroup headroom cannot
+   cover the delta, and increase the bank ceiling only after a fresh admission
+   check. Inference may wait in this uncommon growth case; ordinary resident
+   expert execution must not block on NVMe.
+4. Gate all prompt/decode operations before they exceed admitted history. A
+   waiting operation yields to the scheduler rather than returning success,
+   silently changing execution paths or rejecting the request. Existing jobs
+   and prefix-cache state must remain valid.
+5. Shrink/recover after oversized work is retired, subject to actual live bank
+   tickets and graph fences. Do not leave worst-case cold-prefill scratch
+   reserved forever after a large request. Existing explicit prefill/decode
+   phase handoff can be generalized only with its physical retirement fences;
+   a phase label alone is not memory credit.
+6. Test randomized growth/shrink/pressure/cancellation interleavings on CPU,
+   then real service requests and the three-turn pi coding test. Check useful
+   decode TPS and wall time, disk bytes and memory admission metrics. Do not
+   call the current workspace-geometry fix a throughput qualification.
+
+Do not reduce the user's 460800-token/four-slot configuration, disable images,
+reduce required quality, remove host reserves, loosen the TPS test or permit
+unadmitted allocations to obtain a passing small-client result.
+
+### Further verified sizing and implementation notes
+
+The probe now uses the actual prepared DSpark capture-layer metadata. At the same
+configured 460800-token/four-slot capacity, 8k active history needs 1590665216
+bytes of verifier ownership versus 4253794304 at full active history. The kernel
+pool requirements were identical at both horizons (prefill415629312, verifier5017600).
+See `working-envelope-curve.json`. This supports retaining the full kernel pool
+while making graph/host scratch admission follow active history. Metadata-only
+native tests pass. Runtime callers still use full-history defaults.
+
+Important existing machinery to reuse rather than invent another broker:
+`AdaptiveMixedRegistry::begin_optional_owner_control_transition(delta)`,
+`mtp_transition_quiescent()`, `prepare_optional_materialization()` and
+`finish_optional_owner_control_transition()` already publish a future reserve,
+drain maintenance/foreground owners, retire optional upgrades first and reclaim
+baseline only against an actual remaining physical deficit. They are used by
+vision allocation. A workspace growth transaction can reserve the delta through
+this gate, then resize the bank, then finish the future reservation. The existing
+16GiB per-transition ceiling can be respected by growing in bounded increments.
+Existing transition epochs discard stale memory samples. Do not bypass this
+machinery with raw MemAvailable-based allocation or direct baseline eviction.
+
+Bank resizing needs a checked API that preserves every live ticket and refuses
+shrinking below `used`; growth requires newly admitted physical headroom. The
+bank ceiling should change only while the execution-owner transition is drained.
+Keep `w_.admitted_workspace_capacity` synchronized with the bank.
+
+The generic explicit phase handoff in DeepSeek4SeqEngine::step (currently named
+`admitted_cohort_phase_handoff`) retires gathered runtime before prefill, waits
+for stager children and retires prefill runtime before decode. It can support
+normal operating-history profiles as well, but the credit must be justified by
+those same physical fences. Reusing its min(prefill_native, verifier) exclusion
+may be needed for full baseline residency with images and MTP on this machine.
+
+Also audit concurrency=1: server_options.h currently selects paged attention
+only when concurrency>1, and server_main.cpp uses the same count condition for
+prefix-cache handling. A one-slot configured DS41 server must exercise the same
+general admitted engine, not silently bypass it through the legacy monolithic
+path. Tests need real one-slot coverage as well as randomized launcher flags.
+
+Next concrete work is runtime integration: startup operating-history metadata,
+checked bank growth using the existing owner transition, pre-operation history
+gates including restored prefixes/decode, quiescent shrink/recovery, one-slot
+path consistency. Then rerun pi. Avoid another full model restart until the
+sizing/admission unit tests and integration compile checks pass.

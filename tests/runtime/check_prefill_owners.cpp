@@ -283,6 +283,20 @@ int main(int argc, char **argv) {
                 request.capture = DeepSeek4PagedTargetCapturePlan{{0, 1}, 128};
                 std::printf("checking ratio=%d prefix=%d\n", ratio, prefix);
                 auto plan = deepseek4_size_prefill_owners(w, ggml_backend_cpu_buffer_type(), request);
+                const auto persistent = deepseek4_size_prefill_owners_impl(
+                    w, ggml_backend_cpu_buffer_type(), request, true);
+                assert(persistent.chunks.empty() && persistent.intervals.empty());
+                assert(persistent.cache_native_bytes == plan.cache_native_bytes);
+                assert(persistent.cache_metadata_bytes == plan.cache_metadata_bytes);
+                assert(persistent.selection_native_bytes == plan.selection_native_bytes);
+                assert(persistent.selection_metadata_bytes == plan.selection_metadata_bytes);
+                assert(persistent.prompt_tokens_bytes == plan.prompt_tokens_bytes);
+                assert(persistent.feature_window_bytes == plan.feature_window_bytes);
+                assert(persistent.feature_hc_scratch_bytes == plan.feature_hc_scratch_bytes);
+                assert(persistent.shared_hc_native_bytes == plan.shared_hc_native_bytes);
+                assert(persistent.shared_hc_host_bytes == plan.shared_hc_host_bytes);
+                assert(persistent.shared_hc_metadata_bytes == plan.shared_hc_metadata_bytes);
+                assert(persistent.cache_hash_host_bytes == plan.cache_hash_host_bytes);
                 assert(plan.peak_native_all_temporaries_bound >= plan.peak_stager_native_bytes);
                 assert(plan.cache_native_bytes && plan.selection_native_bytes && plan.shared_hc_native_bytes);
                 assert(selection_owner.ensure(selection_backend, w, cap));
@@ -330,6 +344,16 @@ int main(int argc, char **argv) {
                 assert(envelope.retained_small_ffn_bytes);
                 assert(envelope.shared_hc_native_bytes && envelope.shared_hc_host_bytes &&
                        envelope.shared_hc_metadata_bytes);
+                request.history_ceiling = cap;
+                const auto operating = deepseek4_size_prefill_owner_envelope(
+                    w, ggml_backend_cpu_buffer_type(), request);
+                assert(operating.maximum_context == cap);
+                assert(operating.cache_and_selection_bytes == envelope.cache_and_selection_bytes);
+                assert(operating.native_transport_bytes == envelope.native_transport_bytes);
+                assert(operating.shared_hc_native_bytes == envelope.shared_hc_native_bytes);
+                assert(operating.native_bytes <= envelope.native_bytes);
+                assert(operating.host_bytes <= envelope.host_bytes);
+                request.history_ceiling = 0;
                 assert(!envelope.kernel_scratch.complete); // CPU metadata is not a HIP pool qualification.
                 assert(!envelope.kernel_scratch.reason.empty());
             }

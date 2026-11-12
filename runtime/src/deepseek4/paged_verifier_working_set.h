@@ -2,6 +2,7 @@
 #include "common/graph_kernel_scratch.h"
 #include "ggml-backend.h"
 #include <cstddef>
+#include <cstdint>
 #include <string>
 namespace luce::common {
 class PreparedModelDescriptors;
@@ -29,5 +30,6 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(PreparedModelDescriptors
                                                        ggml_backend_buffer_type_t);
 PagedVerifierWorkingSet size_paged_verifier_working_set(PreparedModelDescriptors &,
                                                        ggml_backend_buffer_type_t,
-                                                       bool preserve_concurrent_captures);
+                                                       bool preserve_concurrent_captures,
+                                                       uint32_t history_ceiling = 0);
 } // namespace luce::common

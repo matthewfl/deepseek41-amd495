@@ -8912,7 +8912,7 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
 }
 PagedVerifierWorkingSet size_paged_verifier_working_set(
         PreparedModelDescriptors &descriptors, ggml_backend_buffer_type_t buft,
-        bool preserve_concurrent_captures) {
+        bool preserve_concurrent_captures, uint32_t history_ceiling) {
     PagedVerifierWorkingSet result;
     try {
 #if !defined(__GLIBCXX__) || !defined(__GLIBC__) || _GLIBCXX_RELEASE != 16 || __GLIBC__ != 2 || __GLIBC_MINOR__ != 44
@@ -8921,10 +8921,13 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
         const auto &w = descriptors.weights();
         auto &cache = descriptors.cache();
         const auto &base = descriptors.verification_inputs();
-        const size_t context = cache.plan.max_ctx, layers = size_t(w.n_layer);
-        if (!buft || !luce::deepseek4::typed_startup_execution_profile(cache.plan.slots, uint32_t(context)) ||
+        const size_t configured = cache.plan.max_ctx;
+        const size_t context = history_ceiling ? history_ceiling : configured;
+        const size_t layers = size_t(w.n_layer);
+        if (!buft || !luce::deepseek4::typed_startup_execution_profile(cache.plan.slots, uint32_t(configured)) ||
+            context < 128 || context > configured ||
             !cache.plan.physical_blocks ||
-            uint64_t(cache.plan.physical_blocks) > uint64_t(cache.plan.slots) * ((uint64_t(context) + 127) / 128) ||
+            uint64_t(cache.plan.physical_blocks) > uint64_t(cache.plan.slots) * ((uint64_t(configured) + 127) / 128) ||
             !base.adaptive || !base.backend_capabilities || w.fused_verify_f16_kv ||
             !w.n_indexer_top_k || w.n_indexer_top_k > 1024 ||
             (base.engram_key_floats && (base.engram_layer_ids.size() != 2 ||
@@ -12774,9 +12777,9 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     return result;
 }
 
-DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
+static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
-        const DeepSeek4PrefillOwnerRequest &request) {
+        const DeepSeek4PrefillOwnerRequest &request, bool persistent_only) {
     if (!buft || !request.backend_capabilities || request.max_context < 6 ||
         request.prefix_tokens < 6 || request.prefix_tokens > request.max_context ||
         request.maximum_chunk_rows < 6 || request.maximum_chunk_rows > 8192 ||
@@ -12856,6 +12859,10 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     plan.shared_hc_native_bytes = all_descriptors - plan.selection_native_bytes;
     plan.shared_hc_metadata_bytes = pinned(
         ggml_tensor_overhead() * size_t(2 * w.n_layer + 4) + 4096);
+    // The envelope below sizes phase families independently. It needs these
+    // exact persistent owners, not an enumeration of every hypothetical chunk
+    // at max_context (which can build hundreds of thousands of graphs).
+    if (persistent_only) return plan;
     size_t key_floats = 0, read_scratch = 0;
     if (w.engram.present()) {
         DeepSeek4EngramHasher hasher;
@@ -12980,16 +12987,24 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     return plan;
 }
 
+DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillOwnerRequest &request) {
+    return deepseek4_size_prefill_owners_impl(w, buft, request, false);
+}
+
 DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillOwnerRequest &request) {
     // The two-row compressor period and chronological indexed-mask proof are
     // audited here; larger/overlapping compressors require another family.
     const int cap = request.maximum_chunk_rows;
+    const int history = request.history_ceiling ? request.history_ceiling : request.max_context;
     if ((cap != 128 && cap != 256 && cap != 512 && cap != 1024 &&
             cap != 2048 && cap != 3072 && cap != 4096 &&
             !(cap == 1280 && request.images)) || request.max_context < cap ||
-        request.max_context < 128 || request.max_context > 524288 || request.checkpoint || request.decoders_present ||
+        request.max_context < 128 || request.max_context > 524288 ||
+        history < cap || history > request.max_context || request.checkpoint || request.decoders_present ||
         w.n_swa != 128 || w.n_indexer_top_k != 512 || !w.shared_comp_cache ||
         !w.shared_index_topk || !ds4_env_flag("LUCE_DS4_PREFILL_F16_KV_ALL") ||
         !request.backend_capabilities ||
@@ -13000,7 +13015,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
             throw std::invalid_argument("unsupported prefill envelope compressor period");
     auto concrete_request = request;
     concrete_request.prefix_tokens = request.max_context;
-    auto concrete = deepseek4_size_prefill_owners(w, buft, concrete_request);
+    auto concrete = deepseek4_size_prefill_owners_impl(w, buft, concrete_request, true);
     struct CacheOwner {
         DeepSeek4Cache cache;
         ~CacheOwner() { if (cache.ctx) quality_ggml_free(cache.ctx); }
@@ -13018,7 +13033,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
         return n ? prefill_owner_sum(n, page - 1) / page * page : 0;
     };
     DeepSeek4PrefillOwnerEnvelope result;
-    result.maximum_context = request.max_context;
+    result.maximum_context = history;
     result.maximum_chunk_rows = request.maximum_chunk_rows;
     result.shared_hc_native_bytes = concrete.shared_hc_native_bytes;
     result.shared_hc_host_bytes = concrete.shared_hc_host_bytes;
@@ -13033,7 +13048,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // counts and monotone padding. Both parity endpoints cover ratio 1/2;
     // thresholds change retention/HC/F16-transport topology, not just sizes.
     for (int rows : {7, 8, 62, 63, 127, 128, cap - 1, cap}) {
-        std::set<int> positions{0, 1, request.max_context, request.max_context + 1};
+        std::set<int> positions{0, 1, history, history + 1};
         // Indexer identity/score and candidate-block branches depend on both
         // query start and end. Include either side, including mixed prefixes.
         for (int ratio : {1, 2}) {
@@ -13042,7 +13057,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                 for (int delta : {-1, 0, 1}) {
                     for (int edge : {0, rows}) {
                         const int position = ratio * threshold - edge + delta;
-                        if (position >= 0 && position <= request.max_context + 1)
+                        if (position >= 0 && position <= history + 1)
                             positions.insert(position);
                     }
                 }

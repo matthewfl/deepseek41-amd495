@@ -74,6 +74,17 @@ if(DS41_BUILD_SERVER)
     target_link_libraries(luce_common PRIVATE ds41_quantization ds41_checkpoint)
 endif()
 
+if(DS41_BUILD_SERVER)
+    add_executable(ds41-workspace-probe tools/workspace_probe.cpp)
+    set_target_properties(ds41-workspace-probe PROPERTIES CXX_STANDARD 17)
+    target_compile_definitions(ds41-workspace-probe PRIVATE
+        $<TARGET_PROPERTY:luce_common,COMPILE_DEFINITIONS>)
+    target_include_directories(ds41-workspace-probe BEFORE PRIVATE runtime/hip_compat)
+    target_include_directories(ds41-workspace-probe PRIVATE runtime/src runtime/src/common
+        runtime/deps/llama.cpp/ggml/src)
+    target_link_libraries(ds41-workspace-probe PRIVATE luce_common ds41_checkpoint hip::host)
+endif()
+
 if(DS41_BUILD_TESTS)
     enable_testing()
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
