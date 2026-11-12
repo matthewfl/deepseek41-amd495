@@ -4,6 +4,7 @@
 #define DS41_COHORT_GRAPH_FIXTURE 1
 #include "deepseek4/deepseek4_graph.cpp"
 #include "deepseek4/deepseek4_snapshot.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
 #include <random>
 #include "deepseek4/adaptive_prefill_policy.h"
 #include "deepseek4/adaptive_prefill_handoff.h"
@@ -182,7 +183,10 @@ static void check(int ratio,int hot){
  pinned_output.reset();printf("PASS pinned gathered output capacity/canaries/nolegacyvector/equalcontinuation/paddedzero\n");
  // An exact checkpoint yields with the SAME staging cache alive. Resume
  // bulk work rather than replaying the prefix or token-stepping a long tail.
- need(executor->begin(774,tokens.data(),N,true,error,32),"checkpointbegin");
+ DeepSeek4PagedTargetCapturePlan capture{{0,1},64};
+ std::vector<unsigned char> checkpoint_state(deepseek4_paged_prefix_state_bytes(paged));
+ DeepSeek4PagedTargetFeatures checkpoint_features;
+ need(executor->begin(774,tokens.data(),N,true,error,32,&capture),"checkpointbegin");
  DeepSeek4Cache*checkpoint_cache=nullptr;int checkpoint_count=0,imported=0;
  std::vector<uint8_t>retained_prefix;
  for(int steps=0;;++steps){
@@ -197,6 +201,8 @@ static void check(int ratio,int hot){
   imported=completed_tokens;
   if(progress==AdaptivePrefillStager::Progress::Checkpoint){
    need(++checkpoint_count==1&&completed_tokens==32,"exactcheckpointreceipt");checkpoint_cache=source;
+   deepseek4_paged_prefix_save(paged,0,checkpoint_state.data(),checkpoint_state.size());
+   checkpoint_features=executor->target_features();need(bool(checkpoint_features.owner),"checkpointfeaturesready");
    const auto*compressed=paged.layers[0].comp_kv;
    retained_prefix.resize(size_t(32/ratio)*compressed->nb[1]);
    ggml_backend_tensor_get(compressed,retained_prefix.data(),0,retained_prefix.size());
@@ -207,7 +213,45 @@ static void check(int ratio,int hot){
    need(after==retained_prefix,"completedcompressedprefiximmutableacrossresume");break;
   }
  }
+
+ // A NEW request must resume through bulk execution from a paged checkpoint.
+ // Compare against the preceding uninterrupted 32+32 prefill, including MTP
+ // overlap: cached prefix features supply half of the final 64-row window.
+ auto *oracle_cache=executor->completed_cache();need(oracle_cache,"resumereferencecache");
+ std::vector<std::vector<unsigned char>> oracle;
+ auto capture_planes=[&](DeepSeek4Cache &state) {
+   std::vector<ggml_tensor*> planes;
+   for(auto &layer:state.layers)for(auto *t:{layer.raw_kv,layer.comp_kv,layer.index_comp_kv,
+       layer.attn_compressor.state_kv,layer.attn_compressor.state_score,
+       layer.indexer_compressor.state_kv,layer.indexer_compressor.state_score})if(t)planes.push_back(t);
+   return planes;
+ };
+ for(auto *t:capture_planes(*oracle_cache)) {
+   oracle.emplace_back(ggml_nbytes(t));ggml_backend_tensor_get(t,oracle.back().data(),0,oracle.back().size());
+ }
+ auto feature_ref=executor->target_features();need(bool(feature_ref.owner),"referencefeaturesready");
+ std::vector<float> feature_expected(feature_ref.data,feature_ref.data+feature_ref.rows*feature_ref.columns);
+ feature_ref={};
  executor->reset();need(bank->snapshot().stager_generation==0,"checkpointgenerationretired");
+ deepseek4_paged_prefix_restore(paged,0,checkpoint_state.data(),checkpoint_state.size());
+ need(executor->begin(775,tokens.data(),N,true,error,0,&capture,{},
+     {&paged,0,&table,1,32,checkpoint_features}),error.c_str());
+ need(executor->completed_tokens()==32,"resumedbulkstartsaftercachedprefix");
+ int resume_steps=0;
+ for(;;){auto progress=executor->step(true,error);
+   if(progress==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
+   ++resume_steps;if(progress==AdaptivePrefillStager::Progress::Complete)break;
+   need(resume_steps<4,"resumedbulkdoesnotreplayprefix");
+ }
+ need(resume_steps==2 && executor->completed_tokens()==N,"onlyonesuffixchunktwolayers");
+ auto resumed_planes=capture_planes(*executor->completed_cache());need(resumed_planes.size()==oracle.size(),"resumelayout");
+ for(size_t i=0;i<oracle.size();++i){std::vector<unsigned char> actual(oracle[i].size());
+   ggml_backend_tensor_get(resumed_planes[i],actual.data(),0,actual.size());need(actual==oracle[i],"resumedstateequalsuninterruptedprefill");}
+ auto feature_actual=executor->target_features();need(bool(feature_actual.owner),"resumedfeaturescomplete");
+ need(std::equal(feature_expected.begin(),feature_expected.end(),feature_actual.data),"resumedMTPfeaturesincludingcachedoverlapexact");
+ feature_actual={};checkpoint_features={};executor->reset();
+ printf("PASS cachedpagedprefix/newbulkrequest: suffix-only execution, all KV/compressor states and MTP overlap exact ratio%d\n",ratio);
+
  printf("PASS exactcheckpoint/rangedimport/samecachebulkresume/immutableprefix ratio%d\n",ratio);
  free_deepseek4_paged_cache(paged);executor.reset();
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);

@@ -121,6 +121,35 @@ int main() {
             }
     }
     assert(cache.engram_tokens[0].at(159) == 888);
+    // Resume from permuted physical pages, including a partially filled page.
+    // Every compressed row, raw ring, rolling compressor and Engram state must
+    // survive; restoring raw KV alone is not a valid continuation.
+    source.max_ctx = 512;
+    ggml_backend_buffer_clear(source_buffer,0xEE);
+    assert(export_deepseek4_paged_slot(cache,0,blocks,2,160,source,error));
+    assert(source.cur_pos==160 && sl.n_comp==80 && sl.n_index_comp==80);
+    assert(source.engram_tokens.at(159)==888);
+    for (auto *plane : {sl.comp_kv,sl.index_comp_kv}) {
+        std::vector<unsigned char> data(ggml_nbytes(plane));
+        ggml_backend_tensor_get(plane,data.data(),0,data.size());
+        for(size_t row=0;row<256;++row) for(size_t byte=0;byte<plane->nb[1];++byte)
+            assert(data[row*plane->nb[1]+byte]==(row<32?0x55:row<80?0x33:0xEE));
+    }
+    for(auto *plane : {sl.raw_kv,sl.attn_compressor.state_kv,sl.attn_compressor.state_score,
+            sl.indexer_compressor.state_kv,sl.indexer_compressor.state_score}) {
+        std::vector<unsigned char> data(ggml_nbytes(plane));
+        ggml_backend_tensor_get(plane,data.data(),0,data.size());
+        for(auto value:data) assert(value==0x33);
+    }
+    assert(!export_deepseek4_paged_slot(cache,2,blocks,2,160,source,error));
+    assert(!export_deepseek4_paged_slot(cache,0,blocks,1,160,source,error));
+    const int32_t invalid_blocks[]{4,0};
+    assert(!export_deepseek4_paged_slot(cache,0,invalid_blocks,2,160,source,error));
+    // Full-page and compression-boundary residues, without model weights.
+    for(int tokens : {1,2,3,63,64,65,127,128,129,159,160,255,256}) {
+        assert(export_deepseek4_paged_slot(cache,0,blocks,2,tokens,source,error));
+        assert(source.cur_pos==tokens && sl.n_comp==tokens/2 && sl.n_index_comp==tokens/2);
+    }
     ggml_backend_buffer_free(source_buffer);
     ggml_free(source_ctx);
     ggml_backend_buffer_free(buffer);

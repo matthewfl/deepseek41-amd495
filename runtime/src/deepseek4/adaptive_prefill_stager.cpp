@@ -129,20 +129,20 @@ void AdaptivePrefillStager::reset() noexcept {
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
-                                  const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images) {
+                                  const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images, AdaptivePrefillResume resume) {
     if (bool(images.owner) != bool(images.spans.size) ||
         (images.owner && (!images.ready || !images.embed || checkpoint || prefix < 0 ||
          !vision::valid_image_spans(images.spans, uint64_t(prefix))))) {
         error="invalid image handoff or image prefix checkpoint"; return false;
     }
-    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images));
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume));
 }
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
         const DeepSeek4PagedTargetCapturePlan *capture,
         std::shared_ptr<AdaptivePrefillGeneration> generation,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows,
-        AdaptivePrefillImages images) {
+        AdaptivePrefillImages images, AdaptivePrefillResume resume) {
     reset();
     images_ = std::move(images);
     try {
@@ -213,6 +213,15 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         if (!create_deepseek4_cache(backend_, w_, max_context_, cache_, maximum_chunk_rows_))
             throw std::runtime_error("adaptive staging cache allocation denied");
         cache_.prefill_mode = PrefillAttentionMode::Dense;
+        if (resume.tokens) {
+            if (!resume.cache || resume.tokens < 0 || resume.tokens >= prefix ||
+                    (checkpoint && checkpoint <= resume.tokens) || images_.owner)
+                throw std::invalid_argument("invalid bulk continuation boundary");
+            if (!export_deepseek4_paged_slot(*resume.cache,resume.slot,resume.table,
+                    resume.table_length,resume.tokens,cache_,error,true))
+                throw std::runtime_error(error);
+            position_ = resume.tokens;
+        }
         request_hash_ = hash;
         if (checkpoint && (checkpoint < 6 || checkpoint > prefix - 6))
             throw std::invalid_argument("bulk checkpoint requires six rows on each side");
@@ -226,6 +235,19 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             feature_hc_ =
                 allocate_paged_feature_owner(backend_, metadata_, layout.hc_scratch_bytes);
             begin_feature_endpoint(checkpoint ? checkpoint : prefix);
+            // Short suffixes retain the overlapping committed feature tail.
+            const int retained_end = std::min(resume.tokens,feature_first_+int(feature_rows_));
+            const int retained = std::max(0,retained_end-feature_first_);
+            if (retained) {
+                const auto &old = resume.features;
+                if (!old.owner || !old.data || old.columns!=feature_columns_ ||
+                        old.first_position>feature_first_ ||
+                        old.first_position+int64_t(old.rows)<retained_end)
+                    throw std::runtime_error("bulk continuation lacks committed feature overlap");
+                std::copy_n(old.data+size_t(feature_first_-old.first_position)*feature_columns_,
+                    size_t(retained)*feature_columns_,static_cast<float *>(feature_owner_->data()));
+                std::fill(feature_counts_.begin(),feature_counts_.end(),size_t(retained));
+            }
         }
         causal_tail_ = !images_.owner && enabled("LUCE_DS41_CAUSAL_DECODER_TAIL");
         kv_only_enabled_ = enabled("LUCE_DS41_KV_ONLY_SOURCE_PREFIX");

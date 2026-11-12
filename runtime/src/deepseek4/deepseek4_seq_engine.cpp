@@ -495,13 +495,13 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit(
 bool DeepSeek4SeqEngine::stage_text_prompt(
         uint64_t request_id, int slot, const std::vector<int32_t> & prompt) {
     if(adaptive_paged_){
-        if(!adaptive_bulk_prefill_||prompt.size()<64)return false;
-        if(slots_.slot(slot).cur_pos)return false; // A restored prefix needs suffix-only gathered execution.
+        const int restored = slots_.slot(slot).cur_pos;
+        if (!adaptive_bulk_prefill_ || int(prompt.size())-restored < 64) return false;
         int prefix=int(prompt.size())-1;
         const auto ticket=slots_.slot(slot).pending_capture;
         if(ticket.valid()&&ticket.checkpoint.tokens>=6&&prefix-ticket.checkpoint.tokens<6)
             prefix=std::min(prefix,ticket.checkpoint.tokens);
-        if(ticket.valid()&&ticket.checkpoint.tokens<6){
+        if(ticket.valid()&&ticket.checkpoint.tokens-restored<6){
             // Skip an optional tiny checkpoint rather than forcing a huge
             // remaining prompt through token-wise gathered prefill.
             auto &event=prefix_events_.at(size_t(slot));
@@ -512,8 +512,11 @@ bool DeepSeek4SeqEngine::stage_text_prompt(
         if(prefix<6||prefix>max_context())return false;
         PendingImage pending;pending.slot=slot;pending.adaptive_bulk=true;
         pending.staged.request_id=request_id;pending.staged.prompt=prompt;pending.staged.prefix=prefix;
-        auto seeded=slots_.seed_restored_prefix(slot,prefix);
-        bool ok=seeded.ok&&seeded.rows.size()==size_t(prefix);
+        pending.resume_tokens = pending.imported_tokens = pending.staged.done = restored;
+        pending.resume_features = target_features_.at(size_t(slot));
+        auto seeded = restored ? slots_.append_prefill(slot,prefix-restored)
+                               : slots_.seed_restored_prefix(slot,prefix);
+        bool ok=seeded.ok&&seeded.rows.size()==size_t(prefix-restored);
         for(size_t i=0;ok&&i<seeded.new_blocks.size();++i)
             ok=set_block(slot,seeded.first_new_block+int(i),seeded.new_blocks[i]);
         if(!ok){retire(slot);return false;}
@@ -848,9 +851,16 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
                             pending->staged.prefix
                     ? slots_.slot(pending->slot).pending_capture.checkpoint.tokens
                     : 0,
-                capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input))) {
+                capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input),
+                {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
+                 host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
+                 pending->resume_features})) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
+        std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d\n",
+            pending->resume_tokens,pending->staged.prefix-pending->resume_tokens,
+            b_.w_.admitted_prefill_max_rows);
+        pending->resume_features = {};
         adaptive_stager_slot_=pending->slot;
     }
     std::string error;
@@ -895,7 +905,7 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
         // before step. Admit the actual ready count without waiting for four.
         if(adaptive_stager_->waiting_for_retired_payloads())return true;
         std::array<AdaptivePrefillCohortRequest,4> requests{};size_t count=0;
-        for(auto &pending:pending_images_)if(pending.adaptive_bulk && !pending.staged.images && pending.staged.error.empty() &&
+        for(auto &pending:pending_images_)if(pending.adaptive_bulk && !pending.resume_tokens && !pending.staged.images && pending.staged.error.empty() &&
                 pending.staged.done<pending.staged.prefix) {
             if(count==4)break;
             const size_t slot=size_t(pending.slot);

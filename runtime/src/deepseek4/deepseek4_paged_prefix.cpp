@@ -24,6 +24,49 @@ size_t add(size_t a, size_t b) {
         throw std::overflow_error("paged prefix state size");
     return a + b;
 }
+int copy_cache_bytes(const ggml_tensor *from, size_t source_offset, ggml_tensor *to,
+                     size_t target_offset, size_t bytes, bool &device_fenced) {
+#if defined(LUCE_BACKEND_HIP)
+    if (!from->buffer || !to->buffer || source_offset > ggml_nbytes(from) ||
+        bytes > ggml_nbytes(from) - source_offset || target_offset > ggml_nbytes(to) ||
+        bytes > ggml_nbytes(to) - target_offset)
+        return -1;
+    auto type = ggml_backend_buffer_get_type(from->buffer);
+    if (type != ggml_backend_buffer_get_type(to->buffer))
+        return 0;
+    int devices = 0;
+    if (hipGetDeviceCount(&devices) != hipSuccess)
+        return -1;
+    for (int device = 0; device < devices; ++device)
+        if (type == ggml_backend_cuda_buffer_type(device)) {
+            int previous = 0;
+            if (hipGetDevice(&previous) != hipSuccess || hipSetDevice(device) != hipSuccess)
+                return -1;
+            hipError_t status = hipSuccess;
+            // Producer graphs may use a non-default stream. Fence once before
+            // importing, and keep synchronous copies complete before retirement.
+            if (!device_fenced) {
+                status = hipDeviceSynchronize();
+                device_fenced = status == hipSuccess;
+            }
+            if (status == hipSuccess)
+                status = hipMemcpy(static_cast<char *>(to->data) + target_offset,
+                                   static_cast<const char *>(from->data) + source_offset, bytes,
+                                   hipMemcpyDeviceToDevice);
+            if (hipSetDevice(previous) != hipSuccess)
+                return -1;
+            return status == hipSuccess ? 1 : -1;
+        }
+#else
+    (void)from;
+    (void)source_offset;
+    (void)to;
+    (void)target_offset;
+    (void)bytes;
+    (void)device_fenced;
+#endif
+    return 0;
+}
 } // namespace
 size_t deepseek4_paged_prefix_state_bytes(const DeepSeek4PagedCache &cache) {
     size_t bytes = sizeof(DeepSeek4EngramTokens);
@@ -107,46 +150,8 @@ bool import_deepseek4_paged_slot_range(const DeepSeek4Cache &src, int first_toke
     // may retain their portable fallback; admitted adaptive staging forbids it.
     bool device_fenced = false;
     const auto device_copy = [&](const ggml_tensor *from, size_t source_offset, ggml_tensor *to,
-                                 size_t target_offset, size_t bytes) -> int {
-#if defined(LUCE_BACKEND_HIP)
-        if (!from->buffer || !to->buffer || source_offset > ggml_nbytes(from) ||
-            bytes > ggml_nbytes(from) - source_offset || target_offset > ggml_nbytes(to) ||
-            bytes > ggml_nbytes(to) - target_offset)
-            return -1;
-        auto type = ggml_backend_buffer_get_type(from->buffer);
-        if (type != ggml_backend_buffer_get_type(to->buffer))
-            return 0;
-        int devices = 0;
-        if (hipGetDeviceCount(&devices) != hipSuccess)
-            return -1;
-        for (int device = 0; device < devices; ++device)
-            if (type == ggml_backend_cuda_buffer_type(device)) {
-                int previous = 0;
-                if (hipGetDevice(&previous) != hipSuccess || hipSetDevice(device) != hipSuccess)
-                    return -1;
-                hipError_t status = hipSuccess;
-                // Producer graphs may use a non-default stream. Fence once before
-                // importing, and keep synchronous copies complete before retirement.
-                if (!device_fenced) {
-                    status = hipDeviceSynchronize();
-                    device_fenced = status == hipSuccess;
-                }
-                if (status == hipSuccess)
-                    status = hipMemcpy(static_cast<char *>(to->data) + target_offset,
-                                       static_cast<const char *>(from->data) + source_offset, bytes,
-                                       hipMemcpyDeviceToDevice);
-                if (hipSetDevice(previous) != hipSuccess)
-                    return -1;
-                return status == hipSuccess ? 1 : -1;
-            }
-#else
-        (void)from;
-        (void)source_offset;
-        (void)to;
-        (void)target_offset;
-        (void)bytes;
-#endif
-        return 0;
+                                  size_t target_offset, size_t bytes) {
+        return copy_cache_bytes(from, source_offset, to, target_offset, bytes, device_fenced);
     };
     // One whole slot plane of a [width, rows, slots] tensor from a [width, rows] one.
     const auto copy_plane = [&](const ggml_tensor *from, ggml_tensor *to) {
@@ -238,6 +243,71 @@ bool import_deepseek4_paged_slot_range(const DeepSeek4Cache &src, int first_toke
         }
     }
     dst.engram_tokens[slot] = src.engram_tokens;
+    return true;
+}
+
+// Restore paged history to the chronological cache consumed by bulk prefill.
+// Only KV/state move: no prefix neural-network work is recomputed.
+bool export_deepseek4_paged_slot(const DeepSeek4PagedCache &src, uint32_t slot,
+        const int32_t *table, uint32_t length, int tokens, DeepSeek4Cache &dst,
+        std::string &error, bool require_device_copy) {
+    const auto fail = [&](const char *why) { error = why; return false; };
+    if (!src.buf || !dst.buf || tokens <= 0 || tokens > dst.max_ctx ||
+            slot >= src.plan.slots || slot >= src.engram_tokens.size() || !table ||
+            src.layers.size() != dst.layers.size()) return fail("invalid paged export request");
+    const size_t blocks = (size_t(tokens) + DS4_PAGE_TOKENS - 1) / DS4_PAGE_TOKENS;
+    if (blocks > length) return fail("paged export exceeds block table");
+    for (size_t i = 0; i < blocks; ++i)
+        if (table[i] < 0 || uint32_t(table[i]) >= src.plan.physical_blocks)
+            return fail("paged export block is not allocated");
+    bool fenced = false;
+    const auto copy = [&](const ggml_tensor *from, size_t so, ggml_tensor *to, size_t off, size_t bytes) {
+        if (so > ggml_nbytes(from) || bytes > ggml_nbytes(from)-so ||
+                off > ggml_nbytes(to) || bytes > ggml_nbytes(to)-off) return false;
+        const int direct = copy_cache_bytes(from, so, to, off, bytes, fenced);
+        if (direct) return direct > 0;
+        if (require_device_copy) return false;
+        std::vector<unsigned char> data(bytes);
+        ggml_backend_tensor_get(from,data.data(),so,bytes);
+        ggml_backend_tensor_set(to,data.data(),off,bytes);
+        return true;
+    };
+    const auto same = [](const ggml_tensor *a,const ggml_tensor *b) {
+        return a && b && a->type==b->type && a->ne[0]==b->ne[0] && a->nb[1]==b->nb[1];
+    };
+    const auto plane = [&](const ggml_tensor *from,ggml_tensor *to) {
+        if (!from && !to) return true;
+        return same(from,to) && ggml_nbytes(to)==from->nb[2] &&
+            copy(from,size_t(slot)*from->nb[2],to,0,ggml_nbytes(to));
+    };
+    const auto groups = [&](const ggml_tensor *from,ggml_tensor *to,uint32_t ratio) {
+        if (!from && !to) return true;
+        if (!same(from,to) || !ratio || DS4_PAGE_TOKENS%ratio) return false;
+        const int count=tokens/int(ratio), per_page=DS4_PAGE_TOKENS/int(ratio);
+        if (count>to->ne[1]) return false;
+        for (int g=0;g<count;) {
+            const int run=std::min(count-g,per_page-g%per_page);
+            const size_t row=size_t(table[g/per_page])*per_page+g%per_page;
+            if (!copy(from,row*from->nb[1],to,size_t(g)*to->nb[1],size_t(run)*to->nb[1])) return false;
+            g+=run;
+        }
+        return true;
+    };
+    for (size_t i=0;i<src.layers.size();++i) {
+        const auto &a=src.layers[i];auto &b=dst.layers[i];
+        if (!plane(a.raw_kv,b.raw_kv)) return fail("paged export raw ring copy failed");
+        if (!a.ratio || !a.comp_kv) continue;
+        if (!groups(a.comp_kv,b.comp_kv,a.ratio) ||
+                !groups(a.index_comp_kv,b.index_comp_kv,a.ratio) ||
+                !plane(a.attn_compressor.state_kv,b.attn_compressor.state_kv) ||
+                !plane(a.attn_compressor.state_score,b.attn_compressor.state_score) ||
+                !plane(a.indexer_compressor.state_kv,b.indexer_compressor.state_kv) ||
+                !plane(a.indexer_compressor.state_score,b.indexer_compressor.state_score))
+            return fail("paged export compressed history/state copy failed");
+        b.n_comp=tokens/int(a.ratio);
+        b.n_index_comp=a.index_comp_kv?b.n_comp:0;
+    }
+    dst.cur_pos=tokens;dst.engram_tokens=src.engram_tokens[slot];
     return true;
 }
 

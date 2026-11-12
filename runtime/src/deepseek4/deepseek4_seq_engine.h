@@ -131,6 +131,8 @@ public:
         int slot = -1;
         bool adaptive_bulk = false;
         int imported_tokens=0;
+        int resume_tokens=0;
+        DeepSeek4PagedTargetFeatures resume_features;
         DeepSeek4StagedPrefill staged;
     };
     std::vector<PendingImage> pending_images_;
