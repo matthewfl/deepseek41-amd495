@@ -1,7 +1,0 @@
-numerical 128 terminal 0
-numerical 341 terminal 0
-timing 128 terminal 0
-RESULT 128 0.8117372105668876 [0.8128443313826836, 0.8106133291972748]
-timing 341 terminal 0
-RESULT 341 0.8667608406827101 [0.8826839063095129, 0.8507162589827579]
-ALL terminal, followup gate False

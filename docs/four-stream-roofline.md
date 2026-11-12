@@ -5,7 +5,7 @@ four slots, balanced power policy, and unchanged target quantization. This is
 an analytical estimate using current source, prepared tensor metadata and
 existing measurements. No new full-model benchmark was run for this analysis.
 The numerical inputs and sensitivity cases are in
-[evidence/estimate.json](evidence/four-stream-roofline/estimate.json).
+evidence/estimate.json (archived: `docs/evidence/four-stream-roofline/estimate.json`).
 
 ## Assessment
 
@@ -333,10 +333,10 @@ hits, complete-round latency and committed output yield decide whether it wins.
 - `runtime/deps/llama.cpp/ggml/src/ggml-cuda/fattn.cu`: selected-row attention.
 - [Four-stream measurements](four-stream-128k-performance.md): HTTP rates,
   historical kernel attribution and V6 paired intervals.
-- [Grouped FFN evidence](evidence/grouped-ffn-backend-2026-11-04/): full pipeline
+- Grouped FFN evidence (archived: `docs/evidence/grouped-ffn-backend-2026-11-04`): full pipeline
   timings and correctness scope.
-- [Wider HILO evidence](evidence/four-stream-graph/hilo-widths-8-12.json).
-- [FFN instruction and prepack audit](evidence/grouped-ffn-instruction-audit-2026-11-04/README.md):
+- Wider HILO evidence (archived: `docs/evidence/four-stream-graph/hilo-widths-8-12.json`).
+- FFN instruction and prepack audit (archived: `docs/evidence/grouped-ffn-instruction-audit-2026-11-04/README.md`):
   why a full int8 decode cache is bandwidth-negative and what remains unmeasured.
 - Local V6 source artifact:
   `~/ds41-benchmarks/four-stream-128k/cohort-target-v6/cold-native-round-analysis.json`.

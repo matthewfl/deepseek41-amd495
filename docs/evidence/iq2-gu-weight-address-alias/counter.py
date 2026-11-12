@@ -1,5 +1,0 @@
-import pathlib,subprocess,os,fcntl,json
-r=pathlib.Path.home()/'.cache/ds41-runs/iq2-gu-alias-control';sdk=pathlib.Path.home()/'.cache/ds41-sdk-attach-7.14';cache=r.parent;env=os.environ|{'LD_LIBRARY_PATH':':'.join(map(str,[r,cache/'prefill-gu-counters/provider',cache/'iq2-gu-att/provider',sdk/'lib',pathlib.Path('/opt/rocm/lib')]))};cmd=['timeout','90','python3',str(sdk/'bin/rocprofv3'),'--rocm-root',str(sdk),'--pmc','GCEA_RDRAM_SIZE_REQ_sum','GCEA_WDRAM_SIZE_REQ_sum','--kernel-include-regex','mmb_routed_glu_kernel<128, 128, 32, 64, 48, true>','--kernel-iteration-range','5,6','--kernel-trace','--disable-signal-handlers','true','--output-format','csv','--output-directory',str(r/'counter'),'--output-file','alias','--',str(r/'control')];(r/'counter-plan.json').write_text(json.dumps({'environment':{k:env[k] for k in ['LD_LIBRARY_PATH']},'argv':cmd},indent=2))
-with (pathlib.Path.home()/'.cache/ds41-gpu.lock').open('a') as l:
- fcntl.flock(l,fcntl.LOCK_EX|fcntl.LOCK_NB)
- with (r/'counter-driver.log').open('w') as log:subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)

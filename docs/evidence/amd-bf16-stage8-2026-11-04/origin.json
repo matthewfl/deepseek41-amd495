@@ -1,8 +1,0 @@
-{
-  "url": "https://github.com/ROCm/rocm-blogs/tree/release/blogs/software-tools-optimization/rdna-fp16-gemm/src",
-  "original_sha256": {
-    "gemm_common.hpp": "71bf32738edf6a09a17460f2b582682e39afb9aa932be2f138ebcc1616d8ae67",
-    "stages.hpp": "4d1c937d6de60f4b09b4e9fe1ab14e6ccb004f0e05942e7295eb5e74f42d044a",
-    "stage07_interleave.hip": "0cab7908017e91a33611552948d79a6cfc4ba66672468dcd2b757f423c4953fd"
-  }
-}

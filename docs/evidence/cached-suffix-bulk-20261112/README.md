@@ -70,6 +70,6 @@ failed its new latency gate because 8k-to-16k growth spent about 11.4 seconds
 sizing the old larger profile and the current one. Startup proof warming and
 current-row growth fixed that measured failure; the final live run passed.
 
-Evidence: [pi report](pi-2/report.json), [final runtime metrics](final-metrics.json),
-[ratio-1 GPU fixture](gpu-ratio1.log), [ratio-2 GPU fixture](gpu-ratio2.log).
+Evidence: pi report (archived: `docs/evidence/cached-suffix-bulk-20261112/pi-2/report.json`), final runtime metrics (archived: `docs/evidence/cached-suffix-bulk-20261112/final-metrics.json`),
+ratio-1 GPU fixture (archived: `docs/evidence/cached-suffix-bulk-20261112/gpu-ratio1.log`), ratio-2 GPU fixture (archived: `docs/evidence/cached-suffix-bulk-20261112/gpu-ratio2.log`).
 Raw pi sessions, tool events, source edits and per-turn journal logs remain local.

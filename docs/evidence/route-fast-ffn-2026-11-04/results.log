@@ -1,3 +1,0 @@
-RESULT kind=compact topology=24experts_x3 baseline_ms=4.461124 route_fast_ms=4.469804 speedup=0.998 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 unique_payload_bytes=238878720
-RESULT kind=mixed topology=24experts_x3 baseline_ms=4.674560 route_fast_ms=4.714681 speedup=0.991 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 unique_payload_bytes=256573440
-RESULT kind=native topology=24experts_x3 baseline_ms=9.097520 route_fast_ms=8.139240 speedup=1.118 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 unique_payload_bytes=451215360

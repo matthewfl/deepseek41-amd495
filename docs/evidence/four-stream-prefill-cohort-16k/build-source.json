@@ -1,7 +1,0 @@
-{
-  "runtime_code_commit": "a2402dd",
-  "snapshot_checkout": "ade3eb1a2225a558c65b120994e293337008d1f1",
-  "build_exitcode": 0,
-  "build_log": "/home/llm-server/.cache/ds41-runs/prefill-cohort-attention-build.log",
-  "scope": "sourcecode a2402dd plus later evidence-only commit; server rebuilt with matching ggml libraries"
-}

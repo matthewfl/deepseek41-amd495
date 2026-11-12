@@ -1,7 +1,0 @@
-{
-  "pass": true,
-  "pairs": 65536,
-  "normal_pairs": 64256,
-  "canonical_fallback_pairs": 1280,
-  "scope": "CPU byte-array permute oracle and canonical F32 multiply/RNE; no GPU instruction/resource proof"
-}

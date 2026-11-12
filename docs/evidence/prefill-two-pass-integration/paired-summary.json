@@ -1,9 +1,0 @@
-{
-  "elements": 33554432,
-  "NMSE": 6.435784668122595e-08,
-  "maxabs": 7.936032488942146e-06,
-  "production_HG2_W16": true,
-  "baseline_ms": 21.565041,
-  "candidate_ms": 16.842159,
-  "speedup": 1.2804202240342228
-}

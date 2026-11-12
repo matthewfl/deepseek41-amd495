@@ -1,6 +1,0 @@
-  Device 0: AMD Radeon Graphics, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-[ds41-startup-topology] rows=512 floor=13347409920 pool=541216768 available=192837636096 baseline_first=1
-[ds41-baseline-admission] full_payload=142.383GiB resident_limit=142.383GiB mandatory=35.054GiB minimum_layer=3.560GiB partial=0 missing_groups_demand_loaded=1
-[deepseek4] model tensor load failed: baseline VMM bootstrap failed: VMM exact adjacent reservation failed
-[server] backend creation failed
-[Inferior 1 (process 320930) exited with code 01]

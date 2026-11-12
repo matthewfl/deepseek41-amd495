@@ -1,7 +1,0 @@
-{
-  "controller_pid": 354119,
-  "native_pid": 354160,
-  "action": "pause controller only while live model loader progresses; resume after health ready, before original loop evaluates deadline",
-  "monotonic": 138169.61910328,
-  "reason": "initial startup deadline360s too short for observed152GiB load; preserve existing process and shared lock; no model restart/power change"
-}

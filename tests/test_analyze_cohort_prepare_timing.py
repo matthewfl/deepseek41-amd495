@@ -7,7 +7,7 @@ from analyze_cohort_prepare_timing import analyze
 class PrepareTimingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source=(ROOT/'docs/evidence/cohort-prepare-timing/qualification-v1/candidate-on.log').read_text()
+        source=(ROOT/'tests/fixtures/cohort-prepare-timing-candidate.log').read_text()
         cls.raw=source
         # Keep the actual complete cohort plus its empty reset, not cancelled work.
         cls.completed='\n'.join(line for line in source.splitlines()if line.startswith(('[ds41-cohort-wall]','[ds41-cohort-prepare]'))and 'status=partial_cancelled'not in line)

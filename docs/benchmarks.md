@@ -19,7 +19,7 @@ Decode excludes the first token supplied by prefill. The authoritative formula i
 
 A separate KV-reusing follow-up was checked but excluded from these aggregates. Fresh-prefill and follow-up decode are both measured after prefill; different speculative acceptance and width mixes can change outputs per round independently of round latency. They are not measurements of first-token latency.
 
-The 17 tokens/s margin is just **0.14%**. This is one reproducible workload suite, not a broad throughput or quality guarantee. It does not establish the same rates under concurrent traffic. Full details, binary hashes, per-request clock joins, widths, publication and resource counters are in the [independent audit](performance/blockwalk-diverse64k-qualified-evidence.md) and its adjacent JSON.
+The 17 tokens/s margin is just **0.14%**. This is one reproducible workload suite, not a broad throughput or quality guarantee. It does not establish the same rates under concurrent traffic. Full details, binary hashes, per-request clock joins, widths, publication and resource counters are in the independent audit (archived: `docs/performance/blockwalk-diverse64k-qualified-evidence.md`) and its adjacent JSON.
 
 ## Four concurrent 400K conversations
 

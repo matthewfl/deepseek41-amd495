@@ -49,9 +49,9 @@ capacity and state isolation, not retrieval quality over diverse 400K documents.
 The second phase sends the previous assistant output back in each conversation
 with a short request to continue the notes. It retains the same server process,
 weights and caches. Metrics and Linux memory/swap counters are sampled once per
-second. The [qualification receipt](evidence/context400k/qualification.json)
+second. The qualification receipt (archived: `docs/evidence/context400k/qualification.json`)
 records source/binary hashes, executor settings, response hashes and telemetry
-summaries; [the CSV](evidence/context400k/streams.csv) contains per-stream timing.
+summaries; the CSV (archived: `docs/evidence/context400k/streams.csv`) contains per-stream timing.
 
 ## Cold prefill and initial output
 

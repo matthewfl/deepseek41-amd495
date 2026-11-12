@@ -1,8 +1,0 @@
-{
-  "control": "e194db5c904409c8db06a41ab266d64b291c99315d41bdea8863a5be0d96dac6",
-  "control.o": "d2b448087acbd8adc61651f47b220ccf0b626abf6cf0dddcfeb6486f4e2a1d8f",
-  "native-vendor-gu.cu": "9a54ca847250fab0b9af3a522c484dff386a11b56ddb147e7107d340f5061e20",
-  "libggml-hip.so.0": "359696d08540223c2e34a25b5a5c39d2fc978a5fb9ea347c755499614b3c6464",
-  "libggml-base.so.0": "f033f039e7df603f482bb5198b1a4b2b53937b79ef16671d25f8bafcbd46ea47",
-  "harness_current": "8670545b7fb91ac77642ba32ec406ef1f6a1260f033e223fba732f362c26ed33"
-}

@@ -1,6 +1,0 @@
-q=8 overlap=0 wide_ms=3.458961 legacy4_ms=3.520440 speedup=1.018 bitexact_q1=1 bitexact_legacy4=1
-q=8 overlap=1 wide_ms=3.410640 legacy4_ms=3.587920 speedup=1.052 bitexact_q1=1 bitexact_legacy4=1
-q=8 overlap=2 wide_ms=3.102040 legacy4_ms=3.296440 speedup=1.063 bitexact_q1=1 bitexact_legacy4=1
-q=12 overlap=0 wide_ms=4.996040 legacy4_ms=5.169880 speedup=1.035 bitexact_q1=1 bitexact_legacy4=1
-q=12 overlap=1 wide_ms=4.909000 legacy4_ms=5.310640 speedup=1.082 bitexact_q1=1 bitexact_legacy4=1
-q=12 overlap=2 wide_ms=4.512440 legacy4_ms=4.785520 speedup=1.061 bitexact_q1=1 bitexact_legacy4=1

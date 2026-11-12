@@ -1,8 +1,0 @@
-{
-  "spots": 128,
-  "GPUbaseline_vs_F16rounded_weight_FP64prediction_NMSE": 2.1937356717742736e-08,
-  "maxabs": 0.0016328471320790072,
-  "GPUbaseline_vs_trueF32weight_FP64_NMSE": 1.0804504288582656e-07,
-  "GPUbaseline_vs_RTZ_F16rounded_weight_FP64prediction_NMSE": 2.94602455632904e-07,
-  "RTZ_maxabs": 0.006029951481342
-}

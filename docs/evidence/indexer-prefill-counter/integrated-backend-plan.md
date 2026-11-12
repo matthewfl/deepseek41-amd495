@@ -1,9 +1,0 @@
-# Integrated host-dispatch smoke
-
-`bench/indexer_prefill_backend.cpp` is HOSTONLY: publicGGML API creates oneindexerscoregraph, allocated/executed by currentbuiltbackend. It includes no scorerTU, no manualkernelinstantiation, and no copy ofpolicyhelper. It unsetsindexerpolicyflags beforefirstcompute, then sets existingCACHE_B=0 beforesecondcompute on SAMEgraph, with graphcapturedisabled soactualdispatchreevaluatespolicy. Expectedkerneltrace first `<true,true,false>`,second `<true,false,false>`; numericalpasswithoutactualtraceisnotpolicyselectionproof.
-
-Inputs/shape matchqualifiedprivatecontrol: T2048,N65536,H32,D128,ratio2,start129024,F32queries,F16keys/diversedyadicdata. All134,217,728scorewordsbitexact,wholefinite/causalmaskchecks,64independentFP64spots. Memorydiagonly:587MBGPU,~1.1GBhostreferenceinput/output; notproductionadmission.
-
-Preparedcompileargarray `~/.cache/ds41-runs/indexer-prefill-backend/compile-plan.json` usescurrentmaininclude/librarypaths withRPATH, noHIPcompile. Waitrootandnativeprivatebuildrelease; compileunderexistingflock. RootauthorizesGPUexecutionseparately. Mustrecordactualbackendhashafterrootbuildterminal andbeforetest; do notlinkoldfrozenpolicybackend.
-
-Execution95538 normal0 underapprovedflock-w300/timeout90; rootbuild84420pairedbackend. Hostcompile+normalGDB+SDKkerneltrace PASS. Full134,217,728F32scorewordsbitexact(defaultvsenv0),allfinite/causalmask,64FP64spotsmaxabs0. TracecontainsONLYtwoactualscorerdispatches:1`<true,true,false>`unsetdefault;2`<true,false,false>`explicit0. Bothlogical512×64CTAs/workgroup256 (SDKGridX131072countsworkitems). Thus selectionisproveninsideactualbuiltGGMLbackend, notmanualtemplateorpolicyhelpermirror. Hashes/libraries/traceidentities in `integrated-backend-result.json`. No fullmodelservingperformanceclaim; alljobs/lockreleased.

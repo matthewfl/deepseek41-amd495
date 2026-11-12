@@ -9,3 +9,6 @@ __pycache__/
 
 # Temporary buffers from the external ROCm profiler.
 /.rocprofv3/
+
+# Raw qualification captures are local data; curated summaries stay tracked.
+/docs/evidence/

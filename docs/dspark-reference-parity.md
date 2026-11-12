@@ -36,13 +36,13 @@ measurements with two configured slots and 32 CPU threads, not concurrency or
 all-prompt guarantees. Generated streams differ between trials, so these timings
 do not isolate the causal effect of individual numerical corrections.
 
-Committed timing evidence: [previous arithmetic](measurements/speculation64k-q5-control-20261023.json),
-[corrected adaptive](measurements/speculation64k-reference-q5-20261023.json), and
-[corrected fixed width](measurements/speculation64k-reference-fixed3-20261023.json).
+Committed timing evidence: previous arithmetic (archived: `docs/measurements/speculation64k-q5-control-20261023.json`),
+corrected adaptive (archived: `docs/measurements/speculation64k-reference-q5-20261023.json`), and
+corrected fixed width (archived: `docs/measurements/speculation64k-reference-fixed3-20261023.json`).
 All three completed under GDB with clean exits; diagnostic captures followed,
 rather than overlapped, timed measurements.
 
-The [65-window reference screen](measurements/dspark-reference-screen65-20261023.json)
+The 65-window reference screen (archived: `docs/measurements/dspark-reference-screen65-20261023.json`)
 uses official checkpoint DSpark Python methods, eager equation-compatible
 wrappers for TileLang operations, GPU-built RoPE frequencies, and original
 vocabulary/Markov heads. It does not run the original compiled production
@@ -50,7 +50,7 @@ kernels or compare the full target against an unquantized DeepSeek model.
 Residual hidden-state differences and additional expert activation arithmetic
 remain; universal bitwise identity is not claimed.
 
-A [common-head comparison on the same 64 inputs](measurements/dspark-reference-control64-20261023.json)
+A common-head comparison on the same 64 inputs (archived: `docs/measurements/dspark-reference-control64-20261023.json`)
 finds the corrected path matches 320/320 reference tokens, versus 318/320 for a
 rebuilt original-numerics control. Both controls match all first proposals and
 achieve the same 62/64 actual-target accuracy. The two old-control misses rank

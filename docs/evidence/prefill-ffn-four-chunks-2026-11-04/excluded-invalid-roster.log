@@ -1,6 +1,0 @@
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-ALLOC compact_weights=3822059520 tensor_buffer=1191724928 split_scratch_each=101742736 split_scratch_sum=406970944 combined_scratch=406952368 split_pool=0 combined_pool=0 input_pack_logical_bytes=167968768 output_scatter_bytes=41943040
-RESULT roster=uniform active_split_sum=1536 active_union=384 group_min=32 group_max=32 split4x512_ms=431.483429 packed2048_ms=132.200882 speedup=3.2638 NMSE=0 maxabs=0 bitexact=1 split_capture_nodes=52 combined_capture_nodes=38 replay_NMSE=0
-prefill-ffn-four-chunks: bench/prefill_ffn_four_chunks.cpp:49: int main(int, char **): Assertion `nmse<1e-10' failed.
-timeout: the monitored command dumped core

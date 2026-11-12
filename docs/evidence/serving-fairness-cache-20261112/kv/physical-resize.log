@@ -1,4 +1,0 @@
-PROFILE staggered1 dense1 monolithic1 GPUHC1 deviceResidual1 ratio2 hot0
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-PASS physical KV growth/shrink: byte-exact planes, live prefix leases, Engram, real buffer sizing and owner refunds

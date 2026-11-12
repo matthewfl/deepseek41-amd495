@@ -1,8 +1,0 @@
-{
-  "session": 10762,
-  "returncode": 0,
-  "all_oracles_pass": true,
-  "same_binary": true,
-  "performance_scope": "Instrumented timings not benchmark; use prior untraced ABBA",
-  "timeline_artifact": "/home/llm-server/.cache/ds41-runs/ffn-current-fused64-overlap/trace/kernel-timeline.perfetto.json"
-}

@@ -1,1 +1,0 @@
-PASS all36 slices x8 lanes x4 positions x256 byte values; aligned scale access stays within16byte scale field

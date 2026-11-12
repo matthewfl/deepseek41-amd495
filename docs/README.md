@@ -1,24 +1,27 @@
 # Documentation
 
-- [Live expert churn](expert-churn-test.md): seeded precision demotions, real pi coding and TPS/no-expert-wait gates.
-- [User service](systemd.md): manual `ds41-server` lifecycle and journal commands.
-- [Disk cleanup](disk-cleanup-2026-11-10.md): retained models, removed copies and recovered space.
+## Running the server
 
-- [Performance handoff](performance-handoff.md): current results, closed experiments and how to resume.
-- [Image inputs](vision.md): HTTP usage, on-demand encoder residency, measured results and limits.
-- [Vision preparation archive](vision-integration-handoff.md): historical pre-implementation handoff.
-- [Repository cleanup](repository-cleanup-2026-11-09.md): active branches, archived experiments and recovery.
+- [Setup and model preparation](setup.md)
+- [Configuration and continuation caching](configuration.md)
+- [Manual systemd user service](systemd.md)
+- [Images](vision.md)
+- [Expert rollback API](expert-rollback-api.md)
 
-- [Setup](setup.md): supported platform, packages, official checkpoint download, memory locking and manual launch.
-- [Configuration](configuration.md): public settings and defaults.
-- [Benchmarks](benchmarks.md): qualified results, measurement formula and precision/workload limits.
-- [Four-stream 400K capacity](context400k-four-streams.md): cold prefill, concurrent continued decode, memory observations and reproduction.
-- [Design](design.md): adaptive model, component responsibilities and memory policy.
-- [Architecture](ARCHITECTURE.md): source map, ownership boundaries and preparation.
-- [Optimizations](optimizations.md): maintained execution paths and correctness boundaries.
-- [Roadmap](roadmap.md): remaining work and supported scope.
-- [Current status](STATUS.md): implemented behavior and qualification limits.
-- [Qualified four-sequence audit](performance/blockwalk-diverse64k-qualified-evidence.md): original evidence and hashes.
-- [License](../LICENSE) and [notices](../NOTICE).
+## Design and validation
 
-Benchmarks cover fixed workloads and configurations, not guarantees for every prompt, concurrent stream or full-precision model quality. Model weights and generated artifacts are local data, not source dependencies. Experimental diagnostics are not required for ordinary startup.
+- [Design](design.md) and [implementation architecture](ARCHITECTURE.md)
+- [Serving acceptance: fairness, cache reuse and coding](serving-acceptance.md)
+- [Real coding-client test](pi-acceptance.md) and [expert-churn test](expert-churn-test.md)
+- [Benchmarks and quality limits](benchmarks.md)
+- [Precision and source provenance](native-source-hash.md)
+- [DSpark reference comparison](dspark-reference-parity.md)
+
+## Performance work
+
+- [Optimizations](optimizations.md)
+- [Current four-stream profile](current-four-stream-profile.md)
+- [Performance handoff and next steps](performance-handoff.md)
+- [Four-stream roofline](four-stream-roofline.md)
+- [750/20 component budget](performance-750-20-analysis.md)
+- [Historical research archive](archive.md)

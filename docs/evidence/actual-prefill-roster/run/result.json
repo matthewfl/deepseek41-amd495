@@ -1,8 +1,0 @@
-{
-  "server_pid": 354135,
-  "benchmark_returncode": 0,
-  "manifests": [
-    "/home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/snapshot/layer8-position2048/manifest.json"
-  ],
-  "launcher_returncode": 255
-}

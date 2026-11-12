@@ -1,3 +1,0 @@
-"Correlation_Id","Dispatch_Id","Agent_Id","Queue_Id","Process_Id","Thread_Id","Grid_Size","Kernel_Id","Kernel_Name","Workgroup_Size","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Counter_Name","Counter_Value","Start_Timestamp","End_Timestamp"
-8,8,"Agent 1",1,475296,475296,163840,1,"cache_request_read",256,2048,0,16,0,128,"GCEA_RDRAM_SIZE_REQ_sum",126.000000,171387338126712,171387338132752
-8,8,"Agent 1",1,475296,475296,163840,1,"cache_request_read",256,2048,0,16,0,128,"GCEA_WDRAM_SIZE_REQ_sum",9.000000,171387338126712,171387338132752

@@ -1,3 +1,0 @@
-/home/llm-server/.cache/ds41-runs/iree-qb-compile-v1/qb.mlir:9:12: error: custom op 'linalg.matmul_transpose_b' is unknown
-    %dot = linalg.matmul_transpose_b ins(%x, %w : tensor<2048x1280xbf16>, tensor<32768x1280xbf16>)
-           ^

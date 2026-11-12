@@ -1,5 +1,0 @@
-Command: DS41_ENGINE_FIXTURE_CASE=cohort-sampling python3 tools/run_gpu_test.py /tmp/ds41-cohort-sampling-engine
-Scope: four-stream production SeqEngine; one top-k8 sampled request and three greedy requests; random nonzero64-wayQ8_0head; two draft modes.
-Assertions: finite featurepayloads; tokenrange/position/accepted<=proposed; per-expert journal delta equals retained target rows on every decode step; mixed full-logit request flags. No exact stochastic sequence or approximate-head dispatch claim.
-PASS mixed sampled/greedy cohort random_nonzero_head mixed_rounds=12 sampled_rows=22 greedy_rows=72 accepted=0 proposed=44 sampled_distinct=10 exact_retained_journal=1
-PASS mixed sampled/greedy cohort random_nonzero_head mixed_rounds=12 sampled_rows=22 greedy_rows=72 accepted=0 proposed=44 sampled_distinct=10 exact_retained_journal=1

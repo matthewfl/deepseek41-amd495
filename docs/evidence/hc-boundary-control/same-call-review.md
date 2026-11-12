@@ -1,9 +1,0 @@
-# Same-call integration source review
-
-Reviewed candidate `ba039cc6` independently of its implementer while the frozen fused-attention benchmark was loading. This is source evidence only, not GPU or serving qualification. The candidate remains in its isolated worktree and is not merged into the measured runtime.
-
-Actual root expansion constructs post → collapse → contiguous copy → RMS before the coefficient GEMM/split. The matcher can therefore recognize the intended order. Its collapse sole-reader/output guards allow removal of the intermediate only when consumers remain represented; canonical post state and normalized output are still written. The fused producer loads all four old HC lanes for one embedding dimension before overwriting those same lanes; no other thread needs those dimensions, so source indexing exposes no cross-thread in-place race.
-
-Persistent post block/split inputs are copied before resetting the pre graph allocator. External borrowed-buffer exclusions retain private-arena forbidden-span checks. The ready flag is local to one layer invocation; no state survives yield, cancellation or import, and no expert precision epoch is recorded. A failed combined compute can leave canonical state partially advanced, as the existing in-place post operation can; returning failure is not a transaction rollback. Actual failure/cancellation behavior remains a qualification requirement.
-
-No concrete source blocker was found. Root requested moving the opt-in check before the new coefficient-pointer dereference and explicitly guarding that pointer. Remaining gates are HIP compilation/resources, actual-backend dispatch proof, full intermediate numerical comparison, alias/canary checks, repeated allocator rebuild and owned graph replay, cancellation/failure handling, complete-operation timing and admitted peak memory. CPU descriptor tests alone do not prove those properties.

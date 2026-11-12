@@ -1,9 +1,0 @@
-{
-  "/home/llm-server/.cache/ds41-runs/cpy-vector-control/libcpy-control.so": "ff554530be75d107f76b46022bdddabff680b6da5f16e660c55dd327d2ac0bb1",
-  "/home/llm-server/.cache/ds41-runs/cpy-vector-control/cpy.cu.o": "2558ef4343d8e809f89a453eaaa0d23681fa1079b3b765127d1f9b3d248ddad8",
-  "/home/llm-server/.cache/ds41-runs/cpy-vector-control/check-cont-copy": "73967bf48799c5dd52e397f3f236c880d5af9a64b35f239fee69c354d0f43a30",
-  "runtime/deps/llama.cpp/ggml/src/ggml-cuda/cpy.cu": "b38271fe6e0dbed9028dc795ccc16e377213244f7c2736df904ac5ab1600b947",
-  "bench/check_cont_copy.cpp": "a95401820a98a8b73e54a583661cabb54b1cdf5f87d403467f03e0dd1dd0a229",
-  "/home/llm-server/.cache/ds41-runs/indexer-direct-topk/check-indexer-direct-topk": "31bdaf543a5f0be0198b9e83432dc89570059bac70f2fb8ff79276b8752cbf7e",
-  "/home/llm-server/ds41-indexer-direct-topk/bench/check_indexer_direct_topk.cpp": "e9dc2f2dcaaae872ff38ba8f581a18ee7e36d6cec7b1b7316b14c853632bb3d6"
-}

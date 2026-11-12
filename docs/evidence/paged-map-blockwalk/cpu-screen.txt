@@ -1,9 +1,0 @@
-PASS 3000 exact full-field randomized/invalid/COW page tables
-q=2 ratio=0 old_ms=0.000541 new_ms=0.000810 checksum=0
-q=2 ratio=1 old_ms=0.577883 new_ms=0.024357 checksum=121896960
-q=2 ratio=2 old_ms=0.250447 new_ms=0.008716 checksum=60948480
-q=2 ratio=128 old_ms=0.004277 new_ms=0.001646 checksum=952320
-q=3 ratio=0 old_ms=0.000545 new_ms=0.000831 checksum=0
-q=3 ratio=1 old_ms=0.876128 new_ms=0.162025 checksum=121896960
-q=3 ratio=2 old_ms=0.375662 new_ms=0.013833 checksum=60948480
-q=3 ratio=128 old_ms=0.006374 new_ms=0.002143 checksum=952320

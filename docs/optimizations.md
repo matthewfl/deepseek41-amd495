@@ -25,7 +25,7 @@ Small-query native MXFP8 projections use the specialized vector path rather than
 padding a few queries into a large matrix-multiply tile. Large prefill work uses
 its separate matrix-oriented path. Hardware bandwidth and matrix shape matter;
 using a nominally higher-throughput instruction does not guarantee a faster
-small-query kernel. [Expert microbenchmarks](expert-matmul-microbenchmarks.md)
+small-query kernel. Expert microbenchmarks (archived: `docs/expert-matmul-microbenchmarks.md`)
 record both improvements and counterexamples.
 
 ## Amortize decode work with verified proposals
@@ -58,7 +58,7 @@ contiguous compressed-row ranges instead of dividing every history-row index.
 At 64K, its standalone CPU screen reduced combined ratio-one/two preparation from
 0.828 to 0.033 ms for two lanes and 1.252 to 0.176 ms for three. All fields match
 the prior constructor in 3,000 randomized cases; the synthetic 64K GPU fixture
-also passes. [Map implementation and reproduction](paged-map-blockwalk.md).
+also passes. Map implementation and reproduction (archived: `docs/paged-map-blockwalk.md`).
 
 Replay signatures remain reversible and compared byte-for-byte. Buffered writes
 and SIMD zero-byte masks reduce host serialization work without replacing proof
@@ -93,5 +93,5 @@ replay dispatch overhead. Confirm actual captures/replays and clock alignment
 before interpreting host gaps.
 
 The full investigation, retired sources and original measurements are preserved
-on `develop`. See [archive access](archive/README.md). Future candidates belong in
+on `develop`. See archive access (archived: `docs/archive/README.md`). Future candidates belong in
 [the roadmap](roadmap.md), not unvalidated default switches.

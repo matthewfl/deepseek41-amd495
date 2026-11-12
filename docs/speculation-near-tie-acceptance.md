@@ -94,7 +94,7 @@ exactly the same output at 11.29/11.21 TPS, showing meaningful timing variation
 even without changing text. There is one measured cold/continuation pair per
 policy, not a broad workload study or confidence interval.
 
-The evidence is [the committed qualification summary](measurements/speculation-near-tie-20261023.json),
+The evidence is the committed qualification summary (archived: `docs/measurements/speculation-near-tie-20261023.json`),
 which includes hashes, effective settings, prompt hashes, generated outputs,
 per-proposal ranks/gaps and publication counters. Full machine-local logs and
 request records are identified by path and SHA256 in that summary. Its first

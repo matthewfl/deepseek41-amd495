@@ -1,7 +1,0 @@
-{
-  "source_commit": "11cca12",
-  "runtime_code_commit": "99a90b1",
-  "immutable_libraries": "/home/llm-server/ds41-benchmarks/prefill1600/single-context-baseline-v1/runtime",
-  "source_sha256": "3bbdff5efe6fe7116b6050288db060cf3b87a6b57601aaf83f013d1ffc6ffd23",
-  "raw": "/home/llm-server/.cache/ds41-runs/bulk-placement"
-}

@@ -1,1 +1,0 @@
-["/usr/bin/python3", "/home/llm-server/ds41-adaptive-runtime/tools/benchmark_concurrent.py", "--url", "http://127.0.0.1:8144", "--streams", "4", "--context-tokens", "8192", "--output-tokens", "1", "--prefill-only", "--workload", "diverse", "--deadline", "300", "--output", "/home/llm-server/.cache/ds41-runs/actual-prefill-roster-v1/requests"]

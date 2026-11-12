@@ -1,6 +1,0 @@
-{
-  "source": "/home/llm-server/.cache/ds41-runs/attention-pv-prefetch/control.cu",
-  "source_sha256": "3d4ac9755346b0dc78993ef7828206e406532a09d1a09fe55211d0f7cce02e2c",
-  "base_binary": "/home/llm-server/.cache/ds41-runs/attention-dense-overlap/control",
-  "scope": "PVonly packet K64 prefetch; unchanged QK both arms; resource/ISA gate before GPU"
-}

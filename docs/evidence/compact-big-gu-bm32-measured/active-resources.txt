@@ -1,8 +1,0 @@
-    .group_segment_fixed_size: 27648
-    .name:           _ZN12_GLOBAL__N_121mmb_routed_glu_kernelILi32ELi128ELi16ELi32ELi48ELb1EEEvPKhS2_PKPKvS6_mPKtPfPtbPKiSC_SC_PKjiifS2_
-    .private_segment_fixed_size: 0
-    .sgpr_spill_count: 0
-    .vgpr_count:     119
-    .vgpr_spill_count: 0
-    .wavefront_size: 32
-    .workgroup_processor_mode: 1

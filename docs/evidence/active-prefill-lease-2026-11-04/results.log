@@ -1,4 +1,0 @@
-STAGE native publication
-STAGE native demotion with historical lease
-STAGE historical lease release/refund
-PASS active4/16 snapshot all6addresses activeepoch vs preferred0; historical native owner retained acrossdemotion thenrefunded

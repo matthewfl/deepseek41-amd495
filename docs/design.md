@@ -7,7 +7,7 @@ available memory. The central idea is to keep a usable version of every expert
 resident, spend additional memory on better versions of the experts that matter
 most to the current workload, and improve those choices over time.
 
-This document describes the system's design. [STATUS.md](STATUS.md) records the
+This document describes the system's design. [performance handoff](performance-handoff.md) records the
 implemented behavior, qualified normal-policy 64K throughput and the limits of
 the current evidence. Performance and lifecycle results are separate: a fast
 kernel does not qualify a server, and functional qualification does not establish
@@ -99,7 +99,7 @@ resident coverage where memory permits → HTTP serving → observation and back
 The launcher connects this preparation workflow to native startup. Its prepared
 official-checkpoint output has completed a cold 64K request and a serial
 continuation; current-build and other lifecycle qualifications are recorded
-separately in [STATUS.md](STATUS.md). The explicit
+separately in [performance handoff](performance-handoff.md). The explicit
 prepared-model import remains a compatibility path, not the final user interface.
 
 ## Precision is a policy, not a global conversion
@@ -336,7 +336,7 @@ valid model state may be published as a resumable checkpoint: causal prefill
 pruning and MTP feature tails must be accounted for. Async spill and restore must
 not block unrelated decoding. Corrupt, incomplete or incompatible disk entries
 are safe misses, and power-loss durability is best effort. Implementation and
-qualification status is tracked in `serving-fairness-cache-work.md`.
+qualification status is tracked in [serving acceptance](serving-acceptance.md).
 
 MTP is intended to improve decode by proposing tokens and verifying them with the
 main model. Its speedup depends on acceptance and verification cost, and must be
@@ -347,7 +347,7 @@ finishes. Speculation must not introduce a requirement to retain expert versions
 per sequence. MTP preparation and execution are connected. An actual cold 64K speculative
 request met both throughput targets after accepted-prefix commit eliminated
 redundant verification replay. Continued and concurrent MTP, and production memory
-sizing, retain separate qualification work recorded in [STATUS.md](STATUS.md).
+sizing, retain separate qualification work recorded in [performance handoff](performance-handoff.md).
 Allocating draft weights or observing acceptance alone
 does not establish a useful speedup.
 

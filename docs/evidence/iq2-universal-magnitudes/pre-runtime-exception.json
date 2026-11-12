@@ -1,7 +1,0 @@
-{
-  "recorded_before_GPU_execution": true,
-  "initial_zero_scratch_gate_PASS": false,
-  "candidate_sha256": "6c531205abcbcc6f609f57b4404fbfab8d38a44039a6b4debf7049e3843ceb1b",
-  "exception": "Permit the single4-byte spill with store/reload statically outside every CFGcycle; same encodedVGPR/LDS, at most8bytes/thread explicit scratch payload perCTA. Time it, do not assume free.",
-  "unchanged_gates": "All finite magnitude values/padding/guards and original complete GU F32/BF16/CPUdecode/FP64/immutables; >=1.25x bothsizes, positive bothABBArounds; no retry/sweep or production integration from a microcontrol."
-}

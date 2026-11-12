@@ -142,7 +142,7 @@ The adapter now propagates whether its caller actually requests logits;
 ID-only verification can use binary lookup, while full-logit callers preserve
 exact projection. This is covered by the rerun's decode-specific assertion.
 
-Small retained evidence: [native head benchmark](measurements/vocab-native-20261022.json)
-and [HTTP integration](measurements/vocab-http-20261022.json). Full HTTP receipts
+Small retained evidence: native head benchmark (archived: `docs/measurements/vocab-native-20261022.json`)
+and HTTP integration (archived: `docs/measurements/vocab-http-20261022.json`). Full HTTP receipts
 and gdb logs remain at `~/.cache/ds41-runs/vocab-integration-r2/`. This qualification
 uses short context; no updated 64K throughput or broad quality claim is made.

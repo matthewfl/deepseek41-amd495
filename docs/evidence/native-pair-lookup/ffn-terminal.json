@@ -1,6 +1,0 @@
-{
-  "normal": true,
-  "payload_files_unchanged": 288,
-  "no_pending_GPU_children": true,
-  "stop_reason": "q128 materiality gate failed; q341 not run"
-}

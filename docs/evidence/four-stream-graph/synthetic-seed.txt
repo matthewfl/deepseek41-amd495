@@ -1,6 +1,0 @@
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-[ds41-adaptive-ffn] typed whole-FFN GPU operator active; route weighting and shared combine owned here
-[ds41-vocab] exact_lanes=4
-COMPARE synthetic seed q4 vs four q1 nmse 0 maxabs 0
-PASS synthetic seed exact q4/fourq1 logits/state, exclusive pool pages, valid Engram history, active-cache refusal, drained release

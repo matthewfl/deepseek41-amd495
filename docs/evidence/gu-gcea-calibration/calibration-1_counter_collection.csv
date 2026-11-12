@@ -1,3 +1,0 @@
-"Correlation_Id","Dispatch_Id","Agent_Id","Queue_Id","Process_Id","Thread_Id","Grid_Size","Kernel_Id","Kernel_Name","Workgroup_Size","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Counter_Name","Counter_Value","Start_Timestamp","End_Timestamp"
-2,2,"Agent 1",1,350008,350008,163840,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",256,2048,0,16,0,128,"GCEA_ALWAYS_COUNT",151333938.000000,135823252131038,135823261070047
-2,2,"Agent 1",1,350008,350008,163840,1,"stream_read(HIP_vector_type<unsigned int, 4u> const*, unsigned long, unsigned long long*)",256,2048,0,16,0,128,"GCEA_SARB_BUSY",16793489.000000,135823252131038,135823261070047

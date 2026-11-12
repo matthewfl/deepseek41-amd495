@@ -45,6 +45,6 @@ suffixes still use gathered prefill; wall times above include that work and tool
 execution, rather than representing pure decode speed. No disk cache/swap or
 precision reduction was used to hide an expert-load wait.
 
-Machine-readable evidence: [soak report](report.json) and
-[pi coding report](pi/report.json). Raw server logs, pi events, edited workspace
+Machine-readable evidence: soak report (archived: `docs/evidence/serving-recovery-20261112/churn-operating-history-2/report.json`) and
+pi coding report (archived: `docs/evidence/serving-recovery-20261112/churn-operating-history-2/pi/report.json`). Raw server logs, pi events, edited workspace
 and sampled metrics are retained locally in this directory.

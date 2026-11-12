@@ -1,5 +1,0 @@
-"Kind","Agent_Id","Queue_Id","Stream_Id","Thread_Id","Dispatch_Id","Kernel_Id","Kernel_Name","Correlation_Id","Start_Timestamp","End_Timestamp","LDS_Block_Size","Scratch_Size","VGPR_Count","Accum_VGPR_Count","SGPR_Count","Workgroup_Size_X","Workgroup_Size_Y","Workgroup_Size_Z","Grid_Size_X","Grid_Size_Y","Grid_Size_Z"
-"KERNEL_DISPATCH","Agent 1",2,0,563181,1,6,"__amd_rocclr_copyBuffer",1,200065165458209,200065165462489,0,0,16,0,128,512,1,1,512,1,1
-"KERNEL_DISPATCH","Agent 1",2,0,563181,2,20,"mapping_probe(float*, short const*, int)",2,200065166268730,200065166276530,0,0,88,0,128,32,1,1,32,1,1
-"KERNEL_DISPATCH","Agent 1",2,0,563181,3,6,"__amd_rocclr_copyBuffer",3,200065166283290,200065166290650,0,0,16,0,128,512,1,1,512,1,1
-"KERNEL_DISPATCH","Agent 1",2,0,563181,4,19,"void operand_ring<16>(float*, short const*, int, int, int)",4,200065166603701,200065170168469,0,0,208,0,128,256,1,1,20480,1,1

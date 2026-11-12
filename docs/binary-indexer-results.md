@@ -163,9 +163,9 @@ Machine-local receipts and captures:
 Committed lab measurements and reproduction code:
 `~/llm-lab/records/indexer-binary-20261022/` and
 `~/llm-lab/experiments/indexer-binary/`. Small engine-side measurement summaries are retained in
-[full-server receipts](measurements/indexer64k-20261022.json),
-[real-input replay](measurements/indexer-real64k-wmma-final.json) and
-[component profile](measurements/indexer-real64k-wmma-profile.json).
+full-server receipts (archived: `docs/measurements/indexer64k-20261022.json`),
+real-input replay (archived: `docs/measurements/indexer-real64k-wmma-final.json`) and
+component profile (archived: `docs/measurements/indexer-real64k-wmma-profile.json`).
 
 ## What would be worth considering next
 

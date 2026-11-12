@@ -1,7 +1,0 @@
-{
-  "tests/runtime/screen_prefill_expert_mmq128.cu": "f0484df039f292fbf1d2fa36a40eaad79dd007bb51ca1591422f46b06e22fbdf",
-  "tests/runtime/build_prefill_expert_mmq128.py": "d72e9de0665a35c97124ac39379b95b0445cf3bbe231d77c4e47b4eed0db966a",
-  "/home/llm-server/.cache/ds41-runs/prefill-mmq128/fixture.o": "f5531143d0fc65caa14120e8ab8c3ce3985fe2792adf0164373d0a148d35977d",
-  "/home/llm-server/.cache/ds41-runs/prefill-mmq128/prefill-expert-mmq128": "4a6d34bc5780c4f36c99e31adb641614a093f3894658577ac85dd4c5372a2027",
-  "/home/llm-server/ds41-adaptive-runtime/build/server/runtime/deps/llama.cpp/ggml/src/ggml-hip/libggml-hip.so": "ad170a9bb84b00e88c3076c37079f2d0e34cacf72519971ff78a7e7aa572dee2"
-}

@@ -1,4 +1,0 @@
-{
-  "returncode": 0,
-  "original_failure": "Missing initial owner metric; preserve unavailable journal delta rather than assuming zero"
-}

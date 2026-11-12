@@ -1,7 +1,0 @@
-{
-  "all_36_K64_scale_groups_and_rows_quad_uniform": true,
-  "all_16_code_pairs_byte_exact": true,
-  "same_K16_order_and_72_half_LDS_stride": true,
-  "no_weight_reencoding_or_approximation": true,
-  "scope": "integer addressing/selectors only; FP32 association and BF16 result require unchanged emitted arithmetic and full independent GPU oracle"
-}

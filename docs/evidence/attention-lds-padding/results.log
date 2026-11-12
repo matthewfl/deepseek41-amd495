@@ -1,4 +1,0 @@
-ATTENTION_LDS q=512 history=65536 heads=64 raw=128 selected=512 pad_halfs=8 bitwise=1 finite=1 partial_tile_exact=1 rope_on_off=1 baseline_ms=13.493962 padded_ms=10.972209 speedup=1.2298
-ATTENTION_LDS q=512 history=131072 heads=64 raw=128 selected=512 pad_halfs=8 bitwise=1 finite=1 partial_tile_exact=1 rope_on_off=1 baseline_ms=14.078408 padded_ms=11.383867 speedup=1.2367
-ATTENTION_LDS q=2048 history=65536 heads=64 raw=128 selected=512 pad_halfs=8 bitwise=1 finite=1 partial_tile_exact=1 rope_on_off=1 baseline_ms=53.166433 padded_ms=42.950660 speedup=1.2378
-ATTENTION_LDS q=2048 history=131072 heads=64 raw=128 selected=512 pad_halfs=8 bitwise=1 finite=1 partial_tile_exact=1 rope_on_off=1 baseline_ms=55.726692 padded_ms=44.976693 speedup=1.2390

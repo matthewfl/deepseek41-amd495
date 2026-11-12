@@ -1,5 +1,0 @@
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-ALLOC baseline_scratch=1627790896 candidate_quant=410554368 candidate_projection_buffers=2365587456 weight_bytes=3822059520 policy=BF16_vs_Q8_changed
-line89 invalid argument
-timeout: the monitored command dumped core

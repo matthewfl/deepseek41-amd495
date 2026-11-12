@@ -1,4 +1,0 @@
-[ds41-prefill-cohort-plan] members=4 history=131072 member_rows=2048 generation_exclusive=1 full_capacity=401408 slots=4
-[ds41-physical-readmission] available=28376510464 previous_rows=512 rows=512 previous_capacity=18582474752 capacity=18582474752 future_nonworkspace=0 host_guard=8589934592 full_baseline_fit_at_decision=1
-[ds41-prefill-preflight] members=4 prefix=131071 selected_rows=2048 cap=2617647104 cache_hit=0 cpu_ms=4825.604
-[ds41-prefill-cohort] formed=1 members=4 prefixes=131071,131071,131071,131071 member_rows=2048 history=131072

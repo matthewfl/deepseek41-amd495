@@ -96,3 +96,6 @@ CPU checks load no model or GPU. Optional GPU fixtures and benchmarks are separa
 ## License
 
 Project code is licensed under Apache-2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundled components retain their own notices. Model weights are separate and follow the official checkpoint license.
+
+Historical raw captures and prototype probes are preserved in the
+[research archive](docs/archive.md); develop retains the full research tree.

@@ -1,8 +1,0 @@
-{
-  "scope": "aborted client lifecycle; no TPS/bound claim",
-  "reason": "stopping parent controller terminated child clients after52s",
-  "native_pid": 247913,
-  "active_requests_after": 0,
-  "server_total_requests": 9,
-  "earlier_single128k_and_four16k_results_valid": true
-}

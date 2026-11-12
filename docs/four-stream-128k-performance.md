@@ -28,7 +28,7 @@ the fixture's two matching layers; mapped buckets reduce eight changing graph
 families to two over the stable interval. The 128K exact direct-paged indexer
 screen is approximately 7–9 times faster than generic mapped scoring, with
 bit-identical scores. These are component observations, not whole-server gains.
-See [component evidence and limits](four-stream-graph-screen.md).
+See component evidence and limits (archived: `docs/four-stream-graph-screen.md`).
 
 Replay requires both a resident-weight lease and an admitted scratch arena.
 Enabling its environment flag alone does not create either. The new AR startup
@@ -82,7 +82,7 @@ cached tokens and computed one fresh token per stream, returning 256 outputs eac
 Its result was **23.034 aggregate sustained tokens/s**, about **5.76 per stream**.
 There were 255 native four-row rounds and 44 sampled four-active decode states.
 The required gain is still **1.737 times**; this does not achieve 40 tokens/s.
-[Compact measurement receipt](evidence/four-stream-128k/first-ar.json).
+Compact measurement receipt (archived: `docs/evidence/four-stream-128k/first-ar.json`).
 
 | Current synchronized four-row round | Mean time |
 | --- | ---: |
@@ -109,7 +109,7 @@ throughput. No incomplete or short response was omitted from either cohort.
 No replay fallback, expert demand wait or process swap was recorded. Actual
 captures/replays and direct-paged dispatch increased. The isolated FFN alternatives
 were slower, with the current path near its payload bandwidth floor; those
-microbenchmarks are [documented separately](evidence/four-stream-ffn-2026-11-04/README.md)
+microbenchmarks are documented separately (archived: `docs/evidence/four-stream-ffn-2026-11-04/README.md`)
 and are not substituted for a component attribution of this serving run.
 
 The installed SDK lacked its attach helper. A temporary local overlay supplied
@@ -146,7 +146,7 @@ a presumed fourfold duplicate weight read is not an established defect.
 Current experiments use small correctness-checked kernel fixtures before another
 full model load. The previous ten-minute benchmark cap is lifted for this work;
 long runs are allowed when necessary, with bounded tests used to reject poor
-ideas promptly. [Diagnostic details](four-stream-graph-screen.md).
+ideas promptly. Diagnostic details (archived: `docs/four-stream-graph-screen.md`).
 
 ## Integration checkpoint: component work, not a new serving result
 
@@ -200,7 +200,7 @@ trial; an environment flag cannot substitute for that evidence.
 Several alternatives have been rejected promptly in bounded tests. MXFP8
 reduction/row scheduling and grouped scalar expert kernels did not help. A naive
 twelve-column MXFP8 kernel also loses on the large projections; its exact
-[diagnostic and results](evidence/mxfp8-cohort-2026-11-04/README.md) remain available.
+diagnostic and results (archived: `docs/evidence/mxfp8-cohort-2026-11-04/README.md`) remain available.
 Wider batching therefore needs a measured projection strategy as well as correct
 transactions. No component timing or speculative maximum output count is being
 reported as achieved serving TPS. The latest verified four-stream result remains
@@ -217,7 +217,7 @@ held approximately 1.41 GiB of shared-library symbols. The retry uses the same
 same executable with shared symbols deferred until a failure, and
 requires full expert residency plus successful physical readmission before
 starting the long prompts. The host guard remains 8 GiB. See the
-[startup receipt](evidence/four-stream-128k/cohort-v1-startup.json).
+startup receipt (archived: `docs/evidence/four-stream-128k/cohort-v1-startup.json`).
 
 Cancelling the benchmark parent did not cancel its already-spawned client. That
 client was explicitly terminated; the native server was then stopped because
@@ -254,10 +254,10 @@ The packing-based grouped-attention prototype is retained on experimental
 commit `93cd222` rather than enabled in production. Its captured, packing-
 inclusive two-layer 128K pipeline takes 1.631 ms against 1.108 ms for the
 existing path, despite correctness passing. See the
-[attention rejection](evidence/four-stream-graph/cohort-depth-attention.md).
+attention rejection (archived: `docs/evidence/four-stream-graph/cohort-depth-attention.md`).
 The existing integer-MMQ16 FFN also regresses on realistic four-stream expert
 reuse: 6.196 ms against 4.244 ms. See the
-[FFN rejection](evidence/triple-expert-mmq16-2026-11-04/README.md).
+FFN rejection (archived: `docs/evidence/triple-expert-mmq16-2026-11-04/README.md`).
 The optional HILO projection implementation is off pending its allocation and
 model-quality gates. No new end-to-end throughput is established by these tests.
 
@@ -301,7 +301,7 @@ upper bound of 4,553,725 bytes. Three integrated GPU regressions pass in
 2.64 seconds, including exact writable outputs/journals above the old limit
 and single-execution fallback at 32,769 nodes. Each replay-qualified startup
 family now checks this topology prerequisite. See the
-[replay-bound evidence](evidence/four-stream-graph/cohort-eager-bound.md).
+replay-bound evidence (archived: `docs/evidence/four-stream-graph/cohort-eager-bound.md`).
 This is not evidence of full-model captured HIP-node counts or throughput.
 
 
@@ -447,7 +447,7 @@ native and sampled FP64 references (NMSE at most 8.03e-12). Captured q9–12
 component gains range from 1.11x to 1.61x; q8 shared-down and Engram retain
 native execution because they regress. Integrated admission/receipt/allocation
 tests pass in 0.11 seconds. These are component results, not serving TPS. See
-[the full width evidence](evidence/four-stream-graph/hilo-widths-8-12.json).
+the full width evidence (archived: `docs/evidence/four-stream-graph/hilo-widths-8-12.json`).
 
 ### Integrated verification before v7 (2026-11-04)
 

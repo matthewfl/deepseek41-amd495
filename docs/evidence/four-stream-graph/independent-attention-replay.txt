@@ -1,6 +1,0 @@
-ggml_cuda_init: found 1 ROCm devices (Total VRAM: 163840 MiB):
-  Device 0: AMD Radeon 8065S, gfx1151 (0x1151), VMM: no, Wave Size: 32, VRAM: 163840 MiB
-[cuda-admitted-arena] graphs=1 transient=1265664 retained=0 admitted_backing=8388608 physical=0
-[cuda-admitted-arena] materialized_backing=8388608 cap=8388608 graphs=1
-[cuda-eager-replay-summary] device=0 captures=1 replays=4 warmups=1 evictions=1 key_misses=1 fallbacks=0 scope_eligible=6 graph_nodes=1 last_fallback=none last_eviction=range_invalidated hip_nodes_last=3 hip_nodes_max=3 hip_nodes_current=0 hip_nodes_peak=3 live_execs_current=0 live_execs_peak=1 signature_bytes_current=0 signature_bytes_peak=2612 signature_capacity_current=0 signature_capacity_peak=2612 evicted_signatures_lru=0 evicted_execs_lru=0 evicted_signatures_range=1 evicted_execs_range=1 evicted_signatures_arena=0 evicted_execs_arena=0 evicted_signatures_provider=0 evicted_execs_provider=0 evicted_signatures_other=0 evicted_execs_other=0
-independent-attention captures=1 replays=4 fallbacks=0 exact=1 dynamic_query_map_mask_topk=1

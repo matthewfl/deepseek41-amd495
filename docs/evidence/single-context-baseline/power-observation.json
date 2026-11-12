@@ -1,8 +1,0 @@
-{
-  "observed_utc": "2026-11-04T23:43:13.628658+00:00",
-  "phase": "single128k_in_progress",
-  "returncode": 0,
-  "power_profile": "balanced",
-  "stderr": "",
-  "scope": "read-only observation; no settings changed"
-}

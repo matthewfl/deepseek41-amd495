@@ -1,8 +1,0 @@
-HIST kind=0 experts=24 count1=0 count2=0 count3=24
-RESULT kind=compact experts=24 count1=0 count2=0 count3=24 baseline_ms=4.417442 fixed_three_ms=2.955881 speedup=1.494 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=238878720
-HIST kind=1 experts=24 count1=0 count2=0 count3=24
-RESULT kind=mixed experts=24 count1=0 count2=0 count3=24 baseline_ms=4.654920 fixed_three_ms=3.347760 speedup=1.390 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=256573440
-HIST kind=2 experts=48 count1=32 count2=8 count3=8
-RESULT kind=mixed experts=48 count1=32 count2=8 count3=8 baseline_ms=4.932160 fixed_three_ms=4.651641 speedup=1.060 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=495452160
-HIST kind=3 experts=24 count1=0 count2=0 count3=24
-RESULT kind=native experts=24 count1=0 count2=0 count3=24 baseline_ms=9.324880 fixed_three_ms=9.406001 speedup=0.991 bitexact_baseline=1 bitexact_q1=1 invalid_route_exact=1 disjoint_ownership=1 unique_payload_bytes=451215360

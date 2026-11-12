@@ -1,8 +1,0 @@
-{
-  "group_segment_fixed_size": 61484,
-  "private_segment_fixed_size": 0,
-  "sgpr_count": 54,
-  "sgpr_spill_count": 0,
-  "vgpr_count": 191,
-  "vgpr_spill_count": 0
-}

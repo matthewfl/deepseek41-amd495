@@ -1,4 +1,0 @@
-q,case,trial,compact_routes,native_routes,payload_MB,pipeline_ms,wmma_ms,effective_pipeline_GBs,effective_wmma_GBs,checksum_exact
-4,compact,0,24,0,238.878720,1.364977,11.876018,175.006,20.114,1
-4,compact,1,24,0,238.878720,1.352288,11.931077,176.648,20.022,1
-4,compact,2,24,0,238.878720,1.366752,11.852819,174.778,20.154,1

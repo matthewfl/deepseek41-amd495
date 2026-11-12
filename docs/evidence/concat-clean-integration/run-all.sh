@@ -1,6 +1,0 @@
-set -eu
-bash /home/llm-server/.cache/ds41-runs/concat-clean-integration/run.sh
-export LD_LIBRARY_PATH=/home/llm-server/ds41-benchmarks/prefill1000/four128k-ring-spans-marker-profile-v1/runtime:/home/llm-server/.cache/ds41-sdk-attach-7.14/lib:/opt/rocm/lib
-export LUCE_HIP_NO_AUTO_UMA=1
-gdb --batch --return-child-result -ex 'set pagination off' -ex 'set print thread-events off' -ex 'set auto-solib-add off' -ex run --args /home/llm-server/.cache/ds41-runs/concat-clean-integration/check-concat-fallbacks > /home/llm-server/.cache/ds41-runs/concat-clean-integration/fallback-off.log 2>&1
-LD_PRELOAD=/home/llm-server/.cache/ds41-runs/concat-clean-integration/libconcat-control.so gdb --batch --return-child-result -ex 'set pagination off' -ex 'set print thread-events off' -ex 'set auto-solib-add off' -ex run --args /usr/bin/python3 /home/llm-server/.cache/ds41-sdk-attach-7.14/bin/rocprofv3 --rocm-root /home/llm-server/.cache/ds41-sdk-attach-7.14 --kernel-trace --disable-signal-handlers true --output-format csv --output-directory /home/llm-server/.cache/ds41-runs/concat-clean-integration/typed-trace --output-file typed -- /home/llm-server/.cache/ds41-runs/concat-clean-integration/check-concat-fallbacks > /home/llm-server/.cache/ds41-runs/concat-clean-integration/fallback-on.log 2>&1

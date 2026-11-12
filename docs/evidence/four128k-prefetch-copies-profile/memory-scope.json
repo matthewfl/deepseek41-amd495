@@ -1,9 +1,0 @@
-{
-  "sample_count": 1052,
-  "workspace_physical_peak_bytes": 12619968512,
-  "workspace_capacity_bytes": 18520293376,
-  "optional_physical_peak_bytes": 3778928640,
-  "kv_reported_bytes": 5158993920,
-  "process_swap_peak_bytes": 0,
-  "scope": "sampled telemetry maxima, different lifetimes; not per-stage live allocation or sum of disjoint owners"
-}

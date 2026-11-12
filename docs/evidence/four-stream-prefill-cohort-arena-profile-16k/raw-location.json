@@ -1,9 +1,0 @@
-{
-  "directory": "/home/llm-server/ds41-benchmarks/prefill1600/cohort2048-arena-profile-v1",
-  "runtime_code": "99a90b1",
-  "launch_checkout": "2171e55c21fe687c8f1fa84e75e153a43dff4a27",
-  "raw_traces": [
-    "sdk/cohort-prefill16k4_kernel_trace.csv",
-    "sdk/cohort-prefill16k4_hip_api_trace.csv"
-  ]
-}

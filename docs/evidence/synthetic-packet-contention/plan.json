@@ -1,9 +1,0 @@
-{
-  "scope": "Narrow synthetic mixed-issue contention; NOT faithful production decoder or roof",
-  "binary": "/home/llm-server/.cache/ds41-runs/raw-wmma-mixed-instructions/probe",
-  "sha256": "18ba152fa843818c40344f8d11000dceff9d71f2dfabf9408ca9a513e76b82a8",
-  "window_ms": 300,
-  "warmup_ms": 1000,
-  "gpu_lock": "/home/llm-server/.cache/ds41-gpu.lock",
-  "no_production_source_change": true
-}

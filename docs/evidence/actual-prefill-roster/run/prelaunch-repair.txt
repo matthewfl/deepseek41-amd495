@@ -1,2 +1,0 @@
-First controller attempt exited before server launch: CPU library is in ggml/src, not ggml/src/ggml-cpu. Corrected path; partial private runtime copy replaced before any GPU/model process.
-Second attempt also exited before model/GPU: copyfile lost executable mode. Use copy2 to preserve mode.

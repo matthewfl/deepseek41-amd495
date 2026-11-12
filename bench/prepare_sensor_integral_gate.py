@@ -1,8 +1,0 @@
-#!/usr/bin/env python3
-import pathlib,subprocess,json,fcntl,hashlib,os
-repo=pathlib.Path(__file__).resolve().parents[1];old=pathlib.Path.home()/'.cache/ds41-runs/cache-request-domain-source';out=pathlib.Path.home()/'.cache/ds41-runs/sensor-integral-pulse-v1';out.mkdir(exist_ok=True);sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();prefix=(repo/'bench/cache_request_domain_probe.cu').read_text().split('int main(',1)[0];assert prefix==(old/'probe.cu').read_text().split('int main(',1)[0];(out/'probe.cu').write_text(prefix+(repo/'bench/dram_sensor_pulse_main.inc').read_text());cmd=['/opt/rocm/bin/hipcc','-O3','-std=c++17','--offload-arch=gfx1151','--save-temps',str(out/'probe.cu'),'-o',str(out/'probe')]
-with (pathlib.Path.home()/'.cache/ds41-gpu.lock').open('a') as lock:
- fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
- with(out/'build.log').open('w') as log:subprocess.run(cmd,cwd=out,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120,env=dict(os.environ,MAX_JOBS='32',CMAKE_BUILD_PARALLEL_LEVEL='32'))
-for name,path in [('baseline',old/'probe-hip-amdgcn-amd-amdhsa-gfx1151.out'),('candidate',out/'probe-hip-amdgcn-amd-amdhsa-gfx1151.out')]:subprocess.run(['/opt/rocm/llvm/bin/llvm-objcopy','--dump-section',f'.text={out/name}.text',str(path)],check=True)
-assert (out/'baseline.text').read_bytes()==(out/'candidate.text').read_bytes();plan={'compile':cmd,'binary_sha256':sha(out/'probe'),'source_sha256':sha(out/'probe.cu'),'device_text_sha256':sha(out/'candidate.text'),'device_text_equal':True,'GPU_executed':False};(out/'plan.json').write_text(json.dumps(plan,indent=2)+'\n');print(json.dumps(plan))

@@ -2,7 +2,7 @@
 
 Performance optimization resumed on 10 November 2026. The current target is
 1000 aggregate fresh prefill TPS for four 128K streams, with profile-driven
-selection of changes. See the [active measurement and decision record](profile-driven-prefill-2026-11-10.md).
+selection of changes. See the active measurement and decision record (archived: `docs/profile-driven-prefill-2026-11-10.md`).
 Vision work has been implemented and merged; its manual service configuration
 is separate from the four-stream text benchmark.
 
@@ -25,10 +25,10 @@ replay and the qualified compact cached-selector decoder. The last phase was
 primarily measurement and rejection of candidates, not new production speedups.
 The default configuration has not been changed to enable rejected experiments.
 
-The [10 November profile receipt](evidence/current-four128k-20261110/README.md)
+The 10 November profile receipt (archived: `docs/evidence/current-four128k-20261110/README.md`)
 is authoritative for the latest component breakdown; the
-[previous profile report](current-four-stream-profile.md) preserves earlier attribution. The [stage ledger](prefill-stage-ledger.md)
-records the broader investigation. The [November 6 stop record](status-at-pause-2026-11-06.md)
+[previous profile report](current-four-stream-profile.md) preserves earlier attribution. The stage ledger (archived: `docs/prefill-stage-ledger.md`)
+records the broader investigation. The November 6 stop record (archived: `docs/status-at-pause-2026-11-06.md`)
 preserves the state before repository cleanup; its old worktree paths are historical.
 
 ## Where time goes
@@ -104,7 +104,7 @@ performed. Its source is archived at commit `fe0a18ac`, former branch
 `bench/current-prep-packet`. Independent ABI/runner review remains unfinished.
 The old vendor fixture's native kernel differs from the current module, so it
 cannot silently substitute for the baseline. Recovery instructions are in the
-[cleanup record](repository-cleanup-2026-11-09.md).
+cleanup record (archived: `docs/repository-cleanup-2026-11-09.md`).
 
 If performance work resumes:
 
@@ -143,7 +143,7 @@ or new untraced headline TPS result.
   closed; do not rediscover them from their older, weaker receipts.
 
 The user completed the read-only UMC visibility probe: four endpoint MSRs are
-readable and zero. The next [documented-control response test](design/umc-response-capability-probe.md)
+readable and zero. The next documented-control response test (archived: `docs/design/umc-response-capability-probe.md`)
 is prepared, reviewed and has 14 passing mocked failure/restoration tests.
 The user has been notified to run its root command; **GPU tests are held quiet
 until that receipt arrives**. No MSR counter programming has been performed by
@@ -155,7 +155,7 @@ remains active and unmet; do not send a completion notification.
 ## Counter blocker resolved
 
 The user ran the response command. All16 counters responded; restoration and
-write-journal audits pass. See [the reviewed receipt](evidence/umc-response-capability/README.md).
+write-journal audits pass. See the reviewed receipt (archived: `docs/evidence/umc-response-capability/README.md`).
 The prior missing-response blocker is resolved. The next work is to prepare and
 qualify one combined GPU known-traffic calibration/current-stage suite; its GPU
 code must run unprivileged, even though the counter coordinator needs root.
@@ -164,7 +164,7 @@ No physical-bandwidth or new engine-TPS claim follows from response alone.
 ## Combined counter suite ready
 
 All GPU children have now passed unprivileged GDB/protocol/full numerical
-qualification. The [reviewed one-command root suite](evidence/umc-calibrated-profile-plan/README.md)
+qualification. The reviewed one-command root suite (archived: `docs/evidence/umc-calibrated-profile-plan/README.md`)
 combines known-traffic calibration, paired actual expert-storage backings and
 current dense graph/GEMM controls. Its frozen plan has six children/25 windows;
 all42 CPU tests pass. The user is being notified to run it. GPU work stays quiet

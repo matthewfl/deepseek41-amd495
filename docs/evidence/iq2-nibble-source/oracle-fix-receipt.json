@@ -1,8 +1,0 @@
-{
-  "device_text_identical": true,
-  "bytes": 4970352,
-  "old_sha256": "7e7c84bbc56b8699dd0cbb8427cf23690dab63f2fc6fc1308d385ef58698e916",
-  "fixed_sha256": "7e7c84bbc56b8699dd0cbb8427cf23690dab63f2fc6fc1308d385ef58698e916",
-  "scope": "host inverse-scale oracle raw F16 bits only; no GPU execution",
-  "compile_session": 22474
-}

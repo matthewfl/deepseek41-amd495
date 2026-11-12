@@ -1,3 +1,0 @@
-   [32mINFO[0m 7da4302
-[33mWARNING[0m [33mUnhandled import error: No module named 'amdsmi'[0m
-  [31mERROR[0m [31mFailed to import the amdsmi Python library.[0m

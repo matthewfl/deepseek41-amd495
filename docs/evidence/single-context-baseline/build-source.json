@@ -1,6 +1,0 @@
-{
-  "runtime_code_commit": "99a90b1",
-  "snapshot_checkout": "74938da539c6fefd8e733b76070740b17aef6df6",
-  "build_exitcode": 0,
-  "scope": "paired shared-arena build, later changes bench/docs only"
-}

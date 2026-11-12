@@ -21,7 +21,7 @@ four-row target decode batches at 10.264 aggregate tokens/s. It does not qualify
 four-slot MTP or a per-stream throughput floor for arbitrary prompts. Current
 64K TPS figures are for one active request with two slots configured. Concurrent
 cold/continued HTTP screens, two actual decoders, cancellation followed by a new
-request and strict shutdown have separate passing evidence in [STATUS.md](STATUS.md).
+request and strict shutdown have separate passing evidence in STATUS.md (archived: `docs/STATUS.md`).
 Those screens do not establish a fixed throughput floor per concurrent stream.
 
 ## Request and execution ownership
@@ -60,10 +60,10 @@ python tools/qualify_concurrency.py --context-tokens 1024 --deadline 120 \
 
 The qualifier checks separate markers, prefix accounting, complete responses and
 observed concurrency. The continuation must restore each conversation's own state;
-it is not a cold-prefill benchmark. See [the acceptance runbook](concurrent-serving-acceptance.md)
+it is not a cold-prefill benchmark. See the acceptance runbook (archived: `docs/concurrent-serving-acceptance.md`)
 for the behavioral contract and longer-context procedure. Tests and benchmarks
 use the shared GPU lock; do not overlap them with another GPU owner.
 
-The original implementation plan, preserved in the [development archive](archive/README.md), records the
+The original implementation plan, preserved in the development archive (archived: `docs/archive/README.md`), records the
 milestones and earlier failures. Its historical guards and pending statements do
 not describe the current implementation.

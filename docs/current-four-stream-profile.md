@@ -1,7 +1,7 @@
 # Current four-stream 128K profile
 
 **Historical completed profile, 6 November 2026.** Performance work resumed on
-10 November with a fresh capture; see the [active profiling record](profile-driven-prefill-2026-11-10.md).
+10 November with a fresh capture; see the active profiling record (archived: `docs/profile-driven-prefill-2026-11-10.md`).
 The data below remain the previous qualified observations until the new run is finalized.
 
 The 1000 aggregate prefill tokens/s goal remains unmet. The latest validated
@@ -52,7 +52,7 @@ The dense census closes to all 87647 GEMMs: query expansion Q_B 55.724 s,
 output-B 52.592 s, eight-group output-A 46.943 s, true-F32 HC dots 35.972 s,
 shared gate/up 26.471 s, Engram projections 20.646 s and shared down 12.068 s.
 Remaining dense roles and the 16 unresolved tiny calls are preserved in the
-[census](evidence/current-selector-dense-role-census/README.md).
+census (archived: `docs/evidence/current-selector-dense-role-census/README.md`).
 
 ## Representative current expert-kernel measurements
 
@@ -72,7 +72,7 @@ GCEA counter dispatch; rates are not normalized using another pass's duration.
 GCEA request bytes are not independently proven physical DDR bytes. These rows
 come from separate instrumented executions, so they do not form one measured
 201.7 ms critical path. Source-derived logical traffic is a separate domain.
-The [compact-GU receipt](evidence/current-hist-selector-gu-counters/README.md)
+The compact-GU receipt (archived: `docs/evidence/current-hist-selector-gu-counters/README.md`)
 preserves useful versus issued work and the balanced-route comparison.
 The lower native rates motivate a matched rocBLAS control: the earlier complete
 native-vendor comparison used hipBLASLt, while existing pure-BF16 controls found
@@ -100,10 +100,10 @@ by only 1.051x at 128 routes/expert and 1.077x at 341. The three original mixed
 rosters measured 1.009x, 1.019x and 0.998x. It fails the predeclared 1.20x gate
 and is not integrated. This is an empirical result, unlike the earlier scalar
 compile rejection and packed source estimate. See the
-[complete qualification](evidence/native-packed-bf16-qualified/README.md).
+complete qualification (archived: `docs/evidence/native-packed-bf16-qualified/README.md`).
 
 The next architecture discriminator is a standalone IREE-compiled Q_B GEMM.
-The [source gate](evidence/iree-qb-compile-first/source-gate.md) identifies explicit
+The source gate (archived: `docs/evidence/iree-qb-compile-first/source-gate.md`) identifies explicit
 gfx1151 BF16 WMMA support and software-pipeline/tuning interfaces. One exact-layout
 compile has preserved BF16 operands, F32 accumulation and canonical BF16 output
 rounding in one fused dispatch, with actual gfx1151 WMMA instructions and no
@@ -116,19 +116,19 @@ measured 11.799 ms (14.560 TFLOP/s), versus rocBLAS at 7.097 ms
 (speedups 0.603x and 0.600x), failing the 1.20x component gate. It is not
 integrated. This rejects this default configuration, not all IREE tuning or
 compiler backends.
-See the [compile evidence](evidence/iree-qb-compile-first/compile-gate.json). No engine port,
+See the compile evidence (archived: `docs/evidence/iree-qb-compile-first/compile-gate.json`). No engine port,
 throughput gain or general IQ2 decoder fusion is established. Q_B alone is too
 small to close the system gap; this probes whether a different compiler can
 supply a useful matrix operand-delivery engine for broader subsequent work.
 
-The subsequent [instruction-trace analysis](evidence/iree-qb-phase-decision/README.md)
+The subsequent instruction-trace analysis (archived: `docs/evidence/iree-qb-phase-decision/README.md`)
 closes this default compiler control. All 204 observed waves are complete. Long
 K-stage frontiers are real, but the leading operand packet already has substantial
 in-wave prefetch lead; the faster retained rocBLAS trace has less. Extra barriers
 do not establish a safe fix, and raw trace ticks do not establish whole-device
 idle time. No tuning sweep follows. The next evidence review returns to routed
 FFN using retained late-context route histograms and existing stage counters.
-The [retained full-cohort census](evidence/retained-route-census-provenance/README.md)
+The retained full-cohort census (archived: `docs/evidence/retained-route-census-provenance/README.md`)
 provides one four-member 8192-token case with 49152 routes and only 4.75%
 issued-row padding. It is suitable for a current-kernel synthetic-input probe,
 not an exact replay or a census of the latest full-server run. Original per-token
@@ -143,10 +143,10 @@ not the next step.
 
 ## Evidence and limits
 
-- [Execution, runtime identity and pressure history](evidence/current-selector-full-profile-completed/README.md).
-- [Current correlated stage/family attribution](evidence/current-selector-full-profile-attribution/README.md).
-- [Work and logical-byte accounting limits](evidence/current-profile-work-accounting/README.md).
-- [Direct BF16 source proof](evidence/native-direct-bf16-source-gate/README.md).
+- Execution, runtime identity and pressure history (archived: `docs/evidence/current-selector-full-profile-completed/README.md`).
+- Current correlated stage/family attribution (archived: `docs/evidence/current-selector-full-profile-attribution/README.md`).
+- Work and logical-byte accounting limits (archived: `docs/evidence/current-profile-work-accounting/README.md`).
+- Direct BF16 source proof (archived: `docs/evidence/native-direct-bf16-source-gate/README.md`).
 
 The trace does not export every matrix argument, route count, expert format or
 valid KV-load count. Logical bytes are not measured DDR traffic. Unknown work

@@ -1,8 +1,0 @@
-/home/llm-server/ds41-output-a-strided/bench/attention_union_lt_bound.cpp:19:97: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
-   19 | struct Buf{void*p=nullptr;size_t bytes;Buf(size_t n):bytes(n){HIP(hipMalloc(&p,n));}~Buf(){if(p)hipFree(p);}};
-      |                                                                                                 ^~~~~~~~~~
-1 warning generated when compiling for gfx1151.
-/home/llm-server/ds41-output-a-strided/bench/attention_union_lt_bound.cpp:19:97: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
-   19 | struct Buf{void*p=nullptr;size_t bytes;Buf(size_t n):bytes(n){HIP(hipMalloc(&p,n));}~Buf(){if(p)hipFree(p);}};
-      |                                                                                                 ^~~~~~~~~~
-1 warning generated when compiling for host.
