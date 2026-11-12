@@ -143,10 +143,11 @@ switch retains that scalar reference/fallback for numerical qualification.
 
 ## Resident fallbacks and asynchronous upgrades
 
-Under normal conditions there should be a runnable resident version of **every**
-expert. Compact versions establish baseline coverage where available memory permits. The
-remaining dynamically available memory holds higher-quality versions selected by observed usage,
-recency, measured approximation error, and loading cost.
+Serving requires a runnable resident version of **every** expert. Startup
+admits complete compact fallback coverage together with the required execution
+owners. It must not silently accept partial coverage and rely on demand loads.
+The remaining dynamically available memory holds higher-quality versions
+selected by observed usage, recency, measured approximation error and loading cost.
 
 At each expert invocation, execution selects the best complete version currently
 resident in RAM. Selection is local to that invocation; a sequence does not retain
@@ -216,8 +217,8 @@ accounting view rather than requiring the user to fill in a fixed budget:
 Actual tensor and cache sizes populate this view. The server uses spare capacity
 for better resident experts, grows when host conditions permit, and shrinks when
 other programs need memory. An initial configuration hint does not replace this
-feedback loop. Report when full baseline coverage is unavailable so slow demand
-loads are understandable.
+feedback loop. The resident fallback set is a protected memory floor, not an
+optional cache. Publish its coverage and expert disk-wait counters in metrics.
 
 Inference-critical resident buffers should be pinned through explicit resource
 owners so they cannot silently migrate to swap. Pinning must be verified and
@@ -234,16 +235,14 @@ room before starting an upgrade; allocating first and discovering pressure later
 is not a sound policy. Reclamation becomes effective only once the last user and
 GPU operation have released the old allocation.
 
-Under severe pressure, fully unloading an expert is an emergency option. Victims
-should be rarely used and not recently used, based on the actual workload. This
-explicitly gives up normal resident-coverage guarantees. If an unloaded expert
-is subsequently routed, the server loads a runnable version from NVMe and lets
-the affected request wait. A missing resident expert is not a reason to reject
-the request or skip the computation; this exceptional request is simply slower.
-Demand loads take priority over optional promotions, and concurrent requests for
-the same missing expert should share the load. Recovery and disk stalls must be
-visible. Genuine I/O corruption or device failure still needs an explicit error
-path; low residency by itself is a latency condition.
+Severe pressure must not unload the last runnable version of an expert.
+Release optional versions and shrink temporary workspaces at safe boundaries;
+reduce legal text chunk sizes or defer for memory when necessary. Never turn
+memory pressure into a foreground expert read from NVMe. A higher-precision
+copy can be absent, but its resident fallback remains runnable throughout
+loading, publication and retirement. Engram reads remain a separate disk-backed
+operation. The [live churn regression](expert-churn-test.md) enforces complete
+fallback coverage, zero expert disk waits and an interactive decode TPS floor.
 
 ## Engram access is a separate disk path
 

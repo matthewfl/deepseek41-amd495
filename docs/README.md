@@ -1,5 +1,6 @@
 # Documentation
 
+- [Live expert churn](expert-churn-test.md): seeded precision demotions, real pi coding and TPS/no-expert-wait gates.
 - [User service](systemd.md): manual `ds41-server` lifecycle and journal commands.
 - [Disk cleanup](disk-cleanup-2026-11-10.md): retained models, removed copies and recovered space.
 
