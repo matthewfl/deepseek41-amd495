@@ -443,7 +443,7 @@ void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &b
 
 static void deepseek_thinking_levels() {
     ServerConfig config;config.arch="deepseek41";
-    for(const auto &[effort,budget]:std::vector<std::pair<std::string,int>>{{"low",50},{"high",75},{"max",100}}) {
+    for(const auto &[effort,budget]:std::vector<std::pair<std::string,int>>{{"low",50},{"high",75},{"max",100},{"1",1},{"37",37},{"100",100}}) {
         for(bool nested:{false,true}) {
             ParsedRequest req;req.max_output=32768;
             json body=nested?json{{"reasoning",{{"effort",effort}}}}:json{{"reasoning_effort",effort}};
@@ -461,6 +461,21 @@ static void deepseek_thinking_levels() {
     ParsedRequest enabled;enabled.max_output=32768;
     apply_request_reasoning(json{{"thinking",{{"type","enabled"},{"budget_tokens",256}}}},config,enabled);
     assert(enabled.thinking_enabled && enabled.reasoning_effort=="high" && enabled.per_req_phase1_cap==256);
+    for (const json &bad : std::vector<json>{
+        {{"reasoning_effort","typo"}},{{"reasoning_effort","0"}},{{"reasoning_effort","101"}},
+        {{"reasoning_effort",true}},{{"reasoning","high"}},
+        {{"thinking",{{"type","typo"}}}},{{"thinking",{{"budget_tokens",-1}}}},
+        {{"thinking",{{"budget_tokens",4294967296ull}}}},{{"thinking",{{"reply_budget","bad"}}}}}) {
+        bool rejected=false;try {ParsedRequest req;req.max_output=32768;apply_request_reasoning(bad,config,req);}
+        catch(const std::exception &) {rejected=true;} assert(rejected);
+    }
+    for(const json &body:std::vector<json>{{{"reasoning_effort",nullptr}},{{"reasoning",nullptr}},{{"thinking",nullptr}}}) {
+        ParsedRequest req;req.max_output=32768;apply_request_reasoning(body,config,req);
+        assert(!req.thinking_enabled);
+    }
+    for(bool value:{false,true}) {ParsedRequest req;req.max_output=32768;
+        apply_request_reasoning(json{{"thinking",value}},config,req);
+        assert(req.thinking_enabled==value && req.thinking_opt_in==value);}
     std::fprintf(stderr,"PASS DS41 low/high/max reasoning resolution and model-facing numeric prompt budgets; none and explicit thinking budget\n");
 }
 

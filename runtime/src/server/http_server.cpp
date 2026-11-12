@@ -2090,6 +2090,11 @@ json build_props_body(const ServerConfig & config,
             {"supported",         reasoning_supported},
             {"default",           nullptr},
             {"supported_efforts", reasoning_efforts},
+            {"native_effort_range", config.arch=="deepseek41"
+                ? json{{"min",1},{"max",100},{"encoding","string"}} : json(nullptr)},
+            {"effort_aliases", config.arch=="deepseek41"
+                ? json{{"minimal","low"},{"medium","high"},{"xhigh","high"},{"x-high","max"}}
+                : json(nullptr)},
         }},
         // `model_card`: 1:1 with the on-disk sidecar JSON when one was
         // loaded; null when family fallback or hard fallback was used.
@@ -3930,6 +3935,15 @@ void apply_request_reasoning(
     req.preserve_thinking = -1;
 
     auto apply_reasoning_effort = [&](const std::string & effort) {
+        const bool ds41 = config.arch == "deepseek41";
+        const bool numeric = ds41 && !effort.empty() && effort.size()<=3 &&
+            effort.find_first_not_of("0123456789")==std::string::npos;
+        const int native_budget = numeric ? std::stoi(effort) : 0;
+        if (ds41 && ((numeric && (native_budget<1 || native_budget>100)) ||
+                (!numeric && effort!="none" && effort!="minimal" && effort!="low" &&
+                 effort!="medium" && effort!="high" && effort!="xhigh" &&
+                 effort!="x-high" && effort!="max")))
+            throw std::invalid_argument("DS4.1 reasoning effort must be a supported level or a string from 1 to 100");
         if (effort == "none") {
             enable_thinking = false;
             normalized_effort.clear();
@@ -3962,6 +3976,10 @@ void apply_request_reasoning(
         } else if (effort == "max") {
             tier_value = config.effort_tiers.max;
             normalized_effort = "max";
+        } else if (numeric) {
+            normalized_effort = effort;
+            tier_value = native_budget<=50 ? config.effort_tiers.low :
+                native_budget<=75 ? config.effort_tiers.high : config.effort_tiers.max;
         } else {
             normalized_effort = "high";
         }
@@ -3973,9 +3991,13 @@ void apply_request_reasoning(
         req.thinking_opt_in = true;
     };
 
+    if (body.contains("reasoning") && !body["reasoning"].is_null() && !body["reasoning"].is_object())
+        throw std::invalid_argument("reasoning must be an object");
+    if (body.contains("reasoning_effort") && !body["reasoning_effort"].is_null() && !body["reasoning_effort"].is_string())
+        throw std::invalid_argument("reasoning_effort must be a string");
     if (body.contains("reasoning") && body["reasoning"].is_object()) {
         const auto & reasoning = body["reasoning"];
-        if (reasoning.contains("effort")) {
+        if (reasoning.contains("effort") && !reasoning["effort"].is_null()) {
             apply_reasoning_effort(reasoning.value("effort", "high"));
         } else {
             enable_thinking = true;
@@ -3985,8 +4007,21 @@ void apply_request_reasoning(
         body["reasoning_effort"].is_string()) {
         apply_reasoning_effort(body["reasoning_effort"].get<std::string>());
     }
+    if (body.contains("thinking") && body["thinking"].is_boolean()) {
+        enable_thinking = body["thinking"].get<bool>();
+        req.thinking_opt_in = enable_thinking;
+    } else if (body.contains("thinking") && !body["thinking"].is_null() && !body["thinking"].is_object()) {
+        throw std::invalid_argument("thinking must be a boolean or an object");
+    }
     if (body.contains("thinking") && body["thinking"].is_object()) {
         const auto & thinking = body["thinking"];
+        for (const char *field : {"budget_tokens","reply_budget"})
+            if (thinking.contains(field) && (!thinking[field].is_number_integer() ||
+                    thinking[field]<0 || thinking[field]>INT_MAX))
+                throw std::invalid_argument(std::string("thinking.")+field+" must be a nonnegative integer");
+        if (thinking.contains("type") && (!thinking["type"].is_string() ||
+                (thinking["type"]!="enabled" && thinking["type"]!="disabled" && thinking["type"]!="adaptive")))
+            throw std::invalid_argument("thinking.type must be enabled, disabled or adaptive");
         // "adaptive" (Claude Code's default) leaves thinking to the model: the
         // same as no thinking field.
         if (thinking.contains("type") && thinking.value("type", "") != "adaptive") {
