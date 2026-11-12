@@ -405,6 +405,11 @@ void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &b
     assert(completion_fixture.prefilled_rows.load() == 3); // only two new rows
     assert(completion_fixture.last_completion.size() == 9);
     assert(completion_fixture.completions.load() == 2);
+    const auto metrics_wire=request(completion_config.port,"GET /metrics HTTP/1.1\r\n\r\n");
+    const auto metrics=json::parse(metrics_wire.substr(metrics_wire.find("\r\n\r\n")+4));
+    const auto &history=metrics.at("server").at("perf_history");
+    assert(history.size()==2);
+    assert(history[0].at("cache_hit")==false && history[1].at("cache_hit")==true);
     const int before_stop = completion_fixture.completions.load();
     contains(request(completion_config.port, completion_wire("b", 8, false, "aa")), "200 OK");
     assert(completion_fixture.completions.load() == before_stop);
@@ -436,7 +441,31 @@ void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &b
     std::fprintf(stderr, "PASS HTTP completion-prefix publication/restore; pending excluded; unsafe stop/disconnect skipped\n");
 }
 
+static void deepseek_thinking_levels() {
+    ServerConfig config;config.arch="deepseek41";
+    for(const auto &[effort,budget]:std::vector<std::pair<std::string,int>>{{"low",50},{"high",75},{"max",100}}) {
+        for(bool nested:{false,true}) {
+            ParsedRequest req;req.max_output=32768;
+            json body=nested?json{{"reasoning",{{"effort",effort}}}}:json{{"reasoning_effort",effort}};
+            apply_request_reasoning(body,config,req);
+            assert(req.thinking_enabled && req.thinking_opt_in && req.reasoning_effort==effort);
+            std::vector<ChatMessage> messages(1);messages[0].role="user";messages[0].content="solve";
+            const auto prompt=render_chat_template(messages,ChatFormat::DEEPSEEK41,true,
+                req.thinking_enabled,"",req.reasoning_effort);
+            assert(prompt.find("Reasoning Effort: "+std::to_string(budget))!=std::string::npos);
+        }
+    }
+    ParsedRequest off;off.max_output=32768;
+    apply_request_reasoning(json{{"reasoning",{{"effort","none"}}}},config,off);
+    assert(!off.thinking_enabled && !off.thinking_opt_in);
+    ParsedRequest enabled;enabled.max_output=32768;
+    apply_request_reasoning(json{{"thinking",{{"type","enabled"},{"budget_tokens",256}}}},config,enabled);
+    assert(enabled.thinking_enabled && enabled.reasoning_effort=="high" && enabled.per_req_phase1_cap==256);
+    std::fprintf(stderr,"PASS DS41 low/high/max reasoning resolution and model-facing numeric prompt budgets; none and explicit thinking budget\n");
+}
+
 int main() {
+    deepseek_thinking_levels();
     streaming_execution_metadata();
     disk_lifecycle();
     auto backend = std::make_unique<test::FakeServingBackend>();

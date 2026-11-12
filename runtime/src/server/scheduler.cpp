@@ -433,6 +433,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             perf.completion_tokens = s.completion_tokens;
             perf.accept_rate = gen_timings.accept_rate;
             perf.spec_decode = gen_timings.spec_decode_ran;
+            perf.cache_hit = gen_timings.cache_hit;
             const int computed_prompt_tokens =
                 prompt_tokens - s.cached_prefix_tokens;
             perf.prefill_tok_s = s.prefill_s > 0.0

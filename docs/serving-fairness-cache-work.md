@@ -77,3 +77,14 @@ The other feature/fairness/cache/merge requirements remain open.
 
 Request history metrics also incorrectly label adaptive prefix restores as
 cache_hit=false. Correct metrics are required for the new RAM/disk cache tests.
+
+## Thinking and metrics unit verification
+
+The real request-resolution helper and DS41 renderer now have CPU tests for
+low=50, high=75 and max=100, using both reasoning_effort and reasoning.effort,
+plus none and explicit thinking.budget_tokens. The installed pi model already
+advertises reasoning=true; live thinking/content tests remain to be done.
+The real HTTP completion-cache lifecycle test now verifies /metrics marks a cold
+request as cache_hit=false and its restored continuation as cache_hit=true.
+Scheduler perf records previously forgot to copy that flag from timing metadata;
+the correction passes the HTTP regression.
