@@ -21,6 +21,7 @@ struct DeepSeek4PrefillOwnerRequest {
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     std::optional<DeepSeek4PagedTargetCapturePlan> capture;
     bool images = false;
+    bool profiled_experts = false;
 };
 struct DeepSeek4PrefillOwnerInterval {
     int chunk_first = 0, chunk_rows = 0, layer = 0;

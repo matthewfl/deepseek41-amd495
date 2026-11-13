@@ -16,6 +16,8 @@ struct DeepSeek4PagedCohortGraphInputs;
 struct DeepSeek4VerificationSizingInputs {
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     bool adaptive = false;
+    // Startup reserves the union of ordinary and profile-banked FFN graphs.
+    bool profiled_experts = false;
     bool have_token_ids = true;
     bool bucket_history = true;
     // Explicit producer policy; unset follows the execution environment.

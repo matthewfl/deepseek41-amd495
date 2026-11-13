@@ -618,3 +618,38 @@ compact-demand integration and real-model HTTP/quality/throughput qualification
 are complete. Native synthetic admission tests do not establish those gates.
 The profile-aware scheduler cache domains introduced earlier remain responsible
 for separating full/Fast1/Fast2 prefix-cache keys, including persisted entries.
+
+## Startup verification and single-prefill workspace union
+
+Prepared-model verification facts now request a reservation covering both
+ordinary and banked expert graphs. Verification sizing constructs each real
+graph topology and takes the maximum arena, temporary, metadata and upload
+requirements; kernel scratch uses the existing serialized-evaluation
+accumulator. Missing bank descriptors reject the profiled sizing request. The
+banked sizing topology uses full row identities because identity values do not
+change this operator's allocation layout; executable graphs continue to select
+policy from actual request identities. This also applies when the startup
+working-set builder supplies cohort metadata.
+
+Single-request prefill owner requests carry the same union requirement through
+startup and operating-horizon sizing. Each FFN phase measures ordinary and
+banked production graphs and reserves their maximum. Attention and the other
+phases retain their own measurements. The two fast profiles share the banked
+bulk workspace layout, including selected-route scratch; the IQ1-capable graph
+is used for this bound. Full-only sizing callers retain the previous default.
+
+Two CPU sizing checks passed in 2.35 seconds. Added checks compare ordinary,
+profiled and union verification arenas at one, three and five rows, verify the
+actual banked operator parameters, and reject missing descriptors. Prefill
+checks confirm that the banked FFN's extra temporary bytes are included while
+the attention arena stays unchanged. Existing owner-envelope checks remain in
+the same test. The full bulk and mixed-profile native engine GPU regressions
+passed in 5.72 seconds. Receipts are
+`state/qualification/fast-serving/profile-workspace-cpu-tests.log` and
+`profile-workspace-gpu-tests.log`, with the related build logs. The native
+server built and the live full service was restarted on its existing build.
+
+Packed-cohort prefill sizing still requires a profile-aware union. Background
+compact-demand submission and real-model HTTP/quality/throughput qualification
+also remain; these partial memory-sizing checks do not establish those gates.
+Public aliases remain disabled.

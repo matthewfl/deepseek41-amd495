@@ -50,6 +50,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         if (window < 1)
             throw std::invalid_argument("invalid startup draft feature window");
         DeepSeek4PrefillOwnerRequest request;
+        request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
         request.max_context = int(target.cache().plan.max_ctx);
         // Select among the existing qualified topology families; each tier
@@ -209,6 +210,7 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
             if(!value||std::strcmp(value,"1"))throw std::invalid_argument(std::string("AR execution policy requires ")+key+"=1");
         }
         DeepSeek4PrefillOwnerRequest request;
+        request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
         request.max_context=int(target.cache().plan.max_ctx);
         request.maximum_chunk_rows=rows;request.backend_capabilities=facts.backend_capabilities;
@@ -267,6 +269,7 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
         const auto cohort=deepseek4_size_prefill_cohort_owners(w,buft,request);
         if(!cohort.complete)throw std::runtime_error(cohort.reason);
         DeepSeek4PrefillOwnerRequest ordinary_request;
+        ordinary_request.profiled_experts=facts.profiled_experts;
         ordinary_request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
         ordinary_request.max_context=401408;ordinary_request.maximum_chunk_rows=512;
         ordinary_request.backend_capabilities=facts.backend_capabilities;
@@ -342,6 +345,7 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
             !w.engram.present() || !facts.capture_layers.empty())
             throw std::invalid_argument("unsupported four-stream AR kernel profile");
         DeepSeek4PrefillOwnerRequest request;
+        request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
         request.max_context = int(target.cache().plan.max_ctx);
         request.maximum_chunk_rows = 4096;

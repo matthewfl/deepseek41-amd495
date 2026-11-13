@@ -8952,7 +8952,24 @@ deepseek4_size_paged_verification(const DeepSeek4Weights &w, DeepSeek4PagedCache
                                   const std::vector<std::vector<DeepSeek4GatheredLaneRows>> &rows,
                                   ggml_backend_buffer_type_t buft,
                                   const DeepSeek4VerificationSizingInputs &inputs) {
-    return ds4_build_metadata_verification(w, cache, rows, buft, inputs)->sizing.result;
+    auto ordinary=inputs;ordinary.profiled_experts=false;
+    auto result=ds4_build_metadata_verification(w,cache,rows,buft,ordinary)->sizing.result;
+    if(inputs.profiled_experts) {
+        if(!inputs.adaptive)throw std::invalid_argument("profiled verification sizing requires adaptive FFN");
+        const auto profiled=ds4_build_metadata_verification(w,cache,rows,buft,inputs)->sizing.result;
+        merge_mtp_evaluation_scratch(result.kernel_scratch,profiled.kernel_scratch,"profiled verifier");
+        result.arena_bytes=std::max(result.arena_bytes,profiled.arena_bytes);
+        result.all_temporaries_bytes=std::max(result.all_temporaries_bytes,profiled.all_temporaries_bytes);
+        result.upload_keys=std::max(result.upload_keys,profiled.upload_keys);
+        result.upload_i32=std::max(result.upload_i32,profiled.upload_i32);
+        result.upload_i64=std::max(result.upload_i64,profiled.upload_i64);
+        result.upload_gather=std::max(result.upload_gather,profiled.upload_gather);
+        result.metadata_bytes=std::max(result.metadata_bytes,profiled.metadata_bytes);
+        result.metadata_used_bytes=std::max(result.metadata_used_bytes,profiled.metadata_used_bytes);
+        result.graph_nodes=std::max(result.graph_nodes,profiled.graph_nodes);
+        result.adaptive_ffn_nodes=std::max(result.adaptive_ffn_nodes,profiled.adaptive_ffn_nodes);
+    }
+    return result;
 }
 
 PagedVerifierWorkingSet size_paged_verifier_working_set(
@@ -12800,11 +12817,24 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         result.hc_post_borrowed ? std::vector<ggml_tensor *>{post.residual_hc}
                                 : std::vector<ggml_tensor *>{});
     if (!inputs.kv_only) {
-        DeepSeek4CachedDecodeFfnGraph ffn;
-        MetadataPhaseCleanup ffn_cleanup{ffn.sg};
-        if (!ds4_define_prefill_ffn(ffn, w, L, layer, tokens, hash, journal, nullptr, nullptr, inputs.images))
-            throw std::runtime_error("prefill FFN definition failed");
-        result.ffn = measure(ffn.sg.ctx, ffn.sg.gf, ds4_cached_small_graph_meta_size());
+        for(int policy=0;policy<=(inputs.profiled_experts?1:0);++policy) {
+            if(policy && !inputs.adaptive)throw std::invalid_argument("profiled prefill sizing requires adaptive FFN");
+            DeepSeek4CachedDecodeFfnGraph ffn;
+            MetadataPhaseCleanup ffn_cleanup{ffn.sg};
+            if (!ds4_define_prefill_ffn(ffn,w,L,layer,tokens,hash,journal,nullptr,nullptr,
+                    inputs.images,policy?ServingProfile::fast_1bit:ServingProfile::full))
+                throw std::runtime_error("prefill FFN definition failed");
+            const auto estimate=measure(ffn.sg.ctx,ffn.sg.gf,ds4_cached_small_graph_meta_size());
+            if(!policy)result.ffn=estimate;
+            else {
+                merge_mtp_evaluation_scratch(result.ffn.kernel_scratch,estimate.kernel_scratch,"profiled prefill");
+                result.ffn.arena_bytes=std::max(result.ffn.arena_bytes,estimate.arena_bytes);
+                result.ffn.all_temporaries_bytes=std::max(result.ffn.all_temporaries_bytes,estimate.all_temporaries_bytes);
+                result.ffn.metadata_bytes=std::max(result.ffn.metadata_bytes,estimate.metadata_bytes);
+                result.ffn.metadata_used_bytes=std::max(result.ffn.metadata_used_bytes,estimate.metadata_used_bytes);
+                result.ffn.graph_nodes=std::max(result.ffn.graph_nodes,estimate.graph_nodes);
+            }
+        }
         if(inputs.images) result.ffn.host_input_bytes=size_t(w.n_expert)*size_t(tokens+2)*sizeof(float);
     }
     if (L.engram_wkv) {
@@ -12973,6 +13003,7 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
             DeepSeek4PrefillSizingInputs inputs;
             inputs.backend_capabilities = request.backend_capabilities;
             inputs.adaptive = true;
+            inputs.profiled_experts=request.profiled_experts;
             inputs.hash_routing_loaded = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
             inputs.kv_only = kv_only;
             inputs.images = request.images;
@@ -13134,6 +13165,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                     DeepSeek4PrefillSizingInputs inputs;
                     inputs.backend_capabilities = request.backend_capabilities;
                     inputs.adaptive = true;
+                    inputs.profiled_experts=request.profiled_experts;
                     inputs.hash_routing_loaded = layer < w.n_hash_layer &&
                         w.layers[size_t(layer)].ffn_gate_tid2eid;
                     inputs.selection_columns = request.maximum_chunk_rows;

@@ -1022,6 +1022,16 @@ static bool ds4_build_fused_verify_graph(
                 binding.select_row_profile_banks(L.adaptive_profile_pointers,
                     L.adaptive_profile_formats,w.n_expert,row_profiles,first,count,q);
             }
+            if(sizing && sizing->inputs.profiled_experts) {
+                // Non-executable admission topology: full identities exercise
+                // the same banked operator/workspace as fast and mixed rows.
+                // Execution continues to derive policy from actual identities.
+                if(!L.adaptive_profile_pointers || !L.adaptive_profile_formats)
+                    throw std::invalid_argument("profiled verification sizing requires bank descriptors");
+                binding.pointers=L.adaptive_profile_pointers;
+                binding.formats=L.adaptive_profile_formats;
+                binding.profile_experts=w.n_expert;
+            }
             return binding;
         };
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {

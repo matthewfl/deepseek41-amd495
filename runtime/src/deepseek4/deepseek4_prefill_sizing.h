@@ -11,6 +11,7 @@ struct DeepSeek4Cache;
 struct DeepSeek4PrefillSizingInputs {
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     bool adaptive = false;
+    bool profiled_experts = false;
     bool hash_routing_loaded = false;
     bool kv_only = false;
     int selection_first = 0;

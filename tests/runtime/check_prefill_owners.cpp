@@ -89,7 +89,7 @@ static void check_cohort_boundary_layout() {
     assert(rejected);ggml_free(ctx);
 }
 static void check_fast_prefill_graph_metadata() {
-    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,4);
+    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,1);
     auto &L=w.layers[0];
     L.adaptive_profile_pointers=ggml_new_tensor_2d(w.ctx,GGML_TYPE_I64,18,6);
     L.adaptive_profile_formats=ggml_new_tensor_1d(w.ctx,GGML_TYPE_I8,18);
@@ -113,6 +113,22 @@ static void check_fast_prefill_graph_metadata() {
             producers+=graph.sg.gf->nodes[i]->op==GGML_OP_DS41_BULK_FFN;
         assert(producers==1);graph.free();
     }
+    {
+        w.layers[1]=L;
+        auto backend=ggml_backend_cpu_init();assert(backend);
+        DeepSeek4Cache cache;assert(deepseek4_define_cache(w,256,cache));
+        DeepSeek4PrefillSizingInputs inputs;
+        inputs.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+        inputs.adaptive=true;
+        const auto ordinary=deepseek4_size_prefill_layer(w,cache,0,0,64,ggml_backend_cpu_buffer_type(),inputs);
+        inputs.profiled_experts=true;
+        const auto combined=deepseek4_size_prefill_layer(w,cache,0,0,64,ggml_backend_cpu_buffer_type(),inputs);
+        assert(combined.ffn.arena_bytes>=ordinary.ffn.arena_bytes);
+        assert(combined.ffn.all_temporaries_bytes>ordinary.ffn.all_temporaries_bytes);
+        assert(combined.ffn.metadata_bytes>=ordinary.ffn.metadata_bytes);
+        assert(combined.attention.arena_bytes==ordinary.attention.arena_bytes);
+        free_deepseek4_cache(cache);ggml_backend_free(backend);
+    }
     auto *banks=L.adaptive_profile_pointers;L.adaptive_profile_pointers=nullptr;
     DeepSeek4CachedDecodeFfnGraph missing;bool rejected=false;
     try {(void)ds4_define_prefill_ffn(missing,w,L,0,6,false,journal,nullptr,nullptr,false,ServingProfile::fast_2bit);}
@@ -121,7 +137,6 @@ static void check_fast_prefill_graph_metadata() {
     ggml_free(w.ctx);w.ctx=nullptr;
 }
 int main(int argc, char **argv) {
-    check_fast_prefill_graph_metadata();
     check_cohort_boundary_layout();
     if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission"||std::string(argv[3])=="--four-cohort-envelope"||std::string(argv[3])=="--four-cohort-endpoint")) {
         setvbuf(stdout,nullptr,_IONBF,0);
@@ -259,6 +274,7 @@ int main(int argc, char **argv) {
     setenv("LUCE_DS41_HC_POST_BORROW_BOUNDARY", "1", 1);
     setenv("LUCE_DS41_HC_POST_INPLACE", "1", 1);
     setenv("LUCE_DS4_PREFILL_F16_KV_ALL", "1", 1);
+    check_fast_prefill_graph_metadata();
     if (argc == 3) {
         PreparedModelDescriptorRequest descriptors;
         descriptors.slots = 2;

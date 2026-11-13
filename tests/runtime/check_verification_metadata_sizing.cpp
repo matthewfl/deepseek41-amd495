@@ -50,6 +50,47 @@ static void check_binary_vocab_union(ggml_backend_t backend) {
     unsetenv("LUCE_DS41_BATCHED_VOCAB");
     free_deepseek4_paged_cache(cache);ggml_free(w.ctx);
 }
+static void check_profiled_verification_union(ggml_backend_t backend) {
+    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,2);
+    auto &L=w.layers[0];
+    L.adaptive_profile_pointers=ggml_new_tensor_2d(w.ctx,GGML_TYPE_I64,18,6);
+    L.adaptive_profile_formats=ggml_new_tensor_1d(w.ctx,GGML_TYPE_I8,18);
+    w.layers[1]=L;
+    DeepSeek4PagedCache cache;assert(create_deepseek4_paged_cache(backend,w,2,512,8,cache));
+    DeepSeek4VerificationSizingInputs inputs;
+    inputs.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+    inputs.adaptive=true;inputs.bucket_history=false;inputs.hash_routing_loaded={false,false};
+    for(int q:{1,3,5}) {
+        std::vector<int32_t> slots(q,0),tables(q*4);std::vector<int64_t> positions(q);
+        for(int row=0;row<q;++row){positions[row]=128+row;for(int page=0;page<4;++page)tables[row*4+page]=page;}
+        std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(2);
+        for(int layer=0;layer<2;++layer)assert(prepare_deepseek4_gathered_lane_rows(
+            slots.data(),positions.data(),q,tables.data(),4,8,2,rows[layer]));
+        inputs.profiled_experts=false;
+        const auto ordinary=ds4_build_metadata_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);
+        inputs.profiled_experts=true;
+        const auto profiled=ds4_build_metadata_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);
+        const auto bounds=deepseek4_size_paged_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);
+        assert(bounds.arena_bytes==std::max(ordinary->sizing.result.arena_bytes,profiled->sizing.result.arena_bytes));
+        assert(bounds.all_temporaries_bytes>=ordinary->sizing.result.all_temporaries_bytes &&
+               bounds.all_temporaries_bytes>=profiled->sizing.result.all_temporaries_bytes);
+        size_t banked=0;
+        for(int i=0;i<profiled->graph.sg.gf->n_nodes;++i) {
+            const auto *op=profiled->graph.sg.gf->nodes[i];
+            if(op->op==GGML_OP_DS41_ADAPTIVE_FFN) {
+                assert(ggml_get_op_params_i32(op,GGML_DS41_FFN_PROFILE_EXPERTS_PARAM)==6);++banked;
+            }
+        }
+        assert(banked==2);
+    }
+    w.layers[1].adaptive_profile_pointers=nullptr;bool rejected=false;
+    std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(2);
+    int32_t slot=0,tables[]{0,1,2,3};int64_t position=128;
+    for(int layer=0;layer<2;++layer)assert(prepare_deepseek4_gathered_lane_rows(&slot,&position,1,tables,4,8,2,rows[layer]));
+    try{(void)deepseek4_size_paged_verification(w,cache,rows,ggml_backend_cpu_buffer_type(),inputs);}
+    catch(const std::invalid_argument &){rejected=true;}
+    assert(rejected);free_deepseek4_paged_cache(cache);ggml_free(w.ctx);w.ctx=nullptr;
+}
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     // Exercise the actual supported mapped-WMMA admission in CPU metadata
@@ -58,6 +99,7 @@ int main() {
     setenv("GGML_CUDA_MLA_STREAM_WMMA", "1", 1);
     setenv("LUCE_DS4_DIRECT_INDEXER_TOPK", "1", 1); // Synthetic ratio4 mapped selections.
     auto backend = ggml_backend_cpu_init();
+    check_profiled_verification_union(backend);
     assert(backend);
     for (int profile : {0, 1})
         for (int ratio : {1, 2, 4, 128}) {

@@ -2483,6 +2483,7 @@ PreparedModelDescriptors::load(const std::string &path, const std::string &catal
     auto &facts = impl->verification;
     facts.backend_capabilities = request.backend_capabilities;
     facts.adaptive = true;
+    facts.profiled_experts = true;
     facts.capture_layers = request.capture_layers;
     facts.hash_routing_loaded.resize(size_t(w.n_layer));
     for (int layer = 0; layer < w.n_layer; ++layer)
