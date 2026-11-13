@@ -40,6 +40,18 @@ int main() {
         assert(values.size()<=2);
         if(required>current) assert(values.back()<=std::min<uint64_t>(maximum,uint64_t(required)+8191));
         else assert(values.size()==1 && values.front()>=current);
+        Ds41WorkspaceDemand forward, reverse;
+        uint32_t live[4]; bool image[4];
+        for (int slot=0;slot<4;++slot) {
+            live[slot]=1+rng()%maximum;
+            image[slot]=(rng()%8)==0;
+            forward.include(live[slot],image[slot]);
+        }
+        for (int slot=3;slot>=0;--slot) reverse.include(live[slot],image[slot]);
+        assert(forward.history==reverse.history && forward.images==reverse.images);
+        for (auto history:live) assert(forward.history>=history);
+        auto retry=ds41_workspace_retry_history(forward.history,maximum,128,2000);
+        assert(!retry || retry>=forward.history);
     }
     bool rejected=false;
     try { ds41_workspace_history_candidates(460801,131072,460800); }
