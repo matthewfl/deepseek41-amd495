@@ -68,6 +68,15 @@ proposals do not automatically improve committed-token throughput.
   native FP4 dispatch for compact-only work. A model-free GPU fixture passed
   11 geometries/route layouts against the unfused projection/activation reference
   in 15.2 seconds. This is numerical qualification, not an end-to-end speed claim.
+- A profiled numerical FFN entrypoint now maps each route to the request's
+  descriptor bank on the GPU. IQ1 misses select preferred IQ2; full requests
+  retain their active versions, sharing a compact bank ID only when all actual
+  payload pointers match. It reuses the existing compact and native FP4
+  arithmetic with caller-owned scratch and no file access or publication.
+  Eight small random-weight GPU cases passed against independent per-route
+  execution (12.60 seconds), including all three profiles, up to 72 routes,
+  shared/expanded inputs, invalid profiles, padded rows and scratch guards.
+  This entrypoint is not yet wired into serving graph operators.
 - RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
@@ -164,3 +173,19 @@ Receipts: `descriptor-bank-gpu-tests.log` (actual HIP registry, six scenarios),
 `descriptor-bank-build.log` / `descriptor-bank-final-build.log` (native build).
 The GPU fixture was run while the idle full service was stopped; the service
 was then restarted with its existing build. Fast aliases remain disabled.
+
+The profile-aware numerical wrapper is
+`ds41-mixed-kernels/native/ds41_profiled_ffn.cuh`. Its selected IDs are temporary
+GPU scratch; original router IDs remain unchanged for accounting. It checks
+actual pointer equality before coalescing a full-model compact version with a
+fast request's preferred version. The fixture `check_profiled_ffn.cu` constructs
+its expected bank IDs independently and compares numerical outputs against
+separate existing per-route calls, including native FP4 routes. Raw receipts
+are `profiled-kernel-build.log`, `profiled-kernel-gpu-tests.log` and
+`profiled-kernel-detail.log` under the qualification directory.
+
+Next: connect this selection to graph-owned scratch, preserve the existing full
+journal's logical expert IDs, exclude fast observations from native promotion
+statistics, and carry fast demand to asynchronous compact preparation. Keep
+aliases disabled until bulk prefill, verification, continuation and concurrent
+HTTP requests all execute their selected policy and pass qualification.

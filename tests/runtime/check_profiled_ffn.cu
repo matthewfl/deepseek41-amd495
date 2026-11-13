@@ -1,0 +1,77 @@
+// Small random-weight qualification; no model loading or source I/O.
+#include "ggml-cuda/ds41-mixed-kernels/native/ds41_profiled_ffn.cuh"
+#include "ggml-quants.h"
+#include "ggml.h"
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <random>
+#include <vector>
+#define CK(x) do { auto e=(x);if(e!=hipSuccess){fprintf(stderr,"line %d: %s\n",__LINE__,hipGetErrorString(e));abort();} } while(0)
+template<class T>T *upload(const std::vector<T>&v){T*p;CK(hipMalloc(&p,v.size()*sizeof(T)));CK(hipMemcpy(p,v.data(),v.size()*sizeof(T),hipMemcpyHostToDevice));return p;}
+template<class T>T *alloc(size_t n){T*p;CK(hipMalloc(&p,n*sizeof(T)));return p;}
+static void run(int tokens,bool shared,int first_profile=0) {
+ constexpr int D=512,H=256,E=4,B=3*E,R=6;
+ const int routes=R*tokens,inputs=shared?1:routes;
+ std::mt19937 rng(495+tokens);std::normal_distribution<float>random(0.f,.1f);
+ std::vector<uint8_t>formats(B,16);formats[0]=4;formats[E]=formats[E+2]=1;
+ std::vector<uint64_t>pointers(6*B);std::vector<void*>owned;
+ for(int e=0;e<B;++e)for(int p=0;p<(formats[e]==4?6:3);++p) {
+  const int cols=p%3==2?H:D, rows=p%3==2?D:H;
+  std::vector<uint8_t>packed;
+  if(formats[e]==4) {
+   packed.resize(size_t(rows)*cols/(p>=3?32:2));
+   for(auto &x:packed)x=p>=3?121:uint8_t(rng());
+  } else {
+   auto type=formats[e]==1?GGML_TYPE_IQ1_S:p==2?GGML_TYPE_Q2_K:GGML_TYPE_IQ2_XXS;
+   std::vector<float>w(size_t(rows)*cols),importance(cols,1.f);for(auto &x:w)x=random(rng);
+   packed.resize(size_t(rows)*ggml_row_size(type,cols));
+   assert(ggml_quantize_chunk(type,w.data(),packed.data(),0,rows,cols,importance.data())==packed.size());
+  }
+  auto *device=upload(packed);owned.push_back(device);pointers[p*B+e]=uint64_t(device);
+ }
+ // Full expert1 aliases its compact version; expert3 has the same format but
+ // a distinct payload, so it must retain its own full-model descriptor ID.
+ for(int p=0;p<6;++p)pointers[p*B+1]=pointers[p*B+2*E+1];
+ std::vector<ds41_sample_row>rows(tokens);for(int t=0;t<tokens;++t)rows[t]={99,uint64_t(65536+t),7,1,uint64_t((t+first_profile)%3)};
+ std::vector<int32_t>ids(routes),expected_ids(routes);
+ std::vector<float>x(size_t(inputs)*D),routing(routes);for(auto &v:x)v=random(rng);
+ for(int r=0;r<routes;++r) {
+  ids[r]=(r+r/R)%E;routing[r]=r%7==0?0.f:.25f;
+  int profile=int(rows[r/R].serving_profile),e=ids[r];
+  int bank=profile==1?(formats[E+e]==1?1:2):profile;
+  if(profile==0&&e==1)bank=2;
+  expected_ids[r]=bank*E+e;
+ }
+ auto*dp=upload(pointers);auto*df=upload(formats);auto*di=upload(ids);auto*controls=upload(rows);
+ auto*dx=upload(x);auto*dr=upload(routing);auto*selected=alloc<int32_t>(routes);
+ auto*out=alloc<float>(size_t(routes)*D);auto*ref=alloc<float>(size_t(routes)*D);
+ auto*expected=upload(expected_ids);
+ const size_t bytes=ds41_mixed::wide_workspace_bytes(D,H,routes);
+ auto*scratch=alloc<uint8_t>(bytes+256);auto w=ds41_mixed::wide_workspace_from_buffer(scratch,D,H,routes);
+ CK(hipMemset(scratch+bytes,0x5a,256));
+ for(int r=0;r<routes;++r) {
+  auto *input=dx+(shared?0:r*D);
+  if(formats[expected_ids[r]]==1)
+   CK(ds41_compact_tier::launch(dp,df,expected+r,input,dr+r,ref+r*D,w,D,H,1,1,B,D,10.f,0,true));
+  else CK(ds41_mixed::launch(dp,df,expected+r,input,dr+r,ref+r*D,w,D,H,1,B,D,10.f,0));
+ }
+ CK(ds41_profiled::launch(dp,df,di,controls,selected,dx,dr,out,w,D,H,E,R,tokens,inputs,D,10.f,0));
+ std::vector<int32_t>got_ids(routes);CK(hipMemcpy(got_ids.data(),selected,routes*4,hipMemcpyDeviceToHost));assert(got_ids==expected_ids);
+ std::vector<float>a(size_t(routes)*D),b(a.size());CK(hipMemcpy(a.data(),out,a.size()*4,hipMemcpyDeviceToHost));CK(hipMemcpy(b.data(),ref,b.size()*4,hipMemcpyDeviceToHost));
+ double error=0,energy=0;for(size_t i=0;i<a.size();++i){assert(std::isfinite(a[i])&&std::isfinite(b[i]));double d=double(a[i])-b[i];error+=d*d;energy+=double(b[i])*b[i];}
+ double nmse=error/std::max(energy,1e-30);assert(nmse<1e-10);
+ // Invalid profile and padded rows cannot select an expert or silently run full.
+ rows[0].serving_profile=3;CK(hipMemcpy(controls,rows.data(),rows.size()*sizeof(ds41_sample_row),hipMemcpyHostToDevice));
+ ds41_profiled::select_routes<<<1,128>>>(dp,df,di,controls,selected,E,R,tokens);CK(hipGetLastError());
+ CK(hipMemcpy(got_ids.data(),selected,routes*4,hipMemcpyDeviceToHost));for(int r=0;r<R;++r)assert(got_ids[r]==-1);
+ rows[0].serving_profile=0;rows[0].valid=0;CK(hipMemcpy(controls,rows.data(),rows.size()*sizeof(ds41_sample_row),hipMemcpyHostToDevice));
+ ds41_profiled::select_routes<<<1,128>>>(dp,df,di,controls,selected,E,R,tokens);CK(hipGetLastError());
+ CK(hipMemcpy(got_ids.data(),selected,routes*4,hipMemcpyDeviceToHost));for(int r=0;r<R;++r)assert(got_ids[r]==-1);
+ std::vector<uint8_t>guard(256);CK(hipMemcpy(guard.data(),scratch+bytes,256,hipMemcpyDeviceToHost));for(auto v:guard)assert(v==0x5a);
+ assert(ds41_profiled::launch(dp,df,di,controls,selected,dx,dr,out,w,D,H,E,2147483647,tokens,inputs,D,10.f,0)==hipErrorInvalidValue);
+ printf("PASS profiled FFN tokens=%d shared=%d formats=FP4/IQ1/IQ2 fallback=1 pointer-sharing=1 invalid-controls=1 guarded=1 nmse=%.9g\n",tokens,shared,nmse);
+ for(void*p:owned)CK(hipFree(p));
+ for(void*p:{(void*)dp,(void*)df,(void*)di,(void*)controls,(void*)dx,(void*)dr,(void*)selected,(void*)out,(void*)ref,(void*)expected,(void*)scratch})CK(hipFree(p));
+}
+int main(){ggml_quantize_init(GGML_TYPE_IQ1_S);ggml_quantize_init(GGML_TYPE_IQ2_XXS);for(int profile=0;profile<3;++profile)run(1,true,profile);for(int tokens:{1,3,5,8,12})run(tokens,false);}

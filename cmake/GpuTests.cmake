@@ -205,3 +205,4 @@ ds41_gpu_fixture(ds41-gpu-static-norm-mirror tests/runtime/check_static_norm_mir
 ds41_gpu_fixture(ds41-check-vocab-batched tests/runtime/check_vocab_batched.cpp)
 
 ds41_gpu_fixture(ds41-gpu-compact-tiers tests/runtime/check_compact_tier_ffn.cu)
+ds41_gpu_fixture(ds41-gpu-profiled-ffn tests/runtime/check_profiled_ffn.cu)
