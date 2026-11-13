@@ -450,3 +450,35 @@ Bulk packed/staged prefill, single-sequence verification outside the cohort
 path, Fast1 demand submission and native request admission remain the critical
 integration work. Public fast aliases remain disabled until those paths and
 quality/throughput checks are complete.
+
+## Packed prefill graph profiles and journal isolation
+
+The packed graph composer accepts one immutable serving profile per request and
+builds a segmented bulk FFN when profile banks are supplied. Full-only callers
+retain the existing graph by default. Supplying fast segments without profile
+banks is an error, so a missing integration cannot silently run full experts.
+
+A new private capture constructor authenticates each completed output view
+against the producer's segment plan, including its byte offset and row extent.
+Slices crossing different profiles are rejected. Full slices record routes and
+samples against bank zero. Fast slices retain the completed-FFN dependency and
+produce the standard success status without changing any full-model journal
+bytes. Backend support checks independently validate that policy against the
+producer rather than trusting a claimed profile on the capture node.
+
+The metadata test checks mixed full/Fast1/Fast2 segment endpoints, capture
+bindings, cross-profile view rejection and missing-bank rejection. It and the
+existing bulk layout test passed in 0.07 seconds. A new actual GPU graph runs
+three six-row segments through the bulk producer and capture nodes with resident
+IQ2/Q2 fallback experts. It verifies full route increments, byte-identical fast
+journals and success completions, and rejects a forged capture policy. It and
+the ordinary bulk numerical regression passed in 0.49 seconds. Receipts are
+`state/qualification/fast-serving/packed-profile-gpu-tests.log`,
+`packed-profile-build.log` and `packed-profile-gpu-build.log`.
+
+This connects policy within the graph composer, not yet the entire production
+prefill path. The production adapter still needs profile-bank snapshot retention,
+profile propagation through staged scheduling, and fast-aware chunk commit
+validation. Single-request verification, Fast1 demand hints and HTTP admission
+also remain. Public aliases remain disabled; end-to-end quality and throughput
+have not yet been established.

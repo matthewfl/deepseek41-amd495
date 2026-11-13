@@ -1,6 +1,7 @@
 #include "ds41-adaptive-ffn.cuh"
 #include "ds41-sample-layout.h"
 #include "../ggml-ds41-ffn-cohort.h"
+#include "../ggml-ds41-bulk.h"
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -238,16 +239,29 @@ bool ggml_cuda_ds41_prefill_capture_supported(const ggml_tensor *dst) {
     const auto *formats=dst->src[5];
     const auto *producer=dst->src[0];
     while(producer->view_src)producer=producer->view_src;
-    return producer->op==GGML_OP_DS41_BULK_FFN&&producer->src[4]==formats&&formats->type==GGML_TYPE_I8&&ggml_is_contiguous(formats)&&ggml_nelements(formats)==experts&&
+    const int policy=ggml_get_op_params_i32(dst,1);
+    if(policy<0 || policy>3 || (policy &&
+       ggml_ds41_bulk_capture_profile(dst->src[0],experts)!=policy-1))return false;
+    return producer->op==GGML_OP_DS41_BULK_FFN&&producer->src[4]==formats&&formats->type==GGML_TYPE_I8&&ggml_is_contiguous(formats)&&ggml_nelements(formats)==(policy?3*experts:experts)&&
         dst->src[0]->type==GGML_TYPE_F32&&ggml_are_same_shape(dst->src[0],x)&&experts>=6&&experts<=4096&&x->type==GGML_TYPE_F32&&ggml_is_contiguous(x)&&
         x->ne[0]==DS41_SAMPLE_WIDTH&&x->ne[1]>=1&&x->ne[1]<=16384&&x->ne[2]==1&&x->ne[3]==1&&
         ids->type==GGML_TYPE_I32&&ggml_is_contiguous(ids)&&ids->ne[0]==DS41_SAMPLE_ROUTES&&ids->ne[1]==x->ne[1]&&ggml_nelements(ids)==DS41_SAMPLE_ROUTES*x->ne[1]&&
         w->type==GGML_TYPE_F32&&ggml_is_contiguous(w)&&ggml_nelements(w)==ggml_nelements(ids)&&
         j->type==GGML_TYPE_I64&&ggml_is_contiguous(j)&&ggml_nelements(j)==2*experts+sizeof(ds41_sample_tail)/8;
 }
+static __global__ void ds41_complete_fast_prefill(int *completed) {
+    *completed=1;
+}
 void ggml_cuda_op_ds41_prefill_capture(ggml_backend_cuda_context&ctx,ggml_tensor*dst) {
     GGML_ASSERT(ggml_cuda_ds41_prefill_capture_supported(dst));
     int experts=0;memcpy(&experts,dst->op_params,sizeof(experts));
+    // Keep the completed FFN dependency, but never turn fast traffic into
+    // full-model promotion or calibration evidence.
+    if(ggml_get_op_params_i32(dst,1)>1) {
+        ds41_complete_fast_prefill<<<1,1,0,ctx.stream()>>>(static_cast<int*>(dst->data));
+        CUDA_CHECK(cudaGetLastError());
+        return;
+    }
     auto*counts=static_cast<uint64_t*>(dst->src[4]->data);
     ds41_capture_prefill_slice<<<1,256,0,ctx.stream()>>>(counts,
         reinterpret_cast<ds41_sample_tail*>(counts+2*experts),

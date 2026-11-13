@@ -1,5 +1,7 @@
 #pragma once
 #include "ggml.h"
+#include "ggml-ds41-bulk.h"
+#include "common/serving_profile.h"
 #include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
 #include <array>
 #include <cmath>
@@ -16,6 +18,7 @@ struct PackedPrefillFfnSegment {
     ggml_tensor *input = nullptr, *hash_ids = nullptr, *journal = nullptr;
     uint64_t request_hash = 0, first_position = 0;
     std::shared_ptr<const void> owner;
+    ServingProfile serving_profile = ServingProfile::full;
 };
 struct PackedPrefillFfnPrepared {
     PackedPrefillFfnSegment segment;
@@ -40,6 +43,7 @@ inline void validate_packed_prefill_segments(const PackedPrefillFfnSegment *s, s
         throw std::invalid_argument("packed prefill requires one to four segments");
     int64_t total = 0;
     for (size_t i = 0; i < count; ++i) {
+        (void)serving_profile_desired_expert_bits(s[i].serving_profile);
         const int64_t rows = s[i].input ? s[i].input->ne[1] : 0;
         if (rows < 6 || rows > 8192 || !packed_prefill_matrix(s[i].input, GGML_TYPE_F32, 5120, rows) ||
             !s[i].owner || !s[i].request_hash ||
@@ -90,16 +94,21 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
         ggml_context *ctx, ggml_cgraph *graph, const PackedPrefillFfnPrepared *p,
         size_t count, ggml_tensor *pointers, ggml_tensor *formats, int intermediate,
         float clamp, std::shared_ptr<const void> version_lease,
-        ggml_tensor *packed_input = nullptr, ggml_tensor *packed_shared = nullptr) {
+        ggml_tensor *packed_input = nullptr, ggml_tensor *packed_shared = nullptr,
+        int profile_experts = 0) {
     if (!ctx || !graph || !p || !version_lease || count < 1 || count > 4)
         throw std::invalid_argument("invalid packed prefill graph context/snapshot");
     std::array<PackedPrefillFfnSegment, 4> segments{};
     for (size_t i = 0; i < count; ++i) segments[i] = p[i].segment;
     validate_packed_prefill_segments(segments.data(), count);
-    const int64_t experts = pointers ? pointers->ne[0] : 0;
-    if (experts < 6 || experts > 4096 || !packed_prefill_matrix(pointers, GGML_TYPE_I64, experts, 6) ||
+    const int64_t experts = profile_experts ? profile_experts : pointers ? pointers->ne[0] : 0;
+    const int64_t bank_experts = profile_experts ? 3*experts : experts;
+    for(size_t i=0;i<count;++i)
+        if(!profile_experts && segments[i].serving_profile!=ServingProfile::full)
+            throw std::invalid_argument("fast packed prefill requires profile banks");
+    if (experts < 6 || experts > 4096 || !packed_prefill_matrix(pointers, GGML_TYPE_I64, bank_experts, 6) ||
         !formats || formats->type != GGML_TYPE_I8 || !ggml_is_contiguous(formats) ||
-        ggml_nelements(formats) != experts || intermediate < 256 || intermediate > 8192 ||
+        ggml_nelements(formats) != bank_experts || intermediate < 256 || intermediate > 8192 ||
         intermediate % 256 || !std::isfinite(clamp) || clamp <= 0)
         throw std::invalid_argument("invalid packed prefill expert layout");
     int64_t total_rows=0;
@@ -123,7 +132,16 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
     }
     PackedPrefillFfnGraph result;
     result.count = count; result.segments = segments; result.version_lease = std::move(version_lease);
-    result.producer = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, clamp);
+    if(profile_experts) {
+        ggml_ds41_bulk_profile_plan plan{};plan.profile=-1;plan.count=int(count);
+        int end=0;
+        for(size_t i=0;i<count;++i) {
+            end+=int(segments[i].input->ne[1]);plan.ends[i]=end;
+            plan.profiles[i]=int(segments[i].serving_profile);
+        }
+        result.producer=ggml_ds41_bulk_segmented_ffn(ctx,input,ids,routing,pointers,
+            formats,shared,intermediate,clamp,profile_experts,&plan);
+    } else result.producer = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, clamp);
     ggml_build_forward_expand(graph, result.producer);
     size_t offset = 0;
     for (size_t i = 0; i < count; ++i) {
@@ -131,8 +149,11 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
         result.outputs[i] = count == 1 ? result.producer : ggml_view_2d(ctx, result.producer,
             5120, rows, result.producer->nb[1], offset * result.producer->nb[1]);
         result.normalized[i] = p[i].normalized; result.ids[i] = p[i].ids; result.routing[i] = p[i].routing;
-        result.completions[i] = ggml_ds41_prefill_capture(ctx, result.outputs[i],
-            p[i].normalized, p[i].ids, p[i].routing, segments[i].journal, formats, int(experts));
+        result.completions[i] = profile_experts
+            ? ggml_ds41_prefill_profile_capture(ctx,result.outputs[i],p[i].normalized,
+                p[i].ids,p[i].routing,segments[i].journal,formats,int(experts))
+            : ggml_ds41_prefill_capture(ctx, result.outputs[i],
+                p[i].normalized, p[i].ids, p[i].routing, segments[i].journal, formats, int(experts));
         ggml_build_forward_expand(graph, result.outputs[i]);
         ggml_build_forward_expand(graph, result.completions[i]);
         offset += size_t(rows);

@@ -97,9 +97,44 @@ static inline struct ggml_ds41_bulk_profile_plan ggml_ds41_bulk_read_plan(const 
     for(int i=0;i<4;++i) {p.ends[i]=params[GGML_DS41_BULK_SEGMENT_END_PARAM+i];p.profiles[i]=params[GGML_DS41_BULK_SEGMENT_PROFILE_PARAM+i];}
     return p;
 }
+// Authenticate a capture slice against the immutable bulk segment plan.
+// Return its profile, or -1 for malformed/mixed-policy slices.
+static inline int ggml_ds41_bulk_capture_profile(const struct ggml_tensor *completed,int experts) {
+    if(!completed || completed->ne[1]<1)return -1;
+    const struct ggml_tensor *producer=completed;
+    size_t offset=0;
+    while(producer->view_src) {
+        if(producer->view_offs>SIZE_MAX-offset)return -1;
+        offset+=producer->view_offs;producer=producer->view_src;
+    }
+    if(producer->op!=GGML_OP_DS41_BULK_FFN || !producer->nb[1] ||
+       offset%producer->nb[1] || completed->nb[1]!=producer->nb[1])return -1;
+    const int32_t *params=(const int32_t *)producer->op_params;
+    if(params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM]!=experts)return -1;
+    const struct ggml_ds41_bulk_profile_plan plan=ggml_ds41_bulk_read_plan(params);
+    if(ggml_ds41_bulk_plan_policy(plan,(int)producer->ne[1])<0)return -1;
+    const size_t first=offset/producer->nb[1],rows=(size_t)completed->ne[1];
+    if(first>(size_t)producer->ne[1] || rows>(size_t)producer->ne[1]-first)return -1;
+    if(!plan.count)return plan.profile;
+    int selected=-1,begin=0;
+    for(int i=0;i<plan.count;++i) {
+        if(first<(size_t)plan.ends[i] && first+rows>(size_t)begin) {
+            if(selected>=0 && selected!=plan.profiles[i])return -1;
+            selected=plan.profiles[i];
+        }
+        begin=plan.ends[i];
+    }
+    return selected;
+}
 #ifdef __cplusplus
 extern "C" {
 #endif
+// Profile is authenticated from the completed producer's row slice. Fast
+// captures produce a completion dependency without updating the full journal.
+GGML_API struct ggml_tensor *ggml_ds41_prefill_profile_capture(
+    struct ggml_context *ctx,struct ggml_tensor *completed,struct ggml_tensor *input,
+    struct ggml_tensor *ids,struct ggml_tensor *routing,struct ggml_tensor *journal,
+    struct ggml_tensor *formats,int experts);
 // Internal graph factory; explicit bank ownership is supplied by the caller.
 GGML_API struct ggml_tensor *ggml_ds41_bulk_profiled_ffn(
     struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
