@@ -4913,7 +4913,8 @@ json build_responses_api_response(
     // The same items as the stream's response.completed: the assistant
     // message first, then one function_call item per call.
     const json output = responses_output_items(
-        req.response_id + "_msg", emitter.accumulated_text(), emitter.tool_calls());
+        req.response_id + "_msg", emitter.accumulated_text(), emitter.tool_calls(),
+        emitter.reasoning_text());
 
     const int prompt_tokens = usage_prompt_tokens(req);
     const json usage = {

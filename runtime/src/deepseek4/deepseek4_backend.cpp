@@ -3,6 +3,7 @@
 #include "common/host_heap.h"
 #include "quality_forced_decode.h"
 #include "adaptive_paged_policy.h"
+#include "adaptive_prefill_policy.h"
 #include "dspark_request_progress.h"
 #include "diagnostic_workspace_plan.h"
 #include "mtp_memory_admission.h"
@@ -1593,7 +1594,8 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::size_operating_wor
     return profile;
 }
 
-bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_block) {
+bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_block,
+                                               bool recover_prefill_rows) {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (!w_.adaptive_runtime || !w_.admitted_history_ceiling) return true;
     if (!warm_workspace_history_) {
@@ -1602,7 +1604,11 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         warm_workspace_rows_ = w_.admitted_prefill_max_rows;
     }
     auto registry = w_.adaptive_runtime;
-    if (!workspace_growth_active_ && required <= w_.admitted_history_ceiling &&
+    const int preferred_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
+        w_.admitted_prefill_max_rows, cfg_.chunk, true, image_block);
+    const bool recover_rows = recover_prefill_rows &&
+        w_.admitted_prefill_max_rows < preferred_rows;
+    if (!workspace_growth_active_ && !recover_rows && required <= w_.admitted_history_ceiling &&
             (!image_block || w_.admitted_prefill_max_rows >= 1280))
         return !registry->severe_request_cancel();
     auto bank = mandatory_workspace_bank();
@@ -1612,11 +1618,11 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         while (history < required && history < uint32_t(cfg_.max_ctx))
             history = uint32_t(std::min(uint64_t(cfg_.max_ctx), uint64_t(history) * 2));
         if (required > uint32_t(cfg_.max_ctx)) throw std::out_of_range("request exceeds configured context");
-        // History growth must not implicitly undo an admitted row reduction.
-        // Trying the old startup maximum first repeats expensive metadata
-        // sizing and reserves memory the adaptive owner already yielded.
-        const int maximum_rows = image_block ? warm_workspace_rows_
-            : std::min(warm_workspace_rows_,w_.admitted_prefill_max_rows);
+        // At a new bulk-prefill boundary, reconsider previously yielded row
+        // capacity using cached allocation proofs and current admission room.
+        // Decode-only growth preserves its smaller execution profile.
+        const int maximum_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
+            w_.admitted_prefill_max_rows, cfg_.chunk, recover_prefill_rows, image_block);
         std::vector<int> rows{maximum_rows};
         if (!image_block) for (int row : {512, 256, 128})
             if (row < maximum_rows) rows.push_back(row);
@@ -1633,6 +1639,8 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
             break;
         }
         if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
+        if (growing_workspace_.history == w_.admitted_history_ceiling &&
+                growing_workspace_.rows == w_.admitted_prefill_max_rows) return true;
         ggml_backend_synchronize(backend_);
         deepseek4_release_paged_gathered_runtime(paged_cache_);
         // A smaller row class may use LESS total workspace even at a longer
@@ -1688,7 +1696,7 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     // Temporary execution owners should yield space to the adaptive expert
     // cache instead of permanently reserving the largest legal text chunk.
     // Preserve the same precision, context capacity and all expert fallbacks.
-    if (w_.adaptive_runtime->workspace_growth_headroom() == 0) {
+    if (idle_cache_under_memory_pressure()) {
         if (rows > 512) rows = 512;
         else if (rows > 128) rows = 128;
     }
@@ -3919,8 +3927,11 @@ bool DeepSeek4Backend::init() {
                 if(history>=uint32_t(cfg_.max_ctx))break;
                 history=uint32_t(std::min(uint64_t(cfg_.max_ctx),uint64_t(history)*2));
             }
-            std::vector<int> rows{w_.admitted_prefill_max_rows};
-            for (int row : {512,256,128}) if (row < w_.admitted_prefill_max_rows) rows.push_back(row);
+            const int maximum_rows = cfg_.chunk > 0
+                ? std::min(w_.admitted_prefill_max_rows, cfg_.chunk)
+                : w_.admitted_prefill_max_rows;
+            std::vector<int> rows{maximum_rows};
+            for (int row : {512,256,128}) if (row < maximum_rows) rows.push_back(row);
             for (auto history : histories) for (int row : rows)
                 (void)size_operating_workspace(history,row);
             std::fprintf(stderr,"[ds41-workspace-profile-cache] initial=%u maximum=%u histories=%zu profiles=%zu payload_free=1\n",

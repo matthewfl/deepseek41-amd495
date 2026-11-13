@@ -26,6 +26,23 @@ inline bool ds41_stager_selection_slice_valid(int columns, int ceiling, int firs
     return columns > 0 && columns <= ceiling && first >= 0 && count >= 0 &&
         first <= columns && count <= columns-first;
 }
+// A completed staged prefix still needs its final prompt row to produce
+// logits. It must not wait behind another request's entire bulk prefill.
+inline bool ds41_stager_yield_to_gathered(bool bulk_pending, bool decode_due,
+        bool has_decoders, bool ready_prompt_tail, bool packed_cohort_active) {
+    return bulk_pending && !packed_cohort_active &&
+        (ready_prompt_tail || (decode_due && has_decoders));
+}
+// Yielded workspace rows are a temporary memory policy, not a permanent
+// throughput ceiling. Only new bulk-prefill admission may reclaim them;
+// ordinary decode/history growth must preserve the existing row class.
+inline int ds41_workspace_preferred_rows(int warm, int admitted, int chunk,
+                                        bool bulk_prefill, bool images) {
+    if (warm < 6 || admitted < 6) throw std::invalid_argument("invalid workspace rows");
+    if (images) return warm;
+    const int limit = chunk > 0 ? std::min(warm, chunk) : warm;
+    return bulk_prefill ? limit : std::min(limit, admitted);
+}
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.
 inline int ds41_stager_chunk_rows(int position, int prefix, int checkpoint,

@@ -113,7 +113,8 @@ json build_timings_json(const GenTimings & t, int completion_tokens) {
 
 json responses_output_items(const std::string & message_id,
                             const std::string & text,
-                            const std::vector<ToolCall> & calls) {
+                            const std::vector<ToolCall> & calls,
+                            const std::string & reasoning) {
     json items = json::array();
     items.push_back({
         {"type", "message"}, {"id", message_id},
@@ -123,6 +124,12 @@ json responses_output_items(const std::string & message_id,
             {"annotations", json::array()}
         }})}
     });
+    if (!reasoning.empty()) {
+        items.push_back({{"type", "reasoning"}, {"id", message_id + "_reasoning"},
+            {"status", "completed"}, {"summary", json::array({{
+                {"type", "summary_text"}, {"text", reasoning}
+            }})}});
+    }
     for (const auto & tc : calls) {
         items.push_back({
             {"type", "function_call"}, {"id", tc.id},
@@ -643,6 +650,24 @@ void SseEmitter::emit_reasoning_delta(std::vector<std::string> & out,
         break;
 
     case ApiFormat::RESPONSES:
+        // Output index 0 is the message opened by emit_start. Reasoning has
+        // its own stable item; consumers must receive the item before deltas.
+        if (!responses_reasoning_started_) {
+            responses_reasoning_started_ = true;
+            out.push_back(format_responses_event("response.output_item.added", {
+                {"output_index", 1}, {"item", {{"type", "reasoning"},
+                    {"id", msg_item_id_ + "_reasoning"}, {"status", "in_progress"},
+                    {"summary", json::array()}}}
+            }));
+            out.push_back(format_responses_event("response.reasoning_summary_part.added", {
+                {"item_id", msg_item_id_ + "_reasoning"}, {"output_index", 1},
+                {"summary_index", 0}, {"part", {{"type", "summary_text"}, {"text", ""}}}
+            }));
+        }
+        out.push_back(format_responses_event("response.reasoning_summary_text.delta", {
+            {"item_id", msg_item_id_ + "_reasoning"}, {"output_index", 1},
+            {"summary_index", 0}, {"delta", text}
+        }));
         break;
 
     default:
@@ -1075,12 +1100,26 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
         // Clients such as Pi build a tool call only from an item that
         // response.output_item.added opened.
         const json final_output = responses_output_items(
-            msg_item_id_, accumulated_content_, tool_calls_);
+            msg_item_id_, accumulated_content_, tool_calls_, reasoning_text_);
         out.push_back(format_responses_event("response.output_item.done", {
             {"output_index", 0}, {"item", final_output[0]}
         }));
         for (size_t index = 1; index < final_output.size(); ++index) {
             const json & done = final_output[index];
+            if (done["type"] == "reasoning") {
+                out.push_back(format_responses_event("response.reasoning_summary_text.done", {
+                    {"item_id", done["id"]}, {"output_index", (int)index},
+                    {"summary_index", 0}, {"text", reasoning_text_}
+                }));
+                out.push_back(format_responses_event("response.reasoning_summary_part.done", {
+                    {"item_id", done["id"]}, {"output_index", (int)index},
+                    {"summary_index", 0}, {"part", done["summary"][0]}
+                }));
+                out.push_back(format_responses_event("response.output_item.done", {
+                    {"output_index", (int)index}, {"item", done}
+                }));
+                continue;
+            }
             json added = done;
             added["status"] = "in_progress";
             added["arguments"] = "";

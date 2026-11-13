@@ -156,3 +156,12 @@ The live service passed a final arithmetic/API smoke request after cleanup.
 It remains running and linked for manual control. Automatic startup is off.
 The cleanup changed documentation, test fixtures and research files; production
 sources match the native-tested shared-prefix revision.
+
+## Follow-up: real concurrent coding agents
+
+A later two-agent Pi session exposed slow 128-row bulk prefill, delayed final
+prompt rows, and missing Responses thinking events. See
+[the regression investigation](pi-agent-prefill-regression.md) for the observed
+424-second prefill waits, source fixes, regression checks, and the outstanding
+live deployment/measurement. The earlier short-prompt matrix should not be
+read as qualification of this larger concurrent coding workload.

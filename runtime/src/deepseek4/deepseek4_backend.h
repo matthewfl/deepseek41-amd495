@@ -213,7 +213,8 @@ private:
     int warm_workspace_rows_ = 0;
     bool workspace_growth_active_ = false;
     OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows);
-    bool ensure_workspace_history(uint32_t required, bool image_block = false);
+    bool ensure_workspace_history(uint32_t required, bool image_block = false,
+                                  bool recover_prefill_rows = false);
     bool shrink_idle_workspace();
 
     void configure_sequence_quality();

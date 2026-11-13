@@ -73,7 +73,8 @@ nlohmann::json build_timings_json(const GenTimings & t, int completion_tokens);
 // (its text, possibly empty) first, then one function_call item per call.
 nlohmann::json responses_output_items(const std::string & message_id,
                                       const std::string & text,
-                                      const std::vector<ToolCall> & calls);
+                                      const std::vector<ToolCall> & calls,
+                                      const std::string & reasoning = "");
 
 // Manages SSE streaming for a single request.
 class SseEmitter {
@@ -228,6 +229,7 @@ private:
 
     // Responses API IDs
     std::string  msg_item_id_;
+    bool responses_reasoning_started_ = false;
 
     // Longest tool/reasoning opener minus one, retained so an opener split
     // across streamed tokens is still recognized on the next token.

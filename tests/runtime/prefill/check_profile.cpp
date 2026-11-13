@@ -6,6 +6,25 @@
 #include <initializer_list>
 using namespace luce::common;
 int main(){
+ // Two simultaneous cold agent prompts: once A's bulk work finishes, its
+ // final row must run while B remains in bulk, even before a decoder exists.
+ assert(ds41_stager_yield_to_gathered(true,false,false,true,false));
+ assert(!ds41_stager_yield_to_gathered(true,false,false,false,false));
+ assert(ds41_stager_yield_to_gathered(true,true,true,false,false));
+ assert(!ds41_stager_yield_to_gathered(true,false,true,false,false));
+ assert(!ds41_stager_yield_to_gathered(true,true,true,true,true));
+ assert(!ds41_stager_yield_to_gathered(false,true,true,true,false));
+
+ // Real serving regression: idle pressure reduced 1280 -> 512 -> 128,
+ // after which even 26k prompts permanently stayed at 128 rows.
+ for (int admitted : {128, 256, 512, 1280}) {
+   assert(ds41_workspace_preferred_rows(1280, admitted, 2048, true, false) == 1280);
+   assert(ds41_workspace_preferred_rows(1280, admitted, 2048, false, false) == admitted);
+   assert(ds41_workspace_preferred_rows(1280, admitted, 256, true, false) == 256);
+   assert(ds41_workspace_preferred_rows(1280, admitted, 256, false, false) == std::min(admitted,256));
+   assert(ds41_workspace_preferred_rows(1280, admitted, 256, true, true) == 1280);
+ }
+
  using luce::deepseek4::attempt_prefill_device_residual;
  constexpr size_t GiB=size_t(1)<<30;
  // A warm64K request can retain prior arenas and expose almost no native

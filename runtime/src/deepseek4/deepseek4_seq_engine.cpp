@@ -1,3 +1,4 @@
+#include "adaptive_prefill_policy.h"
 #include "paged_target_feature_storage.h"
 #include "deepseek4_seq_engine.h"
 
@@ -891,7 +892,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
         if (!b_.ensure_workspace_history(uint32_t(pending->staged.prefix + 1),
-                                        bool(pending->staged.images))) return;
+                                        bool(pending->staged.images), true)) return;
         std::string error;
         const auto capture = paged_target_capture_plan();
         if (!capture.layer_ids.empty()) {
@@ -1120,14 +1121,21 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         // The normal profile admits one resumable stager alongside decode.
         // The legacy packed-cohort profile has a different ownership proof;
         // do not assume its four private payloads fit that same overlap.
-        const bool serial_yield=bulk_pending && phase_decode_due_ && !inputs.empty() &&
-            !(adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active());
+        const bool ready_prompt_tail=std::any_of(plan.prefills.begin(),plan.prefills.end(),
+            [&](const PrefillSlice &slice) {
+                const auto *pending=pending_image(slice.slot);
+                return pending && pending->staged.error.empty() &&
+                    pending->staged.done>=pending->staged.prefix && !pending->staged.staging;
+            });
+        const bool serial_yield=ds41_stager_yield_to_gathered(bulk_pending,
+            phase_decode_due_,!inputs.empty(),ready_prompt_tail,
+            adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active());
         if(serial_yield) {
             adaptive_stager_->suspend_graphs_for_decode();
             deepseek4_release_runtime_graphs(b_.w_);
             phase_prefill_active_=false;phase_decode_due_=false;
             decode_only_quantum=true;++phase_decode_entries_;
-            std::fprintf(stderr,"[ds41-phase-handoff] phase=decode resumable_prefill=1 decoders=%zu\n",inputs.size());
+            std::fprintf(stderr,"[ds41-phase-handoff] phase=decode resumable_prefill=1 decoders=%zu ready_prompt_tail=%d\n",inputs.size(),int(ready_prompt_tail));
         } else if(bulk_pending) {
             result.awaiting_owned_work=plan.prefills.empty();
             if(!phase_prefill_active_) {
