@@ -6,6 +6,15 @@
 #include <initializer_list>
 using namespace luce::common;
 int main(){
+ // Optional-memory credit cannot leave a preferred profile retrying forever.
+ // New bulk passes still reconsider the preferred rows after this transition.
+ assert(ds41_workspace_retry_rows(1280,1999)==0);
+ assert(ds41_workspace_retry_rows(1280,2000)==512);
+ assert(ds41_workspace_retry_rows(512,2000)==256);
+ assert(ds41_workspace_retry_rows(256,2000)==128);
+ assert(ds41_workspace_retry_rows(128,600000)==0);
+ assert(ds41_workspace_preferred_rows(1280,128,2048,true,false)==1280);
+
  // Two simultaneous cold agent prompts: once A's bulk work finishes, its
  // final row must run while B remains in bulk, even before a decoder exists.
  assert(ds41_stager_yield_to_gathered(true,false,false,true,false));

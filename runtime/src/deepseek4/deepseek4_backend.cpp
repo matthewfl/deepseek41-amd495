@@ -1621,8 +1621,10 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         // At a new bulk-prefill boundary, reconsider previously yielded row
         // capacity using cached allocation proofs and current admission room.
         // Decode-only growth preserves its smaller execution profile.
-        const int maximum_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
+        int maximum_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
             w_.admitted_prefill_max_rows, cfg_.chunk, recover_prefill_rows, image_block);
+        if (workspace_growth_row_ceiling_ && !image_block)
+            maximum_rows = std::min(maximum_rows, workspace_growth_row_ceiling_);
         std::vector<int> rows{maximum_rows};
         if (!image_block) for (int row : {512, 256, 128})
             if (row < maximum_rows) rows.push_back(row);
@@ -1640,9 +1642,16 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         }
         if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
         if (growing_workspace_.history == w_.admitted_history_ceiling &&
-                growing_workspace_.rows == w_.admitted_prefill_max_rows) return true;
+                growing_workspace_.rows == w_.admitted_prefill_max_rows) {
+            workspace_growth_row_ceiling_ = 0;
+            return true;
+        }
         ggml_backend_synchronize(backend_);
         deepseek4_release_paged_gathered_runtime(paged_cache_);
+        // Reproducible model graphs can retain optional expert versions even
+        // after demotion. Their real owners must retire before asking the
+        // worker to pay for this transition from those versions' bytes.
+        deepseek4_release_runtime_graphs(w_);
         // A smaller row class may use LESS total workspace even at a longer
         // history. Release its old reservation before checking physical room;
         // otherwise the old unallocated promise can deadlock admission with
@@ -1657,8 +1666,25 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         const auto delta = growing_workspace_.capacity > capacity ? growing_workspace_.capacity - capacity : 0;
         registry->begin_optional_owner_control_transition(std::min<uint64_t>(delta, uint64_t(16) << 30));
         workspace_growth_active_ = true;
+        workspace_growth_started_ = std::chrono::steady_clock::now();
     }
-    if (!registry->mtp_transition_quiescent() || !registry->prepare_workspace_materialization()) return false;
+    if (!registry->mtp_transition_quiescent()) return false;
+    if (!registry->prepare_workspace_materialization()) {
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - workspace_growth_started_).count();
+        const int smaller = image_block ? 0 : ds41_workspace_retry_rows(growing_workspace_.rows,
+            uint64_t(std::max<int64_t>(0, elapsed)));
+        if (smaller) {
+            // Quiescence was established above. Abort the optional reservation
+            // before retrying another fully sized, explicitly admitted profile.
+            registry->finish_optional_owner_control_transition();
+            workspace_growth_active_ = false;
+            workspace_growth_row_ceiling_ = smaller;
+            std::fprintf(stderr,"[ds41-workspace-retry] history=%u rows=%d next_rows=%d waited_ms=%lld baseline_preserved=1\n",
+                growing_workspace_.history,growing_workspace_.rows,smaller,(long long)elapsed);
+        }
+        return false;
+    }
     auto current = bank->snapshot().capacity;
     if (growing_workspace_.capacity > current) {
         const auto delta = std::min<uint64_t>(growing_workspace_.capacity - current, uint64_t(16) << 30);
@@ -1670,6 +1696,7 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
     registry->finish_optional_owner_control_transition();
     workspace_growth_active_ = false;
     if (bank->snapshot().capacity < growing_workspace_.capacity) return false;
+    workspace_growth_row_ceiling_ = 0;
     w_.admitted_history_ceiling = growing_workspace_.history;
     w_.admitted_prefill_max_rows = growing_workspace_.rows;
     // Capacity can retain an old larger owner until the idle shrink fence.

@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 namespace luce::common {
 struct AdaptivePrefillProfile {
@@ -32,6 +33,12 @@ inline bool ds41_stager_yield_to_gathered(bool bulk_pending, bool decode_due,
         bool has_decoders, bool ready_prompt_tail, bool packed_cohort_active) {
     return bulk_pending && !packed_cohort_active &&
         (ready_prompt_tail || (decode_due && has_decoders));
+}
+// Optional bytes can remain held by a retired graph or asynchronous owner.
+// A preferred profile must not wait indefinitely on that optimistic credit.
+inline int ds41_workspace_retry_rows(int rows, uint64_t elapsed_ms) {
+    if (elapsed_ms < 2000 || rows <= 128) return 0;
+    return rows > 512 ? 512 : rows > 256 ? 256 : 128;
 }
 // Yielded workspace rows are a temporary memory policy, not a permanent
 // throughput ceiling. Only new bulk-prefill admission may reclaim them;
