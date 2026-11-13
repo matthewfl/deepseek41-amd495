@@ -23,6 +23,7 @@
 #pragma once
 
 #include <cstdint>
+#include "common/serving_profile.h"
 #include <functional>
 #include "cache_allocation_identity.h"
 #include <memory>
@@ -629,6 +630,7 @@ struct DeepSeek4LayerMajorBand {
     // Caller retains its exact preferred versions through the compute fence.
     bool device_initial_hc_valid=false; // completed explicit layer0 GPU replication
     ggml_tensor * tentative_layer_journal = nullptr;
+    ServingProfile serving_profile=ServingProfile::full;
     std::shared_ptr<MandatoryWorkspaceBank> mandatory_bank;
     // Owner-only, after all streams are fenced. Reclaims reproducible peer
     // graph arenas without changing paged KV/slots or feature history.

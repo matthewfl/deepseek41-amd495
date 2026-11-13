@@ -177,13 +177,18 @@ static void check(int ratio,int hot){
  need(deepseek4_prefill_layer_major(backend,0,w,a,embed.data(),tokens.data(),0,{N},nullptr,nullptr,nullptr,nullptr,0,nullptr,&production_prefix_logits),"productionprofileprefixreference");
  auto registry=luce::deepseek4::AdaptiveMixedRegistry::create_pinned(5120,2304,6,1u<<20,
    [](int,int,auto&)->std::shared_ptr<PinnedExpertStorage>{return {};},0,false,false);
- auto*jctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});
+ auto*jctx=ggml_init({5*ggml_tensor_overhead()+4096,nullptr,true});
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,2*(12+sizeof(ds41_sample_tail)/8));
+ for(auto &layer:w.layers) {
+  layer.adaptive_profile_pointers=ggml_new_tensor_2d(jctx,GGML_TYPE_I64,18,6);
+  layer.adaptive_profile_formats=ggml_new_tensor_1d(jctx,GGML_TYPE_I8,18);
+ }
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"globaljournal");ggml_backend_buffer_clear(jbuf,0);
  std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
  for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"registerpreferred");
  for(int il=0;il<2;il++){
-  registry->bind_layer(il,L.adaptive_expert_pointers->data,L.adaptive_expert_formats->data,ptr);
+  registry->bind_layer(il,L.adaptive_expert_pointers->data,L.adaptive_expert_formats->data,ptr,
+    w.layers[il].adaptive_profile_pointers->data,w.layers[il].adaptive_profile_formats->data);
   registry->bind_prefill_publication(il,[bases](void*device,uint64_t epoch,hipStream_t stream){const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
  }
  registry->bind_journal(global->data,2,true);registry->initialize_paged_journal();
@@ -308,6 +313,39 @@ static void check(int ratio,int hot){
  printf("PASS cachedpagedprefix/newbulkrequest: suffix-only execution, all KV/compressor states and MTP overlap exact ratio%d\n",ratio);
 
  printf("PASS exactcheckpoint/rangedimport/samecachebulkresume/immutableprefix ratio%d\n",ratio);
+ // Real single-request fast prefill uses the same resident compact payloads
+ // here. Its KV/compressor state must match full-policy compact execution,
+ // while its journal and full-model sampling counter remain unchanged.
+ uint64_t before_fast_steps=0;
+ std::vector<std::vector<unsigned char>> fast_oracle;
+ for(auto profile:{ServingProfile::full,ServingProfile::fast_1bit,ServingProfile::fast_2bit}) {
+  need(executor->begin(880+int(profile),tokens.data(),N,false,error,0,nullptr,{}, {},profile),"fastsinglebegin");
+  int rounds=0;
+  for(;;) {
+   const auto progress=executor->step(false,error);
+   if(progress==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);
+   need(++rounds<8,"fastsingleboundedsteps");
+   if(progress==AdaptivePrefillStager::Progress::Complete)break;
+  }
+  auto planes=capture_planes(*executor->completed_cache());
+  if(profile==ServingProfile::full) {
+   for(auto *plane:planes) {
+    fast_oracle.emplace_back(ggml_nbytes(plane));
+    ggml_backend_tensor_get(plane,fast_oracle.back().data(),0,fast_oracle.back().size());
+   }
+   ggml_backend_tensor_get(global,journal_before.data(),0,journal_before.size());
+   before_fast_steps=registry->stats().steps;executor->reset();continue;
+  }
+  need(planes.size()==fast_oracle.size(),"fastsinglelayout");
+  for(size_t i=0;i<fast_oracle.size();++i) {
+   std::vector<unsigned char>actual(fast_oracle[i].size());ggml_backend_tensor_get(planes[i],actual.data(),0,actual.size());
+   need(actual==fast_oracle[i],"fastsinglecompactKVexact");
+  }
+  ggml_backend_tensor_get(global,journal_after.data(),0,journal_after.size());
+  need(journal_before==journal_after,"fastsinglefulljournalunchanged");
+  need(registry->stats().steps==before_fast_steps,"fastsinglefullcadenceunchanged");executor->reset();
+ }
+ printf("PASS actual Fast1/Fast2 single-request bulk prefill: compact fallback KV exact; full journal/cadence unchanged\n");
  free_deepseek4_paged_cache(paged);executor.reset();
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
  for(auto base:bases)ggml_cuda_ds41_unregister_expert_pointers(base);

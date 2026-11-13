@@ -505,6 +505,10 @@ static ggml_tensor * build_moe_ffn(ggml_context * ctx,
                                     ggml_tensor ** capture_node = nullptr,
                                     const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding = nullptr);
 
+static ggml_tensor *ds4_build_fast_prefill_ffn(ggml_context *,const DeepSeek4Weights &,
+    const DeepSeek4Layer &,ggml_tensor *,ggml_tensor *,ggml_tensor *,int,ServingProfile,
+    ggml_tensor *,ggml_tensor **);
+
 // Every cached per-layer decode/prefill graph below owns a StepGraph whose
 // metadata arena holds the ggml nodes the CUDA/HIP backend keys its captured
 // graph executables on (ggml_cuda_graph_get_key = cgraph->nodes[0]). Freeing
@@ -539,6 +543,7 @@ struct DeepSeek4CachedDecodeFfnGraph {
     int n_tokens = 0;
     int n_expert_used = 0;
     bool hash_routed = false;
+    ServingProfile serving_profile=ServingProfile::full;
     StepGraph sg;
     ggml_gallocr_t borrowed_alloc = nullptr;
     uint64_t borrowed_epoch = 0;
@@ -566,6 +571,7 @@ struct DeepSeek4CachedDecodeFfnGraph {
         n_tokens = 0;
         n_expert_used = 0;
         hash_routed = false;
+        serving_profile=ServingProfile::full;
     }
 };
 
@@ -781,8 +787,11 @@ static size_t ds4_cached_small_graph_meta_size() {
 static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
         const DeepSeek4Weights &w, const DeepSeek4Layer &L, int layer_idx,
         int n_tokens, bool hash_routed, ggml_tensor *capture_journal,
-        ReusableGraphMetadata *metadata = nullptr, ggml_backend_t backend = nullptr, bool images = false) {
+        ReusableGraphMetadata *metadata = nullptr, ggml_backend_t backend = nullptr, bool images = false,
+        ServingProfile profile=ServingProfile::full) {
+    (void)serving_profile_desired_expert_bits(profile);
     out.free();
+    out.serving_profile=profile;
 
     const size_t ctx_size = ds4_cached_small_graph_meta_size();
     ggml_init_params params{};
@@ -809,7 +818,17 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
 
     ggml_tensor * ffn_normed = build_rms_norm(out.sg.ctx, out.sg.inp_embed, L.ffn_norm, w.rms_eps);
     ggml_tensor * ffn_out = nullptr;
-    if (images) {
+    if(profile!=ServingProfile::full) {
+        if(images) {
+            out.image_bias=ggml_new_tensor_2d(out.sg.ctx,GGML_TYPE_F32,w.n_expert,n_tokens);
+            ggml_set_input(out.image_bias);
+        } else if(hash_routed) {
+            out.hash_ids=ggml_new_tensor_2d(out.sg.ctx,GGML_TYPE_I32,ds4_effective_expert_count(w),n_tokens);
+            ggml_set_input(out.hash_ids);
+        }
+        ffn_out=ds4_build_fast_prefill_ffn(out.sg.ctx,w,L,ffn_normed,out.hash_ids,
+            out.image_bias,n_tokens,profile,capture_journal,&out.capture_completion);
+    } else if (images) {
         out.image_bias=ggml_new_tensor_2d(out.sg.ctx,GGML_TYPE_F32,w.n_expert,n_tokens);
         ggml_set_input(out.image_bias);
         ffn_out=build_moe_ffn(out.sg.ctx,ffn_normed,w,L,layer_idx,n_tokens,
@@ -853,9 +872,10 @@ static bool build_cached_decode_ffn_graph(
         int n_tokens,
         bool hash_routed, ggml_gallocr_t borrowed_alloc = nullptr,
         ggml_tensor * capture_journal = nullptr, uint64_t borrowed_epoch = 0,
-        ReusableGraphMetadata *metadata = nullptr, bool images = false) {
+        ReusableGraphMetadata *metadata = nullptr, bool images = false,
+        ServingProfile profile=ServingProfile::full) {
     if (!ds4_define_prefill_ffn(out, w, L, layer_idx, n_tokens, hash_routed, capture_journal,
-                              metadata, backend, images))
+                              metadata, backend, images,profile))
         return false;
 
     out.borrowed_alloc = borrowed_alloc;
@@ -8109,6 +8129,30 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
             ctx, routed_out, w.n_embd, n_tokens);
     }
     return ggml_add(ctx, shared_out, routed_out);
+}
+
+static ggml_tensor *ds4_build_fast_prefill_ffn(ggml_context *ctx,const DeepSeek4Weights &w,
+        const DeepSeek4Layer &L,ggml_tensor *input,ggml_tensor *hash_ids,ggml_tensor *bias,
+        int rows,ServingProfile profile,ggml_tensor *journal,ggml_tensor **completion) {
+    if(profile==ServingProfile::full || rows<6 || !journal || !completion ||
+       !L.adaptive_profile_pointers || !L.adaptive_profile_formats)
+        throw std::invalid_argument("fast prefill requires bulk rows, profile banks and a private journal");
+    ggml_tensor *ids=nullptr,*routing=nullptr;
+    if(hash_ids) {
+        ids=hash_ids;routing=ds4_build_hash_routing_weights(ctx,w,L,input,ids,rows);
+    } else {
+        const auto selected=build_moe_routing(ctx,input,w,L,rows,bias);
+        ids=selected.selected;routing=selected.weights;
+    }
+    input=ggml_is_contiguous(input)?input:ggml_cont(ctx,input);
+    ids=ggml_is_contiguous(ids)?ids:ggml_cont(ctx,ids);
+    routing=ggml_is_contiguous(routing)?routing:ggml_cont(ctx,routing);
+    auto *shared=build_shared_ffn(ctx,input,w,L);
+    auto *out=ggml_ds41_bulk_profiled_ffn(ctx,input,ids,routing,L.adaptive_profile_pointers,
+        L.adaptive_profile_formats,shared,w.n_ff_exp,w.swiglu_clamp_exp,w.n_expert,int(profile));
+    *completion=ggml_ds41_prefill_profile_capture(ctx,out,input,ids,routing,journal,
+        L.adaptive_profile_formats,w.n_expert);
+    return out;
 }
 
 PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
@@ -15529,6 +15573,7 @@ static bool ds4_step_layer_range_impl(
 
                 auto & cached = cached_decode_ffn_graphs[(size_t)il];
                 ggml_tensor *tentative_journal=layer_major_band?layer_major_band->tentative_layer_journal:nullptr;
+                const auto profile=layer_major_band?layer_major_band->serving_profile:ServingProfile::full;
                 ggml_gallocr_t borrowed = nullptr;
                 if (serial_shared_arena) {
                     if (!shared_prefill_attn_alloc.valid()) return false;
@@ -15542,13 +15587,13 @@ static bool ds4_step_layer_range_impl(
                     cached.owner_ctx != w.ctx ||
                     cached.backend != backend ||
                     cached.layer_idx != il ||
-                    cached.n_tokens != n_tokens ||
+                    cached.n_tokens != n_tokens || cached.serving_profile!=profile ||
                     cached.n_expert_used != n_expert_used ||
                     cached.hash_routed != hash_routed || bool(cached.image_bias) != image_batch || cached.capture_journal != tentative_journal) {
                     const auto ffn_build_t0 = Ds4TimingClock::now();
                     if (!build_cached_decode_ffn_graph(cached, backend, w, L, il, n_tokens, hash_routed, borrowed,tentative_journal,
                             borrowed ? layer_range_cache.serial_prefill_allocation_epoch : 0,
-                            borrowed && serial_metadata_reuse ? &ds4_prefill_metadata_owner(cache) : nullptr, image_batch)) {
+                            borrowed && serial_metadata_reuse ? &ds4_prefill_metadata_owner(cache) : nullptr, image_batch,profile)) {
                         std::fprintf(stderr, "[deepseek4] cached ffn graph alloc failed layer %d\n", il);
                         return false;
                     }

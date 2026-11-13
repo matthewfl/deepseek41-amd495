@@ -518,3 +518,34 @@ workspace sizing must cover the banked operator's extra route scratch. Request
 admission, single-stream prefill/verification, route demand hints and real-model
 HTTP/quality/throughput qualification remain incomplete. Public fast aliases
 are disabled. The live full service was restarted on its existing build.
+
+## Single-request staged prefill
+
+The single-request stager now accepts a serving profile, obtains the profiled
+layer lease when required, and carries the policy into its layer-major band.
+Its cached FFN graph distinguishes profiles and uses the existing homogeneous
+banked bulk operator for fast requests. The helper reuses ordinary learned or
+hash routing, image-selection bias, shared-expert projections and activation
+precision. Fast capture and chunk commit keep full-model journals and sampling
+cadence unchanged. Full requests retain their existing graph path. Missing
+profile banks are an error rather than a silent precision-policy fallback.
+
+The production-builder metadata checks cover full/Fast1/Fast2, six and 64 rows,
+learned and hash routing, image-biased routing, actual descriptor/capture
+bindings, and missing-bank rejection. The complete owner-sizing test passed in
+0.89 seconds. The actual GPU stager fixture now executes full, Fast1 and Fast2
+single-request prefills with identical chunk boundaries and resident IQ2/Q2
+fallbacks. Both fast runs produce byte-identical KV/compressor state to that
+full-policy compact reference, while preserving the full journal and sampling
+counter. Existing checkpoint/resume/cancellation assertions remain in the same
+fixture. It and the existing full-cohort engine regression passed in 2.82
+seconds. Receipts are `state/qualification/fast-serving/single-fast-prefill-cpu-tests.log`
+and `single-fast-prefill-gpu-tests.log`; the native server also built.
+
+This is synthetic prefill qualification, not real-model quality or throughput
+evidence. IQ1 numerical kernels and preparation have separate tests; the new
+single-request fixture deliberately checks the resident fallback case. Startup
+workspace receipts still need to cover profiled graph scratch; gathered
+single-stream verification/decode, native request admission, fast route demand
+hints and mixed real HTTP workloads remain incomplete. Fast aliases stay
+disabled. The live full service was restarted on its existing build.

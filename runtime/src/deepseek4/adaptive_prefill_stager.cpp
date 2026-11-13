@@ -130,13 +130,14 @@ void AdaptivePrefillStager::reset() noexcept {
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
-                                  const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images, AdaptivePrefillResume resume) {
+                                  const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images, AdaptivePrefillResume resume,
+                                  ServingProfile profile) {
     if (bool(images.owner) != bool(images.spans.size) ||
         (images.owner && (!images.ready || !images.embed || checkpoint || prefix < 0 ||
          !vision::valid_image_spans(images.spans, uint64_t(prefix))))) {
         error="invalid image handoff or image prefix checkpoint"; return false;
     }
-    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume));
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume),profile);
 }
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
@@ -584,8 +585,6 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
             ds4_prefill_kv_only_band(layer_, decoder_cut_, position_, rows_, cone);
         if (kv_only_observed) *kv_only_observed = kv_only;
         const int executed_rows = kv_only ? 0 : slice.count;
-        if(serving_profile_!=ServingProfile::full && !boundary && executed_rows)
-            throw std::logic_error("fast prefill requires the profiled packed boundary");
         // Decoder graphs can regrow after every layer-sized yield. This
         // boundary precedes ALL compute phases (including HC/Engram), rather
         // than depending on the later attention-only allocation retry. Do not
@@ -594,7 +593,9 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
         if (!version_lease) runtime->prepare_model_admission(stream);
         auto snapshot = version_lease ? luce::deepseek4::AdaptiveMixedRegistry::PrefillLayerSnapshot{version_lease,epoch}
-                                      : runtime->active_prefill_layer_snapshot(layer_, stream);
+                                      : serving_profile_==ServingProfile::full
+                                        ?runtime->active_prefill_layer_snapshot(layer_,stream)
+                                        :runtime->profiled_prefill_layer_snapshot(layer_,stream);
         auto *counts = cpu_journal_ + size_t(layer_) * stride_;
         std::memset(counts, 0, stride_ * 8);
         auto *tail = reinterpret_cast<ds41_sample_tail *>(counts + 2 * w_.n_expert);
@@ -611,6 +612,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         cpu_epochs_[layer_] = snapshot.epoch;
         ggml_backend_tensor_set(epochs_, cpu_epochs_ + layer_, size_t(layer_) * 8, 8);
         band_.tentative_layer_journal = layer_journals_[layer_];
+        band_.serving_profile=serving_profile_;
         band_.preferred_version_lease = snapshot.lease;
         band_.tentative_epoch = snapshot.epoch;
         band_.tentative_epoch_valid = true;

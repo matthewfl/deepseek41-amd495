@@ -52,7 +52,8 @@ class AdaptivePrefillStager {
     bool begin(uint64_t request_hash, const int32_t *tokens, int prefix, bool decoders,
                std::string &error, int checkpoint = 0,
                const DeepSeek4PagedTargetCapturePlan *capture = nullptr,
-               AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {});
+               AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
+               ServingProfile profile=ServingProfile::full);
     Progress step(bool decoders, std::string &error);
     // Owner-thread yield after a completed layer. Retire reproducible graph
     // scratch while preserving private HC, KV, selection and journal state.

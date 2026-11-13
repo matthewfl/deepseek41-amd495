@@ -88,7 +88,40 @@ static void check_cohort_boundary_layout() {
     catch(const std::invalid_argument&){rejected=true;}
     assert(rejected);ggml_free(ctx);
 }
+static void check_fast_prefill_graph_metadata() {
+    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,4);
+    auto &L=w.layers[0];
+    L.adaptive_profile_pointers=ggml_new_tensor_2d(w.ctx,GGML_TYPE_I64,18,6);
+    L.adaptive_profile_formats=ggml_new_tensor_1d(w.ctx,GGML_TYPE_I8,18);
+    auto *journal=ggml_new_tensor_1d(w.ctx,GGML_TYPE_I64,12+sizeof(ds41_sample_tail)/8);
+    for(auto profile:{ServingProfile::full,ServingProfile::fast_1bit,ServingProfile::fast_2bit})
+      for(bool hash:{false,true})for(bool images:{false,true})for(int rows:{6,64}) {
+        DeepSeek4CachedDecodeFfnGraph graph;
+        assert(ds4_define_prefill_ffn(graph,w,L,0,rows,hash,journal,nullptr,nullptr,images,profile));
+        assert(graph.serving_profile==profile && graph.capture_journal==journal);
+        assert(bool(graph.hash_ids)==(hash&&!images) && bool(graph.image_bias)==images);
+        auto *out=graph.sg.hidden_states;
+        assert(out->op==GGML_OP_DS41_BULK_FFN);
+        const bool fast=profile!=ServingProfile::full;
+        assert(out->src[3]==(fast?L.adaptive_profile_pointers:L.adaptive_expert_pointers));
+        assert(out->src[4]==(fast?L.adaptive_profile_formats:L.adaptive_expert_formats));
+        assert(graph.capture_completion->src[4]==journal);
+        assert(graph.capture_completion->op_params[1]==(fast?int(profile)+1:0));
+        if(fast)assert(ggml_ds41_bulk_capture_profile(out,6)==int(profile));
+        size_t producers=0;
+        for(int i=0;i<graph.sg.gf->n_nodes;++i)
+            producers+=graph.sg.gf->nodes[i]->op==GGML_OP_DS41_BULK_FFN;
+        assert(producers==1);graph.free();
+    }
+    auto *banks=L.adaptive_profile_pointers;L.adaptive_profile_pointers=nullptr;
+    DeepSeek4CachedDecodeFfnGraph missing;bool rejected=false;
+    try {(void)ds4_define_prefill_ffn(missing,w,L,0,6,false,journal,nullptr,nullptr,false,ServingProfile::fast_2bit);}
+    catch(const std::invalid_argument &){rejected=true;}
+    assert(rejected);missing.free();L.adaptive_profile_pointers=banks;
+    ggml_free(w.ctx);w.ctx=nullptr;
+}
 int main(int argc, char **argv) {
+    check_fast_prefill_graph_metadata();
     check_cohort_boundary_layout();
     if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission"||std::string(argv[3])=="--four-cohort-envelope"||std::string(argv[3])=="--four-cohort-endpoint")) {
         setvbuf(stdout,nullptr,_IONBF,0);
