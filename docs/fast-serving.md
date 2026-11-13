@@ -685,3 +685,46 @@ Real prepared-model startup still needs qualification with the new receipts.
 Fast1 routing must be connected to background compact demand, followed by
 HTTP continuation/concurrency and real-model quality/throughput checks. Public
 aliases remain disabled pending those steps.
+
+## Fast1 route demand integration
+
+Fast1 now submits bounded samples of actual router IDs to the background IQ1
+queue. The helper copies at most 32 IDs from one routed row, ignores invalid or
+duplicate expert IDs, and performs no read for full or Fast2 policy. Single and
+packed prefill retain their packed ID output until the post-compute sample.
+Gathered decode/verification retains the corresponding ID outputs using typed
+operator metadata, samples once every eight positions, and rotates the starting
+layer to avoid always favoring early layers when the bounded queue fills.
+No activation, weight or full-model calibration record is copied for these
+hints. Speculative Fast1 inputs may also provide hints; these are preparation
+preferences, not committed full-model evidence.
+
+The queue entrypoint uses a try-lock and never performs source I/O or waits for
+preparation. The worker rejects an impossible payload cap before warming the
+process-global IQ1 encoder tables, and a missing loader result now becomes a
+reported optional-preparation failure rather than a null dereference. Existing
+IQ2/Q2 fallback remains available throughout preparation. Sizing uses the same
+builders and includes ID-output retention for the profiled topology.
+
+Owner-published metrics now include `fast_experts`, labeled
+`sampled_fast1_demand`: hints, queue/ready counts, prepared/published/cached
+versions and bytes, evictions, deferrals, failures and dropped hints. These are
+sampled preparation/cache counters, not an exact fraction of inference routes
+that used IQ1. HTTP reads the existing owner snapshot and does not touch GPU or
+registry owner state.
+
+Four CPU checks passed in 2.37 seconds: bounded demand sampling/no-read policies,
+packed policy workspace checks and both prefill/verification sizing regressions.
+Three GPU checks passed in 12.97 seconds after the metrics changes: native
+mixed/all-fast profile serving, full-model bulk serving and the asynchronous
+worker. The native test asserts that Fast1 generates hints, Fast2 continuation
+does not, and full-model sampling remains isolated. The worker test also checks
+that owner metrics match the dedicated cache snapshot. Receipts are
+`state/qualification/fast-serving/fast-demand-cpu-tests.log`,
+`fast-demand-gpu-tests.log` and the related build logs. The native server built;
+the live full service was restarted on its existing build.
+
+The real prepared-model startup and public HTTP profiles still require
+qualification, including actual IQ1 preparation/cache coverage, continuations,
+concurrency, summary quality and cold/warm throughput. Public aliases remain
+disabled pending this qualification; synthetic tests do not establish it.

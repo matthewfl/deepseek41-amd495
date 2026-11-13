@@ -1,3 +1,4 @@
+#include "fast_expert_demand.h"
 #include "adaptive_prefill_stager.h"
 #include "selected_id_capture_plan.h"
 #include "deepseek4_roctx.h"
@@ -1088,6 +1089,16 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             if(ggml_backend_graph_compute(p.backend,gf)!=GGML_STATUS_SUCCESS)
                 throw std::runtime_error("packed prefill FFN compute failed");
             ggml_backend_synchronize(p.backend);
+            }
+            size_t first_route_row=0;
+            for(size_t member=0;member<count;++member) {
+                const auto &segment=segments[member];
+                auto *ids=packed.producer->src[1];
+                const size_t selected=first_route_row+segment.first_position%uint64_t(segment.input->ne[1]);
+                offer_fast_expert_sample(segment.serving_profile,p.weights.n_expert,int(ids->ne[1]),int(ids->ne[0]),selected,
+                    [&](size_t row,int32_t *out,size_t routes){ggml_backend_tensor_get(ids,out,row*ids->nb[1],routes*sizeof(int32_t));},
+                    [&](int expert){p.weights.adaptive_runtime->request_fast_expert(layer,expert);});
+                first_route_row+=size_t(segment.input->ne[1]);
             }
             roster_snapshot.finish();
             std::array<PrefillHistogramMember,4> histogram_members{};

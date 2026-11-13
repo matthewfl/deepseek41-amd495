@@ -297,6 +297,7 @@ void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixt
     for(bool bulk:{false,true})for(bool mixed:{false,true}) {
         Domain domain(backend,adaptive,gpu,0,bulk,3,12);
         const auto before=adaptive.registry->stats().steps;
+        const auto hints_before=adaptive.registry->fast_stats().hints;
         for(int i=0;i<3;++i)domain.add(i,false,false,7,0,nullptr,-1,
             mixed?ServingProfile(i):ServingProfile(1+i%2));
         bool live=true;int rounds=0;
@@ -309,12 +310,15 @@ void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixt
             assert(++rounds<512);
         }
         if(!mixed)assert(adaptive.registry->stats().steps==before);
+        assert(adaptive.registry->fast_stats().hints>hints_before);
+        assert(adaptive.registry->fast_stats().failures==0);
         for(const auto &request:domain.requests)assert(request->outcome.tokens.size()==7);
         if(bulk)assert(domain.observed_bulk_round);
     }
     {
         Domain domain(backend,adaptive,gpu,0,true);
         const auto before=adaptive.registry->stats().steps;
+        const auto hints_before=adaptive.registry->fast_stats().hints;
         auto finish=[&](Request &request) {
             for(int round=0;request.active;++round) {
                 assert(round<512);domain.advance(true,true);
@@ -326,6 +330,7 @@ void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixt
         auto &continued=domain.add(2,true,false,7,0,nullptr,-1,ServingProfile::fast_2bit);
         finish(continued);
         assert(adaptive.registry->stats().steps==before);
+        assert(adaptive.registry->fast_stats().hints==hints_before);
     }
     std::puts("PASS native profile admission, mixed/all-fast short and bulk prompts, speculative decode and full-observation isolation");
 }

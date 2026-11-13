@@ -298,6 +298,9 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
     result.baseline_reclaim = baseline_reclaim_evidence_;
     result.native_replacement = native_replacement_.stats();
     result.test_churn = test_churn_;
+    result.fast=fast_counters_;
+    result.fast.queued=fast_requests_.size();result.fast.ready=fast_ready_.size();
+    result.fast.cached=fast_versions_.size();result.fast.cached_bytes=fast_cached_bytes_;
     {
         std::lock_guard<std::mutex> publish(metrics_mutex_);
         metrics_.owner = result;

@@ -8,6 +8,7 @@
 #include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
 #include "ffn_route_capture.h"
+#include "fast_expert_demand.h"
 #include "deepseek4_indexer_policy.h"
 #include "deepseek4_vocab.h"
 #include "paged_mtp_target_memory.h"
@@ -8147,6 +8148,7 @@ static ggml_tensor *ds4_build_fast_prefill_ffn(ggml_context *ctx,const DeepSeek4
     input=ggml_is_contiguous(input)?input:ggml_cont(ctx,input);
     ids=ggml_is_contiguous(ids)?ids:ggml_cont(ctx,ids);
     routing=ggml_is_contiguous(routing)?routing:ggml_cont(ctx,routing);
+    if(profile==ServingProfile::fast_1bit)ggml_set_output(ids);
     auto *shared=build_shared_ffn(ctx,input,w,L);
     auto *out=ggml_ds41_bulk_profiled_ffn(ctx,input,ids,routing,L.adaptive_profile_pointers,
         L.adaptive_profile_formats,shared,w.n_ff_exp,w.swiglu_clamp_exp,w.n_expert,int(profile));
@@ -12262,6 +12264,28 @@ static bool ds4_paged_gathered_step_impl(
     }
 #if defined(GGML_USE_HIP)
     if (adaptive_runtime) {
+        // Graph-owned ID outputs survive allocator reuse until this bounded
+        // readback. Sample only Fast1 identities; never populate full evidence.
+        if((row_profiles&0x5555555555555555ULL) && (uint64_t(positions[0])&7)==0) {
+            const auto *identities=reinterpret_cast<const ds41_sample_row*>(adaptive_rows);
+            const int begin=int(uint64_t(positions[0])%uint64_t(w.n_layer));
+            for(int pass=0;pass<2;++pass)for(int node=0;node<fg->sg.gf->n_nodes;++node) {
+                auto *op=fg->sg.gf->nodes[node];
+                if(op->op!=GGML_OP_DS41_ADAPTIVE_FFN)continue;
+                const int layer=ggml_get_op_params_i32(op,GGML_DS41_FFN_DEMAND_LAYER_PARAM)-1;
+                const int first=ggml_get_op_params_i32(op,GGML_DS41_FFN_DEMAND_FIRST_ROW_PARAM);
+                if(layer<0 || layer>=w.n_layer || (layer>=begin)!=(pass==0))continue;
+                auto *ids=op->src[1];
+                for(int local=0;local<ids->ne[1];++local) {
+                    const int row=first+local;
+                    if(row<0 || row>=int(lanes) || !identities[row].valid || identities[row].serving_profile!=1)continue;
+                    offer_fast_expert_sample(ServingProfile::fast_1bit,w.n_expert,int(ids->ne[1]),int(ids->ne[0]),uint64_t(local),
+                        [&](size_t selected,int32_t *out,size_t count){ggml_backend_tensor_get(ids,out,selected*ids->nb[1],count*sizeof(int32_t));},
+                        [&](int expert){adaptive_runtime->request_fast_expert(layer,expert);});
+                    break; // one actual routed row per FFN slice
+                }
+            }
+        }
         if(cohort) {
             adaptive_runtime->after_paged_cohort_graph(adaptive_stream,cohort->snapshots.manifest);
         } else if (deferred_observations) {
@@ -15701,6 +15725,14 @@ static bool ds4_step_layer_range_impl(
                     std::fprintf(stderr, "[deepseek4] cached ffn compute failed layer %d\n", il);
                     return false;
                 }
+#if defined(LUCE_BACKEND_HIP)
+                if(profile==ServingProfile::fast_1bit && w.adaptive_runtime) {
+                    auto *ids=ffn_out->src[1];
+                    offer_fast_expert_sample(profile,w.n_expert,int(ids->ne[1]),int(ids->ne[0]),uint64_t(kv_start),
+                        [&](size_t row,int32_t *out,size_t count){ggml_backend_tensor_get(ids,out,row*ids->nb[1],count*sizeof(int32_t));},
+                        [&](int expert){w.adaptive_runtime->request_fast_expert(il,expert);});
+                }
+#endif
                 if (!(use_backend_decode_hc_graph || use_backend_decode_hc_direct || device_ffn_handoff)) {
                     const auto ffn_read_t0 = Ds4TimingClock::now();
                     ggml_backend_tensor_get(ffn_out, ffn_out_host.data(), 0,

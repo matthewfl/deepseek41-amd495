@@ -14,6 +14,7 @@ bool AdaptiveMixedRegistry::request_fast_expert(int layer,int expert) {
     if(!lock.owns_lock())return false;
     const Key key{layer,expert};
     if(stopping_ || expert<0 || expert>=experts_ || !layers_.count(layer))return false;
+    ++fast_counters_.hints;
     if(auto found=fast_versions_.find(key);found!=fast_versions_.end()) {
         found->second.last_use=++fast_clock_;++found->second.count;return true;
     }
@@ -60,6 +61,10 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
     try {
         // Warm process-global CPU lookup tables before claiming the physical
         // load fence. Main inference/MTP admission never waits for codec setup.
+        const size_t minimum_part=size_t(dim_)*inter_/256*sizeof(block_iq1_s);
+        const size_t minimum_peak=version_bytes_+Storage::charged_size(std::array<size_t,3>{minimum_part,minimum_part,minimum_part})+
+            Storage::charged_size(std::array<size_t,1>{minimum_part});
+        if(hot_cap_.load()<minimum_peak)throw CapacityDeferred("IQ1 source and scratch cannot fit the current cap");
         ggml_quantize_init(GGML_TYPE_IQ1_S);
         quantization::checkpoint(alive);
         const size_t part=size_t(dim_)*inter_/256*sizeof(block_iq1_s);
@@ -87,6 +92,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         }
         quantization::checkpoint(alive);
         auto source=load_(key.layer,key.expert,budget_); // authenticated official FP4/E8M0 loader
+        if(!source)throw std::runtime_error("IQ1 source loader returned no expert");
         quantization::checkpoint(alive);
         std::array<quantization::NativeProjection,3> projections;
         for(int p=0;p<3;++p) {

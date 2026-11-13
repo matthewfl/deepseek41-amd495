@@ -1035,6 +1035,20 @@ static bool ds4_build_fused_verify_graph(
             return binding;
         };
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
+            if(op && op->op==GGML_OP_DS41_ADAPTIVE_FFN) {
+                bool demand=sizing && sizing->inputs.profiled_experts;
+                for(int local=0;local<op->ne[1];++local) {
+                    const int row=first_row+local;
+                    demand |= cohort ? cohort->snapshots.manifest.identities[size_t(row)].serving_profile==1
+                                     : ((row_profiles>>(2*row))&3)==1;
+                }
+                if(demand) {
+                    ggml_set_output(op->src[1]);
+                    ggml_set_op_params_i32(op,GGML_DS41_FFN_DEMAND_LAYER_PARAM,il+1);
+                    ggml_set_op_params_i32(op,GGML_DS41_FFN_DEMAND_FIRST_ROW_PARAM,first_row);
+                }
+            }
+
 #if defined(DS41_COHORT_GRAPH_FIXTURE)
             if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES") && op && op->op==GGML_OP_DS41_ADAPTIVE_FFN) {
                 ggml_set_output(op->src[0]);ggml_set_output(op->src[6]);ggml_set_output(op);

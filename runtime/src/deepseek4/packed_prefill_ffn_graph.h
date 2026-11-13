@@ -142,6 +142,9 @@ inline PackedPrefillFfnGraph define_packed_prefill_ffn_graph(
         result.producer=ggml_ds41_bulk_segmented_ffn(ctx,input,ids,routing,pointers,
             formats,shared,intermediate,clamp,profile_experts,&plan);
     } else result.producer = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, intermediate, clamp);
+    for(size_t i=0;i<count;++i)if(segments[i].serving_profile==ServingProfile::fast_1bit) {
+        ggml_set_output(ids);break; // retain one packed ID output for bounded demand sampling
+    }
     ggml_build_forward_expand(graph, result.producer);
     size_t offset = 0;
     for (size_t i = 0; i < count; ++i) {

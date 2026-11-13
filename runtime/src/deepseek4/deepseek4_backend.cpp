@@ -6223,6 +6223,11 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
             {"upgrade_requests", churn.upgrade_requests},
             {"retirement_enqueued_bytes", churn.retired_bytes}};
         const auto &owner = snapshot.owner;
+        const auto &fast=owner.fast;
+        out["fast_experts"]={{"scope","sampled_fast1_demand"},{"hints",fast.hints},
+            {"queued",fast.queued},{"ready",fast.ready},{"prepared",fast.prepared},
+            {"published",fast.published},{"cached",fast.cached},{"cached_bytes",fast.cached_bytes},
+            {"evicted",fast.evicted},{"deferrals",fast.deferrals},{"failures",fast.failures},{"dropped",fast.dropped}};
         out["owner"] = {{"steps", owner.steps}, {"published", owner.published},
             {"compact_published", owner.compact_published},
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},

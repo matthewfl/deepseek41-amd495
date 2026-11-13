@@ -129,6 +129,10 @@ int main() {
         assert(registry.commit_prefill_chunk(stream,6,[](auto...){return true;}));
         assert(registry.stats().steps==full_steps+6);
         ok(hipStreamSynchronize(stream));registry.maintenance_state()->foreground=0;
+        const auto metrics=registry.stats().fast;
+        const auto fast=registry.fast_stats();
+        assert(metrics.hints==fast.hints && metrics.published==fast.published &&
+               metrics.cached==fast.cached && metrics.cached_bytes==fast.cached_bytes);
         registry.shutdown_maintenance();
     }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));

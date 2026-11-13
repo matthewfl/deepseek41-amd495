@@ -77,6 +77,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         uint64_t sequence = 0, reclaimed_before = 0;
         size_t optional_booked = 0, optional_physical = 0, requested_bytes = 0;
     };
+    struct FastStats {
+        uint64_t prepared=0,published=0,evicted=0,deferrals=0,failures=0,dropped=0,hints=0;
+        size_t queued=0,ready=0,cached=0,cached_bytes=0;
+    };
     struct Stats {
         uint64_t steps = 0, published = 0, demoted = 0, load_failures = 0, loaded_bytes = 0,
                  published_bytes = 0, reclaimed_bytes = 0, worker_tid = 0, owner_tid = 0;
@@ -91,12 +95,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         BaselineReclaimEvidence baseline_reclaim;
         common::NativeReplacementReceipt::Stats native_replacement{};
         ExpertChurnTestPolicy test_churn{};
+        FastStats fast{};
     };
 
-    struct FastStats {
-        uint64_t prepared=0,published=0,evicted=0,deferrals=0,failures=0,dropped=0;
-        size_t queued=0,ready=0,cached=0,cached_bytes=0;
-    };
     // Nonblocking demand hint. No source access, allocation of expert payloads
     // or GPU wait occurs here; missing IQ1 continues on resident IQ2 fallback.
     bool request_fast_expert(int layer,int expert);

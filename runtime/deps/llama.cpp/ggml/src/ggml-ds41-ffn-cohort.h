@@ -6,6 +6,10 @@
 // Four identity words plus an explicit immutable serving profile. Shared with C graph constructors.
 #define GGML_DS41_SAMPLE_ROW_WORDS 5
 #define GGML_DS41_FFN_PROFILE_EXPERTS_PARAM 5
+// Optional owner-side compact demand metadata. Layer is encoded as index+1;
+// zero disables sampling. These do not alter numerical dispatch or journals.
+#define GGML_DS41_FFN_DEMAND_LAYER_PARAM 6
+#define GGML_DS41_FFN_DEMAND_FIRST_ROW_PARAM 7
 #define GGML_DS41_FFN_COHORT_TAG_PARAM 3
 #define GGML_DS41_FFN_COHORT_ROWS_PARAM 4
 #define GGML_DS41_FFN_COHORT_TAG 0x4346464e
