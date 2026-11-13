@@ -798,6 +798,7 @@ struct ParsedRequest {
     bool                      stream       = true;
     SamplerCfg                sampler;
     std::string               model;
+    ServingProfile            serving_profile = ServingProfile::full;
     // Tool definitions (stored as JSON for response formatting)
     json                      tools;
     // Tool choice constraint (stored for hint generation)
@@ -1368,6 +1369,7 @@ private:
     tool_checks::CheckedCalls checked_calls_;
     // Replay blob stored with each slot's disk snapshot.
     std::unordered_map<int, std::string> slot_aux_;
+    std::unordered_map<int, ServingProfile> slot_profiles_;
     std::vector<int> request_session_slots_;
 
     // Memory held by the live cache and saved snapshots, rebuilt on the

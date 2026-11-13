@@ -367,8 +367,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 const auto aux=slot_aux_.find(evicted.slot);
                 const int pos=snap.cur_pos();
                 const bool queued=disk_cache_.save_async(std::move(snap),evicted.ids,
-                    aux==slot_aux_.end()?std::string():aux->second);
-                if(queued)disk_cache_.prune_ancestors(evicted.ids,config_.disk_cache_cold_max_tokens);
+                    aux==slot_aux_.end()?std::string():aux->second,evicted.profile);
+                if(queued)disk_cache_.prune_ancestors(evicted.ids,config_.disk_cache_cold_max_tokens,evicted.profile);
                 std::fprintf(stderr,"[disk-cache] ram eviction checkpoint=%d tokens=%zu pos=%d -> %s\n",
                     evicted.slot+1,evicted.ids.size(),pos,queued?"write queued":"not written");
             }
@@ -403,7 +403,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     auto reservation = prefix_cache_.reserve_inline_snap(
                         delivered, 0, false, consumed, -1,
                         [&engine](int cut) { return engine.estimate_prefix_store_bytes(cut); },
-                        engine.prefix_store_min_tokens());
+                        engine.prefix_store_min_tokens(),0,req.serving_profile);
                     // Completion state can only be saved at its current exact
                     // boundary, never at a policy-selected earlier chat cut.
                     if (reservation.active() && reservation.target_cut() == consumed) {
@@ -430,6 +430,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                         spill_capture_evictions(destination,std::move(displaced));
                         if (resolution == PrefixCaptureTxn::Resolution::saved) {
                             forget_inline_slot_metadata(destination);
+                            slot_profiles_[destination]=req.serving_profile;
                             if(disk_enabled&&req.disk_cache_policy.mode==DiskPrefixCacheMode::Full) {
                                 slot_tokens_[destination]=std::vector<int32_t>(delivered.begin(),delivered.begin()+consumed);
                                 slot_aux_[destination]=session_replay_blob(req,s.emitter.get());
@@ -657,7 +658,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         if (prefix_supported) {
             const auto hit = prefix_cache_.lookup_candidate(
                 req.prompt_tokens,
-                (int)req.prompt_tokens.size() - 1);
+                (int)req.prompt_tokens.size() - 1, req.serving_profile);
             if (hit.first >= 0 && hit.second > 0 &&
                 hit.second < (int)req.prompt_tokens.size()) {
                 restore_policy_slot = hit.first;
@@ -678,7 +679,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             }
             const auto probe = disk_enabled && mode != DiskPrefixCacheMode::Off
                 ? disk_cache_.longest_prefix(req.prompt_tokens,
-                    mode == DiskPrefixCacheMode::Full ? nullptr : &scoped_lengths)
+                    mode == DiskPrefixCacheMode::Full ? nullptr : &scoped_lengths, req.serving_profile)
                 : DiskPrefixCache::PrefixProbe{};
             if (disk_load && disk_load->job != job) drop_disk_load();
             if (disk_staging_job && disk_staging_job != job) clear_disk_staging();
@@ -698,9 +699,10 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     disk_load->result = std::make_shared<DiskLoad::Result>();
                     if (!run_worker_task("disk-cache reader launch", [&] {
                         disk_load->reader = std::thread(
-                            [this, key = disk_load->key, out = disk_load->result]() {
+                            [this, key = disk_load->key, out = disk_load->result,
+                             profile = req.serving_profile]() {
                                 run_worker_task("disk-cache reader", [&] {
-                                    out->snap = disk_cache_.load(key,&out->retry);
+                                    out->snap = disk_cache_.load(key,&out->retry,profile);
                                 });
                                 out->done.store(true, std::memory_order_release);
                             });
@@ -776,7 +778,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 [&engine](int target_cut) {
                     return engine.estimate_prefix_store_bytes(target_cut);
                 },
-                /*reachable_from=*/engine.prefix_store_min_tokens(), backend_.restore_point_spacing());
+                /*reachable_from=*/engine.prefix_store_min_tokens(), backend_.restore_point_spacing(),
+                req.serving_profile);
             if (capture_reservation.active()) {
                 const uint64_t capture_id = next_prefix_capture_id++;
                 if (next_prefix_capture_id == 0)
@@ -810,15 +813,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         const PrefixStorePlan requested_plan = prefix_plan;
         SeqEngine::AdmitResult ar;
         if (!run_worker_task("sequence admission", [&] {
-            ar = req.images
-            ? engine.admit_images(
-                  next_request_id, req.prompt_tokens, req.sampler, req.images)
-            : prefix_supported
-            ? engine.admit_with_prefix(
-                  next_request_id, req.prompt_tokens, req.sampler,
-                  requested_plan)
-            : engine.admit(
-                  next_request_id, req.prompt_tokens, req.sampler);
+            ar = engine.admit_request(next_request_id,req.prompt_tokens,req.sampler,
+                req.serving_profile,req.images,prefix_supported ? &requested_plan : nullptr);
             })) {
             prepared_capture.cancel();
             fail_job_exception(job);
@@ -1579,6 +1575,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 if (resolution == Resolution::saved) {
                     // The slot holds the new checkpoint now.
                     forget_inline_slot_metadata(captured);
+                    slot_profiles_[captured]=s.job->req.serving_profile;
                     if (disk_enabled && s.job->req.disk_cache_policy.mode == DiskPrefixCacheMode::Full) {
                         const int tokens = out.prefix_store.ticket.checkpoint.tokens;
                         const auto & prompt = s.job->req.prompt_tokens;

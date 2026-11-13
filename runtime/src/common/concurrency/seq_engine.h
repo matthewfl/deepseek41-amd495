@@ -57,6 +57,7 @@
 
 #include "common/image_prompt.h"
 #include "common/sampler.h"
+#include "common/serving_profile.h"
 #include "prefix_store.h"
 
 namespace luce::common {
@@ -236,6 +237,22 @@ public:
             const SamplerCfg & sampler,
             const PrefixStorePlan &) {
         return admit(request_id, prompt, sampler);
+    }
+
+    // One explicit admission entrypoint carries execution policy independently
+    // of sampling. Unsupported profiles fail before claiming a slot.
+    virtual AdmitResult admit_request(uint64_t request_id,
+            const std::vector<int32_t> &prompt, const SamplerCfg &sampler,
+            ServingProfile profile, const ImagePromptHandle &images,
+            const PrefixStorePlan *prefix = nullptr) {
+        if (profile != ServingProfile::full) {
+            AdmitResult result;
+            result.error = "this engine does not support the requested serving profile";
+            return result;
+        }
+        if (images) return admit_images(request_id,prompt,sampler,images);
+        if (prefix && supports_prefix_store()) return admit_with_prefix(request_id,prompt,sampler,*prefix);
+        return admit(request_id,prompt,sampler);
     }
 
     // Optional completion checkpoints. The engine validates delivered IDs

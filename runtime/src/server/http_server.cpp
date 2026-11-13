@@ -3067,6 +3067,7 @@ void HttpServer::shutdown() {
     flush_sessions_to_disk("shutdown");
     slot_tokens_.clear();
     slot_aux_.clear();
+    slot_profiles_.clear();
 }
 
 bool HttpServer::start_worker() {
@@ -3296,6 +3297,7 @@ int HttpServer::run(const std::vector<HttpServer *> & models) {
     flush_sessions_to_disk("shutdown");
     slot_tokens_.clear();
     slot_aux_.clear();
+    slot_profiles_.clear();
 
 #if defined(_WIN32)
     // Status-event sockets remain owned until shutdown(). Keep Winsock alive
@@ -3798,6 +3800,22 @@ bool HttpServer::parse_common_request_fields(
         SocketHandle fd, const json & body, ParsedRequest & req) {
     req.stream = body.value("stream", false);
     req.model = config_.model_name;
+    req.serving_profile = ServingProfile::full;
+    if (body.contains("model") && body["model"].is_string()) {
+        const auto requested = body["model"].get<std::string>();
+        const auto profile = serving_profile_from_model(requested);
+        if (profile && *profile != ServingProfile::full) {
+            if (!backend_.supports_serving_profile(*profile)) {
+                send_error(fd, 404, "requested fast serving profile is not available");
+                return false;
+            }
+            req.serving_profile = *profile;
+            req.model = requested;
+        } else if (requested.rfind("ds41-fast",0)==0) {
+            send_error(fd, 404, "unknown fast serving profile");
+            return false;
+        }
+    }
     req.disk_cache_policy = config_.disk_cache_policy;
 
     // Accept the output-token names used by each supported API dialect.
@@ -9521,6 +9539,7 @@ void HttpServer::forget_inline_slot_metadata(int slot) {
     agent_turn_cache_slots_.erase(slot);
     slot_tokens_.erase(slot);
     slot_aux_.erase(slot);
+    slot_profiles_.erase(slot);
 }
 
 bool HttpServer::persist_evicted_slot(int slot, bool persist, const char * reason) {
@@ -9529,14 +9548,17 @@ bool HttpServer::persist_evicted_slot(int slot, bool persist, const char * reaso
     // No key: a compressed view, a non-`full` disk scope, or no snapshot.
     if (key == slot_tokens_.end() || !backend_.snapshot_used(slot)) return false;
     const auto aux = slot_aux_.find(slot);
+    const auto profile_at = slot_profiles_.find(slot);
+    const auto profile = profile_at == slot_profiles_.end()
+        ? ServingProfile::full : profile_at->second;
     OwnedSnapshot snap = backend_.snapshot_detach(slot);
     if (snap.empty()) return false;
     const int pos = snap.cur_pos();
     const bool queued = disk_cache_.save_async(
         std::move(snap), key->second,
-        aux == slot_aux_.end() ? std::string() : aux->second);
+        aux == slot_aux_.end() ? std::string() : aux->second, profile);
     const int pruned = queued
-        ? disk_cache_.prune_ancestors(key->second, config_.disk_cache_cold_max_tokens)
+        ? disk_cache_.prune_ancestors(key->second, config_.disk_cache_cold_max_tokens, profile)
         : 0;
     std::fprintf(stderr,
         "[disk-cache] %s slot=%d tokens=%zu pos=%d -> %s (pruned %d older)\n",

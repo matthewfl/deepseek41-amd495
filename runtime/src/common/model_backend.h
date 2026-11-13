@@ -28,6 +28,7 @@
 #include "ggml-cpu.h"
 #include "generation_types.h"
 #include "sampler.h"
+#include "serving_profile.h"
 #include "image_prompt.h"
 #include "concurrency/seq_engine.h"
 #include "placement/draft_residency.h"
@@ -220,6 +221,11 @@ struct DaemonIO {
 // ─── Backend interface ──────────────────────────────────────────────────
 struct ModelBackend {
     virtual ~ModelBackend() = default;
+    // Advertise a profile only when its native execution path is available.
+    virtual bool supports_serving_profile(ServingProfile profile) const {
+        return profile == ServingProfile::full;
+    }
+
 
     // Image input. A backend that supports it names the text its chat template
     // turns into the image marker, and binds decoded images to a rendered prompt.

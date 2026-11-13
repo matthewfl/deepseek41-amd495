@@ -596,6 +596,19 @@ void responses_truncation_http(Tokenizer &tokenizer) {
     for(int i=0;i<500;++i){int fd=connect_to(config.port);
         if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
     assert(ready);
+    // An unavailable precision profile must never silently run the full model.
+    for (const auto *path : {"/v1/responses","/v1/chat/completions","/v1/messages"})
+        for (const auto *model : {"ds41-fast-1bit","ds41-fast-2bit","ds41-fast-typo"}) {
+            json body={{"model",model},{"input","abc"},
+                {"messages",json::array({{{"role","user"},{"content","abc"}}})},
+                {"max_tokens",2},{"stream",false}};
+            const auto payload=body.dump();
+            const auto wire=request(config.port,std::string("POST ")+path+
+                " HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: "+
+                std::to_string(payload.size())+"\r\n\r\n"+payload);
+            contains(wire,"404 Not Found");
+            assert(!fake->entered.load());
+        }
     for(bool streaming:{false,true})for(bool eos:{false,true})for(int cap:{1,2})for(bool stopped:{false,true}) {
         fake->emitted_token=eos?tokenizer.eos_id():0;
         json body={{"model","fixture"},{"input","abc"},{"max_output_tokens",cap},

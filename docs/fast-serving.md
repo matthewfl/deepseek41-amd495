@@ -36,6 +36,10 @@ proposals do not automatically improve committed-token throughput.
 
 - Typed model/profile mapping, desired expert precision, promotion eligibility
   and KV-domain compatibility in `common/serving_profile.h`.
+- HTTP and sequence admission carry explicit execution policy independently
+  of sampler settings. Until the backend qualifies a profile, all three HTTP
+  API shapes reject its alias rather than silently executing the full model.
+  The model-free HTTP lifecycle test passed with these guards.
 - The existing expert quantizer is being extended to encode/decode ggml IQ1_S
   from official FP4 source projections. The two-bit tier reuses the existing
   IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
@@ -50,7 +54,9 @@ proposals do not automatically improve committed-token throughput.
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
   model hash keys remain byte-compatible with existing cache files. Server
-  request-to-cache wiring is still pending.
+  native concurrent request-to-cache wiring now carries the profile through
+  lookup, capture, eviction and asynchronous persistence. The native engine's
+  expert-policy support is still pending.
 
 The names are approximate precision tiers, as requested. IQ1_S uses 50 bytes
 per 256 weights (1.5625 bits/weight including metadata). Existing gate/up IQ2_XXS
