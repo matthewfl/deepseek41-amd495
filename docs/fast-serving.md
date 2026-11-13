@@ -41,6 +41,11 @@ proposals do not automatically improve committed-token throughput.
   IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
 - Tests compare packed bytes against the ggml codecs, check finite reconstruction
   and cancellation, and cover policy separation. All 128 CPU checks passed.
+- RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
+  profile domains. Tests save different snapshot contents for identical token
+  sequences and verify isolated restores both before and after restart. Full
+  model hash keys remain byte-compatible with existing cache files. Server
+  request-to-cache wiring is still pending.
 
 The names are approximate precision tiers, as requested. IQ1_S uses 50 bytes
 per 256 weights (1.5625 bits/weight including metadata). Existing gate/up IQ2_XXS

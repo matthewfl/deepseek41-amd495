@@ -14,6 +14,45 @@ int main() {
     gguf_set_val_u32(metadata, "tokenizer.ggml.eos_token_id", 2);
     assert(gguf_write_to_file(metadata, path, true)); gguf_free(metadata);
     Tokenizer tokenizer; assert(tokenizer.load_from_gguf(path)); unlink(path);
+    // Equal token IDs from different execution profiles are different KV.
+    {
+        PrefixCache domains(8, tokenizer);
+        domains.set_prunes_superseded(true);
+        std::vector<int32_t> ids(1024,0);
+        ids[0]=1; ids[1]=3; ids.back()=4;
+        const ServingProfile profiles[]{ServingProfile::full,ServingProfile::fast_1bit,
+                                        ServingProfile::fast_2bit};
+        int saved[3]{};
+        for (int i=0;i<3;++i) {
+            assert(domains.lookup(ids,profiles[i]).first==-1);
+            auto capture=domains.reserve_inline_snap(ids,0,false,1024,-1,{},6,0,profiles[i]);
+            assert(capture.active());
+            saved[i]=capture.slot();
+            auto moved=std::move(capture);
+            assert(moved.commit(ids,1024));
+            for(int j=0;j<=i;++j)
+                assert(domains.lookup(ids,profiles[j])==std::make_pair(saved[j],1024));
+        }
+        assert(hash_prefix(ids.data(),1024)==hash_prefix(ids.data(),1024,ServingProfile::full));
+        assert(hash_prefix(ids.data(),1024,profiles[0])!=hash_prefix(ids.data(),1024,profiles[1]));
+        assert(hash_prefix(ids.data(),1024,profiles[1])!=hash_prefix(ids.data(),1024,profiles[2]));
+        auto longer=ids; longer.resize(1200,0); longer.back()=4;
+        auto next=domains.reserve_inline_snap(longer,1024,false,1200,saved[1],{},6,0,profiles[1]);
+        assert(next.active());
+        const int newer_slot=next.slot();
+        assert(next.commit(longer,1200));
+        domains.prune_superseded_ancestors(newer_slot);
+        assert(domains.lookup(ids,profiles[0]).first==saved[0]);
+        assert(domains.lookup(ids,profiles[2]).first==saved[2]);
+        auto entries=domains.entries_for_shutdown();
+        assert(entries.size()>=3);
+        bool found[3]{};
+        for(const auto &entry:entries) found[unsigned(entry.profile)]=true;
+        assert(found[0]&&found[1]&&found[2]);
+    }
+    const int32_t legacy_ids[]{1,2,3,4,5,6,7,8};
+    const PrefixHash legacy_hash{0x65,0x83,0x20,0xea,0xb3,0x2f,0x93,0xd8,0xee,0x0a,0xe3,0xdf,0x7b,0x96,0xc3,0x03};
+    assert(hash_prefix(legacy_ids,8)==legacy_hash);
     PrefixCache cache(2, tokenizer);
     assert(!cache.disabled());
     std::vector<int32_t> prompt(1024, 0);

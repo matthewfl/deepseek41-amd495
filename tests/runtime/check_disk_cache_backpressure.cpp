@@ -58,12 +58,12 @@ struct Backend final:ModelBackend {
     void free_drafter()override{}
     void shutdown()override{}
 };
-static OwnedSnapshot snapshot() {
+static OwnedSnapshot snapshot(uint8_t pattern=42) {
     auto *ctx=ggml_init({ggml_tensor_overhead()+4096,nullptr,true});assert(ctx);
     auto *tensor=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,1024);
     ggml_set_name(tensor,"test.state");
     auto *buf=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buf);
-    ggml_backend_buffer_clear(buf,42);
+    ggml_backend_buffer_clear(buf,pattern);
     return {ctx,buf,8,-1};
 }
 static void filesystem_work_does_not_hold_index_lock() {
@@ -294,7 +294,44 @@ static void layout_does_not_require_readable_snapshot_ref() {
     }
     fs::remove_all(directory);
 }
+static void execution_profile_domains() {
+    char directory[]="/tmp/ds41-disk-profiles-XXXXXX"; assert(mkdtemp(directory));
+    Backend backend;
+    DiskCacheConfig config; config.cache_dir=directory; config.min_tokens=1;
+    config.budget_bytes=1u<<20; config.max_pending_bytes=16384;
+    const std::vector<int32_t> ids{1,2,3,4,5,6,7,8};
+    const ServingProfile profiles[]{ServingProfile::full,ServingProfile::fast_1bit,
+                                    ServingProfile::fast_2bit};
+    for (int restart=0;restart<2;++restart) {
+        DiskPrefixCache cache(config,backend);
+        cache.set_free_space_probe([]{return uint64_t(2)<<30;});
+        assert(cache.init());
+        if (!restart) {
+            for (int i=0;i<3;++i) {
+                assert(cache.load(ids,nullptr,profiles[i]).empty());
+                assert(cache.save_async(snapshot(42+i),ids,"",profiles[i]));
+            }
+            cache.drain(5);
+            assert(cache.stats().writes==3);
+        }
+        assert(cache.entry_count()==3);
+        for (int i=0;i<3;++i) {
+            assert(cache.longest_prefix(ids,nullptr,profiles[i]).len==8);
+            auto restored=cache.load(ids,nullptr,profiles[i]);
+            assert(!restored.empty());
+            auto *tensor=ggml_get_tensor(restored.ctx(),"test.state"); assert(tensor);
+            std::vector<uint8_t> data(1024);
+            ggml_backend_tensor_get(tensor,data.data(),0,data.size());
+            for (auto value:data) assert(value==42+i);
+        }
+        assert(cache.stats().load_failures==0);
+        cache.drain(5);
+    }
+    fs::remove_all(directory);
+}
+
 int main() {
+    execution_profile_domains();
     layout_does_not_require_readable_snapshot_ref();
     independent_host_copy_hook();
     admitted_pin_lifetime();

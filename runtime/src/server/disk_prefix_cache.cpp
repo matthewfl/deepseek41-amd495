@@ -951,10 +951,11 @@ void DiskPrefixCache::make_room_locked(uint64_t incoming) {
 
 // ─── Lookup ─────────────────────────────────────────────────────────────
 
-OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids, bool *retry_out) {
+OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids, bool *retry_out,
+                                    ServingProfile profile) {
     if(retry_out)*retry_out=false;
     if (disabled()) return {};
-    const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size());
+    const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size(), profile);
     std::shared_ptr<PendingWrite> pending;
     std::string path;
     uint64_t id = 0;
@@ -980,14 +981,14 @@ OwnedSnapshot DiskPrefixCache::load(const std::vector<int32_t> & prompt_ids, boo
     if (pending) {
         // Still queued for the writer: copy it from memory. The shared
         // pointer keeps it alive even if the write finishes meanwhile.
-        if (pending->key != prompt_ids) return {};
+        if (pending->key != prompt_ids || pending->profile != profile) return {};
         try {
             out=OwnedSnapshot::clone_to_host(pending->snap.ctx(),pending->snap.cur_pos(),
                 pending->snap.last_tok(),[this](ggml_context *ctx){return backend_.allocate_snapshot_host_buffer(ctx);});
         } catch(const std::bad_alloc &) {retry=true;}
         if(out.empty())retry=true;
     } else {
-        try { out = read_file(path, prompt_ids, retry); }
+        try { out = read_file(path, prompt_ids, retry, profile); }
         catch(const std::bad_alloc &) { retry=true; }
     }
     std::lock_guard<std::mutex> lock(mu_);
@@ -1086,7 +1087,7 @@ void DiskPrefixCache::for_each_aux(
 
 DiskPrefixCache::PrefixProbe DiskPrefixCache::longest_prefix(
         const std::vector<int32_t> & prompt_ids,
-        const std::vector<int> * allowed_lengths) {
+        const std::vector<int> * allowed_lengths, ServingProfile profile) {
     PrefixProbe out;
     if (disabled()) return out;
     std::lock_guard<std::mutex> lock(mu_);
@@ -1105,7 +1106,7 @@ DiskPrefixCache::PrefixProbe DiskPrefixCache::longest_prefix(
     std::sort(lengths.begin(), lengths.end(), std::greater<uint32_t>());
     lengths.erase(std::unique(lengths.begin(), lengths.end()), lengths.end());
     for (uint32_t len : lengths) {
-        const int idx = find_entry(hash_prefix(prompt_ids.data(), (int)len));
+        const int idx = find_entry(hash_prefix(prompt_ids.data(), (int)len, profile));
         if (idx >= 0) {
             out.len = (int)len;
             out.cur_pos = (int)entries_[(size_t)idx].cur_pos;
@@ -1116,7 +1117,7 @@ DiskPrefixCache::PrefixProbe DiskPrefixCache::longest_prefix(
 }
 
 int DiskPrefixCache::prune_ancestors(const std::vector<int32_t> & tokens,
-                                     int keep_max) {
+                                     int keep_max, ServingProfile profile) {
     if (disabled()) return 0;
     std::lock_guard<std::mutex> lock(mu_);
     if (!layout_known_) return 0;
@@ -1127,7 +1128,7 @@ int DiskPrefixCache::prune_ancestors(const std::vector<int32_t> & tokens,
     for (size_t i = 0; i < entries_.size(); ++i) {
         const DiskEntry & e = entries_[i];
         if (e.layout_id != layout_id_ || e.token_count >= tokens.size()) continue;
-        if (hash_prefix(tokens.data(), (int)e.token_count) != e.token_hash) continue;
+        if (hash_prefix(tokens.data(), (int)e.token_count, profile) != e.token_hash) continue;
         if ((int)e.token_count <= keep_max) {
             head_kept = true;
             continue;
@@ -1153,11 +1154,11 @@ int DiskPrefixCache::prune_ancestors(const std::vector<int32_t> & tokens,
 
 bool DiskPrefixCache::save_async(OwnedSnapshot snap,
                                  const std::vector<int32_t> & prompt_ids,
-                                 const std::string & aux) {
+                                 const std::string & aux, ServingProfile profile) {
     if (disabled() || snap.empty()) return false;
     if ((int)prompt_ids.size() < config_.min_tokens) return false;
-    // A file is keyed by the hash of `prompt_ids` only, and a hit restores
-    // the whole snapshot. A snapshot that extends past its key would be
+    // A file is keyed by the hash of `prompt_ids` and its execution profile;
+    // a hit restores the whole snapshot. A snapshot that extends past its key would be
     // restored for any prompt sharing just the key prefix, with unverified
     // tokens in between, so such files are never written.
     if (snap.cur_pos() > (int)prompt_ids.size() || snap.cur_pos() <= 0) {
@@ -1178,7 +1179,7 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
     const uint64_t est_size = DISK_CACHE_HEADER_SIZE + table_bytes +
         4ull * prompt_ids.size() + 4 + aux.size() + payload +
         DISK_CACHE_CHECKSUM_SIZE;
-    const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size());
+    const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size(), profile);
 
     std::unique_lock<std::mutex> lock(mu_);
     // Persistence is optional. Never make the inference owner wait for a
@@ -1208,6 +1209,7 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
     job->snap = std::move(snap);
     job->key = prompt_ids;
     job->aux = aux;
+    job->profile = profile;
     job->path = make_path(hash);
     job->created_at = now();
     job->layout_id = layout_id_;
@@ -1498,7 +1500,7 @@ bool DiskPrefixCache::write_file(const std::string & path, const PendingWrite & 
     hdr.cur_pos       = (uint32_t)job.snap.cur_pos();
     hdr.n_tensors     = n_tensors;
     hdr.token_count   = (uint32_t)job.key.size();
-    const PrefixHash ph = hash_prefix(job.key.data(), (int)job.key.size());
+    const PrefixHash ph = hash_prefix(job.key.data(), (int)job.key.size(), job.profile);
     std::memcpy(hdr.token_hash, ph.data(), 16);
     hdr.payload_bytes = payload_bytes;
     hdr.created_at    = job.created_at;
@@ -1549,7 +1551,7 @@ bool DiskPrefixCache::write_file(const std::string & path, const PendingWrite & 
 // ─── File I/O: Read ─────────────────────────────────────────────────────
 
 OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
-                                         const std::vector<int32_t> & prompt_ids, bool &retry) {
+                                         const std::vector<int32_t> & prompt_ids, bool &retry, ServingProfile profile) {
     std::array<uint8_t, 16> layout_id{};
     {
         std::lock_guard<std::mutex> lock(mu_);
@@ -1588,6 +1590,9 @@ OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
         return fail("snapshot past its key");
     }
     if (hdr.token_count != prompt_ids.size()) return fail("key length");
+    const auto expected_hash = hash_prefix(prompt_ids.data(), int(prompt_ids.size()), profile);
+    if (std::memcmp(hdr.token_hash, expected_hash.data(), expected_hash.size()) != 0)
+        return fail("key execution profile mismatch");
     if (hdr.n_tensors == 0 || hdr.n_tensors > 4096) return fail("tensor count");
     if (hdr.payload_bytes > file_size) return fail("payload size");
 

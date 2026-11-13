@@ -197,13 +197,22 @@ std::vector<int> find_all_boundaries(const std::vector<int32_t> & ids,
 
 // ─── Hashing ────────────────────────────────────────────────────────────
 
-PrefixHash hash_prefix(const int32_t * ids, int count) {
+PrefixHash hash_prefix(const int32_t * ids, int count, ServingProfile profile) {
+    (void)serving_profile_desired_expert_bits(profile);
+    if (count < 0) throw std::invalid_argument("negative prefix length");
     // Build hash input: [count as LE u32] + [ids as LE i32 array]
     std::vector<uint8_t> buf(4 + count * 4);
     uint32_t n = (uint32_t)count;
     std::memcpy(buf.data(), &n, 4);
     std::memcpy(buf.data() + 4, ids, count * 4);
 
+    // Preserve existing full-model cache keys byte for byte. Other profiles
+    // carry an explicit domain tag without modifying model input tokens.
+    if (profile != ServingProfile::full) {
+        constexpr char domain[] = "ds41-serving-profile-v1";
+        buf.insert(buf.end(), domain, domain + sizeof(domain));
+        buf.push_back(uint8_t(profile));
+    }
     uint8_t sha[20];
     sha1_hash(buf.data(), buf.size(), sha);
 
@@ -438,21 +447,21 @@ void PrefixCache::move_full_to_end(int idx) {
 // ── Inline prefix cache ─────────────────────────────────────────────────
 
 std::pair<int, int> PrefixCache::lookup(
-        const std::vector<int32_t> & prompt_ids) {
+        const std::vector<int32_t> & prompt_ids, ServingProfile profile) {
     return lookup_impl(
-        prompt_ids, (int)prompt_ids.size(), /*record_hit=*/true);
+        prompt_ids, (int)prompt_ids.size(), /*record_hit=*/true, profile);
 }
 
 std::pair<int, int> PrefixCache::lookup_candidate(
         const std::vector<int32_t> & prompt_ids,
-        int max_prefix_tokens) {
-    return lookup_impl(prompt_ids, max_prefix_tokens, /*record_hit=*/false);
+        int max_prefix_tokens, ServingProfile profile) {
+    return lookup_impl(prompt_ids, max_prefix_tokens, /*record_hit=*/false, profile);
 }
 
 std::pair<int, int> PrefixCache::lookup_impl(
         const std::vector<int32_t> & prompt_ids,
         int max_prefix_tokens,
-        bool record_hit) {
+        bool record_hit, ServingProfile profile) {
     if (disabled_ || max_prefix_tokens <= 0) return {-1, 0};
 
     const auto now=inline_clock_();
@@ -462,7 +471,7 @@ std::pair<int, int> PrefixCache::lookup_impl(
 
     for (int cut : boundaries) {
         if (cut > max_prefix_tokens) continue;
-        auto key = hash_prefix(prompt_ids.data(), cut);
+        auto key = hash_prefix(prompt_ids.data(), cut, profile);
         int idx = find_entry(key);
         if (idx >= 0) {
             if(inline_expired(entries_[idx],now))continue;
@@ -488,7 +497,7 @@ std::pair<int, int> PrefixCache::lookup_impl(
     // pin_end cuts that are not chat-template boundaries.
     for (int i = 0; i < (int)entries_.size(); ++i) {
         const auto & e = entries_[(size_t)i];
-        if(inline_expired(e,now))continue;
+        if(e.profile != profile || inline_expired(e,now))continue;
         const int len = (int)e.ids.size();
         if (len <= best_len || len > (int)prompt_ids.size() ||
             len > max_prefix_tokens) continue;
@@ -521,9 +530,9 @@ void PrefixCache::record_inline_hit(
 
 PrefixCache::InlineReservation::InlineReservation(
         PrefixCache * cache, uint64_t id, int slot, int target_cut,
-        PrefixHash victim, bool has_victim, bool protect)
+        PrefixHash victim, bool has_victim, bool protect, ServingProfile profile)
     : cache_(cache), id_(id), slot_(slot), target_cut_(target_cut),
-      victim_(victim), has_victim_(has_victim), protect_(protect) {}
+      victim_(victim), has_victim_(has_victim), protect_(protect), profile_(profile) {}
 
 PrefixCache::InlineReservation::~InlineReservation() { cancel(); }
 
@@ -603,6 +612,7 @@ void PrefixCache::InlineReservation::clear() {
     victim_ = {};
     has_victim_ = false;
     protect_ = false;
+    profile_ = ServingProfile::full;
 }
 
 void PrefixCache::InlineReservation::take(InlineReservation && other) {
@@ -613,6 +623,7 @@ void PrefixCache::InlineReservation::take(InlineReservation && other) {
     victim_ = other.victim_;
     has_victim_ = other.has_victim_;
     protect_ = other.protect_;
+    profile_ = other.profile_;
     other.clear();
 }
 
@@ -682,7 +693,7 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
         int restore_source_slot,
         InlineSnapshotSize estimate_bytes,
         int reachable_from,
-        int restore_point_spacing) {
+        int restore_point_spacing, ServingProfile profile) {
     if (disabled_) return {};
 
     const auto candidates = find_all_boundaries(prompt_ids, markers_);
@@ -756,7 +767,7 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
         return {};
     }
 
-    const auto key = hash_prefix(prompt_ids.data(), target_cut);
+    const auto key = hash_prefix(prompt_ids.data(), target_cut, profile);
     if (find_entry(key) >= 0) return {};
     for (const auto & active : active_reservations_) {
         if (active.key == key) return {};
@@ -834,7 +845,7 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
         size_t reclaimed_bytes = 0;
         if (prunes_superseded_) {
             for (const int i : superseded_entries(
-                     prompt_ids.data(), (size_t)target_cut)) {
+                     prompt_ids.data(), (size_t)target_cut, profile)) {
                 if (slot_reserved(entries_[(size_t)i].slot)) continue;
                 reclaimed[(size_t)i] = true;
                 reclaimed_bytes += entries_[(size_t)i].resident_bytes;
@@ -859,6 +870,7 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
             const auto is_leaf = [&](int candidate) {
                 for (int i = 0; i < (int)entries_.size(); ++i) {
                     if (i != candidate &&
+                        entries_[(size_t)i].profile == entries_[(size_t)candidate].profile &&
                         is_strict_prefix(entries_[(size_t)candidate].ids,
                                          entries_[(size_t)i].ids)) {
                         return false;
@@ -870,6 +882,7 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
                 if (is_leaf(candidate)) return false;
                 for (int i = 0; i < (int)entries_.size(); ++i) {
                     if (i != candidate &&
+                        entries_[(size_t)i].profile == entries_[(size_t)candidate].profile &&
                         is_strict_prefix(entries_[(size_t)i].ids,
                                          entries_[(size_t)candidate].ids)) {
                         return true;
@@ -1007,13 +1020,13 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
          std::move(extra_victims), std::move(extra_slots),
          std::move(credited_slots)});
     return InlineReservation(
-        this, id, slot, target_cut, victim_key, has_victim, protect);
+        this, id, slot, target_cut, victim_key, has_victim, protect, profile);
 }
 
 void PrefixCache::replace_inline_entry(
         int slot, int target_cut,
         const std::vector<int32_t> & prompt_ids,
-        bool protect, size_t resident_bytes) {
+        bool protect, size_t resident_bytes, ServingProfile profile) {
     for (int i = (int)entries_.size() - 1; i >= 0; --i) {
         if (entries_[(size_t)i].slot == slot) {
             std::fprintf(stderr,
@@ -1023,11 +1036,11 @@ void PrefixCache::replace_inline_entry(
         }
     }
 
-    const auto key = hash_prefix(prompt_ids.data(), target_cut);
+    const auto key = hash_prefix(prompt_ids.data(), target_cut, profile);
     std::vector<int32_t> ids(
         prompt_ids.begin(), prompt_ids.begin() + target_cut);
     entries_.push_back(
-        {key, slot, std::move(ids), protect, resident_bytes, false, inline_clock_()});
+        {key, slot, std::move(ids), protect, resident_bytes, false, inline_clock_(), profile});
     entries_size_count_.fetch_add(1, std::memory_order_relaxed);
     resident_bytes_ += resident_bytes;
     resident_bytes_count_.store(
@@ -1077,7 +1090,7 @@ bool PrefixCache::commit_inline_reservation(
     }
     replace_inline_entry(
         reservation.slot_, committed_cut, prompt_ids,
-        protect || reservation.protect_, resident_bytes);
+        protect || reservation.protect_, resident_bytes, reservation.profile_);
     release_inline_reservation(reservation.id_);
     reservation.clear();
     return true;
@@ -1101,7 +1114,7 @@ void PrefixCache::abort_inline_reservation(
 void PrefixCache::confirm_inline_snap(
         int slot, int target_cut,
         const std::vector<int32_t> & prompt_ids,
-        bool protect, size_t resident_bytes) {
+        bool protect, size_t resident_bytes, ServingProfile profile) {
     if (disabled_ || slot < 0 || target_cut <= 0 ||
         target_cut > (int)prompt_ids.size()) return;
     if (!active_reservations_.empty()) {
@@ -1110,7 +1123,7 @@ void PrefixCache::confirm_inline_snap(
         return;
     }
     replace_inline_entry(
-        slot, target_cut, prompt_ids, protect, resident_bytes);
+        slot, target_cut, prompt_ids, protect, resident_bytes, profile);
 }
 
 void PrefixCache::invalidate_inline_snap(int slot) {
@@ -1138,7 +1151,7 @@ int PrefixCache::pick_evict_victim(int skip_index) const {
 }
 
 std::vector<int> PrefixCache::superseded_entries(
-        const int32_t * ids, size_t len) const {
+        const int32_t * ids, size_t len, ServingProfile profile) const {
     // A conversation saves one snapshot per turn, each a strict prefix of the
     // next. Restores use the deepest one, or the one before it when a person
     // edits their last message; the turns before those are dead weight. Keep
@@ -1150,7 +1163,7 @@ std::vector<int> PrefixCache::superseded_entries(
     int shallowest = -1;
     for (int i = 0; i < (int)entries_.size(); ++i) {
         const auto & entry = entries_[(size_t)i];
-        if (!is_strict_prefix(entry.ids, ids, len)) continue;
+        if (entry.profile != profile || !is_strict_prefix(entry.ids, ids, len)) continue;
         if (shallowest < 0 ||
             entry.ids.size() < entries_[(size_t)shallowest].ids.size()) {
             shallowest = i;
@@ -1169,7 +1182,7 @@ std::vector<int> PrefixCache::prune_superseded_ancestors(
     if (newest < 0) return pruned;
     const auto & newest_ids = entries_[(size_t)newest].ids;
     const size_t newest_len = newest_ids.size();
-    auto superseded = superseded_entries(newest_ids.data(), newest_len);
+    auto superseded = superseded_entries(newest_ids.data(), newest_len, entries_[(size_t)newest].profile);
     // Keep the previous turn, the deepest of them, if the budget holds it
     // once the others are gone.
     int previous = -1;
@@ -1238,7 +1251,8 @@ bool PrefixCache::persist_on_evict(int slot) const {
     const auto & entry = entries_[(size_t)idx];
     if (!entry.edit_backup || entry.protect) return true;
     for (int i = 0; i < (int)entries_.size(); ++i) {
-        if (i != idx && is_strict_prefix(entry.ids, entries_[(size_t)i].ids)) {
+        if (i != idx && entry.profile == entries_[(size_t)i].profile &&
+            is_strict_prefix(entry.ids, entries_[(size_t)i].ids)) {
             return false;  // its conversation's deeper snapshot is resident
         }
     }
@@ -1253,7 +1267,7 @@ std::vector<int32_t> PrefixCache::entry_tokens(int slot) const {
 void PrefixCache::record_eviction(int idx) {
     if (!record_evictions_ || idx < 0 || idx >= (int)entries_.size()) return;
     const auto & entry = entries_[(size_t)idx];
-    evicted_log_.push_back({entry.slot, entry.ids, persist_on_evict(entry.slot)});
+    evicted_log_.push_back({entry.slot, entry.ids, persist_on_evict(entry.slot), entry.profile});
 }
 
 void PrefixCache::set_inline_clock(std::function<std::chrono::steady_clock::time_point()> clock) {
@@ -1269,7 +1283,7 @@ bool PrefixCache::reclaim_expired(Evicted &out) {
     for(size_t i=0;i<entries_.size();++i) {
         const auto &entry=entries_[i];
         if(!inline_expired(entry,now)||slot_reserved(entry.slot)||slot_credited(entry.slot))continue;
-        Evicted victim{entry.slot,entry.ids,false};
+        Evicted victim{entry.slot,entry.ids,false,entry.profile};
         out=std::move(victim);
         erase_inline_entry(int(i));
         return true;
@@ -1283,7 +1297,7 @@ bool PrefixCache::reclaim_oldest(Evicted &out,int skip_slot) {
             const auto &entry=entries_[i];
             if(entry.slot==skip_slot||slot_reserved(entry.slot)||slot_credited(entry.slot)||
                (!allow_protected&&entry.protect))continue;
-            Evicted victim{entry.slot,entry.ids,persist_on_evict(entry.slot)};
+            Evicted victim{entry.slot,entry.ids,persist_on_evict(entry.slot),entry.profile};
             out=std::move(victim); // Allocate the key before removing policy state.
             erase_inline_entry(int(i));
             return true;
@@ -1295,7 +1309,7 @@ bool PrefixCache::reclaim_oldest(Evicted &out,int skip_slot) {
 std::vector<PrefixCache::Evicted> PrefixCache::entries_for_shutdown() const {
     std::vector<Evicted> out;
     for (auto it = entries_.rbegin(); it != entries_.rend(); ++it) {
-        out.push_back({it->slot, it->ids, persist_on_evict(it->slot)});
+        out.push_back({it->slot, it->ids, persist_on_evict(it->slot),it->profile});
     }
     return out;
 }

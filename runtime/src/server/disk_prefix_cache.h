@@ -10,7 +10,8 @@
 // rewrites that field in place). Tensor bytes are copied verbatim in the
 // cache's own type (e.g. q4_0 KV stays q4_0): no requantization on save or
 // restore. Files are keyed by SHA-1 of prompt token IDs (same as in-memory
-// cache); a hit also compares the stored token ids with the prompt before
+// cache), domain-separated for non-default execution profiles. A hit also
+// compares the stored token ids with the prompt before
 // adopting anything, and verifies the checksum over the whole file: a
 // corrupt or partial file is a logged miss and is deleted. A layout
 // fingerprint (SHA-1 of an identity salt plus the tensor names/types/shapes)
@@ -132,7 +133,7 @@ struct DiskCacheHeader {
     uint32_t cur_pos;
     uint32_t n_tensors;
     uint32_t token_count;      // number of prompt tokens
-    uint8_t  token_hash[16];   // SHA-1 of prompt token IDs (same as PrefixHash)
+    uint8_t  token_hash[16];   // Domain-separated prompt hash (same as PrefixHash)
     uint64_t payload_bytes;    // total tensor data bytes
     uint64_t created_at;       // unix seconds
     uint64_t last_used;        // unix seconds (updated on hit)
@@ -197,7 +198,8 @@ public:
     // thread-safe host allocator, without accessing execution state, and may
     // run on a reader thread. Empty on miss.
     // retry is set for temporary allocation denial; that file stays indexed.
-    OwnedSnapshot load(const std::vector<int32_t> & prompt_ids, bool *retry = nullptr);
+    OwnedSnapshot load(const std::vector<int32_t> & prompt_ids, bool *retry = nullptr,
+                       ServingProfile profile = ServingProfile::full);
 
     // Hand a loaded snapshot to the backend in `slot` (checks the layout
     // against the live model on the first hit after startup).
@@ -213,7 +215,8 @@ public:
     // written (disabled, below min_tokens, larger than the budget, a
     // snapshot past its key); true when queued or already on disk.
     bool save_async(OwnedSnapshot snap, const std::vector<int32_t> & prompt_ids,
-                    const std::string & aux = std::string());
+                    const std::string & aux = std::string(),
+                    ServingProfile profile = ServingProfile::full);
 
     // Queue a copy of the snapshot in `slot` (save_async); the slot keeps
     // its own. Returns true on success (or when the entry already exists).
@@ -241,14 +244,16 @@ public:
     struct PrefixProbe { int len = 0; int cur_pos = 0; };
     // With allowed_lengths, only those exact scoped boundaries qualify.
     PrefixProbe longest_prefix(const std::vector<int32_t> & prompt_ids,
-                               const std::vector<int> * allowed_lengths = nullptr);
+                               const std::vector<int> * allowed_lengths = nullptr,
+                               ServingProfile profile = ServingProfile::full);
 
     // Delete live-layout entries whose key is a strict prefix of `tokens`
     // and longer than `keep_max` tokens: a deeper state of the same session
     // supersedes them. Entries up to keep_max (the shared system/tools head)
     // stay for other sessions; when there is none, the shallowest ancestor
     // stays in its place (a longer head). Returns the number of files removed.
-    int prune_ancestors(const std::vector<int32_t> & tokens, int keep_max);
+    int prune_ancestors(const std::vector<int32_t> & tokens, int keep_max,
+                        ServingProfile profile = ServingProfile::full);
 
     // Check if a continued checkpoint should be saved after generation.
     // `all_tokens` = prompt + generated tokens, `cur_pos` = final position.
@@ -345,6 +350,7 @@ private:
         uint64_t created_at = 0;
         uint64_t last_used = 0;  // the entry's, when the write started
         std::array<uint8_t, 16> layout_id{};
+        ServingProfile profile = ServingProfile::full;
     };
 
     // In-memory index of on-disk files (every layout directory).
@@ -415,7 +421,7 @@ private:
 
     bool write_file(const std::string & path, const PendingWrite & job);
     OwnedSnapshot read_file(const std::string & path,
-                            const std::vector<int32_t> & prompt_ids, bool &retry);
+                            const std::vector<int32_t> & prompt_ids, bool &retry, ServingProfile profile);
 
     // Header I/O.
     static bool write_header(FILE * f, const DiskCacheHeader & hdr);

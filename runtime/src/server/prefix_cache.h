@@ -11,6 +11,7 @@
 //      and prefill on exact-match hits.
 
 #pragma once
+#include "common/serving_profile.h"
 
 #include "tokenizer.h"
 
@@ -49,7 +50,8 @@ std::vector<int> find_all_boundaries(const std::vector<int32_t> & ids,
 
 // SHA-1 hash of a prefix (truncated to 16 bytes).
 using PrefixHash = std::array<uint8_t, 16>;
-PrefixHash hash_prefix(const int32_t * ids, int count);
+PrefixHash hash_prefix(const int32_t * ids, int count,
+                       ServingProfile profile = ServingProfile::full);
 
 // Prefix-aware inline eviction: given cached prefixes in LRU order (0 = oldest),
 // return the index of the oldest "leaf" — an entry that is not a strict prefix
@@ -156,11 +158,12 @@ public:
     // ── Inline prefix cache ─────────────────────────────────────────
 
     // Look up the longest cached prefix. Returns (slot, prefix_len) or (-1, 0).
-    std::pair<int, int> lookup(const std::vector<int32_t> & prompt_ids);
+    std::pair<int, int> lookup(const std::vector<int32_t> & prompt_ids,
+                               ServingProfile profile = ServingProfile::full);
     // Side-effect-free candidate for engines that must validate payloads.
     std::pair<int, int> lookup_candidate(
         const std::vector<int32_t> & prompt_ids,
-        int max_prefix_tokens);
+        int max_prefix_tokens, ServingProfile profile = ServingProfile::full);
 
     // Promote and count only after an engine restored this checkpoint.
     void record_inline_hit(
@@ -201,7 +204,7 @@ public:
         friend class PrefixCache;
         InlineReservation(PrefixCache * cache, uint64_t id, int slot,
                           int target_cut, PrefixHash victim, bool has_victim,
-                          bool protect);
+                          bool protect, ServingProfile profile);
         void clear();
         void take(InlineReservation && other);
 
@@ -212,6 +215,7 @@ public:
         PrefixHash victim_{};
         bool has_victim_ = false;
         bool protect_ = false;
+        ServingProfile profile_ = ServingProfile::full;
     };
 
     using InlineSnapshotSize = std::function<size_t(int target_cut)>;
@@ -256,14 +260,16 @@ public:
         int restore_source_slot = -1,
         InlineSnapshotSize estimate_bytes = {},
         int reachable_from = 0,
-        int restore_point_spacing = 0);
+        int restore_point_spacing = 0,
+        ServingProfile profile = ServingProfile::full);
 
     // Commit an already-materialized snapshot without a reservation. Used by
     // cache import/bootstrap paths and tests.
     void confirm_inline_snap(int slot, int target_cut,
                              const std::vector<int32_t> & prompt_ids,
                              bool protect = false,
-                             size_t resident_bytes = 0);
+                             size_t resident_bytes = 0,
+                             ServingProfile profile = ServingProfile::full);
 
     // Remove committed metadata for an engine-invalidated checkpoint.
     void invalidate_inline_snap(int slot);
@@ -298,6 +304,7 @@ public:
         int slot = -1;
         std::vector<int32_t> ids;
         bool persist = false;
+        ServingProfile profile = ServingProfile::full;
     };
     // Opt-in log of entries a commit replaced (its reservation's victim) or
     // the resident budget evicted, for callers whose payload outlives the
@@ -403,6 +410,7 @@ private:
         // edit of the last message can resume (prune_superseded_ancestors).
         bool                 edit_backup = false;
         std::chrono::steady_clock::time_point last_used{};
+        ServingProfile profile = ServingProfile::full;
     };
     uint64_t inline_ttl_seconds_=0;
     std::function<std::chrono::steady_clock::time_point()> inline_clock_=[] {
@@ -483,7 +491,8 @@ private:
     int find_slot_entry(int slot) const;
     // Indices of entries a new entry for ids[0, len) supersedes: its strict
     // prefixes except the shallowest and protected pins.
-    std::vector<int> superseded_entries(const int32_t * ids, size_t len) const;
+    std::vector<int> superseded_entries(const int32_t * ids, size_t len,
+                                        ServingProfile profile) const;
     // select_inline_evict_victim over the entries in LRU order.
     int pick_evict_victim(int skip_index) const;
     void erase_inline_entry(int idx);
@@ -491,7 +500,7 @@ private:
     std::pair<int, int> lookup_impl(
         const std::vector<int32_t> & prompt_ids,
         int max_prefix_tokens,
-        bool record_hit);
+        bool record_hit, ServingProfile profile);
     bool inline_reservation_active(uint64_t id) const;
     void release_inline_reservation(uint64_t id);
     // A capture in flight writes this slot or evicts its entry.
@@ -506,7 +515,7 @@ private:
     void abort_inline_reservation(InlineReservation & reservation);
     void replace_inline_entry(int slot, int target_cut,
                               const std::vector<int32_t> & prompt_ids,
-                              bool protect, size_t resident_bytes);
+                              bool protect, size_t resident_bytes, ServingProfile profile);
 
     int find_full_entry(const PrefixHash & h) const;
     void move_full_to_end(int idx);
