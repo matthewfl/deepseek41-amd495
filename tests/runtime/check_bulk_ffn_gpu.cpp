@@ -18,12 +18,15 @@
 #include <vector>
 
 int main(int argc,char **argv) {
-    const bool iq1_test=std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
+    const bool bank_test=std::getenv("DS41_BULK_PROFILE_TEST")!=nullptr;
+    const bool iq1_test=bank_test||std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
     if(iq1_test)ggml_quantize_init(GGML_TYPE_IQ1_S);
     const int d=argc>1?std::atoi(argv[1]):256;
     const int h=argc>2?std::atoi(argv[2]):256;
     const int t=argc>3?std::atoi(argv[3]):std::getenv("DS41_BULK_TAIL_TEST")?7:128;
-    constexpr int e=8,r=6;
+    const int e=bank_test?384:8;
+    constexpr int r=6;
+    const int payload_experts=8;
     const int reference_tokens=d==256?t:16;
     assert(d>0&&h>0&&t>=reference_tokens);
     auto backend=ggml_backend_cuda_init(0);
@@ -34,9 +37,10 @@ int main(int argc,char **argv) {
     auto ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,t);
     auto routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,r,t);
     auto shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,t);
-    auto ptr=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,e,6);
-    auto format=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,e);
-    auto bulk=ggml_ds41_bulk_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f);
+    auto ptr=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,bank_test?3*e:e,6);
+    auto format=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,bank_test?3*e:e);
+    auto bulk=bank_test?ggml_ds41_bulk_profiled_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f,e,0)
+        :ggml_ds41_bulk_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f);
 
     auto one_x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,1);
     auto one_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,1);
@@ -51,7 +55,7 @@ int main(int argc,char **argv) {
         reference_journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*e);
         one=ggml_ds41_profiled_ffn(ctx,one_x,one_ids,one_routing,reference_banks,reference_formats,
             one_shared,h,10.f,e,reference_journal,reference_rows,nullptr,0,0);
-        bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=GGML_DS41_BULK_ALLOW_IQ1;
+        if(!bank_test)bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=GGML_DS41_BULK_ALLOW_IQ1;
     } else one=ggml_ds41_adaptive_ffn(ctx,one_x,one_ids,one_routing,ptr,format,one_shared,h,10.f);
     auto graph=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(graph,bulk);
@@ -70,6 +74,10 @@ int main(int argc,char **argv) {
         selected[token*r+route]=(token+route)%e;
         weights[token*r+route]=route==5?0.f:.2f;
     }
+    if(bank_test)for(int token=0;token<t;++token) {
+        selected[token*r+3]=e-2;
+        selected[token*r+4]=e-1; // bank2 ID1151 must survive the >1024 scan
+    }
     auto upload=[&](const std::vector<unsigned char>& bytes) {
         void *p=nullptr;
         assert(hipMalloc(&p,bytes.size())==hipSuccess);
@@ -79,7 +87,7 @@ int main(int argc,char **argv) {
     // Every expert has native FP4 and compact IQ2/Q2 representations, independently
     // generated. Switching codecs must immediately use the pointer table supplied.
     std::vector<uint64_t> native(e*6),compact(e*6);
-    for(int expert=0;expert<e;++expert) for(int slot=0;slot<3;++slot) {
+    for(int expert=0;expert<payload_experts;++expert) for(int slot=0;slot<3;++slot) {
         std::vector<unsigned char> fp4(d*h/2),scales(d*h/32,121);
         for(auto &v:fp4) v=static_cast<unsigned char>(random());
         native[slot*e+expert]=upload(fp4);
@@ -96,10 +104,16 @@ int main(int argc,char **argv) {
         }
         compact[slot*e+expert]=upload(quant);
     }
+    // Exercise the deployed 384-expert/1152-descriptor geometry without
+    // encoding a full model: payload replicas keep this fixture small.
+    for(int expert=payload_experts;expert<e;++expert)for(int slot=0;slot<6;++slot) {
+        native[slot*e+expert]=native[slot*e+expert%payload_experts];
+        compact[slot*e+expert]=compact[slot*e+expert%payload_experts];
+    }
     std::vector<uint64_t>iq1(e*6);
     if(iq1_test) {
         std::normal_distribution<float> distribution(0.f,.05f);
-        for(int expert=0;expert<e;++expert)for(int slot=0;slot<3;++slot) {
+        for(int expert=0;expert<payload_experts;++expert)for(int slot=0;slot<3;++slot) {
             const int cols=slot==2?h:d, rows=slot==2?d:h;
             std::vector<float> values(size_t(rows)*cols),importance(cols,1.f);
             for(auto &value:values)value=distribution(random);
@@ -107,6 +121,8 @@ int main(int argc,char **argv) {
             assert(ggml_quantize_chunk(GGML_TYPE_IQ1_S,values.data(),packed.data(),0,rows,cols,importance.data())==packed.size());
             iq1[slot*e+expert]=upload(packed);
         }
+        for(int expert=payload_experts;expert<e;++expert)for(int slot=0;slot<6;++slot)
+            iq1[slot*e+expert]=iq1[slot*e+expert%payload_experts];
         ds41_sample_row row{991,65536,1,1,1};std::vector<uint64_t> zero(2*e);
         ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
         ggml_backend_tensor_set(reference_journal,zero.data(),0,zero.size()*8);
@@ -117,19 +133,45 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
     for(int scenario=0;scenario<3;++scenario) {
       std::vector<float> first_compact_result;
-      const auto expert_policies=!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
+      const auto expert_policies=bank_test?std::vector<int>{scenario==0?0:scenario==1?3:2}:!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
       bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=expert_policy;
+      if(bank_test) {
+        bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=scenario;
+        ds41_sample_row row{991,65536,1,1,uint64_t(scenario)};
+        ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
+      }
       for(int policy : (argc>4 && std::atoi(argv[4])==-1 ? std::vector<int>{128,65,96} : std::vector<int>{argc>4?std::atoi(argv[4]):0})) {
         bulk->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM] = policy;
         std::vector<uint8_t> formats(e);
         for(int expert=0;expert<e;++expert) {
-            bool fp4=scenario==0||(scenario==2&&expert%2==0);
-            formats[expert]=fp4?(iq1_test?1:4):16;
-            for(int slot=0;slot<6;++slot)table[slot*e+expert]=(fp4?(iq1_test?iq1:native):compact)[slot*e+expert];
+            // Independent CPU oracle: full uses native; fast1 uses IQ1 for
+            // ready even experts and IQ2 fallback otherwise; fast2 uses IQ2.
+            if(bank_test) {
+                const bool low=scenario==1&&expert%2==0;
+                formats[expert]=scenario==0?4:low?1:16;
+                for(int slot=0;slot<6;++slot)table[slot*e+expert]=
+                    (scenario==0?native:low?iq1:compact)[slot*e+expert];
+            } else {
+                bool fp4=scenario==0||(scenario==2&&expert%2==0);
+                formats[expert]=fp4?(iq1_test?1:4):16;
+                for(int slot=0;slot<6;++slot)table[slot*e+expert]=(fp4?(iq1_test?iq1:native):compact)[slot*e+expert];
+            }
         }
-        ggml_backend_tensor_set(ptr,table.data(),0,table.size()*8);
-        ggml_backend_tensor_set(format,formats.data(),0,formats.size());
+        if(bank_test) {
+            std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
+            for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
+                const bool low=bank==1&&expert%2==0;
+                codecs[bank*e+expert]=bank==0?4:low?1:16;
+                for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=
+                    (bank==0?native:low?iq1:compact)[slot*e+expert];
+            }
+            ggml_backend_tensor_set(ptr,banks.data(),0,banks.size()*8);
+            ggml_backend_tensor_set(format,codecs.data(),0,codecs.size());
+        } else {
+            ggml_backend_tensor_set(ptr,table.data(),0,table.size()*8);
+            ggml_backend_tensor_set(format,formats.data(),0,formats.size());
+        }
         if(iq1_test) {
             std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
             for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
@@ -166,14 +208,19 @@ int main(int argc,char **argv) {
             energy+=double(expected[i])*expected[i];
         }
         double nmse=error/std::max(energy,1e-20);
-        std::cout<<"iq1="<<iq1_test<<" expert_policy="<<expert_policy<<" scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
+        if(bank_test) {
+            std::vector<int32_t> unchanged(selected.size());
+            ggml_backend_tensor_get(ids,unchanged.data(),0,unchanged.size()*4);
+            assert(unchanged==selected);
+        }
+        std::cout<<"experts="<<e<<" banked="<<bank_test<<" iq1="<<iq1_test<<" expert_policy="<<expert_policy<<" scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
         // WMMA accumulation and compact BF16 input differ from GEMV accumulation;
         // this is a numerical error screen, not a bitwise identity assertion.
         assert(nmse<.002);
       }
     }
     }
-    if(iq1_test) {
+    if(iq1_test&&!bank_test) {
         bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=4;
         assert(!ggml_backend_supports_op(backend,bulk));
         bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=0;
@@ -181,6 +228,16 @@ int main(int argc,char **argv) {
         std::vector<float> uncovered(d*t);ggml_backend_tensor_get(bulk,uncovered.data(),0,uncovered.size()*4);
         bool visible=false;for(float value:uncovered)visible|=std::isnan(value);
         assert(visible); // IQ1 routes without permission cannot silently reuse old outputs
+    }
+    if(bank_test) {
+        bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=3;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=2;
+        bulk->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM]=e+1;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM]=e;
+        bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=0;
+        assert(!ggml_backend_supports_op(backend,bulk));
     }
     ggml_backend_synchronize(backend);
     for(auto p:allocations)assert(hipFree(p)==hipSuccess);

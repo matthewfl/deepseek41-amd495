@@ -10128,11 +10128,11 @@ struct ggml_tensor * ggml_ds41_profiled_ffn(
     return op;
 }
 
-struct ggml_tensor * ggml_ds41_bulk_ffn(
+static struct ggml_tensor * ggml_ds41_bulk_ffn_impl(
         struct ggml_context * ctx, struct ggml_tensor * input,
         struct ggml_tensor * ids, struct ggml_tensor * routing,
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
-        struct ggml_tensor * shared_out, int intermediate, float clamp) {
+        struct ggml_tensor * shared_out, int intermediate, float clamp, int experts, int profile) {
     GGML_ASSERT(input && ids && routing && pointers && formats && shared_out);
     GGML_ASSERT(input->type == GGML_TYPE_F32 && ggml_is_contiguous(input));
     GGML_ASSERT(input->ne[2] == 1 && input->ne[3] == 1);
@@ -10146,8 +10146,10 @@ struct ggml_tensor * ggml_ds41_bulk_ffn(
     GGML_ASSERT(ggml_nelements(formats) == pointers->ne[0]);
     GGML_ASSERT(shared_out->type == GGML_TYPE_F32 && ggml_is_contiguous(shared_out));
     GGML_ASSERT(ggml_are_same_shape(input, shared_out) && isfinite(clamp) && clamp > 0);
-    const struct ggml_ds41_bulk_workspace layout = ggml_ds41_bulk_layout(
-        input->ne[0], intermediate, ids->ne[0], input->ne[1], pointers->ne[0]);
+    GGML_ASSERT(!experts || (experts>=1 && experts<=4096/3 && pointers->ne[0]==3*experts && profile>=0 && profile<=2));
+    const struct ggml_ds41_bulk_workspace layout = experts
+        ? ggml_ds41_bulk_profile_layout(input->ne[0],intermediate,ids->ne[0],input->ne[1],experts)
+        : ggml_ds41_bulk_layout(input->ne[0],intermediate,ids->ne[0],input->ne[1],pointers->ne[0]);
     GGML_ASSERT(layout.bytes);
     struct ggml_tensor * result = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, input->ne[0], input->ne[1]);
     result->op = GGML_OP_DS41_BULK_FFN;
@@ -10157,7 +10159,27 @@ struct ggml_tensor * ggml_ds41_bulk_ffn(
     result->src[6] = shared_out;
     struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
     ggml_set_op_params(result, &params, sizeof(params));
+    if(experts) {
+        ggml_set_op_params_i32(result,GGML_DS41_BULK_PROFILE_EXPERTS_PARAM,experts);
+        ggml_set_op_params_i32(result,GGML_DS41_BULK_PROFILE_PARAM,profile);
+        ggml_set_op_params_i32(result,GGML_DS41_BULK_EXPERT_POLICY_PARAM,
+            profile==0?0:profile==1?(GGML_DS41_BULK_ALLOW_IQ1|GGML_DS41_BULK_COMPACT_ONLY):GGML_DS41_BULK_COMPACT_ONLY);
+    }
     return result;
+}
+
+struct ggml_tensor *ggml_ds41_bulk_ffn(
+        struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+        struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+        struct ggml_tensor *shared_out,int intermediate,float clamp) {
+    return ggml_ds41_bulk_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,0,0);
+}
+struct ggml_tensor *ggml_ds41_bulk_profiled_ffn(
+        struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+        struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+        struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,int profile) {
+    GGML_ASSERT(experts>=1);
+    return ggml_ds41_bulk_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,experts,profile);
 }
 
 void ggml_ds41_adaptive_ffn_set_prefix_journals(

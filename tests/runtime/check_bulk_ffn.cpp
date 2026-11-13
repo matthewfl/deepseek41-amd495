@@ -36,5 +36,20 @@ int main() {
     const auto layout = ggml_ds41_bulk_layout(256, 256, 6, 64, 8);
     assert(ggml_nbytes(output->src[5]) == layout.bytes);
     assert(std::strcmp(ggml_op_name(output->op), "DS41_BULK_FFN") == 0);
+    assert(layout.selected_ids==0);
+    auto *banks=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,24,6);
+    auto *codecs=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,24);
+    const auto profiled=ggml_ds41_bulk_profile_layout(256,256,6,64,8);
+    const auto physical=ggml_ds41_bulk_layout(256,256,6,64,24);
+    assert(profiled.selected_ids==physical.bytes && profiled.bytes==physical.bytes+6*64*4);
+    for(int profile=0;profile<3;++profile) {
+        auto *op=ggml_ds41_bulk_profiled_ffn(ctx,input,ids,routing,banks,codecs,shared,256,10.f,8,profile);
+        assert(ggml_nbytes(op->src[5])==profiled.bytes && op->src[1]==ids);
+        assert(op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM]==8);
+        assert(op->op_params[GGML_DS41_BULK_PROFILE_PARAM]==profile);
+        assert(op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==(profile==0?0:profile==1?3:2));
+    }
+    assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,0).bytes);
+    assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,2147483647).bytes);
     ggml_free(ctx);
 }

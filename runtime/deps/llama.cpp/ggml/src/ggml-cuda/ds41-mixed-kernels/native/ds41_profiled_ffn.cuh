@@ -2,6 +2,7 @@
 #include "ds41_batched_mixed_ffn.cuh"
 #include "ds41_compact_tier_ffn.cuh"
 #include "../../ds41-sample-layout.h"
+#include "../../ds41-expert-profile.cuh"
 
 // Immutable descriptor banks: full active, ready IQ1/fallback, preferred IQ2.
 // Mapping preserves original route IDs outside this numerical invocation, so
@@ -13,21 +14,8 @@ static __global__ void select_routes(const uint64_t *pointers,const uint8_t *for
     const int route=blockIdx.x*blockDim.x+threadIdx.x;
     if(route>=used*tokens)return;
     const auto row=rows[route/used];
-    const int expert=ids[route], count=3*experts;
-    if(row.valid!=1||row.serving_profile>2||expert<0||expert>=experts) {
-        selected[route]=-1;return;
-    }
-    int bank=int(row.serving_profile);
-    if(bank==1 && formats[experts+expert]!=1)bank=2;
-    // Share a compact descriptor ID with full requests only when the actual
-    // immutable payload matches, not merely because their format bytes match.
-    if(bank==0 && formats[expert]==16 && formats[2*experts+expert]==16) {
-        bool same=true;
-        for(int p=0;p<6;++p)
-            same &= pointers[p*count+expert]==pointers[p*count+2*experts+expert];
-        if(same)bank=2;
-    }
-    selected[route]=bank*experts+expert;
+    selected[route]=row.valid==1
+        ? ds41_profile_expert_id(pointers,formats,ids[route],experts,row.serving_profile) : -1;
 }
 // The caller owns all scratch and leases all published versions through the
 // completion fence. Never allocates, publishes a version, or reads a file.

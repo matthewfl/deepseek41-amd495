@@ -87,6 +87,13 @@ proposals do not automatically improve committed-token throughput.
   and native FP4 kernels; tests require equal compact outputs with and without
   those native launches. Ordinary serving retains its existing policy. This
   qualifies bulk arithmetic, not request-level profile selection.
+- A bank-aware bulk graph factory now maps original logical route IDs to
+  ready profile descriptors in GPU-only scratch. It shares the decode selector,
+  prefers ready IQ1 for the low tier, and otherwise uses IQ2 fallback. Tests
+  exercise the deployed 384 logical / 1,152 physical descriptor geometry with
+  different payloads per bank and an independent CPU selection oracle. The
+  source router IDs remain unchanged. Production prefill scheduling and journal
+  commit policy still need to select this factory.
 - RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
@@ -312,3 +319,36 @@ profile-aware snapshot ownership and promotion-journal isolation at chunk
 commit. Background IQ1 preparation/publication and native admission/HTTP
 qualification are also unfinished. The aliases remain unavailable, and no
 end-to-end throughput improvement is claimed from these small fixtures.
+
+## Bank-aware bulk selection checkpoint
+
+`ggml_ds41_bulk_profiled_ffn`, declared in the private bulk header, adds explicit
+logical expert count and profile metadata to bulk graph construction. The
+original factory retains its original workspace size and offsets. Profiled
+workspaces append only the selected-ID array; all source descriptor tensors stay
+stable and identifiable to the emergency-demand provider. Selection uses the
+same small device helper as decode. It does not mutate router IDs, weights or
+another request's preferred/active roster.
+
+Three banks exceed the old tile-descriptor scan's 1,024-entry limit. Banked DS41
+has 1,152 entries, so bulk dispatch now chooses a four-entries-per-thread scan
+for tables above 1,024 entries, up to the existing 4,096-descriptor bound. The
+ordinary scan remains unchanged. The GPU fixture uses 384 logical experts with
+small replicated payloads and explicitly routes to physical ID 1,151, covering
+both big tiles and seven-token tails without loading model weights.
+
+All six targeted GPU checks passed in 49.52 seconds: ordinary bulk execution,
+compact IQ1/IQ2 bulk and tails, bank-aware bulk and tails, and profiled decode.
+The new bank tests independently choose native full, ready IQ1 or IQ2 fallback
+payloads for the reference, while the tested operator receives distinct bank
+contents. CPU checks validate profile metadata, exact graph workspace size and
+invalid-count rejection. Raw receipts are `bulk-banks-gpu-tests.log`,
+`bulk-banks-gpu-detail.log`, `bulk-banks-cpu-tests.log` and the
+`bulk-banks-*-build.log` files in the qualification directory.
+
+This factory currently describes one profile per bulk invocation. Connecting
+it to staged/packed prefill must preserve each request's policy, snapshot leases
+and full-model journal isolation. Mixed-profile packed cohorts should encode
+per-segment policy explicitly rather than temporarily republish a global roster.
+Public aliases remain disabled pending that integration, asynchronous compact
+preparation, HTTP/cache/continuation qualification and end-to-end measurements.

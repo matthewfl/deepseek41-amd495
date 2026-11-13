@@ -1,12 +1,14 @@
 #pragma once
 #include <limits.h>
 #include <stddef.h>
+#include "ggml.h"
 
 // Internal operator parameter reserved for the model-free tile-policy probe.
 // Production leaves it zero. At 65--127 routes a BN128 tile replaces two
 // BN64 tiles without increasing padded arithmetic or changing K order.
 enum { GGML_DS41_BULK_TILE_POLICY_PARAM = 2, GGML_DS41_BULK_BIG_THRESHOLD = 65,
        GGML_DS41_BULK_EXPERT_POLICY_PARAM = 3,
+       GGML_DS41_BULK_PROFILE_EXPERTS_PARAM = 4, GGML_DS41_BULK_PROFILE_PARAM = 5,
        GGML_DS41_BULK_ALLOW_IQ1 = 1, GGML_DS41_BULK_COMPACT_ONLY = 2 };
 static inline int ggml_ds41_bulk_big_threshold(int requested) {
     return requested ? requested : GGML_DS41_BULK_BIG_THRESHOLD;
@@ -20,7 +22,7 @@ static inline int ggml_ds41_bulk_big_threshold(int requested) {
 // HIP dispatch and model-free ownership tests; no hidden persistent repacks.
 struct ggml_ds41_bulk_workspace {
     size_t compact_input, native_input, hidden, native_hidden, routed;
-    size_t ids_src, ids_dst, bounds, desc_big, desc_small, bytes;
+    size_t ids_src, ids_dst, bounds, desc_big, desc_small, bytes, selected_ids;
     int big_tiles, small_tiles;
 };
 static inline size_t ggml_ds41_bulk_take(size_t *offset, size_t bytes) {
@@ -52,3 +54,29 @@ static inline struct ggml_ds41_bulk_workspace ggml_ds41_bulk_layout(
     w.bytes = (n + 15) & ~(size_t)15;
     return w;
 }
+
+// Only profiled operators append mapped IDs. Original bulk arena sizes and
+// offsets remain unchanged. Descriptor grouping uses physical bank IDs while
+// observation journals retain the original logical routing IDs.
+static inline struct ggml_ds41_bulk_workspace ggml_ds41_bulk_profile_layout(
+        int dim,int inter,int routes,int tokens,int logical_experts) {
+    struct ggml_ds41_bulk_workspace w={0};
+    if(logical_experts<routes || logical_experts>4096/3)return w;
+    w=ggml_ds41_bulk_layout(dim,inter,routes,tokens,3*logical_experts);
+    if(!w.bytes)return w;
+    size_t n=w.bytes;
+    w.selected_ids=ggml_ds41_bulk_take(&n,(size_t)routes*tokens*sizeof(int32_t));
+    w.bytes=(n+15)&~(size_t)15;
+    return w;
+}
+#ifdef __cplusplus
+extern "C" {
+#endif
+// Internal graph factory; explicit bank ownership is supplied by the caller.
+GGML_API struct ggml_tensor *ggml_ds41_bulk_profiled_ffn(
+    struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+    struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+    struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,int profile);
+#ifdef __cplusplus
+}
+#endif

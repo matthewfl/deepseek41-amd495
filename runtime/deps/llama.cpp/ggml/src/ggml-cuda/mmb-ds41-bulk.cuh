@@ -3,8 +3,56 @@
 // experts reuse those kernels unchanged; native experts use the SAME WMMA
 // accumulator with a separate-payload FP4 loader and official BF16/FP8 edges.
 #include "../ggml-ds41-bulk.h"
+#include "ds41-expert-profile.cuh"
 
 namespace {
+__global__ void ds41_bulk_select_profiles(const uint64_t *pointers,const uint8_t *formats,
+        const int32_t *ids,int32_t *selected,int rows,int experts,int profile) {
+    const int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<rows)selected[i]=ds41_profile_expert_id(pointers,formats,ids[i],experts,uint64_t(profile));
+}
+// The legacy scan has one entry per thread and is limited to 1024 experts.
+// Banked DS41 uses 1152 IDs. Four entries per thread cover the existing 4096
+// descriptor bound without changing the ordinary <=1024-expert launch.
+__global__ void ds41_bulk_wide_descriptors(const int32_t *bounds,uint32_t *big,uint32_t *small,
+        int experts,int big_max,int small_max,int threshold) {
+    __shared__ int sb[4096],ss[4096];
+    const int thread=threadIdx.x;
+    for(int i=thread;i<big_max;i+=1024)big[i]=UINT32_MAX;
+    for(int i=thread;i<small_max;i+=1024)small[i]=UINT32_MAX;
+    int big_count[4],small_count[4];
+#pragma unroll
+    for(int j=0;j<4;++j) {
+        const int expert=thread+j*1024;
+        const int count=expert<experts?bounds[expert+1]-bounds[expert]:0;
+        big_count[j]=count>=threshold?(count+127)/128:0;
+        small_count[j]=count>=threshold?0:(count+63)/64;
+        sb[expert]=big_count[j];ss[expert]=small_count[j];
+    }
+    __syncthreads();
+    for(int offset=1;offset<4096;offset*=2) {
+        int a[4],b[4];
+#pragma unroll
+        for(int j=0;j<4;++j) {
+            const int expert=thread+j*1024;
+            a[j]=expert>=offset?sb[expert-offset]:0;
+            b[j]=expert>=offset?ss[expert-offset]:0;
+        }
+        __syncthreads();
+#pragma unroll
+        for(int j=0;j<4;++j) {sb[thread+j*1024]+=a[j];ss[thread+j*1024]+=b[j];}
+        __syncthreads();
+    }
+#pragma unroll
+    for(int j=0;j<4;++j) {
+        const int expert=thread+j*1024;
+        const int first_big=sb[expert]-big_count[j],first_small=ss[expert]-small_count[j];
+        for(int tile=0;tile<big_count[j];++tile)
+            if(first_big+tile<big_max)big[first_big+tile]=uint32_t(expert)|(uint32_t(tile)<<16);
+        for(int tile=0;tile<small_count[j];++tile)
+            if(first_small+tile<small_max)small[first_small+tile]=uint32_t(expert)|(uint32_t(tile)<<16);
+    }
+}
 __device__ __forceinline__ float ds41_bulk_fp8(unsigned code) {
     const unsigned e = (code & 127) >> 3, m = code & 7;
     if ((code & 127) == 127) return __uint_as_float(0x7fc00000u);
@@ -152,8 +200,15 @@ bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *op) {
     int inter; float limit;
     memcpy(&inter, op->op_params, sizeof(inter));
     memcpy(&limit, reinterpret_cast<const char *>(op->op_params) + sizeof(inter), sizeof(limit));
-    const auto w = ggml_ds41_bulk_layout(op->ne[0], inter, op->src[1]->ne[0], op->ne[1], op->src[3]->ne[0]);
+    const int logical=op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM];
+    const int profile=op->op_params[GGML_DS41_BULK_PROFILE_PARAM];
+    if(logical<0 || logical>4096/3 || profile<0 || profile>2 ||
+       (logical ? op->src[3]->ne[0]!=3*logical : profile!=0))return false;
+    const auto w = logical
+        ? ggml_ds41_bulk_profile_layout(op->ne[0],inter,op->src[1]->ne[0],op->ne[1],logical)
+        : ggml_ds41_bulk_layout(op->ne[0],inter,op->src[1]->ne[0],op->ne[1],op->src[3]->ne[0]);
     const int compact_tiers=op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM];
+    if(logical && compact_tiers!=(profile==0?0:profile==1?3:2))return false;
     return (compact_tiers>=0 && compact_tiers<=3) && w.bytes && std::isfinite(limit) && limit > 0 &&
         op->src[0]->type == GGML_TYPE_F32 && ggml_are_same_shape(op, op->src[0]) &&
         op->src[1]->type == GGML_TYPE_I32 && op->src[1]->ne[1] == op->ne[1] &&
@@ -171,7 +226,10 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     memcpy(&limit, reinterpret_cast<const char *>(op->op_params) + sizeof(inter), sizeof(limit));
     const int dim = op->ne[0], tokens = op->ne[1], routes = op->src[1]->ne[0];
     const int experts = op->src[3]->ne[0], rows = routes * tokens;
-    const auto w = ggml_ds41_bulk_layout(dim, inter, routes, tokens, experts);
+    const int logical=op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM];
+    const int profile=op->op_params[GGML_DS41_BULK_PROFILE_PARAM];
+    const auto w = logical?ggml_ds41_bulk_profile_layout(dim,inter,routes,tokens,logical)
+                         :ggml_ds41_bulk_layout(dim,inter,routes,tokens,experts);
     auto *scratch = static_cast<uint8_t *>(op->src[5]->data);
     auto *compact = reinterpret_cast<uint16_t *>(scratch + w.compact_input);
     auto *native = reinterpret_cast<uint16_t *>(scratch + w.native_input);
@@ -191,6 +249,12 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     const int policy=op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM];
     const bool compact_only=(policy & GGML_DS41_BULK_COMPACT_ONLY)!=0;
     auto stream = ctx.stream();
+    if(logical) {
+        auto *selected=reinterpret_cast<int32_t*>(scratch+w.selected_ids);
+        ds41_bulk_select_profiles<<<(rows+255)/256,256,0,stream>>>(pointers,formats,ids,selected,rows,logical,profile);
+        CUDA_CHECK(cudaGetLastError());
+        ids=selected;
+    }
     ds41_bulk_input<<<(dim * tokens + 255) / 256, 256, 0, stream>>>(
         static_cast<const float *>(op->src[0]->data), compact, compact_only?nullptr:native, dim * tokens);
     if (!ggml_cuda_launch_mm_ids_bounded(ctx, ids, ids_src, ids_dst, bounds,
@@ -202,7 +266,10 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     // big_tiles bounds ceil(rows/128) plus one tail per expert.
     const int threshold = ggml_ds41_bulk_big_threshold(op->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM]);
     GGML_ASSERT(threshold == 64 || threshold == 65 || threshold == 96 || threshold == 128);
-    mmb_build_desc2<<<1, 1024, 0, stream>>>(bounds, big, small, experts, w.big_tiles, w.small_tiles, 128, 64, threshold);
+    if(experts<=1024)
+        mmb_build_desc2<<<1,1024,0,stream>>>(bounds,big,small,experts,w.big_tiles,w.small_tiles,128,64,threshold);
+    else
+        ds41_bulk_wide_descriptors<<<1,1024,0,stream>>>(bounds,big,small,experts,w.big_tiles,w.small_tiles,threshold);
     const dim3 big_inter((inter + 63) / 64, w.big_tiles), small_inter((inter + 63) / 64, w.small_tiles);
     const dim3 big_dim((dim + 63) / 64, w.big_tiles), small_dim((dim + 63) / 64, w.small_tiles);
     constexpr int IQ2 = 32 + GGML_TYPE_IQ2_XXS, Q2 = 32 + GGML_TYPE_Q2_K;
