@@ -144,15 +144,16 @@ bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
         throw std::logic_error("invalid joint paged observation commit boundary");
     const auto mask = cohort.retained_mask(retained_prefixes, prefix_count);
     size_t accepted = 0;
-    for (auto keep : mask) accepted += keep;
+    for(size_t row=0;row<cohort.rows;++row)
+        accepted += mask[row] && cohort.identities[row].serving_profile==0;
     // The producer wrote mapped-host cumulative images. Retire every GPU
     // writer before the CPU reads those images or recycles merge scratch.
     check(hipStreamSynchronize(stream));
     common::merge_paged_mtp_cohort_journal(cohort, mask,
         static_cast<const uint64_t *>(state->backup), state->bytes,
         images, image_bytes, layers_.size(), size_t(experts_), merged, merged_bytes);
-    // Zero retained rows leave the lease uncommitted; releasing it restores
-    // the original journal, exactly as ordinary canceled target work does.
+    // Zero retained full-profile rows leave the lease uncommitted; releasing
+    // it restores the original journal without advancing full sampling.
     if (!accepted) return true;
     check(hipMemcpyAsync(journal_, merged, state->bytes, hipMemcpyHostToDevice, stream));
     check(hipStreamSynchronize(stream)); // arena_owner may retire after return.

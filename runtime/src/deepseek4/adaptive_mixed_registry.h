@@ -1066,6 +1066,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 throw std::invalid_argument("invalid adaptive paged row identity");
         }
         prepare_paged_journal_transaction(stream);
+        paged_journal_->rows.fill({});
         std::copy_n(rows, count, paged_journal_->rows.begin());
         return begin_speculation_transaction(stream, std::static_pointer_cast<void>(paged_journal_),
                                     paged_journal_->backup.data(),
@@ -1101,8 +1102,17 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         if (!owner_freeze_ || !paged_journal_mode_ || valid_rows < 1 ||
             valid_rows > DS41_SAMPLE_MAX_ROWS)
             throw std::logic_error("no adaptive paged transaction");
-        owner_freeze_->batch_forwards += valid_rows;
-        return commit_owner_freeze_journal(stream, valid_rows);
+        size_t retained=0,observed=0;
+        for(const auto &row:paged_journal_->rows) {
+            if(retained==valid_rows)break;
+            if(row.valid) {++retained;observed+=row.serving_profile==0;}
+        }
+        if(retained!=valid_rows)throw std::logic_error("paged commit exceeds admitted rows");
+        // An all-fast transaction has no full-model observations. Leaving its
+        // journal lease uncommitted restores the original image on release.
+        if(!observed)return true;
+        owner_freeze_->batch_forwards += observed;
+        return commit_owner_freeze_journal(stream, observed);
     }
     // Future joint verification only: one existing speculation lease owns the
     // whole cohort. All post-row images and merge output must be admitted,

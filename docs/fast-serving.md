@@ -549,3 +549,38 @@ workspace receipts still need to cover profiled graph scratch; gathered
 single-stream verification/decode, native request admission, fast route demand
 hints and mixed real HTTP workloads remain incomplete. Fast aliases stay
 disabled. The live full service was restarted on its existing build.
+
+## Gathered decode and verification profiles
+
+The gathered graph builder now receives immutable per-row profile metadata and
+includes it in the cache key. Numerical FFN slices containing fast rows select
+the profile banks; full-only slices retain the ordinary operator. The existing
+row-identity upload still supplies the actual request identities to kernels.
+Invalid profile values are rejected before starting an adaptive transaction.
+Learned and hash-routed gathered branches use the same binding policy.
+
+Paged batch commits count retained full-profile rows toward the full model's
+sampling cadence. Fast-only batches leave the observation lease uncommitted,
+restoring the original journal when released. Joint speculative cohorts apply
+the same rule after validating and merging their independent row images. Fast
+rows remain numerically evaluated and retain KV normally; only their full-model
+promotion/calibration evidence is excluded. Clearing unused row identities on
+admission prevents stale profiles from entering a later smaller transaction.
+
+Four actual GPU checks passed in 4.77 seconds. The new gathered test switches
+full, Fast1, Fast2, mixed and full again on the same runtime, checking graph
+selection/cache reuse, compact-fallback logits, unchanged all-fast journals and
+full-only cadence increments. The new cohort mode exercises mixed profiles at
+eight/nine rows and all-fast profiles at twelve rows, comparing logits, argmax,
+features and state with independent per-sequence execution, and validating all
+cumulative journal images through the production merger. Existing full target
+and full cohort regressions passed alongside them. Receipts are
+`state/qualification/fast-serving/gathered-profile-gpu-tests.log` and the
+`gathered-profile-*-build.log` files. The native server built; the live full
+service was restarted on its existing build.
+
+Remaining integration includes native slot admission and scheduler propagation,
+startup workspace receipts for profiled graphs, compact preparation demand
+hints, and real-model HTTP continuation/concurrency/quality/throughput checks.
+These tests use existing resident IQ2/Q2 fallbacks; they do not establish the
+quality or speed of an IQ1-dominant real model. Fast aliases remain disabled.

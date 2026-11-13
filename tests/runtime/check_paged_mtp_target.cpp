@@ -522,6 +522,9 @@ void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
     for(const auto widths: {std::array<uint32_t,4>{2,2,2,2},std::array<uint32_t,4>{3,3,3,3},std::array<uint32_t,4>{3,2,1,3}}) {
         std::array<PagedMtpCohortSlot,4> sequences;
         for(int slot=0;slot<4;++slot)sequences[slot]={slot,1,uint64_t(700+slot),uint64_t(13+slot*3),widths[slot]};
+        if(std::getenv("DS41_COHORT_PROFILE_TEST"))for(int slot=0;slot<4;++slot)
+            sequences[slot].serving_profile=ServingProfile(widths[0]==3&&widths[3]==3&&widths[1]==3
+                ?1+slot%2:slot%3);
         const auto manifest=PagedMtpCohortRows::make(sequences.data(),4,256);const size_t n=manifest.rows;
         DeepSeek4PagedCache reference,candidate;
         assert(create_deepseek4_paged_cache(backend,weights,4,256,8,reference));
@@ -644,10 +647,14 @@ void check_cohort_graph(ggml_backend_t backend,DeepSeek4Weights &weights,
         // F16 HC matrices in this fixture remain diagnostic until backend pool coverage qualifies them.
         assert(estimate.adaptive_ffn_nodes==size_t(weights.n_layer));
         auto merged=allocate(initial_journal.size()*8);
+        const auto before_commit=adaptive.registry->stats().steps;
+        size_t full_rows=0;
+        for(size_t row=0;row<manifest.rows;++row)full_rows+=manifest.identities[row].serving_profile==0;
         assert(adaptive.registry->commit_paged_cohort_journal(stream,manifest,widths.data(),4,
             reinterpret_cast<const uint64_t*>(input.journal_host),input.journal_bytes,
             static_cast<uint64_t*>(merged->data()),merged->size(),merged));
         input.active_transaction.reset(); // all images passed the production merge validator.
+        assert(adaptive.registry->stats().steps==before_commit+full_rows);
         free_deepseek4_paged_cache(reference);free_deepseek4_paged_cache(candidate);
         std::fprintf(stderr,"PASS typed cohort q%zu exact_q12_or_bounded_q2_RoPE_drift; random_head_argmax_exact; forged freeze rejected; ALLN journal merge validated\n",n);
     }
@@ -802,6 +809,53 @@ void check_synthetic_seed(ggml_backend_t backend,DeepSeek4Weights &weights,
     compare(batch.logits,serial.logits,"synthetic seed q4 vs four q1");assert(batch.state==serial.state);
     std::fprintf(stderr,"PASS synthetic seed exact q4/fourq1 logits/state, exclusive pool pages, valid Engram history, active-cache refusal, drained release\n");
 }
+static void check_gathered_profiles(ggml_backend_t backend,DeepSeek4Weights &w,
+                                    ds41_fixture::AdaptiveFixture &adaptive) {
+    constexpr int q=3;
+    DeepSeek4PagedCache cache;assert(create_deepseek4_paged_cache(backend,w,4,256,8,cache));
+    auto ticket=ggml_backend_cuda_reserve_workspace(backend,q*w.n_vocab*sizeof(float),ggml_cuda_workspace_kind::HostGraphBuffer);
+    auto output=PinnedGraphMetadata::create(adaptive.registry->owner_metadata_pool(),q*w.n_vocab*sizeof(float),std::move(ticket));
+    int32_t tokens[q]{0,1,2},slots[q]{0,1,2},tables[6]{0,1,2,3,4,5};
+    int64_t positions[q]{};uint8_t want[q]{1,1,1};
+    std::vector<float> embeddings(q*w.n_embd);assert(w.embedder.embed(tokens,q,embeddings.data()));
+    std::vector<float> gold;
+    const int policies[][3]={{0,0,0},{1,1,1},{2,2,2},{0,1,2},{0,0,0}};
+    for(const auto &policy:policies) {
+        for(int slot=0;slot<q;++slot)reset_deepseek4_paged_slot(cache,slot);
+        ds41_sample_row rows[q];size_t observed=0;
+        for(int row=0;row<q;++row) {
+            rows[row]={uint64_t(950+row),0,1,1,uint64_t(policy[row])};observed+=policy[row]==0;
+        }
+        std::vector<uint64_t> before(ggml_nelements(adaptive.journal)),after(before.size());
+        ggml_backend_tensor_get(adaptive.journal,before.data(),0,before.size()*8);
+        const auto steps=adaptive.registry->stats().steps;
+        std::vector<float> unused;std::vector<int32_t> argmax;
+        assert(deepseek4_paged_gathered_step(backend,0,w,cache,embeddings.data(),tokens,
+            positions,slots,q,tables,2,false,want,unused,argmax,nullptr,nullptr,nullptr,
+            reinterpret_cast<const uint64_t*>(rows),static_cast<float*>(output->data()),q*w.n_vocab));
+        assert(adaptive.registry->stats().steps==steps+observed);
+        ggml_backend_tensor_get(adaptive.journal,after.data(),0,after.size()*8);
+        if(!observed)assert(before==after);
+        const auto *data=static_cast<const float*>(output->data());
+        if(gold.empty())gold.assign(data,data+q*w.n_vocab);
+        else for(size_t i=0;i<gold.size();++i)
+            assert(std::isfinite(data[i]) && std::abs(data[i]-gold[i])<=1e-5f+1e-4f*std::abs(gold[i]));
+        auto *runtime=static_cast<Ds4PagedGatheredRuntime*>(cache.gathered_runtime);
+        DeepSeek4FusedDecodeGraph *latest=nullptr;
+        for(auto &graph:runtime->model.fused_verify_graph_cache.slots)
+            if(graph.built()&&(!latest||graph.last_use>latest->last_use))latest=&graph;
+        assert(latest);size_t profiled=0;
+        for(int i=0;i<latest->sg.gf->n_nodes;++i) {
+            auto *op=latest->sg.gf->nodes[i];
+            profiled+=op->op==GGML_OP_DS41_ADAPTIVE_FFN &&
+                ggml_get_op_params_i32(op,GGML_DS41_FFN_PROFILE_EXPERTS_PARAM)!=0;
+        }
+        assert(bool(profiled)==(observed!=q));
+    }
+    free_deepseek4_paged_cache(cache);
+    std::puts("PASS gathered full/Fast1/Fast2/mixed graph-cache switching, compact fallback logits and isolated full cadence");
+}
+
 int main() {
     if(std::getenv("DS41_INDEPENDENT_ATTENTION_TEST")){
         setenv("GGML_CUDA_MLA_PAGED_WMMA_HEAD_GROUPS","1",1);
@@ -823,7 +877,8 @@ int main() {
     const bool shared_decode=std::getenv("DS41_SHARED_DECODE_TEST")||std::getenv("DS41_INDEPENDENT_ATTENTION_TEST");
     const bool cohort_test=std::getenv("DS41_COHORT_GRAPH_TEST");
     const bool synthetic_seed=std::getenv("DS41_SYNTHETIC_SEED_TEST");
-    if (!long_position&&!shared_decode&&!synthetic_seed&&!cohort_test)
+    const bool profile_test=std::getenv("DS41_GATHERED_PROFILE_TEST");
+    if (!long_position&&!shared_decode&&!synthetic_seed&&!cohort_test&&!profile_test)
         for (int accepted : {0, 1, 3}) check(backend, weights, accepted);
     deepseek4_release_runtime_graphs(weights);
     weights.shared_hc_mirrors.reset();
@@ -838,7 +893,8 @@ int main() {
     {
         ds41_fixture::AdaptiveFixture adaptive(backend, weights, pointers, size_t(256)<<20, size_t(4)<<30,
             (split||shared_decode||std::getenv("DS41_COHORT_REPLAY_TEST"))?size_t(256)<<20:0);
-        if(cohort_test)check_cohort_graph(backend,weights,adaptive);
+        if(profile_test)check_gathered_profiles(backend,weights,adaptive);
+        else if(cohort_test)check_cohort_graph(backend,weights,adaptive);
         else if(synthetic_seed)check_synthetic_seed(backend,weights,adaptive);
         else if(shared_decode)check_shared_decode(backend,weights,adaptive);
         else if(split){

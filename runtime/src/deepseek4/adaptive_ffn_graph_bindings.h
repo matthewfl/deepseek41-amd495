@@ -42,6 +42,29 @@ struct AdaptiveFfnGraphBindings {
         pointers=banks;formats=codecs;profile_experts=experts;
     }
 
+    // Two bits per row encode the serving profile (not a weight codec).
+    // This immutable shape metadata also distinguishes cached gathered graphs.
+    void select_row_profile_banks(ggml_tensor *banks,ggml_tensor *codecs,int experts,
+                                  uint64_t profiles,int first,int count,int rows) {
+        if(rows<1 || rows>16 || first<0 || count<1 || first>rows-count ||
+           (profiles>>(2*rows)))
+            throw std::invalid_argument("invalid gathered profile range");
+        bool fast=false;
+        for(int row=0;row<rows;++row) {
+            const int profile=int((profiles>>(2*row))&3);
+            if(profile==3)throw std::invalid_argument("invalid gathered profile");
+            if(row>=first && row<first+count)fast |= profile!=0;
+        }
+        if(!fast)return;
+        if(!banks || !codecs || experts<1 || banks->type!=GGML_TYPE_I64 ||
+           banks->ne[0]!=3*int64_t(experts) || banks->ne[1]!=6 ||
+           ggml_nelements(banks)!=18*int64_t(experts) || !ggml_is_contiguous(banks) ||
+           codecs->type!=GGML_TYPE_I8 || ggml_nelements(codecs)!=3*int64_t(experts) ||
+           !ggml_is_contiguous(codecs))
+            throw std::invalid_argument("missing gathered expert profile banks");
+        pointers=banks;formats=codecs;profile_experts=experts;
+    }
+
     bool present() const { return pointers && formats; }
 
     ggml_tensor *build(ggml_context *ctx, ggml_tensor *input,

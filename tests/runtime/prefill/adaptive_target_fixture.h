@@ -24,7 +24,7 @@ struct AdaptiveFixture {
     ggml_backend_buffer_t buffer = nullptr;
     ggml_tensor *journal = nullptr;
     size_t stride = 12 + sizeof(ds41_sample_tail) / 8;
-    std::array<ggml_tensor *, 2> previous_usage{};
+    std::array<ggml_tensor *, 2> previous_usage{},previous_profiles{},previous_formats{};
     std::set<uint64_t> observed_samples;
     std::map<std::tuple<uint64_t, uint64_t, int>, std::vector<uint8_t>> reference_samples;
     bool recording_reference = false;
@@ -45,6 +45,13 @@ struct AdaptiveFixture {
         std::array<ggml_tensor *, 2> layers;
         for (int layer = 0; layer < 2; ++layer)
             layers[layer] = ggml_view_1d(context, journal, stride, layer * stride * 8);
+        for(int layer=0;layer<2;++layer) {
+            auto &l=weights.layers[layer];
+            previous_profiles[layer]=l.adaptive_profile_pointers;
+            previous_formats[layer]=l.adaptive_profile_formats;
+            l.adaptive_profile_pointers=ggml_new_tensor_2d(context,GGML_TYPE_I64,18,6);
+            l.adaptive_profile_formats=ggml_new_tensor_1d(context,GGML_TYPE_I8,18);
+        }
         buffer = ggml_backend_alloc_ctx_tensors(context, backend);
         assert(buffer);
         ggml_backend_buffer_clear(buffer, 0);
@@ -53,7 +60,8 @@ struct AdaptiveFixture {
             previous_usage[layer] = l.adaptive_expert_usage;
             l.adaptive_expert_usage = layers[layer];
             registry->bind_layer(layer, l.adaptive_expert_pointers->data,
-                                 l.adaptive_expert_formats->data, pointers);
+                                 l.adaptive_expert_formats->data, pointers,
+                                 l.adaptive_profile_pointers->data,l.adaptive_profile_formats->data);
         }
         registry->bind_journal(journal->data, 2, true);
         registry->initialize_paged_journal();
@@ -117,8 +125,11 @@ struct AdaptiveFixture {
         weights.adaptive_runtime.reset();
         registry.reset();
         journal_backup.reset();
-        for (int layer = 0; layer < 2; ++layer)
+        for (int layer = 0; layer < 2; ++layer) {
             weights.layers[layer].adaptive_expert_usage = previous_usage[layer];
+            weights.layers[layer].adaptive_profile_pointers=previous_profiles[layer];
+            weights.layers[layer].adaptive_profile_formats=previous_formats[layer];
+        }
         ggml_backend_buffer_free(buffer);
         ggml_free(context);
         deepseek4_release_runtime_graphs(weights);

@@ -545,7 +545,7 @@ static bool ds4_build_fused_verify_graph(
         bool approximate_greedy = false,
         bool capture_typed_routes = false,
         const std::vector<const std::vector<DeepSeek4GatheredLaneRows> *> * shared_paged_rows = nullptr,
-        const DeepSeek4PagedCohortGraphInputs *cohort = nullptr) {
+        const DeepSeek4PagedCohortGraphInputs *cohort = nullptr,uint64_t row_profiles=0) {
     const bool report_build_timing =
         ds4_env_flag("LUCE_DS4_VERIFY_BUILD_TIMING");
     const auto build_t0 = Ds4TimingClock::now();
@@ -1018,6 +1018,9 @@ static bool ds4_build_fused_verify_graph(
                 binding.cohort_first_row=first;
                 binding.select_cohort_profile_banks(L.adaptive_profile_pointers,
                     L.adaptive_profile_formats,w.n_expert,count);
+            } else if(row_profiles) {
+                binding.select_row_profile_banks(L.adaptive_profile_pointers,
+                    L.adaptive_profile_formats,w.n_expert,row_profiles,first,count,q);
             }
             return binding;
         };
@@ -1865,7 +1868,7 @@ if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(attn_batch,"c
                         ctx, w, L, ggml_cont(ctx, fcol), hcol, 1,
                         ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,1,
                             ex.adaptive_rows->nb[1],size_t(lane_start+t)*ex.adaptive_rows->nb[1]):nullptr,
-                        nullptr,cohort?&binding:nullptr);
+                        nullptr,(cohort||binding.profile_experts)?&binding:nullptr);
                     if (!fo || !capture_prefix_journal(fo,lane_start+t)) { ffn_out = nullptr; break; }
                     ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, fo, 1) : fo;
                 }
@@ -1905,7 +1908,7 @@ if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(attn_batch,"c
                 ggml_tensor * one = build_moe_ffn(ctx, part, w, L, il, count,nullptr,
                     ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,count,
                         ex.adaptive_rows->nb[1],size_t(lane_start+first)*ex.adaptive_rows->nb[1]):nullptr,
-                    nullptr,nullptr,cohort?&binding:nullptr);
+                    nullptr,nullptr,(cohort||binding.profile_experts)?&binding:nullptr);
                 if (!capture_prefix_journal(one,lane_start+first)) return false;
                 ffn_out = ffn_out ? ggml_concat(ctx, ffn_out, one, 1) : one;
             }

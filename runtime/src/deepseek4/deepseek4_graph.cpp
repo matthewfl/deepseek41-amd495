@@ -11519,6 +11519,16 @@ static bool ds4_paged_gathered_step_impl(
         const DeepSeek4PagedPrefixSnapshots * prefix_snapshots,
         const DeepSeek4PagedCohortGraphInputs *cohort) {
     const uint32_t max_rows=cohort?uint32_t(PagedMtpCohortRows::max_rows):uint32_t(DEEPSEEK4_MAX_GATHERED_ROWS);
+    uint64_t row_profiles=0;
+    if(adaptive_rows) {
+        if(lanes>16)return false;
+        const auto *identities=reinterpret_cast<const ds41_sample_row*>(adaptive_rows);
+        for(uint32_t row=0;row<lanes;++row) {
+            if(identities[row].serving_profile>2)return false;
+            if(identities[row].valid)row_profiles |= identities[row].serving_profile<<(2*row);
+        }
+        if(row_profiles && !w.adaptive_runtime)return false;
+    }
     if(cohort) {
         const auto &manifest=cohort->snapshots.manifest;
         if(deferred_observations || prefix_snapshots || !w.adaptive_runtime || lanes!=manifest.rows ||
@@ -11660,6 +11670,7 @@ static bool ds4_paged_gathered_step_impl(
     key.push_back(binary_vocab);
     key.push_back(ds4_env_flag("LUCE_DS41_BATCHED_VOCAB"));
     key.push_back(ffn_route_capture.active()); // Output lifetimes differ only for this armed graph.
+    key.push_back(int64_t(row_profiles));
     for (uint32_t lane = 0; lane < lanes; ++lane) {
         key.push_back(slots[lane]);
         key.push_back(logit_lanes[lane] != 0);
@@ -11818,7 +11829,7 @@ static bool ds4_paged_gathered_step_impl(
                 rt->model.hash_routing_tables, 0, (int) lanes,
                 token_ids != nullptr, capture_ids, hybrid, /*vocab_split=*/false, std::move(key),
                 &cache, share_paged_maps ? nullptr : &prepared, bucket_history, admit_workspace, prefix_snapshots, nullptr,
-                logit_lanes, binary_vocab, ffn_route_capture.active(), share_paged_maps ? &prepared_views : nullptr,cohort)) {
+                logit_lanes, binary_vocab, ffn_route_capture.active(), share_paged_maps ? &prepared_views : nullptr,cohort,row_profiles)) {
             std::fprintf(stderr,
                 "[deepseek4-paged] failed to build gathered graph "
                 "(lanes=%u)\n", lanes);
