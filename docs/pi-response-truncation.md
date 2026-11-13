@@ -47,8 +47,20 @@ node tests/integration/check_pi_responses_status.mjs \
   state/qualification/NEW_NAME.sse /path/to/pi-ai/dist/api/openai-responses-shared.js
 ```
 
-The deployed native check is pending while the patched server loads. Local
-receipts, including the failing pre-fix assertion and monitoring logs, are in
+The deployed native check **passed** for streaming and non-streaming requests.
+Both returned four generated tokens with `status: incomplete` and reason
+`max_output_tokens`. The captured native SSE stream was then consumed by the
+installed Pi parser, which reported `length` with usage preserved. The server
+is ready for another user session; the original Pi process remains stopped.
+
+All **126 CPU checks** passed. The focused SSE, actual HTTP lifecycle and
+completion-status fixtures passed, including the synthetic long tool body.
+The native runtime source revision is `4fd23d1a`; subsequent changes only
+record these results. This fix does not require re-running a long model
+benchmark: generation numerics are unchanged and native verification needs
+only a few generated tokens.
+
+Local receipts, including the failing pre-fix assertion and monitoring logs, are in
 `state/qualification/pi-response-truncation-20261113/` and
 `state/qualification/pi-live-monitor-20261113/`.
 
