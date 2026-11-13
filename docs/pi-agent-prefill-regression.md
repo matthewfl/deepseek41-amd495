@@ -53,7 +53,7 @@ reasoning item shape. Function-call output indices account for that item.
 
 ## Validation and deployment status
 
-The native server builds. All 124 CPU checks in `scripts/check.sh` pass, as do
+The native server builds. All 125 CPU checks in `scripts/check.sh` pass, as do
 the focused SSE and model-free HTTP lifecycle checks. New regressions cover
 recovering from reduced row classes, honoring chunk limits, yielding a ready
 prompt tail before a decoder exists, and incremental Responses reasoning.
@@ -69,20 +69,74 @@ node tests/integration/check_pi_responses_stream.mjs /tmp/ds41-thinking.sse \
   /path/to/pi-ai/dist/api/openai-responses-shared.js
 ```
 
-The fixes are built but **have not been deployed or GPU-qualified**: two real
-requests were still active during this investigation. The service was left
-running to preserve them. The existing process continues to use the old code.
-After that session finishes, restart manually:
+The fixes are deployed in the manually started `ds41-server` service. The
+first live run exposed a further idle-to-active admission problem: a preferred
+larger profile repeatedly waited on optional memory that had not actually been
+released. A debugger capture confirmed the retry inside
+`prepare_workspace_materialization`. Graph owners now retire at that boundary,
+and a preferred text profile whose materialization still fails for two seconds
+is replaced by the next explicitly sized row class. This does not change
+precision or allow the resident baseline to be evicted. The retry limit is
+local to that transition; subsequent bulk requests reconsider larger profiles.
+
+The reproducible live suite is:
 
 ```sh
-systemctl --user restart ds41-server
+scripts/check-agent-prefill.sh state/qualification/NEW_RUN_DIRECTORY
 ```
 
-Then repeat two concurrent realistic coding prompts and verify that the first
-completed bulk prefix reaches decode before its peer finishes, inspect actual
-row classes and inter-token gaps, and measure prefill throughput. No post-fix
-speedup is claimed until that run. Graph-retirement/rebuild overhead during
-mixed prefill/decode remains a separate profiling concern.
+Run it against an otherwise idle server. It performs three phases in order:
+
+1. Two independent cold coding prompts of about 6k and 26k tokens, with
+   Responses thinking enabled.
+2. A seeded prefix followed by two simultaneous RAM-prefix continuations.
+3. An idle interval followed by two independent cold prompts of about 26k and
+   28k tokens, exercising workspace shrinking, idle maintenance and reactivation.
+
+Each generated-request pair must produce incremental thinking and visible
+answers, sustain at least 100 newly prefilled tokens/s per request (including
+prefill queueing), avoid payload gaps above five seconds, and show actual
+output while its peer is still in measured prefill. Both requests must have
+been observed active together. Heartbeats and merely opening an output item
+are not generation progress. The ordinary CPU suite tests that regressions
+in the checker fail; native execution remains an explicit opt-in GPU check.
+
+The complete suite **passed on the deployed server**, without restarts or
+cache clearing between phases. It used the normal four-slot, 460,800-token
+configuration and the existing hardware power mode. Every generated-request
+pair was observed active concurrently, with incremental thinking and a visible
+answer from each request.
+
+| Phase / request | Prompt tokens | First payload | Effective prefill tokens/s | Longest payload gap | Decode tokens/s |
+|---|---:|---:|---:|---:|---:|
+| Fresh pair A | 6,195 | 18.08 s | 346.4 | 0.461 s | 9.6 |
+| Fresh pair B | 26,674 | 121.14 s | 220.3 | 0.194 s | 15.5 |
+| After idle A | 26,675 | 86.78 s | 308.1 | 0.436 s | 9.5 |
+| After idle B | 28,723 | 196.36 s | 146.3 | 0.193 s | 16.3 |
+
+Effective prefill throughput includes waiting behind the peer. The pair's first
+request emitted while its peer was still prefilling in both cases. All four
+prompts were cold: zero cached tokens. The separate cache phase reused a
+2,470-token RAM prefix in two concurrent requests, with 10 and 9 new prompt
+tokens respectively and no substitution of disk restores.
+
+Logs show 1,280-row and 512-row bulk profiles selected according to admission
+room. The completed-prompt handoff ran with `ready_prompt_tail=1` even before
+there was a decoder. Process swap remained zero during the observed test.
+
+The server binary hash matched the running executable after qualification:
+`ac8a88af6a7f99a03a85fd86bdec90f2ac2f540da326e80f063efb2ff3610b3c`.
+Native runtime source revision: `2359733a`; final changes after that revision
+are this report and receipts. All 125 CPU checks, focused SSE/HTTP lifecycle
+checks, and the installed Pi parser fixture passed.
+
+Bulk prefill still uses one stager at a time, so the second cold prompt includes
+queueing. Mixed prefill/decode reduced the first request's decode rate to about
+9.5 tokens/s; its peer decoded at about 16 tokens/s after prefill finished.
+Graph-retirement/rebuild overhead and broader parallel-prefill throughput remain
+performance work. This qualification checks transport, progress, cache reuse,
+and measured throughput; it does not grade generated code or prove arbitrary
+request mixes cannot encounter another defect.
 
 Local raw observations and test receipts are under
 `state/qualification/pi-agent-stall-20261112/` (ignored by Git).

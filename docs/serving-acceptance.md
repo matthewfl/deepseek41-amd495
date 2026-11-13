@@ -162,6 +162,6 @@ sources match the native-tested shared-prefix revision.
 A later two-agent Pi session exposed slow 128-row bulk prefill, delayed final
 prompt rows, and missing Responses thinking events. See
 [the regression investigation](pi-agent-prefill-regression.md) for the observed
-424-second prefill waits, source fixes, regression checks, and the outstanding
-live deployment/measurement. The earlier short-prompt matrix should not be
+424-second prefill waits, source fixes and the completed native regression suite covering fresh requests,
+shared-prefix requests, and two 26k–28k requests after idle. The earlier short-prompt matrix should not be
 read as qualification of this larger concurrent coding workload.
