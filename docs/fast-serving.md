@@ -233,10 +233,37 @@ Qualification:
   journal-fixture binary before its rebuild finished; it is retained separately
   in `profiled-op-gpu-tests.log` and is superseded by the final qualified run.
 
-Before enabling aliases, also connect profile descriptor addresses to the
-runtime's baseline-demand provider and validate payload leases during emergency
-baseline reclamation. Its current lookup recognizes the original full table;
-production must not silently treat a bank table as a nonexpert matrix. Complete
-bulk-prefill policy propagation, independent fast-demand accounting, asynchronous
-IQ1 publication, mixed-profile serving and cache/continuation qualification,
-then measure end-to-end throughput and basic summarization quality.
+The baseline-demand provider now recognizes profile descriptor addresses,
+so an emergency-reclaimed baseline is restored before a banked operator uses
+it. The GPU restoration fixture runs each of the three profiles first against
+real VMM holes, before a canonical graph can hide the missing lookup. Each
+profile restores the three routed groups and leaves the fourth group unloaded.
+Its IQ1 profile uses the resident IQ2 fallback here; ready IQ1 ownership is not
+covered by this fixture yet. The current banked lookup conservatively skips
+baseline restoration only when both active and preferred versions own storage.
+As ready IQ1 versions are added, propagate actual per-row selection into demand
+admission to avoid loading a baseline unnecessarily when a selected compact
+payload is already owned.
+
+Complete bulk-prefill policy propagation, independent fast-demand accounting,
+asynchronous IQ1 publication, mixed-profile serving and cache/continuation
+qualification, then measure end-to-end throughput and basic summarization
+quality. Fast aliases remain disabled.
+
+## Emergency-demand and iteration checkpoint
+
+The extended `check_expert_demand_graph.cpp` fixture passed on the GPU in
+0.38 seconds. It covers profile-aware demand restoration as well as the existing
+canonical/typed restoration, optional candidate cancellation, and speculation
+ownership checks. Receipts are `profile-demand-build.log` and
+`profile-demand-gpu-tests.log` under the qualification directory. This is an
+emergency missing-weight test, not a claim that ordinary inference performs
+foreground expert I/O or that the public aliases are enabled.
+
+Repeated full recompiles were traced to a damaged Ninja dependency database
+with inconsistent node IDs. The ignored build cache was saved and regenerated,
+then a serialized dry run reported `ninja: no work to do` with no recovery
+warning (`profile-demand-incremental-final-check.log`). Serialize subsequent
+builds with `flock build/fast-server/.build.lock` and wait for the current build
+handle to finish before starting tests or another build. The live full service
+was restarted using its existing build after the short GPU test.

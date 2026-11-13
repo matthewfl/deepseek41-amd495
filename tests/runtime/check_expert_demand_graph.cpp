@@ -28,6 +28,10 @@ int main() {
     auto shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,dim,1);
     auto pointers=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,experts,6);
     auto formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,experts);
+    auto profile_pointers=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,3*experts,6);
+    auto profile_formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,3*experts);
+    auto profile_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,1);
+    auto profile_journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*experts);
     auto flat=ggml_reshape_3d(ctx,x,dim,1,1);
     auto g=ggml_mul_mat_id(ctx,gate,flat,ids);
     auto u=ggml_mul_mat_id(ctx,up,flat,ids);
@@ -35,6 +39,10 @@ int main() {
     auto canonical=ggml_ds4_moe_fused_combine_shared(ctx,
         ggml_mul_mat_id(ctx,down,hidden,ids),weights,shared);
     auto typed=ggml_ds41_adaptive_ffn(ctx,x,ids,weights,pointers,formats,shared,inter,10.f);
+    auto profiled=ggml_ds41_profiled_ffn(ctx,x,ids,weights,profile_pointers,profile_formats,
+        shared,inter,10.f,experts,profile_journal,profile_rows,nullptr,0,0);
+    auto profile_graph=ggml_new_graph_custom(ctx,128,false);
+    ggml_build_forward_expand(profile_graph,profiled);
     auto graph=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(graph,canonical);
     ggml_build_forward_expand(graph,typed);
@@ -80,7 +88,8 @@ int main() {
     auto registry=Registry::create_pinned(dim,inter,experts,0,
         [](int,int,auto &)->std::shared_ptr<PinnedExpertStorage>{throw std::logic_error("unused");},
         0,false,false);
-    registry->bind_layer(0,pointers->data,formats->data,table);
+    registry->bind_layer(0,pointers->data,formats->data,table,
+        profile_pointers->data,profile_formats->data);
     registry->bind_baseline_catalog(catalog,2);
     registry->bind_demand_backend(backend);
     std::vector<float> input(dim,.03125f), shared_data(dim,.0625f);
@@ -124,10 +133,38 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     assert(registry->execution_ready() && !registry->baseline_ready());
+    // Run the profile operator FIRST, without the canonical graph restoring
+    // the missing pages on its behalf. Test all aliases against real VMM holes.
+    for(uint64_t profile : {0,1,2}) {
+        if(profile) {
+            catalog->request_severe_reclaim(arena->group_bytes()*4);
+            catalog->grant_reclaim_after_drain();
+            const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+            while(catalog->poll_status().missing_groups!=4) {
+                assert(std::chrono::steady_clock::now()<until);
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        }
+        ds41_sample_row row{991,65536,1,1,profile};
+        std::vector<uint64_t> zero(2*experts);
+        ggml_backend_tensor_set(profile_rows,&row,0,sizeof(row));
+        ggml_backend_tensor_set(profile_journal,zero.data(),0,zero.size()*8);
+        assert(ggml_backend_graph_compute(backend,profile_graph)==GGML_STATUS_SUCCESS);
+        ggml_backend_tensor_get(profiled,decoded.data(),0,dim*sizeof(float));
+        assert(catalog->poll_status().missing_groups==1);
+        for(int i=0;i<dim;++i)assert(std::isfinite(decoded[i])&&std::abs(decoded[i]-expected[i])<1e-4f);
+    }
     registry->maintenance_state()->foreground=1;
     auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend));
     // Speculation journals observations without demanding or pinning a whole
     // model roster. Missing, unrelated groups remain unloaded across the scope.
+    catalog->request_severe_reclaim(arena->group_bytes()*4);
+    catalog->grant_reclaim_after_drain();
+    const auto evicted=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while(catalog->poll_status().missing_groups!=4) {
+        assert(std::chrono::steady_clock::now()<evicted);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     auto transaction=registry->begin_speculation_transaction(stream,pool,nullptr,0);
     assert(catalog->poll_status().missing_groups==4);
     registry->before_graph(stream,true,-1,true);

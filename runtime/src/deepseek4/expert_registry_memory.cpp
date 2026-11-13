@@ -131,15 +131,16 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_expert_routes(
     if (!catalog || !catalog->has_missing_groups())
         return {};
     int layer_id = -1;
-    bool typed = false;
+    bool typed = false, profiled = false;
     for (const auto &entry : layers_) {
         const auto &layer = *entry.second;
-        bool matches = layer.pointers == weights;
+        bool matches = layer.pointers == weights || layer.profile_pointers == weights;
         for (int slot = 0; slot < 3; ++slot)
             matches = matches || reinterpret_cast<const void *>(layer.baseline[0].pointers[slot]) == weights;
         if (matches) {
             layer_id = entry.first;
             typed = layer.pointers == weights;
+            profiled = layer.profile_pointers == weights;
             break;
         }
     }
@@ -166,6 +167,12 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_expert_routes(
             // an owned ready FP4/learned compact version needs no cold baseline.
             // Generic static matrix readers still require their baseline group.
             if (typed && layers_.at(layer_id)->active[expert].storage)
+                continue;
+            // A banked invocation may use active OR preferred versions. Only
+            // skip the baseline when both alternatives own resident storage.
+            // The router IDs remain logical; never interpret bank IDs here.
+            if (profiled && layers_.at(layer_id)->active[expert].storage &&
+                layers_.at(layer_id)->preferred[expert].storage)
                 continue;
             const size_t group = size_t(expert)/baseline_group_experts_;
             if (!seen[group]) { seen[group]=true; groups.emplace_back(layer_id,group); }
