@@ -58,6 +58,9 @@ def main():
         record = {'model': model, 'phase': phase, 'wall_seconds': time.monotonic() - started,
                   'content': content, 'usage': usage, 'timings': timings,
                   'finish_reason': response['choices'][0].get('finish_reason')}
+        # Snapshot policy/capacity counters after each request. The final
+        # aggregate alone cannot distinguish first-use fallback from warm IQ1.
+        record['metrics_after'] = api('/metrics')
         if phase == 'summary':
             record['factual_checks'] = {
                 'registered': '240' in content, 'borrowers': '60' in content,
