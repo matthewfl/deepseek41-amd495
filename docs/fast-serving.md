@@ -94,3 +94,24 @@ actual effect.
 Codec availability and passing CPU tests do not establish that these profiles
 are serving, faster, or useful. Completion requires the native integrations and
 measurements above.
+
+## Native integration direction
+
+The remaining native integration will keep the profile explicit per sequence and
+per gathered row, so concurrent full/fast requests can share one continuous
+batch. Expert descriptor banks will select active full-model versions, preferred
+IQ2/Q2 versions, or ready IQ1 versions with compact fallback. The main registry's
+active/preferred vectors remain authoritative for full serving; fast selection
+must not rewrite them to change another request's behavior.
+
+Expert execution receives profile-selected IDs/descriptors after routing. Usage
+and calibration records retain the original expert IDs and the request profile,
+so fast traffic can prepare compact payloads without driving native promotions.
+Representations can share compute groups when their actual selected payloads
+match. The compact worker uses authenticated checkpoint sources and existing
+artifact/admission machinery; no expert file read belongs on the inference
+thread. Profile metadata is request policy, not a history of expert precision
+choices for each sequence.
+
+Native wire/layout changes will be built in `build/fast-server`, keeping the
+currently running full server's build and libraries separate until qualification.
