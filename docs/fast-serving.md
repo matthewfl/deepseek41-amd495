@@ -424,3 +424,29 @@ Qualification: the worker fixture and existing native-replacement and emergency
 expert-demand regressions passed together in 8.01 seconds. Receipts are
 `state/qualification/fast-serving/fast-worker-tests.log` and
 `fast-worker-build.log`. The full service was restarted on its existing build.
+
+## Verification graph profile selection
+
+The production paged-cohort verification builder now selects the three-bank
+FFN operator for each invocation containing a fast row. It obtains policy from
+the authenticated cohort manifest. Full-only row ranges retain the existing
+operator and descriptor tables. The graph cache key includes each sequence's
+profile, preventing reuse of a full-only graph after an alias change with the
+same shapes and storage addresses. Both graph sizing and materialization use
+the same selection helper.
+
+The metadata test covers every nonempty contiguous row range of a three-request
+full/Fast1/Fast2 cohort, compares operator parameters against direct constructors,
+and rejects missing banks and out-of-range slices. It passed in 0.03 seconds.
+The existing full-cohort graph, profiled numerical FFN and profiled journal GPU
+checks passed together in 14.00 seconds; see
+`state/qualification/fast-serving/cohort-profile-binding-gpu-tests.log`.
+The server and fixtures built successfully; the live full service was restarted
+on its existing build. These checks cover the selector metadata, existing full
+production graph and numerical operators separately; mixed-profile production
+execution and HTTP serving still require end-to-end qualification.
+
+Bulk packed/staged prefill, single-sequence verification outside the cohort
+path, Fast1 demand submission and native request admission remain the critical
+integration work. Public fast aliases remain disabled until those paths and
+quality/throughput checks are complete.

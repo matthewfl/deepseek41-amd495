@@ -11711,6 +11711,9 @@ static bool ds4_paged_gathered_step_impl(
             key.push_back(int64_t(reinterpret_cast<uintptr_t>(snapshot.device_data)));
             key.push_back(int64_t(snapshot.stride));
             key.push_back(cohort->snapshots.manifest.sequences[sequence].width);
+            // Profile changes select different FFN graph metadata even when
+            // slot shapes, journal storage and KV addresses are unchanged.
+            key.push_back(int64_t(cohort->snapshots.manifest.sequences[sequence].serving_profile));
         }
     }
     key.push_back(prefix_snapshots ? int64_t(reinterpret_cast<uintptr_t>(prefix_snapshots->data)) : 0);

@@ -17,6 +17,31 @@ struct AdaptiveFfnGraphBindings {
     int cohort_first_row = 0;
     int profile_experts = 0;
 
+    // Preserve the ordinary full-model operator unless this invocation
+    // actually includes fast rows. Policy comes from the authenticated cohort
+    // manifest, never from global precision state or GPU readback.
+    void select_cohort_profile_banks(ggml_tensor *banks, ggml_tensor *codecs, int experts,
+                                     int row_count) {
+        if (!cohort || cohort_first_row < 0 || row_count < 1 ||
+            size_t(cohort_first_row) > cohort->rows ||
+            size_t(row_count) > cohort->rows-size_t(cohort_first_row))
+            throw std::invalid_argument("invalid profiled cohort binding range");
+        bool fast = false;
+        for (int i=0; i<row_count; ++i) {
+            const auto profile=cohort->identities[size_t(cohort_first_row+i)].serving_profile;
+            if (profile>2) throw std::invalid_argument("invalid cohort serving profile");
+            fast |= profile!=0;
+        }
+        if (!fast) return;
+        if (!banks || !codecs || experts<1 || banks->type!=GGML_TYPE_I64 ||
+            banks->ne[0]!=3*int64_t(experts) || banks->ne[1]!=6 ||
+            ggml_nelements(banks)!=18*int64_t(experts) || !ggml_is_contiguous(banks) ||
+            codecs->type!=GGML_TYPE_I8 || ggml_nelements(codecs)!=3*int64_t(experts) ||
+            !ggml_is_contiguous(codecs))
+            throw std::invalid_argument("missing cohort expert profile banks");
+        pointers=banks;formats=codecs;profile_experts=experts;
+    }
+
     bool present() const { return pointers && formats; }
 
     ggml_tensor *build(ggml_context *ctx, ggml_tensor *input,

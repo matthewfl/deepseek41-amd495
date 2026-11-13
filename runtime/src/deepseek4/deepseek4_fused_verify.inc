@@ -1012,7 +1012,13 @@ static bool ds4_build_fused_verify_graph(
                 L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage,
                 ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,count,
                     ex.adaptive_rows->nb[1],size_t(first)*ex.adaptive_rows->nb[1]):nullptr};
-            if(cohort){binding.cohort=&cohort->snapshots.manifest;binding.cohort_images=prefix_journal;binding.cohort_first_row=first;}
+            if(cohort) {
+                binding.cohort=&cohort->snapshots.manifest;
+                binding.cohort_images=prefix_journal;
+                binding.cohort_first_row=first;
+                binding.select_cohort_profile_banks(L.adaptive_profile_pointers,
+                    L.adaptive_profile_formats,w.n_expert,count);
+            }
             return binding;
         };
         const auto capture_prefix_journal = [&](ggml_tensor *op,int first_row) {
