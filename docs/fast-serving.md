@@ -48,6 +48,16 @@ proposals do not automatically improve committed-token throughput.
   reuse regressions pass. All 128 CPU checks passed after these changes, and
   the native server compiled in the isolated `build/fast-server` directory.
   These checks do not establish that descriptor selection is implemented.
+- The native registry now publishes separate full and compact descriptor banks
+  in the same owner-stream transaction. The model loader allocates their GPU
+  metadata alongside the existing graph tables. Full-bank pointers track the
+  active roster; both compact banks initially track the resident preferred
+  IQ2/Q2 payloads. IQ1 readiness/publication is still pending. The real GPU
+  registry fixture verifies these bank contents across six promotion,
+  pressure-demotion, replacement and cancellation scenarios (0.42 seconds).
+  Descriptor metadata duplicates pointers, not expert weights. Resident graph
+  leases now also retain preferred compact owners hidden behind native active
+  versions; the CPU ownership regression verifies replacement-safe retention.
 - The existing expert quantizer is being extended to encode/decode ggml IQ1_S
   from official FP4 source projections. The two-bit tier reuses the existing
   IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
@@ -139,3 +149,18 @@ The next integration is the policy-specific descriptor banks and their leases,
 followed by asynchronous IQ1 preparation and promotion-isolated usage journals.
 The full model's active/preferred roster must remain independent. The model
 aliases remain unavailable until both prefill and decode actually honor policy.
+
+The descriptor-bank checkpoint uses a fixed `[3*experts,6]` pointer table and
+`[3*experts]` codec table per layer, while preserving the original full-model
+tables. Logical route IDs and promotion journals still refer to original
+experts. The new banks are not yet selected by serving graphs. Their additional
+GPU metadata is `147*experts` bytes per layer, with the same amount of pinned
+publication staging; there is no second set of expert weights. Initialization
+and replacement publish complete tables before recording the existing
+publication event. A descriptor view alone is explicitly not an ownership lease.
+
+Receipts: `descriptor-bank-gpu-tests.log` (actual HIP registry, six scenarios),
+`descriptor-bank-owner-tests.log` (alternate payload ownership), and
+`descriptor-bank-build.log` / `descriptor-bank-final-build.log` (native build).
+The GPU fixture was run while the idle full service was stopped; the service
+was then restarted with its existing build. Fast aliases remain disabled.

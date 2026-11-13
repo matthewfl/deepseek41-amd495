@@ -141,6 +141,24 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
             pointers[slot * experts_ + expert] = selected.pointers[slot];
         formats[expert] = selected.format;
     }
+    // Publish full and compact banks in the same owner-stream transaction.
+    // Fast1 starts with the resident IQ2/Q2 fallback until an IQ1 payload is
+    // prepared; neither compact bank inherits a native FP4 promotion.
+    const size_t bank_experts = size_t(3) * experts_;
+    auto *bank_pointers = static_cast<uintptr_t *>(layer.profile_staging);
+    auto *bank_formats = reinterpret_cast<uint8_t *>(bank_pointers + 6*bank_experts);
+    for (int expert=0; expert<experts_; ++expert) {
+        const auto &full = expert==key.expert ? chosen : layer.active[expert];
+        const auto &compact = expert==key.expert && preferred_change
+            ? ((compact_publication || preferred_restore) ? version : layer.baseline[expert])
+            : layer.preferred[expert];
+        for (size_t bank=0; bank<3; ++bank) {
+            const auto &selected = bank==0 ? full : compact;
+            for (size_t projection=0; projection<6; ++projection)
+                bank_pointers[projection*bank_experts + bank*experts_ + expert] = selected.pointers[projection];
+            bank_formats[bank*experts_ + expert] = selected.format;
+        }
+    }
     if (preferred_change && layer.prefill_publish) {
         auto *stage = static_cast<uintptr_t *>(layer.prefill_staging);
         for (int expert = 0; expert < experts_; ++expert) {
@@ -163,6 +181,10 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         check(hipMemcpyAsync(layer.pointers, pointers, size_t(6) * experts_ * sizeof(uintptr_t),
                              hipMemcpyHostToDevice, stream_));
         check(hipMemcpyAsync(layer.formats, formats, experts_, hipMemcpyHostToDevice, stream_));
+        check(hipMemcpyAsync(layer.profile_pointers,bank_pointers,
+                             6*bank_experts*sizeof(uintptr_t),hipMemcpyHostToDevice,stream_));
+        check(hipMemcpyAsync(layer.profile_formats,bank_formats,bank_experts,
+                             hipMemcpyHostToDevice,stream_));
         if (preferred_change && layer.prefill_publish) {
             check(hipMemcpyAsync(layer.prefill_device, layer.prefill_staging,
                                  size_t(3) * experts_ * sizeof(uintptr_t), hipMemcpyHostToDevice,

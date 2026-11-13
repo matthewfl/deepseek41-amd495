@@ -34,6 +34,22 @@ int main(){
  const auto before=active[0].storage.use_count();
  {ResidentPublishedRoster partial(versions_pool->resource());int count=0;assert(!partial.add_layer(2,9,nullptr,nullptr,active,[&]{return ++count==3;}));}
  assert(active[0].storage.use_count()==before);
+ { // A compact fallback can differ from the active full-model version.
+  std::vector<Version> full{{std::make_shared<int>(4)},{std::make_shared<int>(5)}};
+  std::vector<Version> compact{{std::make_shared<int>(2)},full[1]};
+  std::weak_ptr<int> retained=compact[0].storage;
+  auto lease=pinned_shared_owner<ResidentPublishedRoster>(versions_pool,versions_pool->resource());
+  assert(lease->add_layer(1,3,nullptr,nullptr,full,[]{return false;}));
+  assert(lease->retain_alternates(full,compact,[]{return false;}));
+  assert(lease->owned.size()==3); // shared second payload is not duplicated
+  compact[0].storage.reset();full.clear();compact.clear();
+  assert(!retained.expired());lease.reset();assert(retained.expired());
+  std::vector<Version> empty;
+  ResidentPublishedRoster denied(versions_pool->resource());
+  std::vector<Version> one{{std::make_shared<int>(1)}};
+  assert(!denied.retain_alternates(one,empty,[]{return false;}));
+  assert(!denied.retain_alternates(one,one,[]{return true;}));
+ }
  std::atomic<int>loads{0};auto loader=[&](int,size_t){++loads;return std::make_shared<Group>();};
  auto pool=PinnedOwnerPool::create(1<<20);auto catalog=Catalog::create_pinned(pool,loader);
  std::weak_ptr<Group>first,second;

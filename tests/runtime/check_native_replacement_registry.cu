@@ -34,7 +34,30 @@ static void scenario(int cancel_stage,bool normalized){
    return value;
   },0,false,true);
   registry.bind_layer(0,table,formats,pointers);registry.bind_journal(journal,1);
-  auto tick=[&]{registry.before_graph(stream);registry.after_graph(stream);ok(hipStreamSynchronize(stream));assert(registry.candidate_budget().stats()[0]<=ceiling);};
+  auto check_banks=[&] {
+   const auto view=registry.profile_descriptor_view(0);
+   assert(view.logical_experts==experts && view.descriptor_experts==3*experts);
+   std::array<uint64_t,18*experts> banks{};
+   std::array<uint64_t,6*experts> full{};
+   std::array<uint8_t,3*experts> codecs{};
+   std::array<uint8_t,experts> full_codecs{};
+   ok(hipMemcpy(banks.data(),view.pointers,sizeof(banks),hipMemcpyDeviceToHost));
+   ok(hipMemcpy(codecs.data(),view.formats,sizeof(codecs),hipMemcpyDeviceToHost));
+   ok(hipMemcpy(full.data(),table,sizeof(full),hipMemcpyDeviceToHost));
+   ok(hipMemcpy(full_codecs.data(),formats,sizeof(full_codecs),hipMemcpyDeviceToHost));
+   for(int e=0;e<experts;++e) {
+    assert(codecs[e]==full_codecs[e]);
+    for(int j=0;j<6;++j)assert(banks[j*3*experts+e]==full[j*experts+e]);
+    // Native promotions and pressure demotions leave compact request banks
+    // on the resident preferred payload, never on another request's FP4.
+    for(int bank=1;bank<3;++bank) {
+     assert(codecs[bank*experts+e]==16);
+     for(int j=0;j<6;++j)assert(banks[j*3*experts+bank*experts+e]==pointers[j*experts+e]);
+    }
+   }
+  };
+  check_banks();
+  auto tick=[&]{registry.before_graph(stream);registry.after_graph(stream);ok(hipStreamSynchronize(stream));assert(registry.candidate_budget().stats()[0]<=ceiling);check_banks();};
   auto wait=[&](auto pred){for(int i=0;i<1500&&!pred();++i){tick();std::this_thread::sleep_for(std::chrono::milliseconds(1));}assert(pred());};
   auto format=[&](int e){uint8_t f=0;ok(hipMemcpy(&f,formats+e,1,hipMemcpyDeviceToHost));return f;};
   tick();registry.request_upgrade(0,0);wait([&]{return format(0)==4;});

@@ -60,14 +60,21 @@ AdaptiveMixedRegistry::try_resident_graph_lease(
             owner_pool_, shared_from_this(), owner_pool_->resource());
         result->baseline = std::move(baseline);
         size_t owned = 0;
-        for (const auto &entry : layers_)
-            for (const auto &version : entry.second->active) owned += bool(version.storage);
+        for (const auto &entry : layers_) {
+            const auto &layer=*entry.second;
+            for (size_t e=0;e<layer.active.size();++e) {
+                owned+=bool(layer.active[e].storage);
+                owned+=layer.preferred[e].storage && layer.preferred[e].storage!=layer.active[e].storage;
+            }
+        }
         result->owned.reserve(owned);
         result->epochs.reserve(layers_.size());
         for (const auto &entry : layers_) {
             const auto &layer = *entry.second;
             if (!result->add_layer(entry.first,layer.epoch,layer.pointers,layer.formats,
                                    layer.active,[&] { return cancelled && cancelled(); })) return {};
+            if (!result->retain_alternates(layer.active,layer.preferred,
+                    [&] { return cancelled && cancelled(); })) return {};
         }
         if (cancelled && cancelled()) return {};
         return result;

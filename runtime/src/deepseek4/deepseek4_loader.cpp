@@ -2314,7 +2314,7 @@ static bool read_deepseek4_model_metadata(gguf_context *gctx, ggml_context *meta
 
 static bool define_adaptive_graph_tables(DeepSeek4Weights &out, bool capture_samples) {
     out.adaptive_ctx =
-        ggml_init({(3 * out.layers.size() + 12) * ggml_tensor_overhead(), nullptr, true});
+        ggml_init({(5 * out.layers.size() + 12) * ggml_tensor_overhead(), nullptr, true});
     if (!out.adaptive_ctx)
         return false;
     const size_t stride =
@@ -2330,6 +2330,10 @@ static bool define_adaptive_graph_tables(DeepSeek4Weights &out, bool capture_sam
             ggml_new_tensor_2d(out.adaptive_ctx, GGML_TYPE_I64, out.n_expert, 6);
         layer.adaptive_expert_formats =
             ggml_new_tensor_1d(out.adaptive_ctx, GGML_TYPE_I8, out.n_expert);
+        layer.adaptive_profile_pointers =
+            ggml_new_tensor_2d(out.adaptive_ctx,GGML_TYPE_I64,3*out.n_expert,6);
+        layer.adaptive_profile_formats =
+            ggml_new_tensor_1d(out.adaptive_ctx,GGML_TYPE_I8,3*out.n_expert);
     }
     return true;
 }
@@ -3699,7 +3703,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             ggml_backend_tensor_set(layer.adaptive_expert_pointers,pointers.data(),0,pointers.size()*sizeof(uint64_t));
             ggml_backend_tensor_set(layer.adaptive_expert_formats,formats.data(),0,formats.size());
 #if defined(LUCE_BACKEND_HIP)
-            if(out.adaptive_runtime)out.adaptive_runtime->bind_layer(int(&layer-out.layers.data()),layer.adaptive_expert_pointers->data,layer.adaptive_expert_formats->data,pointers);
+            if(out.adaptive_runtime)out.adaptive_runtime->bind_layer(int(&layer-out.layers.data()),layer.adaptive_expert_pointers->data,layer.adaptive_expert_formats->data,pointers,
+                layer.adaptive_profile_pointers->data,layer.adaptive_profile_formats->data);
             if(out.adaptive_runtime&&capture_samples){
                 std::array<const void*,3> bases{};
                 for(int j=0;j<3;++j){bases[j]=projections[j]->data;if(!ggml_cuda_ds41_register_expert_pointers(bases[j],projections[j]->nb[2],out.n_expert))throw std::runtime_error("preferred compact prefill registration failed");}

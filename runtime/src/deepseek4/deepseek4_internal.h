@@ -269,6 +269,8 @@ struct DeepSeek4Layer {
 
     // Experimental one-token whole-FFN descriptors (complete immutable versions).
     ggml_tensor * adaptive_expert_pointers = nullptr; // I64[experts,6]
+    ggml_tensor * adaptive_profile_pointers = nullptr; // I64[3*experts,6]
+    ggml_tensor * adaptive_profile_formats = nullptr; // I8[3*experts]
     ggml_tensor * adaptive_expert_usage = nullptr; // I64[experts,2], total/hot GPU journal
     ggml_tensor * adaptive_expert_formats = nullptr;  // I8[experts], composite16/4
 

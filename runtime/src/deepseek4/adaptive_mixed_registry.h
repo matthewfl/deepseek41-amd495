@@ -89,7 +89,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         size_t optional_physical_bytes = 0;
         BaselineReclaimEvidence baseline_reclaim;
         common::NativeReplacementReceipt::Stats native_replacement{};
-        ExpertChurnTestPolicy test_churn;
+        ExpertChurnTestPolicy test_churn{};
     };
 
     struct PendingGlobalQuality {
@@ -184,6 +184,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void publish_global_quality_metrics(bool confirmed = false, bool rolled_back = false);
     struct Layer {
         void *pointers = nullptr, *formats = nullptr;
+        // Separate tables, never aliases of the full model's published roster.
+        // Layout [3*experts,6], with logical IDs bank*experts+expert.
+        void *profile_pointers = nullptr, *profile_formats = nullptr;
+        void *profile_staging = nullptr;
+        bool owns_profile_tables = false;
         std::pmr::vector<Version> baseline, preferred, active;
         std::pmr::vector<Usage> usage;
         std::pmr::vector<uint64_t> versions;
@@ -203,6 +208,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                 (void)hipEventSynchronize(copied);
                 (void)hipEventDestroy(copied);
             }
+            if (profile_staging) (void)hipHostFree(profile_staging);
+            if (owns_profile_tables && profile_pointers) (void)hipFree(profile_pointers);
+            if (owns_profile_tables && profile_formats) (void)hipFree(profile_formats);
             if (staging)
                 (void)hipHostFree(staging);
             if (prefill_staging)
@@ -538,9 +546,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     void shutdown_maintenance() noexcept;
     ~AdaptiveMixedRegistry();
-    void bind_layer(int id, void *pointers, void *formats, const std::vector<uintptr_t> &baseline) {
+    void bind_layer(int id, void *pointers, void *formats, const std::vector<uintptr_t> &baseline,
+                    void *profile_pointers=nullptr, void *profile_formats=nullptr) {
         if (owner_ != std::thread::id{} || id < 0 || layers_.count(id) || !pointers || !formats ||
             baseline.size() != size_t(6) * experts_ ||
+            bool(profile_pointers) != bool(profile_formats) ||
             (journal_ && size_t(id) >= journal_count_ / journal_stride_))
             throw std::invalid_argument("bind complete mixed baseline before first decode");
         auto *resource = owner_pool_->resource();
@@ -568,7 +578,42 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                             ((size_t(6) * experts_ * sizeof(uintptr_t) + experts_ + 7) / 8 + 1) * 8,
                             hipHostMallocDefault));
         check(hipEventCreateWithFlags(&layer->copied, hipEventDisableTiming));
+        const size_t bank_experts = size_t(3) * experts_;
+        layer->profile_pointers = profile_pointers;
+        layer->profile_formats = profile_formats;
+        if (!profile_pointers) {
+            layer->owns_profile_tables = true;
+            check(hipMalloc(&layer->profile_pointers,6*bank_experts*sizeof(uintptr_t)));
+            check(hipMalloc(&layer->profile_formats,bank_experts));
+        }
+        check(hipHostMalloc(&layer->profile_staging,
+                           6 * bank_experts * sizeof(uintptr_t) + bank_experts,
+                           hipHostMallocDefault));
+        auto *bank_pointers = static_cast<uintptr_t *>(layer->profile_staging);
+        auto *bank_formats = reinterpret_cast<uint8_t *>(bank_pointers + 6 * bank_experts);
+        for (size_t bank=0; bank<3; ++bank)
+            for (int expert=0; expert<experts_; ++expert) {
+                for (size_t projection=0; projection<6; ++projection)
+                    bank_pointers[projection*bank_experts + bank*experts_ + expert] =
+                        baseline[projection*experts_ + expert];
+                bank_formats[bank*experts_ + expert] = 16;
+            }
+        check(hipMemcpy(layer->profile_pointers,bank_pointers,
+                        6*bank_experts*sizeof(uintptr_t),hipMemcpyHostToDevice));
+        check(hipMemcpy(layer->profile_formats,bank_formats,bank_experts,hipMemcpyHostToDevice));
         layers_.emplace(id, std::move(layer));
+    }
+    struct ProfileDescriptorView {
+        const void *pointers = nullptr, *formats = nullptr;
+        int logical_experts = 0, descriptor_experts = 0;
+        uint64_t epoch = 0;
+    };
+    // Owner-only view. Callers still need invocation leases; a pointer view
+    // alone never grants ownership of a replaceable expert payload.
+    ProfileDescriptorView profile_descriptor_view(int layer) const {
+        const auto &selected = *layers_.at(layer);
+        return {selected.profile_pointers,selected.profile_formats,
+                experts_,3*experts_,selected.epoch};
     }
     void bind_prefill_publication(int layer,
                                   std::function<bool(void *, uint64_t, hipStream_t)> publish) {
