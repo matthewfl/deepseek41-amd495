@@ -56,7 +56,36 @@ but rejects doubled capacity. It failed before the fix. It also covers bounded
 row/history retries, exact boundaries, context-limit rejection and 10,000 seeded
 random context geometries. It is part of the normal CPU suite.
 
-Native deployment validation and measured results are recorded below after the
-server has completed startup. The synthetic capacity limit in the CPU regression
-is deliberate; it exercises constrained admission independently of changing host
-memory availability.
+The CPU suite passed all 127 checks. The synthetic capacity limit in the CPU
+regression deliberately exercises constrained admission independently of changing
+host memory availability.
+
+## Native deployment validation
+
+The deployed server (PID 1278304, source `fca28e60`) reproduced the constrained
+admission path with a real 133,738-token HTTP request:
+
+- Preferred history 262,144 could not fit. The server selected history 139,264
+  with 512 rows, then bounded its materialization wait to two seconds and retried
+  at 256 rows. The admitted workspace was 14.944 GB.
+- The entire cold prefill and generation completed: prefill 588.825 seconds,
+  approximately 227 tokens/s, four generated tokens, no inference error.
+- A follow-up request reused 133,741 cached tokens and prefilled only eight new
+  tokens. First output arrived in 0.792 seconds; total request time was 1.013
+  seconds. This verifies continued use of the long context after admission.
+- The final memory receipt reported zero swapped server bytes.
+
+These four-output-token runs validate lifecycle and cache behavior; they are not
+representative decode-throughput measurements. The cold prefill timing includes
+first-use metadata sizing (about 40 seconds before bulk work began). That sizing
+latency remains a separate issue.
+
+Repeat on an otherwise idle server with:
+
+```sh
+python3 tools/qualify_workspace_boundary.py --output state/qualification/new-boundary.json
+```
+
+This is an explicit long native test with a 30-minute whole-run deadline. Regular
+`scripts/check.sh` runs only its fast, model-free CPU regression. Native results,
+server logs and binary identity are in the raw receipt directory above.
