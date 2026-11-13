@@ -123,6 +123,7 @@ set(DS41_RUNTIME_SOURCES
     src/deepseek4/expert_sample_export.cpp
     src/deepseek4/expert_registry_rollback.cpp
     src/deepseek4/expert_registry_worker.cpp
+    src/deepseek4/expert_registry_fast.cpp
     src/deepseek4/expert_registry_policy.cpp
     src/deepseek4/expert_registry_publication.cpp
     src/deepseek4/expert_registry_memory.cpp

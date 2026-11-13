@@ -1,0 +1,235 @@
+// IQ1 preparation shares the existing source loader, payload budget and worker.
+// Only the inference owner publishes descriptors; source I/O/encoding/freeing
+// stay on the background worker. Full-model promotion statistics are separate.
+#include "adaptive_mixed_registry.h"
+#include "expert_quantizer.h"
+#include "common/native_payload_admission.h"
+#include "ggml.h"
+#include "ggml-quants.h"
+#include <memory_resource>
+
+namespace luce::deepseek4 {
+bool AdaptiveMixedRegistry::request_fast_expert(int layer,int expert) {
+    std::unique_lock<std::mutex> lock(mutex_,std::try_to_lock);
+    if(!lock.owns_lock())return false;
+    const Key key{layer,expert};
+    if(stopping_ || expert<0 || expert>=experts_ || !layers_.count(layer))return false;
+    if(auto found=fast_versions_.find(key);found!=fast_versions_.end()) {
+        found->second.last_use=++fast_clock_;++found->second.count;return true;
+    }
+    if(paused_ || !hot_cap_.load() || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
+    if(auto retry=fast_retry_until_.find(key);retry!=fast_retry_until_.end() &&
+       retry->second>std::chrono::steady_clock::now())return false;
+    try {
+        fast_outstanding_.insert(key);
+        fast_requests_.push_back(key);
+    } catch(const std::bad_alloc &) {
+        fast_outstanding_.erase(key);++fast_counters_.dropped;return false;
+    }
+    wake_.notify_one();return true;
+}
+AdaptiveMixedRegistry::FastStats AdaptiveMixedRegistry::fast_stats() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto result=fast_counters_;
+    result.queued=fast_requests_.size();result.ready=fast_ready_.size();
+    result.cached=fast_versions_.size();result.cached_bytes=fast_cached_bytes_;
+    return result;
+}
+
+std::shared_ptr<const void> AdaptiveMixedRegistry::ready_fast_expert_owner(int layer,int expert) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto found=fast_versions_.find({layer,expert});
+    return found==fast_versions_.end()?std::shared_ptr<const void>{}:found->second.version.storage;
+}
+
+bool AdaptiveMixedRegistry::process_fast_worker() {
+    Key key{};
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        // Full-model loads and physical retirement have priority. One worker
+        // also bounds concurrent source/encoder scratch ownership.
+        if(stopping_ || paused_ || !requests_.empty() || !releases_.empty() ||
+           !fast_work_due_locked())return false;
+        key=fast_requests_.front();fast_requests_.pop_front();
+    }
+    auto alive=[this] {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return !stopping_ && !paused_ && !mtp_transition_.load() && requests_.empty();
+    };
+    struct LoadFence {std::atomic<bool> &flag;~LoadFence(){flag.store(false);}} fence{fast_loading_};
+    try {
+        // Warm process-global CPU lookup tables before claiming the physical
+        // load fence. Main inference/MTP admission never waits for codec setup.
+        ggml_quantize_init(GGML_TYPE_IQ1_S);
+        quantization::checkpoint(alive);
+        const size_t part=size_t(dim_)*inter_/256*sizeof(block_iq1_s);
+        const std::array<size_t,3> sizes{part,part,part};
+        const std::array<size_t,1> scratch_sizes{part};
+        const size_t peak=version_bytes_+Storage::charged_size(sizes)+Storage::charged_size(scratch_sizes);
+        const auto workspace_before=unallocated_execution_reserve();
+        const auto sample=common::LinuxPressureProbe{}.sample();
+        const uint64_t available=std::min(sample.available,sample.cgroup_headroom);
+        const uint64_t reserve=host_reserve+future_resource_reserve()+
+            std::max(workspace_before,unallocated_execution_reserve());
+        const uint64_t room=available>reserve?available-reserve:0;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            const auto limit=common::native_payload_limit(paused_||mtp_transition_.load(),stopping_,hot_cap_.load(),budget_.stats()[0],room);
+            if(!limit)throw CapacityDeferred("IQ1 preparation paused");
+            budget_.set_limit(size_t(*limit));
+            const auto stats=budget_.stats();
+            if(stats[0]>stats[1] || peak>stats[1]-stats[0]) {
+                const size_t free=stats[0]<stats[1]?stats[1]-stats[0]:0;
+                if(!fast_versions_.empty())fast_capacity_need_=std::max(fast_capacity_need_,peak-free);
+                throw CapacityDeferred("IQ1 source and scratch exceed available payload capacity");
+            }
+            fast_loading_.store(true);
+        }
+        quantization::checkpoint(alive);
+        auto source=load_(key.layer,key.expert,budget_); // authenticated official FP4/E8M0 loader
+        quantization::checkpoint(alive);
+        std::array<quantization::NativeProjection,3> projections;
+        for(int p=0;p<3;++p) {
+            projections[p]={size_t(p==2?dim_:inter_),size_t(p==2?inter_:dim_),
+                {static_cast<const uint8_t*>(source->projection(p)),source->payload_bytes(p)},
+                {static_cast<const uint8_t*>(source->projection(p+3)),source->payload_bytes(p+3)}};
+            projections[p].validate();
+        }
+        auto scratch=Storage::allocate_and_fill(budget_,scratch_sizes,[](size_t,void*,size_t){});
+        std::pmr::monotonic_buffer_resource arena(const_cast<void*>(scratch->projection(0)),part,
+                                                 std::pmr::null_memory_resource());
+        auto packed=Storage::allocate_and_fill(budget_,sizes,[&](size_t p,void *dest,size_t bytes) {
+            std::vector<float> importance(projections[p].cols,1.f);
+            {
+                auto encoded=quantization::encode(projections[p],GGML_TYPE_IQ1_S,importance,alive,&arena);
+                if(encoded.payload.size()!=bytes)throw std::logic_error("IQ1 projection extent mismatch");
+                std::memcpy(dest,encoded.payload.data(),bytes);
+            }
+            arena.release();
+        });
+        quantization::checkpoint(alive);
+        Version version;version.format=1;version.storage=std::move(packed);
+        for(int p=0;p<3;++p)version.pointers[p]=reinterpret_cast<uintptr_t>(version.storage->projection(p));
+        // Destroy source/scratch outside the policy mutex, on this worker.
+        scratch.reset();source.reset();
+        std::lock_guard<std::mutex> lock(mutex_);
+        if(stopping_ || paused_ || !requests_.empty()) {
+            releases_.push_back(std::move(version.storage));fast_outstanding_.erase(key);++fast_counters_.deferrals;
+        } else {
+            fast_ready_.emplace_back();fast_ready_.back().key=key;
+            fast_ready_.back().version=std::move(version);fast_retry_until_.erase(key);++fast_counters_.prepared;
+        }
+    } catch(const std::exception &error) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        fast_outstanding_.erase(key);
+        const bool deferred=dynamic_cast<const CapacityDeferred*>(&error) ||
+            dynamic_cast<const common::PinnedExpertBudget::CapacityDeferred*>(&error) ||
+            dynamic_cast<const quantization::Cancelled*>(&error) || dynamic_cast<const std::bad_alloc*>(&error);
+        try {fast_retry_until_[key]=std::chrono::steady_clock::now()+
+            (deferred?std::chrono::milliseconds(250):std::chrono::milliseconds(5000));}
+        catch(const std::bad_alloc &){++fast_counters_.dropped;}
+        if(deferred && fast_capacity_need_ && !paused_ && !stopping_ && fast_requests_.size()<32) {
+            try {fast_outstanding_.insert(key);fast_requests_.push_front(key);}
+            catch(const std::bad_alloc &){fast_outstanding_.erase(key);++fast_counters_.dropped;}
+        }
+        if(dynamic_cast<const CapacityDeferred*>(&error) ||
+           dynamic_cast<const common::PinnedExpertBudget::CapacityDeferred*>(&error) ||
+           dynamic_cast<const quantization::Cancelled*>(&error) || dynamic_cast<const std::bad_alloc*>(&error))
+            ++fast_counters_.deferrals;
+        else {
+            ++fast_counters_.failures;
+            std::fprintf(stderr,"[ds41-fast-worker] layer=%d expert=%d retained IQ2 fallback: %s\n",key.layer,key.expert,error.what());
+        }
+    }
+    return true;
+}
+
+// Caller holds mutex_; all descriptor transfers are owner-stream ordered.
+bool AdaptiveMixedRegistry::publish_fast_version(const Key &key,Version version,bool evict) {
+    auto &layer=*layers_.at(key.layer);
+    const auto status=hipEventQuery(layer.copied);
+    if(status==hipErrorNotReady)return false;
+    check(status);
+    if(!evict) {
+        const size_t part=size_t(dim_)*inter_/256*sizeof(block_iq1_s);
+        if(version.format!=1 || !version.storage)throw std::invalid_argument("IQ1 owner required");
+        for(int p=0;p<3;++p)if(!version.pointers[p] || version.storage->payload_bytes(p)!=part)
+            throw std::invalid_argument("IQ1 geometry mismatch");
+    }
+    auto found=fast_versions_.find(key);
+    if(evict && found==fast_versions_.end())return true;
+    // Allocate all host metadata before copying a new descriptor.
+    retired_.reserve(retired_.size()+1);
+    const bool inserted=!evict && found==fast_versions_.end();
+    if(inserted)found=fast_versions_.emplace(key,FastEntry{}).first;
+    const Version &selected=evict?layer.preferred[key.expert]:version;
+    const size_t count=size_t(3)*experts_;
+    auto *pointers=static_cast<uintptr_t*>(layer.profile_staging);
+    auto *formats=reinterpret_cast<uint8_t*>(pointers+6*count);
+    for(int p=0;p<6;++p)pointers[p*count+experts_+key.expert]=selected.pointers[p];
+    formats[experts_+key.expert]=selected.format;
+    hipEvent_t done=nullptr;
+    try {
+        check(hipEventCreateWithFlags(&done,hipEventDisableTiming));
+        check(hipMemcpyAsync(layer.profile_pointers,pointers,6*count*sizeof(uintptr_t),hipMemcpyHostToDevice,stream_));
+        check(hipMemcpyAsync(layer.profile_formats,formats,count,hipMemcpyHostToDevice,stream_));
+        check(hipEventRecord(done,stream_));check(hipEventRecord(layer.copied,stream_));
+    } catch(...) {
+        failed_=true;(void)hipStreamSynchronize(stream_);
+        if(done)(void)hipEventDestroy(done);
+        if(inserted)fast_versions_.erase(found);
+        throw;
+    }
+    auto previous=std::move(found->second.version.storage);
+    if(previous)fast_cached_bytes_-=previous->charged_bytes();
+    if(evict) {fast_versions_.erase(found);++fast_counters_.evicted;}
+    else {
+        found->second.version=std::move(version);found->second.last_use=++fast_clock_;
+        fast_cached_bytes_+=found->second.version.storage->charged_bytes();++fast_counters_.published;
+    }
+    ++layer.profile_epoch;
+    retired_.push_back({std::move(previous),done});
+    return true;
+}
+size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
+    if(owner_freeze_ && owner_freeze_->purpose==TransactionPurpose::inspection)return 0;
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto budget=budget_.stats();
+    const size_t room=budget[0]<budget[1]?budget[1]-budget[0]:0;
+    const size_t priority_bytes=pending_reserved_+compact_capacity_.bytes;
+    const size_t priority_need=priority_bytes>room?priority_bytes-room:size_t(0);
+    const bool priority=paused_ || reclaim || priority_need || pressure_.severe;
+    const size_t fast_need=fast_capacity_need_;
+    size_t wanted=std::max({reclaim,priority_need,fast_need});
+    if(pressure_.severe)wanted=SIZE_MAX;
+    size_t retired=0;
+    if(priority || wanted) {
+      if(priority) {
+        for(auto &ready:fast_ready_) {
+            fast_outstanding_.erase(ready.key);releases_.push_back(std::move(ready.version.storage));
+            ++fast_counters_.deferrals;
+        }
+        fast_ready_.clear();
+        for(const auto &key:fast_requests_)fast_outstanding_.erase(key);
+        fast_requests_.clear();
+      }
+        while(retired<wanted && !fast_versions_.empty()) {
+            auto cold=std::min_element(fast_versions_.begin(),fast_versions_.end(),[](const auto &a,const auto &b) {
+                return a.second.last_use<b.second.last_use;
+            });
+            const auto bytes=cold->second.version.storage->charged_bytes();
+            if(!publish_fast_version(cold->first,{},true))break;
+            retired+=bytes;
+        }
+        fast_capacity_need_=priority || fast_versions_.empty() || retired>=fast_need?0:fast_need-retired;
+        wake_.notify_one();return retired;
+    }
+    for(int published=0;published<2 && !fast_ready_.empty();++published) {
+        auto &ready=fast_ready_.front();
+        if(!publish_fast_version(ready.key,ready.version))break;
+        fast_outstanding_.erase(ready.key);fast_ready_.pop_front();
+    }
+    wake_.notify_one();
+    return retired;
+}
+} // namespace luce::deepseek4

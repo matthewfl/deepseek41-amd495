@@ -56,7 +56,7 @@ set_source_files_properties(
     src/common/geometric_draft_topk_cuda.cu src/common/specla_commit_cuda.cu
     PROPERTIES LANGUAGE HIP)
 # Only these bridge implementations need C++20; the owning API stays C++17.
-set_property(SOURCE src/deepseek4/expert_maintenance_bridge.cpp src/deepseek4/expert_sample_export.cpp
+set_property(SOURCE src/deepseek4/expert_registry_fast.cpp src/deepseek4/expert_maintenance_bridge.cpp src/deepseek4/expert_sample_export.cpp
     APPEND PROPERTY COMPILE_OPTIONS -std=c++20)
 
 add_executable(ds41-server

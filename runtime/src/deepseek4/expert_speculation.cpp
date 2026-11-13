@@ -33,6 +33,8 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
                     state->leases.emplace_back(layer.preferred[e].storage);
             }
         }
+        for(const auto &fast:fast_versions_)
+            state->leases.emplace_back(fast.second.version.storage);
         if (auto catalog = std::atomic_load(&baseline_catalog_))
             for (const auto &entry : layers_)
                 for (size_t first = 0; first < size_t(experts_); first += baseline_group_experts_) {

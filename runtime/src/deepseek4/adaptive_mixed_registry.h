@@ -92,6 +92,16 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         ExpertChurnTestPolicy test_churn{};
     };
 
+    struct FastStats {
+        uint64_t prepared=0,published=0,evicted=0,deferrals=0,failures=0,dropped=0;
+        size_t queued=0,ready=0,cached=0,cached_bytes=0;
+    };
+    // Nonblocking demand hint. No source access, allocation of expert payloads
+    // or GPU wait occurs here; missing IQ1 continues on resident IQ2 fallback.
+    bool request_fast_expert(int layer,int expert);
+    FastStats fast_stats() const;
+    std::shared_ptr<const void> ready_fast_expert_owner(int layer,int expert) const;
+
     struct PendingGlobalQuality {
         uint64_t id = 0;
         int layer = -1, expert = -1;
@@ -145,7 +155,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         shared_workspace_physical_;
     common::LinuxPressureSample monitor_sample_;
     std::mutex mtp_transition_mutex_;
-    std::atomic<bool> mtp_transition_{false}, promotion_loading_{false};
+    std::atomic<bool> mtp_transition_{false}, promotion_loading_{false}, fast_loading_{false};
     std::atomic<long> mtp_owner_control_tid_{0};
     std::atomic<uint64_t> &future_mtp_bytes_;
     void publish_future_resource_reserve();
@@ -197,7 +207,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             : baseline(r), preferred(r), active(r), usage(r), versions(r), rollback_history(r) {}
         void *staging = nullptr;
         hipEvent_t copied = nullptr;
-        uint64_t epoch = 0;
+        uint64_t epoch = 0, profile_epoch = 0;
         std::array<uint64_t, 8> sample_control{};
         maintenance::SampleJournalCursor sample_cursor;
         uint64_t prefill_epoch = 0;
@@ -329,6 +339,23 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::pmr::deque<NativeRequest> requests_;
     std::pmr::deque<Ready> ready_;
     std::pmr::deque<std::shared_ptr<Storage>> releases_;
+    struct FastEntry {Version version;uint64_t last_use=0,count=0;};
+    std::pmr::deque<Key> fast_requests_;
+    std::pmr::deque<Ready> fast_ready_;
+    std::pmr::set<Key> fast_outstanding_;
+    std::pmr::map<Key,std::chrono::steady_clock::time_point> fast_retry_until_;
+    std::pmr::map<Key,FastEntry> fast_versions_;
+    FastStats fast_counters_;
+    uint64_t fast_clock_=0;
+    size_t fast_cached_bytes_=0,fast_capacity_need_=0;
+    bool fast_work_due_locked() const {
+        if(paused_ || fast_requests_.empty() || fast_ready_.size()>=2)return false;
+        const auto retry=fast_retry_until_.find(fast_requests_.front());
+        return retry==fast_retry_until_.end() || retry->second<=std::chrono::steady_clock::now();
+    }
+    bool process_fast_worker();
+    size_t maintain_fast_experts(size_t reclaim=0);
+    bool publish_fast_version(const Key &,Version,bool evict=false);
     std::pmr::set<Key> outstanding_, pending_demotions_, retry_pending_;
     std::pmr::map<Key, std::chrono::steady_clock::time_point> retry_until_;
     std::pmr::map<Key, unsigned> retry_attempts_;
@@ -466,7 +493,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
           active_hot_keys_(owner_pool_->resource()), auto_promote_(auto_promote), budget_(hot_cap),
           load_(std::move(load)), layers_(owner_pool_->resource()),
           requests_(owner_pool_->resource()), ready_(owner_pool_->resource()),
-          releases_(owner_pool_->resource()), outstanding_(owner_pool_->resource()),
+          releases_(owner_pool_->resource()), fast_requests_(owner_pool_->resource()),
+          fast_ready_(owner_pool_->resource()),fast_outstanding_(owner_pool_->resource()),
+          fast_retry_until_(owner_pool_->resource()),
+          fast_versions_(owner_pool_->resource()),outstanding_(owner_pool_->resource()),
           pending_demotions_(owner_pool_->resource()), retry_pending_(owner_pool_->resource()),
           retry_until_(owner_pool_->resource()), retry_attempts_(owner_pool_->resource()),
           wanted_(owner_pool_->resource()), retired_(owner_pool_->resource()) {
@@ -613,7 +643,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     ProfileDescriptorView profile_descriptor_view(int layer) const {
         const auto &selected = *layers_.at(layer);
         return {selected.profile_pointers,selected.profile_formats,
-                experts_,3*experts_,selected.epoch};
+                experts_,3*experts_,selected.profile_epoch};
     }
     void bind_prefill_publication(int layer,
                                   std::function<bool(void *, uint64_t, hipStream_t)> publish) {
@@ -1112,7 +1142,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // sampling event is created; the caller holds its sole foreground lease.
     bool has_owner_idle_work() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return sampling_ || compact_capacity_.bytes || !ready_.empty() || !pending_demotions_.empty() ||
+        return sampling_ || compact_capacity_.bytes || !ready_.empty() || !fast_ready_.empty() || fast_capacity_need_ || !pending_demotions_.empty() ||
                !retired_.empty() || pressure_pending_;
     }
     bool pump_owner_idle(hipStream_t stream) {

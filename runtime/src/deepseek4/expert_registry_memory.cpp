@@ -67,6 +67,7 @@ AdaptiveMixedRegistry::try_resident_graph_lease(
                 owned+=layer.preferred[e].storage && layer.preferred[e].storage!=layer.active[e].storage;
             }
         }
+        owned+=fast_versions_.size();
         result->owned.reserve(owned);
         result->epochs.reserve(layers_.size());
         for (const auto &entry : layers_) {
@@ -75,6 +76,10 @@ AdaptiveMixedRegistry::try_resident_graph_lease(
                                    layer.active,[&] { return cancelled && cancelled(); })) return {};
             if (!result->retain_alternates(layer.active,layer.preferred,
                     [&] { return cancelled && cancelled(); })) return {};
+        }
+        for(const auto &fast:fast_versions_) {
+            if(cancelled && cancelled())return {};
+            result->owned.emplace_back(fast.second.version.storage);
         }
         if (cancelled && cancelled()) return {};
         return result;
@@ -519,7 +524,7 @@ void AdaptiveMixedRegistry::begin_mtp_owner_control_transition() {
 }
 
 bool AdaptiveMixedRegistry::mtp_transition_quiescent() const noexcept {
-    if (!mtp_transition_.load() || promotion_loading_.load() ||
+    if (!mtp_transition_.load() || promotion_loading_.load() || fast_loading_.load() ||
         maintenance_state_->evaluators.load() != 0)
         return false;
     const bool owner_control =

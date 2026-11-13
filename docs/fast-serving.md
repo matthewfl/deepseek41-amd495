@@ -386,3 +386,41 @@ quality/throughput. End-to-end reports must include how often Fast1 actually
 uses ready IQ1 versus its IQ2 fallback, alongside memory use and full-model
 promotion-isolation evidence. Small numerical fixtures are not serving or
 throughput completion evidence.
+
+## Background IQ1 preparation
+
+The registry now has a bounded demand queue for the existing IQ1_S encoder.
+A hint performs no source I/O or GPU wait. The existing background worker loads
+an authenticated official FP4/E8M0 expert, encodes its three projections, and
+hands the result to the inference owner for descriptor publication. Until then,
+Fast1 selects its resident IQ2/Q2 fallback. This reuses the existing codec rather
+than introducing an exact one-bit format. Initial encoding uses uniform feature
+importance; it is not yet calibrated to observed Fast1 activations.
+
+The temporary source, packed output and encoder payload scratch all consume the
+shared pinned expert budget. Source loading and payload destruction remain on
+the worker. Full-model loads have queue priority. Optional IQ1 entries are
+replaced by recency when preparation needs capacity and are evicted before full
+native overlays under pressure. Descriptor updates restore the preferred IQ2
+fallback before retiring IQ1 ownership. Invocation leases defer physical release;
+multiple retirement references to the same storage do not deadlock each other.
+
+IQ1 publication changes only its profile bank and profile epoch. Full active and
+preferred versions, full-model version counters and promotion statistics remain
+independent. MTP/optional-resource transitions also account for an in-flight IQ1
+physical load before materializing another resource. Preparation is cancelled at
+encoder checkpoints when pressure, shutdown or full-model work takes priority.
+Source I/O already in progress finishes on the worker before cancellation unwinds.
+
+The model-free worker fixture covers blocked source loading with progressing
+owner boundaries, exact packed bytes against the existing encoder, bounded-cache
+replacement, independent full-model upgrades, pressure eviction with a retained
+invocation lease, and cancellation of an unpublished load. This does not yet
+prove HTTP serving or throughput. Production routing still needs to provide
+Fast1 demand hints, and request-profile integration and end-to-end qualification
+remain required before enabling the aliases.
+
+Qualification: the worker fixture and existing native-replacement and emergency
+expert-demand regressions passed together in 8.01 seconds. Receipts are
+`state/qualification/fast-serving/fast-worker-tests.log` and
+`fast-worker-build.log`. The full service was restarted on its existing build.

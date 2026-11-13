@@ -1,0 +1,111 @@
+#include "deepseek4/adaptive_mixed_registry.h"
+#include "deepseek4/expert_quantizer.h"
+#include "ggml-quants.h"
+#include <atomic>
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <thread>
+#include <source_location>
+using Registry=luce::deepseek4::AdaptiveMixedRegistry;
+using Storage=luce::common::PinnedExpertStorage;
+using Budget=luce::common::PinnedExpertBudget;
+static void ok(hipError_t e){if(e!=hipSuccess)throw std::runtime_error(hipGetErrorString(e));}
+template<class F>void await(F f,const std::source_location where=std::source_location::current()){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(30);while(!f()){if(std::chrono::steady_clock::now()>=end){std::fprintf(stderr,"timed out at %s:%u\n",where.file_name(),where.line());std::abort();}std::this_thread::sleep_for(std::chrono::milliseconds(2));}}
+int main() {
+    constexpr int D=256,H=256,E=2;
+    const std::array<size_t,6> source_sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
+    const size_t part=D*H/256*sizeof(block_iq1_s);
+    const size_t packed_charge=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    hipStream_t stream;ok(hipStreamCreate(&stream));
+    void *table=nullptr,*formats=nullptr,*baseline=nullptr;
+    ok(hipMalloc(&table,6*E*8));ok(hipMalloc(&formats,E));ok(hipMalloc(&baseline,1));
+    std::vector<uintptr_t> pointers(6*E);
+    for(int p=0;p<3;++p)for(int e=0;e<E;++e)pointers[p*E+e]=uintptr_t(baseline);
+    ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));ok(hipMemset(formats,16,E));
+    std::atomic<bool>entered{false},allow{false};std::atomic<int>loads{0};std::thread::id source_thread;
+    {
+        Registry registry(D,H,E,Storage::charged_size(source_sizes)+packed_charge+
+            Storage::charged_size(std::array<size_t,1>{part}),[&](int,int,Budget &budget) {
+            source_thread=std::this_thread::get_id();++loads;entered=true;
+            while(!allow.load())std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
+                std::memset(out,p<3?0x21:121,bytes);
+            });
+        },0,false,true);
+        registry.bind_layer(0,table,formats,pointers);
+        const auto original_version=registry.incumbent_snapshot(0,0).version;
+        auto tick=[&] {registry.before_graph(stream);registry.after_graph(stream);ok(hipStreamSynchronize(stream));};
+        auto codec=[&](int bank,int e) {
+            const auto view=registry.profile_descriptor_view(0);uint8_t value;
+            ok(hipMemcpy(&value,static_cast<const uint8_t*>(view.formats)+bank*E+e,1,hipMemcpyDeviceToHost));return value;
+        };
+        const auto queued=std::chrono::steady_clock::now();assert(registry.request_fast_expert(0,0));
+        assert(std::chrono::steady_clock::now()-queued<std::chrono::milliseconds(50));
+        assert(!registry.request_fast_expert(0,0));
+        await([&]{return entered.load();});assert(source_thread!=std::this_thread::get_id());
+        const auto inference=std::chrono::steady_clock::now();for(int i=0;i<10;++i)tick();
+        assert(std::chrono::steady_clock::now()-inference<std::chrono::seconds(1));
+        assert(codec(0,0)==16&&codec(1,0)==16&&codec(2,0)==16); // no source wait
+        allow=true;
+        await([&]{tick();return registry.fast_stats().published==1;});
+        assert(loads==1&&codec(1,0)==1&&codec(0,0)==16&&codec(2,0)==16);
+        assert(registry.incumbent_snapshot(0,0).version==original_version);
+        assert(registry.stats().published==0&&registry.stats().loaded_bytes==0);
+        assert(registry.fast_stats().cached_bytes==packed_charge);
+        // Packed output is exactly the existing ggml encoder of official FP4
+        // decoded rows; no integer reinterpretation or conversion through IQ2.
+        std::vector<uint8_t> weights(D*H/2,0x21),scales(D*H/32,121);
+        luce::deepseek4::quantization::NativeProjection native{H,D,weights,scales};
+        std::vector<float> dense(D*H),row(D),importance(D,1.f);
+        for(int r=0;r<H;++r){native.decode_row(r,row);std::copy(row.begin(),row.end(),dense.begin()+r*D);}
+        std::vector<uint8_t> expected(part),actual(part);
+        assert(ggml_quantize_chunk(GGML_TYPE_IQ1_S,dense.data(),expected.data(),0,H,D,importance.data())==part);
+        const auto view=registry.profile_descriptor_view(0);std::vector<uint64_t> banks(18*E);
+        ok(hipMemcpy(banks.data(),view.pointers,banks.size()*8,hipMemcpyDeviceToHost));
+        for(int p=0;p<3;++p){ok(hipMemcpy(actual.data(),reinterpret_cast<void*>(banks[p*3*E+E]),part,hipMemcpyDeviceToHost));assert(actual==expected);}
+        // A new stream's expert displaces the cold IQ1 version, without
+        // demanding extra memory or blocking inference on its preparation.
+        assert(registry.request_fast_expert(0,1));
+        await([&]{tick();return registry.fast_stats().published==2;});
+        assert(loads==2&&codec(1,0)==16&&codec(1,1)==1);
+        assert(registry.fast_stats().cached==1&&registry.stats().published==0);
+        // Full-model upgrades keep their independent bank and statistics.
+        registry.request_upgrade(0,1);
+        await([&]{tick();return codec(0,1)==4;});
+        assert(codec(1,1)==1&&codec(2,1)==16&&registry.fast_stats().published==2);
+        auto lease=registry.ready_fast_expert_owner(0,1);assert(lease);
+        auto pressure=luce::common::LinuxPressureDecision{};
+        pressure.pause_promotions=true;pressure.severe=true;pressure.reclaim_bytes=1u<<20;
+        pressure.reason=luce::common::PressureReason::severe;pressure.optional_headroom=0;
+        registry.notify_pressure(pressure);
+        await([&]{tick();return codec(1,1)==16&&codec(0,1)==16;});
+        assert(registry.fast_stats().cached==0&&!registry.ready_fast_expert_owner(0,1));
+        await([&]{tick();return registry.candidate_budget().physical_bytes()==packed_charge;});
+        // Descriptor eviction cannot free an invocation's retained payload.
+        assert(lease);lease.reset();
+        await([&]{tick();return registry.candidate_budget().physical_bytes()==0;});
+        assert(registry.fast_stats().evicted==2&&registry.fast_stats().failures==0);
+        assert(!registry.request_fast_expert(0,1));
+        // Pressure arriving during source I/O cancels publication. The owner
+        // keeps using its resident fallback while the worker unwinds privately.
+        auto recovery=luce::common::LinuxPressureDecision{};
+        recovery.pause_promotions=false;
+        recovery.reason=luce::common::PressureReason::quiet;
+        recovery.optional_headroom=1u<<20;
+        registry.notify_pressure(recovery);tick();
+        entered=false;allow=false;
+        const auto before_cancel=registry.fast_stats();
+        await([&]{return registry.request_fast_expert(0,0);});
+        await([&]{return entered.load();});
+        registry.notify_pressure(pressure);tick();
+        assert(codec(1,0)==16);
+        allow=true;
+        await([&]{tick();return registry.fast_stats().deferrals>before_cancel.deferrals &&
+            registry.candidate_budget().physical_bytes()==0;});
+        assert(registry.fast_stats().published==before_cancel.published && codec(1,0)==16);
+        registry.shutdown_maintenance();
+    }
+    ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+    std::puts("PASS asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
+}

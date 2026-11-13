@@ -66,6 +66,7 @@ void AdaptiveMixedRegistry::work() {
     }
     for (;;) {
         if(process_rollback_worker())continue;
+        if(process_fast_worker())continue;
         Key key{};
         std::shared_ptr<Storage> release;
         bool do_load = false;
@@ -73,7 +74,7 @@ void AdaptiveMixedRegistry::work() {
         {
             std::unique_lock<std::mutex> lock(mutex_);
             wake_.wait_for(lock, std::chrono::milliseconds(100), [&] {
-                return stopping_ || !releases_.empty() || (!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front().key,requests_.front().replacement)));
+                return stopping_ || !releases_.empty() || fast_work_due_locked() || (!requests_.empty() && (!paused_ || native_replacement_valid_locked(requests_.front().key,requests_.front().replacement)));
             });
             if (!releases_.empty()) {
                 release = std::move(releases_.front());

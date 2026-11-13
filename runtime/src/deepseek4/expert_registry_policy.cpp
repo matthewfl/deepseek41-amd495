@@ -100,7 +100,7 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
         pending_reserved_ <= hot_cap_ - physical - compact_capacity_.bytes)
         return;
     if (!outstanding_.empty() || pending_reserved_ || !pending_demotions_.empty() ||
-        physical > active_owned_bytes_ + fallback_hidden_bytes_ + global_quality_retained_bytes_)
+        physical > active_owned_bytes_ + fallback_hidden_bytes_ + global_quality_retained_bytes_ + fast_cached_bytes_)
         return;
     Key weakest{-1, -1};
     double frequency = 0;
@@ -239,7 +239,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
             // counted in both physical and pending until the worker hands it off.
             if (outstanding || reserved || !pending_demotions_.empty() ||
                 physical >
-                    active_owned_bytes_ + fallback_hidden_bytes_ + global_quality_retained_bytes_)
+                    active_owned_bytes_ + fallback_hidden_bytes_ + global_quality_retained_bytes_ + fast_cached_bytes_)
                 break;
             if (victim_index == victims.size())
                 break; // no later lower-priority candidate can free a slot
@@ -285,6 +285,8 @@ void AdaptiveMixedRegistry::consume_pressure() {
                       metadata_failed_.load(std::memory_order_relaxed);
         }
     }
+    const size_t fast_reclaim=maintain_fast_experts(pending?allowance.reclaim:0);
+    allowance.reclaim-=std::min<size_t>(allowance.reclaim,fast_reclaim);
     if (!pending)
         return;
     wake_.notify_one();

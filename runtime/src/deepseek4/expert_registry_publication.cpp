@@ -153,7 +153,9 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
             ? ((compact_publication || preferred_restore) ? version : layer.baseline[expert])
             : layer.preferred[expert];
         for (size_t bank=0; bank<3; ++bank) {
-            const auto &selected = bank==0 ? full : compact;
+            const auto fast=fast_versions_.find({key.layer,expert});
+            const auto &selected = bank==0 ? full : bank==1 && fast!=fast_versions_.end()
+                ? fast->second.version : compact;
             for (size_t projection=0; projection<6; ++projection)
                 bank_pointers[projection*bank_experts + bank*experts_ + expert] = selected.pointers[projection];
             bank_formats[bank*experts_ + expert] = selected.format;
@@ -265,6 +267,7 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
                                active_hot_keys_.end());
     }
     ++layer.epoch;
+    ++layer.profile_epoch;
     if (preferred_change && layer.prefill_publish)
         ++layer.prefill_epoch;
     // Native demotion leaves preferred version unchanged, so bind its actual
@@ -295,7 +298,16 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
 void AdaptiveMixedRegistry::collect() {
     for (auto it = retired_.begin(); it != retired_.end();) {
         const auto state = hipEventQuery(it->event);
-        if (state == hipErrorNotReady) {
+        // Multiple generations may retire the same shared payload. Count
+        // those internal references together; otherwise each retirement would
+        // wait forever for the other. External invocation owners still defer
+        // release so final pinned teardown stays on the worker.
+        size_t retirement_owners = 0;
+        if (it->storage)
+            for (const auto &entry : retired_)
+                retirement_owners += entry.storage == it->storage;
+        if (state == hipErrorNotReady ||
+            (it->storage && size_t(it->storage.use_count()) > retirement_owners)) {
             ++it;
             continue;
         }
