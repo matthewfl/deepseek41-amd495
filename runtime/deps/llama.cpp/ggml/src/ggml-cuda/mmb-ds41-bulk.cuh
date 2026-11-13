@@ -7,9 +7,13 @@
 
 namespace {
 __global__ void ds41_bulk_select_profiles(const uint64_t *pointers,const uint8_t *formats,
-        const int32_t *ids,int32_t *selected,int rows,int experts,int profile) {
+        const int32_t *ids,int32_t *selected,int rows,int experts,int used,ggml_ds41_bulk_profile_plan plan) {
     const int i=blockIdx.x*blockDim.x+threadIdx.x;
-    if(i<rows)selected[i]=ds41_profile_expert_id(pointers,formats,ids[i],experts,uint64_t(profile));
+    if(i>=rows)return;
+    int profile=plan.profile;
+    for(int segment=0;segment<plan.count;++segment)
+        if(i/used<plan.ends[segment]) {profile=plan.profiles[segment];break;}
+    selected[i]=ds41_profile_expert_id(pointers,formats,ids[i],experts,uint64_t(profile));
 }
 // The legacy scan has one entry per thread and is limited to 1024 experts.
 // Banked DS41 uses 1152 IDs. Four entries per thread cover the existing 4096
@@ -201,14 +205,15 @@ bool ggml_cuda_ds41_bulk_ffn_supported(const ggml_tensor *op) {
     memcpy(&inter, op->op_params, sizeof(inter));
     memcpy(&limit, reinterpret_cast<const char *>(op->op_params) + sizeof(inter), sizeof(limit));
     const int logical=op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM];
-    const int profile=op->op_params[GGML_DS41_BULK_PROFILE_PARAM];
-    if(logical<0 || logical>4096/3 || profile<0 || profile>2 ||
-       (logical ? op->src[3]->ne[0]!=3*logical : profile!=0))return false;
+    const auto plan=ggml_ds41_bulk_read_plan(op->op_params);
+    const int expected_policy=ggml_ds41_bulk_plan_policy(plan,op->ne[1]);
+    if(logical<0 || logical>4096/3 || expected_policy<0 ||
+       (logical ? op->src[3]->ne[0]!=3*logical : (plan.profile!=0 || plan.count!=0)))return false;
     const auto w = logical
         ? ggml_ds41_bulk_profile_layout(op->ne[0],inter,op->src[1]->ne[0],op->ne[1],logical)
         : ggml_ds41_bulk_layout(op->ne[0],inter,op->src[1]->ne[0],op->ne[1],op->src[3]->ne[0]);
     const int compact_tiers=op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM];
-    if(logical && compact_tiers!=(profile==0?0:profile==1?3:2))return false;
+    if(logical && compact_tiers!=expected_policy)return false;
     return (compact_tiers>=0 && compact_tiers<=3) && w.bytes && std::isfinite(limit) && limit > 0 &&
         op->src[0]->type == GGML_TYPE_F32 && ggml_are_same_shape(op, op->src[0]) &&
         op->src[1]->type == GGML_TYPE_I32 && op->src[1]->ne[1] == op->ne[1] &&
@@ -227,7 +232,7 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     const int dim = op->ne[0], tokens = op->ne[1], routes = op->src[1]->ne[0];
     const int experts = op->src[3]->ne[0], rows = routes * tokens;
     const int logical=op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM];
-    const int profile=op->op_params[GGML_DS41_BULK_PROFILE_PARAM];
+    const auto plan=ggml_ds41_bulk_read_plan(op->op_params);
     const auto w = logical?ggml_ds41_bulk_profile_layout(dim,inter,routes,tokens,logical)
                          :ggml_ds41_bulk_layout(dim,inter,routes,tokens,experts);
     auto *scratch = static_cast<uint8_t *>(op->src[5]->data);
@@ -251,7 +256,7 @@ void ggml_cuda_op_ds41_bulk_ffn(ggml_backend_cuda_context &ctx, ggml_tensor *op)
     auto stream = ctx.stream();
     if(logical) {
         auto *selected=reinterpret_cast<int32_t*>(scratch+w.selected_ids);
-        ds41_bulk_select_profiles<<<(rows+255)/256,256,0,stream>>>(pointers,formats,ids,selected,rows,logical,profile);
+        ds41_bulk_select_profiles<<<(rows+255)/256,256,0,stream>>>(pointers,formats,ids,selected,rows,logical,routes,plan);
         CUDA_CHECK(cudaGetLastError());
         ids=selected;
     }

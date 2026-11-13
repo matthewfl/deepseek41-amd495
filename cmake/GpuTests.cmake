@@ -227,3 +227,12 @@ add_test(NAME ds41-gpu-bulk-profile-tail COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
 set_tests_properties(ds41-gpu-bulk-profile-tail PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_PROFILE_TEST=1;DS41_BULK_TAIL_TEST=1")
+
+add_test(NAME ds41-gpu-bulk-segment-profiles COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
+set_tests_properties(ds41-gpu-bulk-segment-profiles PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_SEGMENT_TEST=1")
+add_test(NAME ds41-gpu-bulk-segment-tail COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
+set_tests_properties(ds41-gpu-bulk-segment-tail PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_SEGMENT_TEST=1;DS41_BULK_TAIL_TEST=1")

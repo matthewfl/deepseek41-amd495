@@ -18,7 +18,8 @@
 #include <vector>
 
 int main(int argc,char **argv) {
-    const bool bank_test=std::getenv("DS41_BULK_PROFILE_TEST")!=nullptr;
+    const bool segment_test=std::getenv("DS41_BULK_SEGMENT_TEST")!=nullptr;
+    const bool bank_test=segment_test||std::getenv("DS41_BULK_PROFILE_TEST")!=nullptr;
     const bool iq1_test=bank_test||std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
     if(iq1_test)ggml_quantize_init(GGML_TYPE_IQ1_S);
     const int d=argc>1?std::atoi(argv[1]):256;
@@ -39,7 +40,10 @@ int main(int argc,char **argv) {
     auto shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,t);
     auto ptr=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,bank_test?3*e:e,6);
     auto format=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,bank_test?3*e:e);
-    auto bulk=bank_test?ggml_ds41_bulk_profiled_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f,e,0)
+    ggml_ds41_bulk_profile_plan plan{};plan.profile=-1;plan.count=4;
+    for(int i=0;i<4;++i){plan.ends[i]=(i+1)*t/4;plan.profiles[i]=i%3;}
+    auto bulk=segment_test?ggml_ds41_bulk_segmented_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f,e,&plan)
+        :bank_test?ggml_ds41_bulk_profiled_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f,e,0)
         :ggml_ds41_bulk_ffn(ctx,x,ids,routing,ptr,format,shared,h,10.f);
 
     auto one_x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,1);
@@ -133,10 +137,16 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
     for(int scenario=0;scenario<3;++scenario) {
       std::vector<float> first_compact_result;
-      const auto expert_policies=bank_test?std::vector<int>{scenario==0?0:scenario==1?3:2}:!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
+      const auto expert_policies=segment_test?std::vector<int>{scenario==0?1:scenario==1?3:0}:bank_test?std::vector<int>{scenario==0?0:scenario==1?3:2}:!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
       bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=expert_policy;
-      if(bank_test) {
+      if(segment_test) {
+        const int profiles[3][4]={{0,1,2,1},{1,2,1,2},{0,2,0,2}};
+        for(int i=0;i<4;++i) {
+            plan.profiles[i]=profiles[scenario][i];
+            bulk->op_params[GGML_DS41_BULK_SEGMENT_PROFILE_PARAM+i]=plan.profiles[i];
+        }
+      } else if(bank_test) {
         bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=scenario;
         ds41_sample_row row{991,65536,1,1,uint64_t(scenario)};
         ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
@@ -172,7 +182,7 @@ int main(int argc,char **argv) {
             ggml_backend_tensor_set(ptr,table.data(),0,table.size()*8);
             ggml_backend_tensor_set(format,formats.data(),0,formats.size());
         }
-        if(iq1_test) {
+        if(iq1_test&&!segment_test) {
             std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
             for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
                 codecs[bank*e+expert]=formats[expert];
@@ -193,7 +203,28 @@ int main(int argc,char **argv) {
             if(first_compact_result.empty())first_compact_result=actual;
             else assert(actual==first_compact_result); // omitting native work is numerically exact
         }
+        int last_profile=-1;
         for(int token=0;token<reference_tokens;++token) {
+            if(segment_test) {
+                int segment=0;while(token>=plan.ends[segment])++segment;
+                const int profile=plan.profiles[segment];
+                if(profile!=last_profile) {
+                    // CPU oracle picks actual payloads, then replicates them in
+                    // every reference bank. A wrong GPU bank cannot self-validate.
+                    std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
+                    for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
+                        const bool low=profile==1&&expert%2==0;
+                        codecs[bank*e+expert]=profile==0?4:low?1:16;
+                        for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=
+                            (profile==0?native:low?iq1:compact)[slot*e+expert];
+                    }
+                    ggml_backend_tensor_set(reference_banks,banks.data(),0,banks.size()*8);
+                    ggml_backend_tensor_set(reference_formats,codecs.data(),0,codecs.size());
+                    ds41_sample_row row{991,uint64_t(65536+token),1,1,uint64_t(profile)};
+                    ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
+                    last_profile=profile;
+                }
+            }
             ggml_backend_tensor_set(one_x,inputs.data()+token*d,0,d*4);
             ggml_backend_tensor_set(one_shared,shared_values.data()+token*d,0,d*4);
             ggml_backend_tensor_set(one_ids,selected.data()+token*r,0,r*4);
@@ -213,7 +244,7 @@ int main(int argc,char **argv) {
             ggml_backend_tensor_get(ids,unchanged.data(),0,unchanged.size()*4);
             assert(unchanged==selected);
         }
-        std::cout<<"experts="<<e<<" banked="<<bank_test<<" iq1="<<iq1_test<<" expert_policy="<<expert_policy<<" scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
+        std::cout<<"segmented="<<segment_test<<" experts="<<e<<" banked="<<bank_test<<" iq1="<<iq1_test<<" expert_policy="<<expert_policy<<" scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
         // WMMA accumulation and compact BF16 input differ from GEMV accumulation;
         // this is a numerical error screen, not a bitwise identity assertion.
         assert(nmse<.002);
@@ -229,7 +260,19 @@ int main(int argc,char **argv) {
         bool visible=false;for(float value:uncovered)visible|=std::isnan(value);
         assert(visible); // IQ1 routes without permission cannot silently reuse old outputs
     }
+    if(segment_test) {
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_COUNT_PARAM]=5;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_COUNT_PARAM]=4;
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_END_PARAM]=0;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_END_PARAM]=plan.ends[0];
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_END_PARAM+3]=t-1;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_END_PARAM+3]=t;
+    }
     if(bank_test) {
+        bulk->op_params[GGML_DS41_BULK_SEGMENT_COUNT_PARAM]=0;
         bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=3;
         assert(!ggml_backend_supports_op(backend,bulk));
         bulk->op_params[GGML_DS41_BULK_PROFILE_PARAM]=2;

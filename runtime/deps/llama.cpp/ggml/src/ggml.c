@@ -10182,6 +10182,25 @@ struct ggml_tensor *ggml_ds41_bulk_profiled_ffn(
     return ggml_ds41_bulk_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,experts,profile);
 }
 
+struct ggml_tensor *ggml_ds41_bulk_segmented_ffn(
+        struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+        struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+        struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,
+        const struct ggml_ds41_bulk_profile_plan *plan) {
+    GGML_ASSERT(input && plan && plan->count>=1);
+    const int policy=ggml_ds41_bulk_plan_policy(*plan,input->ne[1]);
+    GGML_ASSERT(policy>=0 && experts>=1);
+    struct ggml_tensor *op=ggml_ds41_bulk_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,experts,0);
+    ggml_set_op_params_i32(op,GGML_DS41_BULK_PROFILE_PARAM,-1);
+    ggml_set_op_params_i32(op,GGML_DS41_BULK_SEGMENT_COUNT_PARAM,plan->count);
+    ggml_set_op_params_i32(op,GGML_DS41_BULK_EXPERT_POLICY_PARAM,policy);
+    for(int i=0;i<plan->count;++i) {
+        ggml_set_op_params_i32(op,GGML_DS41_BULK_SEGMENT_END_PARAM+i,plan->ends[i]);
+        ggml_set_op_params_i32(op,GGML_DS41_BULK_SEGMENT_PROFILE_PARAM+i,plan->profiles[i]);
+    }
+    return op;
+}
+
 void ggml_ds41_adaptive_ffn_set_prefix_journals(
         struct ggml_tensor *op,struct ggml_tensor *images,int first_row) {
     GGML_ASSERT(op && op->op==GGML_OP_DS41_ADAPTIVE_FFN && op->src[7] && op->src[8]);

@@ -346,9 +346,43 @@ invalid-count rejection. Raw receipts are `bulk-banks-gpu-tests.log`,
 `bulk-banks-gpu-detail.log`, `bulk-banks-cpu-tests.log` and the
 `bulk-banks-*-build.log` files in the qualification directory.
 
-This factory currently describes one profile per bulk invocation. Connecting
-it to staged/packed prefill must preserve each request's policy, snapshot leases
-and full-model journal isolation. Mixed-profile packed cohorts should encode
-per-segment policy explicitly rather than temporarily republish a global roster.
-Public aliases remain disabled pending that integration, asynchronous compact
-preparation, HTTP/cache/continuation qualification and end-to-end measurements.
+The homogeneous factory is complemented by a segmented factory that carries
+up to four independent request profiles in graph metadata. Connecting these
+factories to staged/packed prefill must preserve request policy, snapshot leases
+and full-model journal isolation. Public aliases remain disabled pending that
+integration, asynchronous compact preparation, HTTP/cache/continuation
+qualification and end-to-end measurements.
+
+## Mixed-profile numerical batching checkpoint
+
+`ggml_ds41_bulk_segmented_ffn` encodes up to four cumulative segment endpoints
+and serving profiles in the existing operator-parameter storage. Graph
+construction copies the plan; it retains no pointer into caller metadata. The
+plan validates increasing endpoints, complete token coverage and profile values.
+It derives the IQ1/native capability flags from the actual profiles. There is
+no new profile activation tensor, model copy or temporary global publication.
+
+The GPU selector chooses each token's request profile before grouping expert
+routes. Fast1 fallback and fast2 routes can therefore share the same preferred
+payload ID, while full requests retain native versions when those are active.
+The ordinary and homogeneous factories remain available. Model-free CPU checks
+verify graph-metadata copying, workspace sizes and malformed-plan rejection.
+
+Seven GPU bulk checks passed in 49.18 seconds. The new 384-expert segmented
+checks cover full+fast1+fast2, fast1+fast2 without native work, and full+fast2
+without IQ1 work, at both 128 and seven tokens. References choose source
+payloads independently per segment and replicate the chosen payloads across
+reference banks so a wrong selection cannot validate itself. The existing
+ordinary, IQ1/IQ2 and homogeneous-bank regressions also passed. Receipts are
+`bulk-segments-gpu-tests.log`, `bulk-segments-gpu-detail.log`,
+`bulk-segments-cpu-tests.log` and `bulk-segments-build.log` in the qualification
+directory. The live full service was restarted on its existing build.
+
+Remaining critical path: connect the production packed/staged prefill builder
+and chunk commits to these request profiles; prepare/publish bounded IQ1
+versions asynchronously; connect native slot admission and verification graph
+selection; then qualify real HTTP continuations, concurrent profiles and model
+quality/throughput. End-to-end reports must include how often Fast1 actually
+uses ready IQ1 versus its IQ2 fallback, alongside memory use and full-model
+promotion-isolation evidence. Small numerical fixtures are not serving or
+throughput completion evidence.

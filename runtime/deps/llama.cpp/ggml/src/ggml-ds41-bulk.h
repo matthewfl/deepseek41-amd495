@@ -9,6 +9,8 @@
 enum { GGML_DS41_BULK_TILE_POLICY_PARAM = 2, GGML_DS41_BULK_BIG_THRESHOLD = 65,
        GGML_DS41_BULK_EXPERT_POLICY_PARAM = 3,
        GGML_DS41_BULK_PROFILE_EXPERTS_PARAM = 4, GGML_DS41_BULK_PROFILE_PARAM = 5,
+       GGML_DS41_BULK_SEGMENT_END_PARAM = 6, GGML_DS41_BULK_SEGMENT_PROFILE_PARAM = 10,
+       GGML_DS41_BULK_SEGMENT_COUNT_PARAM = 14,
        GGML_DS41_BULK_ALLOW_IQ1 = 1, GGML_DS41_BULK_COMPACT_ONLY = 2 };
 static inline int ggml_ds41_bulk_big_threshold(int requested) {
     return requested ? requested : GGML_DS41_BULK_BIG_THRESHOLD;
@@ -69,6 +71,32 @@ static inline struct ggml_ds41_bulk_workspace ggml_ds41_bulk_profile_layout(
     w.bytes=(n+15)&~(size_t)15;
     return w;
 }
+// At most four packed requests. Policy is immutable graph metadata, not a
+// temporary global roster change or an additional activation tensor.
+struct ggml_ds41_bulk_profile_plan {
+    int32_t profile, count, ends[4], profiles[4];
+};
+static inline int ggml_ds41_bulk_plan_policy(struct ggml_ds41_bulk_profile_plan p,int tokens) {
+    if(p.count<0 || p.count>4 || tokens<1)return -1;
+    if(!p.count) {
+        if(p.profile<0 || p.profile>2)return -1;
+        return p.profile==0?0:p.profile==1?3:2;
+    }
+    if(p.profile!=-1)return -1;
+    int previous=0,full=0,iq1=0;
+    for(int i=0;i<p.count;++i) {
+        if(p.ends[i]<=previous || p.ends[i]>tokens || p.profiles[i]<0 || p.profiles[i]>2)return -1;
+        previous=p.ends[i];full|=p.profiles[i]==0;iq1|=p.profiles[i]==1;
+    }
+    if(previous!=tokens)return -1;
+    return (iq1?GGML_DS41_BULK_ALLOW_IQ1:0)|(full?0:GGML_DS41_BULK_COMPACT_ONLY);
+}
+static inline struct ggml_ds41_bulk_profile_plan ggml_ds41_bulk_read_plan(const int32_t *params) {
+    struct ggml_ds41_bulk_profile_plan p={0};
+    p.profile=params[GGML_DS41_BULK_PROFILE_PARAM];p.count=params[GGML_DS41_BULK_SEGMENT_COUNT_PARAM];
+    for(int i=0;i<4;++i) {p.ends[i]=params[GGML_DS41_BULK_SEGMENT_END_PARAM+i];p.profiles[i]=params[GGML_DS41_BULK_SEGMENT_PROFILE_PARAM+i];}
+    return p;
+}
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -77,6 +105,11 @@ GGML_API struct ggml_tensor *ggml_ds41_bulk_profiled_ffn(
     struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
     struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
     struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,int profile);
+GGML_API struct ggml_tensor *ggml_ds41_bulk_segmented_ffn(
+    struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+    struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+    struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,
+    const struct ggml_ds41_bulk_profile_plan *plan);
 #ifdef __cplusplus
 }
 #endif

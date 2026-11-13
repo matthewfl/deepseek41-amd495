@@ -51,5 +51,22 @@ int main() {
     }
     assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,0).bytes);
     assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,2147483647).bytes);
+    static_assert(GGML_MAX_OP_PARAMS>=15*sizeof(int32_t));
+    ggml_ds41_bulk_profile_plan plan{};plan.profile=-1;plan.count=4;
+    const int profiles[4]={0,1,2,1};
+    for(int i=0;i<4;++i){plan.ends[i]=16*(i+1);plan.profiles[i]=profiles[i];}
+    assert(ggml_ds41_bulk_plan_policy(plan,64)==GGML_DS41_BULK_ALLOW_IQ1);
+    auto *mixed=ggml_ds41_bulk_segmented_ffn(ctx,input,ids,routing,banks,codecs,shared,256,10.f,8,&plan);
+    assert(ggml_nbytes(mixed->src[5])==profiled.bytes);
+    const auto copied=ggml_ds41_bulk_read_plan(mixed->op_params);
+    assert(copied.count==4&&copied.profile==-1);
+    for(int i=0;i<4;++i)assert(copied.ends[i]==plan.ends[i]&&copied.profiles[i]==plan.profiles[i]);
+    plan.profiles[0]=1;
+    assert(ggml_ds41_bulk_plan_policy(plan,64)==3);
+    assert(ggml_ds41_bulk_read_plan(mixed->op_params).profiles[0]==0);
+    auto bad=plan;bad.count=5;assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);
+    bad=plan;bad.ends[1]=bad.ends[0];assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);
+    bad=plan;bad.ends[3]=63;assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);
+    bad=plan;bad.profiles[2]=3;assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);
     ggml_free(ctx);
 }
