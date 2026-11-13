@@ -294,6 +294,12 @@ struct Domain {
 // lifecycle correctness, never a full-model memory or throughput claim.
 void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixture &adaptive,
                             ggml_backend_t gpu) {
+    const bool previous=Access::set_profile_admission(backend,false);
+    assert(!backend.supports_serving_profile(ServingProfile::fast_1bit));
+    Access::set_profile_admission(backend,true);
+    assert(backend.supports_serving_profile(ServingProfile::fast_1bit));
+    assert(backend.supports_serving_profile(ServingProfile::fast_2bit));
+    assert(!backend.supports_serving_profile(ServingProfile(3)));
     for(bool bulk:{false,true})for(bool mixed:{false,true}) {
         Domain domain(backend,adaptive,gpu,0,bulk,3,12);
         const auto before=adaptive.registry->stats().steps;
@@ -332,6 +338,7 @@ void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixt
         assert(adaptive.registry->stats().steps==before);
         assert(adaptive.registry->fast_stats().hints==hints_before);
     }
+    Access::set_profile_admission(backend,previous);
     std::puts("PASS native profile admission, mixed/all-fast short and bulk prompts, speculative decode and full-observation isolation");
 }
 

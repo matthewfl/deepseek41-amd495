@@ -3197,6 +3197,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             std::fprintf(stderr,"[ds41-adaptive-admission] cpu_embedding=%.3fGiB source_index_helpers=%.3fGiB pinned_owner_metadata=%.3fGiB included in weights ledger\n",cpu_embedding/1073741824.,helper_reserve/1073741824.,owner_metadata/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] binary_vocab_reserved=%llu included in weights ledger\n",
                 (unsigned long long)binary_vocab_reserve);
+            out.admitted_serving_profiles=workspace.derived_execution_complete;
             const char * hot_index=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX");
             if(hot_index&&*hot_index){
                 if(!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))throw std::runtime_error("native hot index requires typed mixed FFN");

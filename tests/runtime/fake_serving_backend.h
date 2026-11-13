@@ -23,6 +23,11 @@ struct ThrowingAdmissionEngine final : SeqEngine {
 };
 
 struct FakeServingBackend final : ModelBackend {
+    std::atomic<bool> advertise_fast_profiles{false};
+    bool supports_serving_profile(ServingProfile profile) const override {
+        return profile==ServingProfile::full || (advertise_fast_profiles.load() &&
+            (profile==ServingProfile::fast_1bit || profile==ServingProfile::fast_2bit));
+    }
     std::atomic<bool> entered{false};
     std::atomic<int> emitted_token{0};
     std::atomic<bool> cancelled{false};

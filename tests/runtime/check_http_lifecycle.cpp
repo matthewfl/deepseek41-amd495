@@ -596,6 +596,14 @@ void responses_truncation_http(Tokenizer &tokenizer) {
     for(int i=0;i<500;++i){int fd=connect_to(config.port);
         if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
     assert(ready);
+    for(const auto *path:{"/v1/models","/v1/models?client_version=1"}) {
+        auto wire=request(config.port,std::string("GET ")+path+" HTTP/1.1\r\n\r\n");
+        assert(wire.find("ds41-fast-1bit")==std::string::npos);
+        fake->advertise_fast_profiles=true;
+        wire=request(config.port,std::string("GET ")+path+" HTTP/1.1\r\n\r\n");
+        contains(wire,"ds41-fast-1bit");contains(wire,"ds41-fast-2bit");
+        fake->advertise_fast_profiles=false;
+    }
     // An unavailable precision profile must never silently run the full model.
     for (const auto *path : {"/v1/responses","/v1/chat/completions","/v1/messages"})
         for (const auto *model : {"ds41-fast-1bit","ds41-fast-2bit","ds41-fast-typo"}) {

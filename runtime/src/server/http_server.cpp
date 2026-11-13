@@ -2550,7 +2550,20 @@ static std::array<uint8_t, 16> compute_disk_cache_salt(const ServerConfig & cfg)
 }
 
 // One source for model discovery in both single- and multi-model serving.
-static json model_list(const ServerConfig & config, bool codex_schema) {
+static json model_list(const ServerConfig & config, bool codex_schema,const ModelBackend *backend=nullptr) {
+    const auto profiles=[&](json list) {
+        if(!backend)return list;
+        const char *key=codex_schema?"models":"data";
+        for(auto profile:{ServingProfile::fast_1bit,ServingProfile::fast_2bit}) {
+            if(!backend->supports_serving_profile(profile))continue;
+            auto entry=list[key][0];
+            const auto name=serving_profile_model(profile);
+            entry[codex_schema?"slug":"id"]=name;
+            if(codex_schema)entry["display_name"]=name;
+            list[key].push_back(std::move(entry));
+        }
+        return list;
+    };
     // Codex sends ?client_version= — serve the Codex-specific schema.
     if (codex_schema) {
         json codex_models = {
@@ -2594,7 +2607,7 @@ static json model_list(const ServerConfig & config, bool codex_schema) {
                  {"supports_parallel_tool_calls", false}}
             })}
         };
-        return codex_models;
+        return profiles(std::move(codex_models));
     }
     json models = {
         {"object", "list"},
@@ -2607,7 +2620,7 @@ static json model_list(const ServerConfig & config, bool codex_schema) {
              {"max_context_length", config.max_ctx}}
         })}
     };
-    return models;
+    return profiles(std::move(models));
 }
 
 // ─── HttpServer ─────────────────────────────────────────────────────────
@@ -3471,12 +3484,15 @@ void HttpServer::handle_client(SocketHandle fd) {
     // Models endpoint (including the existing Codex discovery schema).
     if (hr.method == "GET" && hr.path == "/v1/models") {
         const bool codex_schema = hr.query.find("client_version") != std::string::npos;
-        json response = model_list(config_, codex_schema);
+        json response = model_list(config_,codex_schema,&backend_);
         if (!models_.empty()) {
             const char * key = codex_schema ? "models" : "data";
             for (size_t i = 0; i < models_.size(); ++i) {
                 const auto & cfg = models_[i].server->config_;
-                if (i != 0) response[key].push_back(model_list(cfg, codex_schema)[key][0]);
+                if(i!=0) {
+                    const auto listed=model_list(cfg,codex_schema,&models_[i].server->backend_);
+                    for(const auto &entry:listed[key])response[key].push_back(entry);
+                }
             }
         }
         send_response(fd, 200, "application/json", response.dump() + "\n");
@@ -3537,7 +3553,10 @@ bool HttpServer::route_model_request(SocketHandle fd, ParsedRequest & req,
                 http_detail::PeerSocketState::Disconnected) return true;
         bool known = automatic;
         for (auto & model : models_) {
-            if (!automatic && requested != model.server->config_.model_name) continue;
+            const auto profile=serving_profile_from_model(requested);
+            const bool alias=profile && *profile!=ServingProfile::full &&
+                model.server->backend_.supports_serving_profile(*profile);
+            if (!automatic && requested != model.server->config_.model_name && !alias) continue;
             known = true;
             if (unfit.count(model.server)) continue;
             {
@@ -3554,7 +3573,7 @@ bool HttpServer::route_model_request(SocketHandle fd, ParsedRequest & req,
             // Always restart from the endpoint parse, before any model-specific
             // template, tokenizer, reasoning or sampler defaults were applied.
             ParsedRequest attempt = req;
-            attempt.raw_body["model"] = model.server->config_.model_name;
+            attempt.raw_body["model"] = alias?requested:model.server->config_.model_name;
             model.server->handle_model_request(fd, attempt, count_only,
                                                &reservation.admission);
             if (reservation.admission == RoutingAdmission::handled) return true;

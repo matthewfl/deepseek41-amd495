@@ -728,3 +728,37 @@ The real prepared-model startup and public HTTP profiles still require
 qualification, including actual IQ1 preparation/cache coverage, continuations,
 concurrency, summary quality and cold/warm throughput. Public aliases remain
 disabled pending this qualification; synthetic tests do not establish it.
+
+## HTTP capability gate and real-model qualification in progress
+
+The DeepSeek backend now advertises fast profiles only after a complete derived
+startup workspace plan and initialized profile tables. Ordinary full serving
+remains available independently. Both standard and Codex-style model discovery
+list supported aliases. Multi-model routing preserves a supported fast alias
+when handing the request to the same backend/capacity entry, rather than
+rewriting it to full policy.
+
+The HTTP lifecycle test passed in 6.05 seconds, including supported-alias
+discovery in both schemas and existing rejection of unavailable/unknown aliases.
+The native engine capability/admission regression passed in 3.42 seconds; it
+checks that the admission flag gates advertisement and invalid profiles remain
+unsupported. The native server built. Receipts are
+`state/qualification/fast-serving/profile-http-cpu-tests.log`,
+`profile-http-gpu-tests.log` and `profile-http-build.log`.
+
+A real-model qualification process is now running on localhost port 8143 using
+`build/fast-server/ds41-server`. The normal user service is deliberately stopped
+while this process owns the GPU lock. Its prepared weights passed the updated
+memory admission; after loading weights/MTP it is computing operating workspace
+bounds. A debugger inspection confirmed metadata sizing activity, not an expert
+I/O wait. Readiness and inference have not yet been established.
+
+`tools/qualify_fast_profiles.py` is the real HTTP check driver. It records model
+discovery, five factual summary checks, per-profile continuations, three
+concurrent continuations, request timings and initial/final metrics. A waiting
+qualification job will invoke it when the endpoint becomes available. Runtime
+and client receipts are under `state/qualification/fast-serving/`: `runtime.log`,
+`runtime.pid`, `runtime-build.json`, `http-qualification.log` and, when requests
+begin, `http-qualification.json`. The build manifest records the running binary
+hash. No real-model quality, throughput, public deployment or goal-completion
+claim is made yet. No completion notification has been sent.

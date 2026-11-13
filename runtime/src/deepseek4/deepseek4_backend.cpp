@@ -4925,6 +4925,16 @@ bool DeepSeek4Backend::init_hybrid_model() {
     return true;
 }
 
+bool DeepSeek4Backend::supports_serving_profile(ServingProfile profile) const {
+    if(profile==ServingProfile::full)return true;
+    if((profile!=ServingProfile::fast_1bit && profile!=ServingProfile::fast_2bit) ||
+       !w_.admitted_serving_profiles || !w_.adaptive_runtime || w_.layers.empty())return false;
+    for(const auto &layer:w_.layers)
+        if(!layer.adaptive_profile_pointers || !layer.adaptive_profile_formats ||
+           !layer.adaptive_profile_pointers->data || !layer.adaptive_profile_formats->data)return false;
+    return true;
+}
+
 void DeepSeek4Backend::print_ready_banner() const {
     std::printf("[deepseek4-daemon] ready layers=%d ctx=%d experts=%d/%d\n",
                 w_.n_layer,

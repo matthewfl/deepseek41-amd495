@@ -99,6 +99,7 @@ public:
 
     // ModelBackend interface
     void print_ready_banner() const override;
+    bool supports_serving_profile(ServingProfile profile) const override;
     bool supports_images() const override { return image_capable_; }
     vision::ImageSpanView image_spans(const ImagePromptHandle & images) const;
     bool image_chunk_ready(const ImagePromptHandle & images, size_t position,
