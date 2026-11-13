@@ -2,6 +2,8 @@
 #include "ggml-cuda/ds41-mixed-kernels/native/ds41_profiled_ffn.cuh"
 #include "ggml-quants.h"
 #include "ggml.h"
+#include "ggml-cuda.h"
+#include "ggml-backend.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -68,6 +70,58 @@ static void run(int tokens,bool shared,int first_profile=0) {
  rows[0].serving_profile=0;rows[0].valid=0;CK(hipMemcpy(controls,rows.data(),rows.size()*sizeof(ds41_sample_row),hipMemcpyHostToDevice));
  ds41_profiled::select_routes<<<1,128>>>(dp,df,di,controls,selected,E,R,tokens);CK(hipGetLastError());
  CK(hipMemcpy(got_ids.data(),selected,routes*4,hipMemcpyDeviceToHost));for(int r=0;r<R;++r)assert(got_ids[r]==-1);
+ if(tokens<=5) {
+  auto backend=ggml_backend_cuda_init(0);assert(backend);
+  auto ctx=ggml_init({128*ggml_tensor_overhead()+ggml_graph_overhead(),nullptr,true});assert(ctx);
+  auto *input=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,D,tokens);
+  auto *route_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,R,tokens);
+  auto *route_weights=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,R,tokens);
+  auto *banks=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,B,6);
+  auto *codecs=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,B);
+  auto *identity=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,tokens);
+  auto *journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*E);
+  auto *shared_out=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,D,tokens);
+  auto *op=ggml_ds41_profiled_ffn(ctx,input,route_ids,route_weights,banks,codecs,
+      shared_out,H,10.f,E,journal,identity,nullptr,0,0);
+  auto *graph=ggml_new_graph(ctx);ggml_build_forward_expand(graph,op);
+  auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);assert(buffer);
+  std::vector<float>token_input(D*tokens),shared_values(D*tokens,.01f);
+  for(int t=0;t<tokens;++t)std::copy_n(x.data()+(shared?0:t*R*D),D,token_input.data()+t*D);
+  // The graph expands each token to its six expert routes. Keep the independent
+  // reference inputs identical within each token, as actual model routing does.
+  auto reference_input=x;
+  if(!shared)for(int t=0;t<tokens;++t)for(int r=1;r<R;++r)
+      std::copy_n(reference_input.data()+t*R*D,D,reference_input.data()+(t*R+r)*D);
+  CK(hipMemcpy(dx,reference_input.data(),reference_input.size()*4,hipMemcpyHostToDevice));
+  for(int r=0;r<routes;++r) {
+   auto *v=dx+(shared?0:r*D);
+   if(formats[expected_ids[r]]==1)CK(ds41_compact_tier::launch(dp,df,expected+r,v,dr+r,ref+r*D,w,D,H,1,1,B,D,10.f,0,true));
+   else CK(ds41_mixed::launch(dp,df,expected+r,v,dr+r,ref+r*D,w,D,H,1,B,D,10.f,0));
+  }
+  CK(hipMemcpy(b.data(),ref,b.size()*4,hipMemcpyDeviceToHost));
+  // Restore genuine profiles after the invalid-control probes above.
+  for(int t=0;t<tokens;++t)rows[t]={99,uint64_t(65536+t),7,1,uint64_t((t+first_profile)%3)};
+  std::vector<uint64_t>zero(2*E),expected_counts(2*E),actual_counts(2*E);
+  ggml_backend_tensor_set(input,token_input.data(),0,token_input.size()*4);
+  ggml_backend_tensor_set(route_ids,ids.data(),0,ids.size()*4);
+  ggml_backend_tensor_set(route_weights,routing.data(),0,routing.size()*4);
+  ggml_backend_tensor_set(banks,pointers.data(),0,pointers.size()*8);
+  ggml_backend_tensor_set(codecs,formats.data(),0,formats.size());
+  ggml_backend_tensor_set(identity,rows.data(),0,rows.size()*sizeof(ds41_sample_row));
+  ggml_backend_tensor_set(journal,zero.data(),0,zero.size()*8);
+  ggml_backend_tensor_set(shared_out,shared_values.data(),0,shared_values.size()*4);
+  assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+  std::vector<float>result(D*tokens);ggml_backend_tensor_get(op,result.data(),0,result.size()*4);
+  for(int t=0;t<tokens;++t)for(int i=0;i<D;++i) {
+   float value=0;for(int r=0;r<R;++r)if(routing[t*R+r]!=0.f)value+=b[(t*R+r)*D+i];
+   value+=.01f;assert(std::isfinite(result[t*D+i]));
+   assert(std::abs(double(value)-result[t*D+i])<1e-6);
+  }
+  for(int t=0;t<tokens;++t)if(rows[t].serving_profile==0)
+   for(int r=0;r<R;++r)if(routing[t*R+r]!=0.f){int e=ids[t*R+r];++expected_counts[e];if(formats[e]==4)++expected_counts[E+e];}
+  ggml_backend_tensor_get(journal,actual_counts.data(),0,actual_counts.size()*8);assert(actual_counts==expected_counts);
+  ggml_backend_buffer_free(buffer);ggml_free(ctx);ggml_backend_free(backend);
+ }
  std::vector<uint8_t>guard(256);CK(hipMemcpy(guard.data(),scratch+bytes,256,hipMemcpyDeviceToHost));for(auto v:guard)assert(v==0x5a);
  assert(ds41_profiled::launch(dp,df,di,controls,selected,dx,dr,out,w,D,H,E,2147483647,tokens,inputs,D,10.f,0)==hipErrorInvalidValue);
  printf("PASS profiled FFN tokens=%d shared=%d formats=FP4/IQ1/IQ2 fallback=1 pointer-sharing=1 invalid-controls=1 guarded=1 nmse=%.9g\n",tokens,shared,nmse);

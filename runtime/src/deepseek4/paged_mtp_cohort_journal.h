@@ -152,6 +152,13 @@ inline void merge_paged_mtp_cohort_journal(
         for (size_t row = 0; row < cohort.rows; ++row) {
             const auto *before = row ? images + (layer * cohort.rows + row - 1) * words : initial;
             const auto *after = images + (layer * cohort.rows + row) * words;
+            // A compact row contributes no full-model promotion/calibration
+            // evidence, but must still provide its complete cumulative image.
+            if (cohort.identities[row].serving_profile != uint64_t(ServingProfile::full)) {
+                if (std::memcmp(before,after,words*sizeof(uint64_t)))
+                    throw std::invalid_argument("fast MTP row changed full-model journal");
+                continue;
+            }
             const auto &old_tail = *reinterpret_cast<const ds41_sample_tail *>(before + 2 * experts);
             const auto &new_tail = *reinterpret_cast<const ds41_sample_tail *>(after + 2 * experts);
             if (new_tail.magic != tail.magic || new_tail.enabled != tail.enabled ||

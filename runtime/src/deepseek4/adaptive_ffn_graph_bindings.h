@@ -15,12 +15,20 @@ struct AdaptiveFfnGraphBindings {
     const common::PagedMtpCohortRows *cohort = nullptr;
     ggml_tensor *cohort_images = nullptr;
     int cohort_first_row = 0;
+    int profile_experts = 0;
 
     bool present() const { return pointers && formats; }
 
     ggml_tensor *build(ggml_context *ctx, ggml_tensor *input,
                       ggml_tensor *ids, ggml_tensor *routing,
                       ggml_tensor *shared, int intermediate, float clamp) const {
+        if (profile_experts) {
+            if (!usage || !observations || (cohort && (!cohort_images || !cohort->rows)))
+                throw std::logic_error("profiled FFN requires explicit identities and journal ownership");
+            return ggml_ds41_profiled_ffn(ctx,input,ids,routing,pointers,formats,
+                shared,intermediate,clamp,profile_experts,usage,ggml_cont(ctx,observations),
+                cohort?cohort_images:nullptr,cohort?cohort_first_row:0,cohort?int(cohort->rows):0);
+        }
         if (cohort) {
             if (!usage || !observations || !cohort_images || !cohort->rows)
                 throw std::logic_error("cohort FFN requires admitted identities and all journal images");

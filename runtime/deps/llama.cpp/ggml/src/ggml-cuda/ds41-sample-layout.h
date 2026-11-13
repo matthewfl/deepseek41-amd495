@@ -45,8 +45,13 @@ static DS41_SAMPLE_HD inline bool ds41_sample_serial_due(uint64_t sequence, uint
 static DS41_SAMPLE_HD inline unsigned ds41_sample_serial_slot(uint64_t sequence, uint64_t cadence) {
     return unsigned(((sequence - 1) / cadence) % DS41_SAMPLE_SLOTS);
 }
+// Full-model policy evidence excludes compact requests. Compact demand is
+// accounted separately; it must never train or promote the full-model roster.
+static DS41_SAMPLE_HD inline bool ds41_sample_row_observed(const ds41_sample_row &row) {
+    return row.valid == 1 && row.request_hash && row.slot_generation && row.serving_profile == 0;
+}
 static DS41_SAMPLE_HD inline bool ds41_sample_row_due(const ds41_sample_row &row,uint64_t cadence) {
-    return row.valid == 1 && row.request_hash && row.slot_generation && cadence &&
+    return ds41_sample_row_observed(row) && cadence &&
         row.position % cadence == row.request_hash % cadence;
 }
 static_assert(sizeof(ds41_sample_row)==GGML_DS41_SAMPLE_ROW_WORDS*sizeof(uint64_t),"paged row wire ABI");
@@ -59,7 +64,7 @@ static DS41_SAMPLE_HD inline unsigned ds41_sample_paged_mask(
     if(!rows||count<1||count>DS41_SAMPLE_MAX_ROWS||!cadence)return 0;
     unsigned due[DS41_SAMPLE_MAX_ROWS];int n=0,valid=0;
     for(int i=0;i<count;++i) {
-        valid+=rows[i].valid==1;
+        valid+=ds41_sample_row_observed(rows[i]);
         if(ds41_sample_row_due(rows[i],cadence))due[n++]=unsigned(i);
     }
     if(!n)return 0;

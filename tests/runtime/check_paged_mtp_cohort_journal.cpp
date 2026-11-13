@@ -13,6 +13,7 @@ static ds41_sample_tail &tail(uint64_t *journal) {
 // Independent direct observation replay. The merger never receives route IDs,
 // weights, activations or this oracle: only cumulative post-row journal images.
 static void capture(uint64_t *journal, const ds41_sample_row &row, size_t row_number) {
+    if (row.serving_profile != 0) return;
     const size_t expert = (row.position + row.request_hash) % experts;
     ++journal[expert];
     if (row_number % 2) ++journal[experts + expert];
@@ -88,6 +89,17 @@ int main() {
     fails([&] { cohort.retained_mask(bad_prefixes, 4); });
     fails([&] { cohort.retained_mask(bad_prefixes, 3); });
     size_t cases = 0;
+    for (int profile_mix : {0,1,2}) {
+    auto serving_slots=slots;
+    if (profile_mix) {
+        serving_slots[1].serving_profile=ServingProfile::fast_1bit;
+        serving_slots[2].serving_profile=ServingProfile::fast_2bit;
+    }
+    if (profile_mix==2) {
+        serving_slots[0].serving_profile=ServingProfile::fast_2bit;
+        serving_slots[3].serving_profile=ServingProfile::fast_1bit;
+    }
+    const auto cohort=PagedMtpCohortRows::make(serving_slots.data(),serving_slots.size(),401408);
     for (uint64_t cadence : {1, 2, 5, 32}) {
         Journal base(layers * words), images(layers * cohort.rows * words), output(base.size());
         for (size_t layer = 0; layer < layers; ++layer) {
@@ -123,6 +135,13 @@ int main() {
             assert(output == expected);
             ++cases;
         }
+        if (profile_mix) {
+            auto corrupt=images;
+            const size_t fast_row=cohort.offsets[1];
+            corrupt[fast_row*words]++;
+            const uint32_t canceled[]{0,0,0,0};
+            fails([&] { merge(cohort.retained_mask(canceled,4),corrupt); });
+        }
         const uint32_t full[]{3,3,3,3};
         auto mask = cohort.retained_mask(full, 4);
         auto bad_images = images;
@@ -150,5 +169,6 @@ int main() {
         fails([&] { merge_paged_mtp_cohort_journal(cohort, mask, base.data(), base.size() * 8,
             images.data(), images.size() * 8, layers, experts, base.data(), base.size() * 8); });
     }
-    std::printf("PASS %zu mixed-prefix/cadence journal merges equal independent accepted-row replay; manifest and mapping rejection\n", cases);
+    }
+    std::printf("PASS %zu mixed-profile/prefix/cadence journal merges equal independent accepted-row replay; manifest and mapping rejection\n", cases);
 }

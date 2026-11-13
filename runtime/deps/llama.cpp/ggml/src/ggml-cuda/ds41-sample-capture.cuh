@@ -51,6 +51,7 @@ static __device__ __forceinline__ void ds41_capture_rows_bounded(
     for(int t=0;t<tokens;++t) {
         const auto row=rows[t];
         if(row.valid!=1 || !row.request_hash || !row.slot_generation)continue;
+        if(ds41_sample_row_observed(row)) {
         if(threadIdx.x<used && weights[t*used+threadIdx.x]!=0.f) {
             const int expert=ids[t*used+threadIdx.x];
             if(expert>=0&&expert<experts) {
@@ -84,6 +85,7 @@ static __device__ __forceinline__ void ds41_capture_rows_bounded(
         }
         __syncthreads();
         }
+        } // full-model observations only; fast rows still snapshot every image
         __syncthreads();
         if(prefix_images && first_row+t<prefixes) {
             const size_t words=size_t(2*experts)+sizeof(ds41_sample_tail)/sizeof(uint64_t);

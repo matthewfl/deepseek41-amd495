@@ -3164,6 +3164,14 @@ extern "C" {
     // burst offset of this operator's first input row. Counter-only is invalid.
     GGML_API void ggml_ds41_adaptive_ffn_set_prefix_journals(
         struct ggml_tensor *op,struct ggml_tensor *images,int first_row);
+    // Explicit three-bank operator. Original expert IDs and the full-model
+    // journal stay logical; selected bank IDs exist only in graph-owned scratch.
+    GGML_API struct ggml_tensor *ggml_ds41_profiled_ffn(
+        struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+        struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+        struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,
+        struct ggml_tensor *journal,struct ggml_tensor *identities,
+        struct ggml_tensor *images,int first_row,int total_rows);
     GGML_API void ggml_ds41_adaptive_ffn_set_journal(struct ggml_tensor * op,struct ggml_tensor * counts);
 
     GGML_API struct ggml_tensor * ggml_ds4_moe_fused_combine_shared(

@@ -10028,7 +10028,7 @@ static struct ggml_tensor * ggml_ds41_adaptive_ffn_impl(
         struct ggml_context * ctx, struct ggml_tensor * input,
         struct ggml_tensor * ids, struct ggml_tensor * routing,
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
-        struct ggml_tensor * shared_out, int intermediate, float clamp, bool cohort) {
+        struct ggml_tensor * shared_out, int intermediate, float clamp, bool cohort, int profile_experts) {
     GGML_ASSERT(input && ids && routing && pointers && formats && shared_out);
     GGML_ASSERT(input->type == GGML_TYPE_F32 && ggml_is_contiguous(input));
     GGML_ASSERT(input->ne[0] >= 256 && input->ne[0] <= 8192 && input->ne[0] % 256 == 0);
@@ -10038,7 +10038,8 @@ static struct ggml_tensor * ggml_ds41_adaptive_ffn_impl(
     GGML_ASSERT(routing->type == GGML_TYPE_F32 && ggml_is_contiguous(routing));
     GGML_ASSERT(ggml_nelements(routing) == ggml_nelements(ids));
     GGML_ASSERT(pointers->type == GGML_TYPE_I64 && ggml_is_contiguous(pointers));
-    GGML_ASSERT(pointers->ne[0] >= 1 && pointers->ne[0] <= 4096 && pointers->ne[1] == 6);
+    GGML_ASSERT(pointers->ne[0] >= 1 && pointers->ne[0] <= (profile_experts?12288:4096) && pointers->ne[1] == 6);
+    GGML_ASSERT(!profile_experts || (profile_experts>=1 && profile_experts<=4096 && pointers->ne[0]==3*profile_experts));
     GGML_ASSERT(pointers->ne[2] == 1 && pointers->ne[3] == 1);
     GGML_ASSERT(formats->type == GGML_TYPE_I8 && ggml_is_contiguous(formats));
     GGML_ASSERT(ggml_nelements(formats) == pointers->ne[0]);
@@ -10055,12 +10056,14 @@ static struct ggml_tensor * ggml_ds41_adaptive_ffn_impl(
     result->src[4] = formats;
     // Bounded graph-owned scratch: no allocation/file IO in operator dispatch.
     const int64_t scratch_bytes = ggml_nelements(ids)*(intermediate*40 + input->ne[0]*(input->ne[1] == 1 ? 12 : 16)) + input->ne[0]*8 + 65536;
-    const size_t owned_scratch = cohort ? ggml_ds41_ffn_cohort_scratch_bytes(input->ne[0],intermediate,ids->ne[0],input->ne[1]) : (size_t)scratch_bytes;
+    const size_t owned_scratch = profile_experts ? ggml_ds41_profiled_layout(input->ne[0],intermediate,ids->ne[0],input->ne[1]).bytes :
+        cohort ? ggml_ds41_ffn_cohort_scratch_bytes(input->ne[0],intermediate,ids->ne[0],input->ne[1]) : (size_t)scratch_bytes;
     GGML_ASSERT(owned_scratch);
     result->src[5] = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, (owned_scratch+3)/4);
     result->src[6] = shared_out;
     struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
     ggml_set_op_params(result, &params, sizeof(params));
+    ggml_set_op_params_i32(result,GGML_DS41_FFN_PROFILE_EXPERTS_PARAM,profile_experts);
     return result;
 }
 
@@ -10069,7 +10072,7 @@ struct ggml_tensor * ggml_ds41_adaptive_ffn(
         struct ggml_tensor * ids, struct ggml_tensor * routing,
         struct ggml_tensor * pointers, struct ggml_tensor * formats,
         struct ggml_tensor * shared_out, int intermediate, float clamp) {
-    return ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,false);
+    return ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,false,0);
 }
 
 struct ggml_tensor * ggml_ds41_adaptive_ffn_cohort(
@@ -10088,11 +10091,40 @@ struct ggml_tensor * ggml_ds41_adaptive_ffn_cohort(
     GGML_ASSERT(identities->ne[0]==GGML_DS41_SAMPLE_ROW_WORDS && identities->ne[1]==input->ne[1] && identities->ne[2]==1 && identities->ne[3]==1);
     GGML_ASSERT(all_images && all_images->type==GGML_TYPE_I64 && ggml_is_contiguous(all_images));
     GGML_ASSERT(all_images->ne[0]==ggml_nelements(journal) && all_images->ne[1]==total_rows && all_images->ne[2]==1 && all_images->ne[3]==1);
-    struct ggml_tensor *op=ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,true);
+    struct ggml_tensor *op=ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,true,0);
     op->src[7]=journal;op->src[8]=identities;op->src[9]=all_images;
     ggml_set_op_params_i32(op,2,first_row);
     ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_TAG_PARAM,GGML_DS41_FFN_COHORT_TAG);
     ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_ROWS_PARAM,total_rows);
+    return op;
+}
+
+struct ggml_tensor * ggml_ds41_profiled_ffn(
+        struct ggml_context *ctx,struct ggml_tensor *input,struct ggml_tensor *ids,
+        struct ggml_tensor *routing,struct ggml_tensor *pointers,struct ggml_tensor *formats,
+        struct ggml_tensor *shared_out,int intermediate,float clamp,int experts,
+        struct ggml_tensor *journal,struct ggml_tensor *identities,
+        struct ggml_tensor *images,int first_row,int total_rows) {
+    GGML_ASSERT(ctx && input && ids && routing && pointers && formats && shared_out);
+    GGML_ASSERT(experts>=1 && experts<=4096 && pointers->ne[0]==3*experts);
+    GGML_ASSERT(journal && journal->type==GGML_TYPE_I64 && ggml_is_contiguous(journal));
+    GGML_ASSERT(ggml_nelements(journal)==2*experts || ggml_nelements(journal)==2*experts+5150);
+    GGML_ASSERT(identities && identities->type==GGML_TYPE_I64 && ggml_is_contiguous(identities));
+    GGML_ASSERT(identities->ne[0]==GGML_DS41_SAMPLE_ROW_WORDS && identities->ne[1]==input->ne[1] && identities->ne[2]==1 && identities->ne[3]==1);
+    GGML_ASSERT(images || (!first_row && !total_rows));
+    if(images) {
+        GGML_ASSERT(input->ne[0]==5120 && ids->ne[0]==6 && ggml_nelements(journal)==2*experts+5150);
+        GGML_ASSERT(total_rows>=1 && total_rows<=12 && first_row>=0 && first_row+input->ne[1]<=total_rows);
+        GGML_ASSERT(images->type==GGML_TYPE_I64 && ggml_is_contiguous(images));
+        GGML_ASSERT(images->ne[0]==ggml_nelements(journal) && images->ne[1]==total_rows && images->ne[2]==1 && images->ne[3]==1);
+    }
+    struct ggml_tensor *op=ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,images!=NULL,experts);
+    op->src[7]=journal;op->src[8]=identities;op->src[9]=images;
+    if(images) {
+        ggml_set_op_params_i32(op,2,first_row);
+        ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_TAG_PARAM,GGML_DS41_FFN_COHORT_TAG);
+        ggml_set_op_params_i32(op,GGML_DS41_FFN_COHORT_ROWS_PARAM,total_rows);
+    }
     return op;
 }
 

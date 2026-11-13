@@ -76,7 +76,11 @@ proposals do not automatically improve committed-token throughput.
   Eight small random-weight GPU cases passed against independent per-route
   execution (12.60 seconds), including all three profiles, up to 72 routes,
   shared/expanded inputs, invalid profiles, padded rows and scratch guards.
-  This entrypoint is not yet wired into serving graph operators.
+  The numerical entrypoint is now available through an explicit profiled graph
+  operator with graph-owned mapped-ID scratch. Model-free GPU checks execute
+  that actual operator for one-, three- and five-token batches, compare outputs
+  with independent route calls, and check that only full rows update promotion
+  counters. The production engine still has not selected this operator.
 - RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
@@ -189,3 +193,50 @@ journal's logical expert IDs, exclude fast observations from native promotion
 statistics, and carry fast demand to asynchronous compact preparation. Keep
 aliases disabled until bulk prefill, verification, continuation and concurrent
 HTTP requests all execute their selected policy and pass qualification.
+
+## Graph operator and observation isolation checkpoint
+
+`ggml_ds41_profiled_ffn` uses the existing adaptive FFN operation with an explicit
+logical expert count, three-bank descriptors, and required row identities. The
+ordinary operator retains its existing grouped kernels. A shared C/C++ layout
+function sizes the expanded inputs, route contributions and selected-ID scratch;
+CPU graph-sizing checks cover ordinary batches and 8/12-row cohort shapes.
+`AdaptiveFfnGraphBindings` can construct this explicit profile-aware operator.
+Production graph selection, bulk prefill and engine admission are still pending.
+
+The full-model observation helper now excludes compact profiles from both usage
+counters and calibration samples. Valid compact rows still write cumulative
+speculative journal images, unchanged from the previous row. The cohort merger
+requires those images to be byte-identical, even when a row is rejected, and
+merges only retained full-model observations. This does not yet provide compact
+preparation-demand accounting; that must be independent of full-model promotion
+policy. Padded controls leave both the journal and their optional image slots
+untouched, preserving the existing contract.
+
+Qualification:
+
+- All 128 CPU checks passed in 56.09 seconds. The cohort merger checks 3,072
+  combinations of full/mixed/all-fast traffic, sampling cadence and independent
+  accepted prefixes, including corrupted fast-row rejection.
+- The actual profiled graph FFN fixture passed in 13.01 seconds. It covers the
+  previously qualified eight numerical cases and additionally executes graph
+  dispatch, shared-output combination and logical promotion counters for small
+  ordinary batches.
+- The GPU journal fixture passed 12 configurations (four profile/padding mixes
+  and three sampling cadences), each with two captured-graph replays and guarded
+  image buffers, in 0.13 seconds. It verifies every valid cumulative image and
+  confirms that all-fast work leaves the complete full-model journal unchanged.
+- The combined GPU qualification took 13.14 seconds. Receipts are
+  `profiled-op-final-gpu-tests.log`, `profiled-op-gpu-detail.log`,
+  `profiled-op-cpu-tests.log` and `profiled-op-sizing-tests.log` under
+  `state/qualification/fast-serving/`. The earlier failed run used an older
+  journal-fixture binary before its rebuild finished; it is retained separately
+  in `profiled-op-gpu-tests.log` and is superseded by the final qualified run.
+
+Before enabling aliases, also connect profile descriptor addresses to the
+runtime's baseline-demand provider and validate payload leases during emergency
+baseline reclamation. Its current lookup recognizes the original full table;
+production must not silently treat a bank table as a nonexpert matrix. Complete
+bulk-prefill policy propagation, independent fast-demand accounting, asynchronous
+IQ1 publication, mixed-profile serving and cache/continuation qualification,
+then measure end-to-end throughput and basic summarization quality.
