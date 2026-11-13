@@ -69,13 +69,14 @@ CompactProjection encode(const NativeProjection &source, int type,
         throw std::invalid_argument("empty calibration information");
     CompactProjection out{type, source.rows, source.cols, resource};
     const auto bytes = out.row_bytes();
-    // ggml's IQ2 lookup initialization is process-global; do it once before
-    // row cancellation points. Never ggml_quantize_free while server lives.
-    static std::once_flag initialized;
-    std::call_once(initialized, [] {
-        ggml_quantize_init(GGML_TYPE_IQ2_XXS);
-        ggml_quantize_init(GGML_TYPE_IQ1_S);
-    });
+    // Initialize only the requested codec: preparing ordinary IQ2/Q2 experts
+    // must not pay for the optional IQ1 lookup table. Initialization is global;
+    // never ggml_quantize_free while the server lives.
+    static std::once_flag iq2_initialized, iq1_initialized;
+    if (type == GGML_TYPE_IQ2_XXS)
+        std::call_once(iq2_initialized, [] { ggml_quantize_init(GGML_TYPE_IQ2_XXS); });
+    if (type == GGML_TYPE_IQ1_S)
+        std::call_once(iq1_initialized, [] { ggml_quantize_init(GGML_TYPE_IQ1_S); });
     out.payload.resize(source.rows * bytes);
     std::vector<float> row(source.cols);
     for (size_t r = 0; r < source.rows; ++r) {
