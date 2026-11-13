@@ -35,6 +35,14 @@ inline bool ds41_stager_yield_to_gathered(bool bulk_pending, bool decode_due,
     return bulk_pending && !packed_cohort_active &&
         (ready_prompt_tail || (decode_due && has_decoders));
 }
+struct Ds41WorkspaceDemand {
+    uint32_t history = 128;
+    bool images = false;
+    void include(uint32_t required, bool image) {
+        history = std::max(history, required);
+        images = images || image;
+    }
+};
 // Preferred growth amortizes allocation work; it must not make a request
 // depend on spare memory for tokens that were never requested.
 inline std::vector<uint32_t> ds41_workspace_history_candidates(

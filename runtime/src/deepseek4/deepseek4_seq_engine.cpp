@@ -879,6 +879,21 @@ DeepSeek4PagedTargetCapturePlan DeepSeek4SeqEngine::paged_target_capture_plan() 
         throw std::invalid_argument("draft feature window exceeds retained target SWA");
     return {b_.spec_drafter_->capture_layer_ids, size_t(window)};
 }
+Ds41WorkspaceDemand DeepSeek4SeqEngine::workspace_demand() const {
+    Ds41WorkspaceDemand demand;
+    for (int slot=0; slot<slots_.slot_count(); ++slot) {
+        if (!slots_.is_active(slot)) continue;
+        demand.include(uint32_t(std::min<int64_t>(int64_t(slots_.slot(slot).cur_pos)+16,
+                                                 b_.cfg_.max_ctx)), false);
+    }
+    for (const auto &pending : pending_images_) {
+        if (!slots_.is_active(pending.slot) || !pending.staged.error.empty()) continue;
+        demand.include(uint32_t(pending.staged.prefix+1),
+                       bool(pending.staged.images) && !pending.staged.finished());
+    }
+    return demand;
+}
+
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
     if(advance_adaptive_cohort())return;
@@ -891,8 +906,8 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
-        if (!b_.ensure_workspace_history(uint32_t(pending->staged.prefix + 1),
-                                        bool(pending->staged.images), true)) return;
+        const auto demand = workspace_demand();
+        if (!b_.ensure_workspace_history(demand.history, demand.images, true)) return;
         std::string error;
         const auto capture = paged_target_capture_plan();
         if (!capture.layer_ids.empty()) {
@@ -1190,7 +1205,9 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             required = std::max(required, uint32_t(std::min(slots_.slot(slice.slot).cur_pos + slice.max_tokens,
                                                            b_.cfg_.max_ctx)));
         }
-        if (!b_.ensure_workspace_history(required)) {
+        auto demand = workspace_demand();
+        demand.include(required, false);
+        if (!b_.ensure_workspace_history(demand.history, demand.images)) {
             result.awaiting_owned_work = true;
             for (const auto &input : inputs) {
                 DecodeOutput output; output.slot = input.slot; output.deferred = true;

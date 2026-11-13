@@ -37,11 +37,13 @@ struct LinuxPressureDecision {
     bool reserve_only = false;
 };
 
-// Idle KV is optional resident state. Spill on fresh physical/PSI pressure,
-// not merely because a future execution reservation reduced expert headroom.
+// Idle KV is optional resident state. A future reservation alone must not
+// churn it. Once live inference is trying to materialize that reservation,
+// cold checkpoints may yield room so admission cannot deadlock behind them.
 inline bool pressure_requires_idle_cache_spill(const LinuxPressureDecision &decision,
-                                              bool valid,uint64_t age_ms) noexcept {
-    return valid&&age_ms<=2000&&!decision.reserve_only&&
+                                              bool valid,uint64_t age_ms,
+                                              bool materializing_workspace=false) noexcept {
+    return valid&&age_ms<=2000&&(!decision.reserve_only||materializing_workspace)&&
         (decision.reason==PressureReason::moderate||decision.reason==PressureReason::severe);
 }
 

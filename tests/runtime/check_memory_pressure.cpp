@@ -37,6 +37,11 @@ int main() {
     auto pressure = policy.decide(sample, now);
     assert(pressure.pause_promotions && !pressure.severe && !pressure.optional_headroom);
     assert(pressure.reserve_only&&!pressure_requires_idle_cache_spill(pressure,true,0));
+    // A future promise alone must not churn KV. But a live transition that
+    // cannot materialize is real demand and may reclaim cold checkpoints.
+    assert(pressure_requires_idle_cache_spill(pressure,true,0,true));
+    assert(!pressure_requires_idle_cache_spill(pressure,false,0,true));
+    assert(!pressure_requires_idle_cache_spill(pressure,true,2001,true));
     allowance = expert_memory_allowance(4*GiB, pressure);
     assert(allowance.reclaim == GiB/2 && allowance.limit == 7*GiB/2);
     sample.cgroup_headroom = 6*GiB;

@@ -5,6 +5,7 @@
 #include "common/concurrency/seq_slot_manager.h"
 #include "deepseek4_internal.h"
 #include "adaptive_paged_activity.h"
+#include "adaptive_prefill_policy.h"
 #include "deepseek4_paged_target_features.h"
 #include "paged_target_feature_layout.h"
 
@@ -52,6 +53,9 @@ public:
                        int max_ctx, uint32_t table_stride);
     ~DeepSeek4SeqEngine() override;
 
+    // Rebuilt from all live slots: one caller cannot lower shared admission
+    // demand, while cancellation naturally removes the retired request.
+    Ds41WorkspaceDemand workspace_demand() const;
     bool has_active_requests() const;
     int slot_count() const override { return slots_.slot_count(); }
     int max_context() const override { return slots_.max_context(); }

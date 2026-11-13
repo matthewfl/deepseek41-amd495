@@ -6059,7 +6059,8 @@ bool DeepSeek4Backend::idle_cache_under_memory_pressure() const {
     if(!registry)return false;
     const auto snapshot=registry->maintenance_snapshot();
     return pressure_requires_idle_cache_spill(snapshot.memory_decision,
-        snapshot.memory_sample_valid,snapshot.memory_sample_age_ms);
+        snapshot.memory_sample_valid,snapshot.memory_sample_age_ms,
+        workspace_growth_active_);
 #else
     return false;
 #endif

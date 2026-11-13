@@ -17,6 +17,20 @@ int main() {
     assert(ds41_workspace_retry_history(133738,262144,128,2000)==139264);
     assert(ds41_workspace_retry_history(133738,139264,128,2000)==0);
     assert(ds41_workspace_retry_history(262144,262144,128,2000)==0);
+    // All calls into a shared workspace transition must carry the complete
+    // live demand, not the current scheduler slice's shorter decoder alone.
+    Ds41WorkspaceDemand demand;
+    demand.include(132781, false);
+    demand.include(42378, false);
+    assert(demand.history == 132781);
+    assert(ds41_workspace_retry_history(demand.history,139264,128,2000)==0);
+    demand.include(141000, true);
+    demand.include(1000, false);
+    assert(demand.history==141000 && demand.images);
+    // Rebuild each scheduler slice so cancellation drops obsolete demand.
+    demand = {};
+    demand.include(42378,false);
+    assert(demand.history==42378 && !demand.images);
     std::mt19937 rng(20261113);
     for (int i=0;i<10000;++i) {
         uint32_t maximum=128+rng()%460673;
