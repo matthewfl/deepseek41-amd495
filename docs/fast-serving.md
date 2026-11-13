@@ -762,3 +762,23 @@ and client receipts are under `state/qualification/fast-serving/`: `runtime.log`
 begin, `http-qualification.json`. The build manifest records the running binary
 hash. No real-model quality, throughput, public deployment or goal-completion
 claim is made yet. No completion notification has been sent.
+
+### IQ1 bootstrap capacity correction (2026-11-13)
+
+The first real HTTP qualification completed all three aliases, continuations,
+and concurrent requests, with five summary facts correct for each alias.
+However, Fast1 published zero IQ1 experts: optional native overlays left less
+room than the source/output/scratch preparation peak. These results therefore
+measure IQ2 fallback, not successful IQ1 serving, and are preserved separately
+in `state/qualification/fast-serving/http-qualification-fallback-only.json`.
+
+IQ1 preparation now requests reclamation even before its first cached version.
+The owner retires a cold optional native overlay, retaining resident IQ2, and
+waits for physical retirement credit before considering another victim. Native
+promotion scheduling reserves one preparation peak while fast work is pending.
+No fast routing evidence enters full-model promotion or calibration statistics.
+
+The GPU worker regression passes with an initially native-filled budget, and
+checks IQ1 publication, resident fallback availability, and unchanged full
+load/publication counters. Existing exact codec bytes, cancellation and leased
+retirement checks also pass. Real-model verification remains outstanding.

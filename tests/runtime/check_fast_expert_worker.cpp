@@ -135,6 +135,40 @@ int main() {
                metrics.cached==fast.cached && metrics.cached_bytes==fast.cached_bytes);
         registry.shutdown_maintenance();
     }
+    // First IQ1 preparation must reclaim optional native overlays while the
+    // resident IQ2 fallback stays immediately usable.
+    {
+        auto owner=std::make_shared<Registry>(D,H,E,
+            Storage::charged_size(source_sizes)+packed_charge+
+            Storage::charged_size(std::array<size_t,1>{part}),
+            [&](int,int,Budget &budget) {
+                return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
+                    std::memset(out,p<3?0x21:121,bytes);
+                });
+            },0,false,true);
+        auto &registry=*owner;
+        ok(hipMemset(formats,16,E));
+        ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));
+        registry.bind_layer(0,table,formats,pointers);
+        auto tick=[&]{registry.before_graph(stream);registry.after_graph(stream);ok(hipStreamSynchronize(stream));};
+        auto codec=[&](int bank,int expert) {
+            const auto view=registry.profile_descriptor_view(0);uint8_t value;
+            ok(hipMemcpy(&value,static_cast<const uint8_t*>(view.formats)+bank*E+expert,1,hipMemcpyDeviceToHost));
+            return value;
+        };
+        tick();
+        registry.request_upgrade(0,0);
+        await([&]{tick();return codec(0,0)==4;});
+        const auto published=registry.stats().published;
+        const auto loaded=registry.stats().loaded_bytes;
+        assert(registry.fast_stats().cached==0);
+        assert(registry.request_fast_expert(0,1));
+        await([&]{tick();assert(codec(2,0)==16 && codec(2,1)==16);return codec(1,1)==1;});
+        assert(codec(0,0)==16 && codec(0,1)==16);
+        assert(registry.stats().published==published && registry.stats().loaded_bytes==loaded);
+        assert(registry.fast_stats().published==1 && registry.fast_stats().failures==0);
+        registry.shutdown_maintenance();
+    }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
     std::puts("PASS asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
 }

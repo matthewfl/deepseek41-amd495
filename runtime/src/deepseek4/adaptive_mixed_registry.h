@@ -355,6 +355,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         const auto retry=fast_retry_until_.find(fast_requests_.front());
         return retry==fast_retry_until_.end() || retry->second<=std::chrono::steady_clock::now();
     }
+    size_t fast_preparation_bytes() const;
     bool process_fast_worker();
     size_t maintain_fast_experts(size_t reclaim=0);
     bool publish_fast_version(const Key &,Version,bool evict=false);

@@ -43,6 +43,12 @@ std::shared_ptr<const void> AdaptiveMixedRegistry::ready_fast_expert_owner(int l
     return found==fast_versions_.end()?std::shared_ptr<const void>{}:found->second.version.storage;
 }
 
+size_t AdaptiveMixedRegistry::fast_preparation_bytes() const {
+    const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
+    return version_bytes_+Storage::charged_size(std::array<size_t,3>{part,part,part})+
+        Storage::charged_size(std::array<size_t,1>{part});
+}
+
 bool AdaptiveMixedRegistry::process_fast_worker() {
     Key key{};
     {
@@ -61,9 +67,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
     try {
         // Warm process-global CPU lookup tables before claiming the physical
         // load fence. Main inference/MTP admission never waits for codec setup.
-        const size_t minimum_part=size_t(dim_)*inter_/256*sizeof(block_iq1_s);
-        const size_t minimum_peak=version_bytes_+Storage::charged_size(std::array<size_t,3>{minimum_part,minimum_part,minimum_part})+
-            Storage::charged_size(std::array<size_t,1>{minimum_part});
+        const size_t minimum_peak=fast_preparation_bytes();
         if(hot_cap_.load()<minimum_peak)throw CapacityDeferred("IQ1 source and scratch cannot fit the current cap");
         ggml_quantize_init(GGML_TYPE_IQ1_S);
         quantization::checkpoint(alive);
@@ -85,9 +89,10 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             const auto stats=budget_.stats();
             if(stats[0]>stats[1] || peak>stats[1]-stats[0]) {
                 const size_t free=stats[0]<stats[1]?stats[1]-stats[0]:0;
-                if(!fast_versions_.empty())fast_capacity_need_=std::max(fast_capacity_need_,peak-free);
+                fast_capacity_need_=std::max(fast_capacity_need_,peak-free);
                 throw CapacityDeferred("IQ1 source and scratch exceed available payload capacity");
             }
+            fast_capacity_need_=0;
             fast_loading_.store(true);
         }
         quantization::checkpoint(alive);
@@ -227,7 +232,28 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
             if(!publish_fast_version(cold->first,{},true))break;
             retired+=bytes;
         }
-        fast_capacity_need_=priority || fast_versions_.empty() || retired>=fast_need?0:fast_need-retired;
+        // First preparation must also work when native overlays fill the
+        // optional cache. Retire one cold overlay at a time, keeping resident
+        // IQ2 available. Wait for leases/retirement before selecting another.
+        const size_t physical=budget_.stats()[0];
+        if(!priority && retired<fast_need && pending_demotions_.empty() &&
+           outstanding_.empty() && !pending_reserved_ &&
+           physical<=active_owned_bytes_+fallback_hidden_bytes_+
+                     global_quality_retained_bytes_+fast_cached_bytes_) {
+            Key victim{-1,-1};double score=0;
+            for(const auto &key:active_hot_keys_) {
+                const auto &layer=*layers_.at(key.layer);
+                if(layer.active[key.expert].format!=4)continue;
+                const double candidate=promotion_score_locked(key);
+                if(victim.layer<0 || candidate<score || (candidate==score && key<victim)) {
+                    victim=key;score=candidate;
+                }
+            }
+            if(victim.layer>=0)pending_demotions_.insert(victim);
+        }
+        // Only an actual successful admission clears the deficit: descriptor
+        // retirement alone does not mean physical payload credit was refunded.
+        if(priority)fast_capacity_need_=0;
         wake_.notify_one();return retired;
     }
     for(int published=0;published<2 && !fast_ready_.empty();++published) {

@@ -220,18 +220,19 @@ void AdaptiveMixedRegistry::schedule_wanted() {
             wanted_.erase(candidate.first);
             continue;
         }
-        size_t reserved = 0, outstanding = 0, compact_reserved = 0;
+        size_t reserved = 0, outstanding = 0, compact_reserved = 0, fast_reserved = 0;
         {
             std::lock_guard<std::mutex> lock(mutex_);
             reserved = pending_reserved_;
             compact_reserved = compact_capacity_.bytes;
             outstanding = outstanding_.size();
+            if(!fast_outstanding_.empty())fast_reserved=fast_preparation_bytes();
         }
         const auto physical = budget_.stats()[0];
-        if (physical + reserved + compact_reserved + version_bytes_ > hot_cap_) {
+        if (physical + reserved + compact_reserved + fast_reserved + version_bytes_ > hot_cap_) {
             // A ready/retryable compact proposal owns priority over speculative
             // native promotions. Its dedicated owner policy handles displacement.
-            if (compact_reserved)
+            if (compact_reserved || fast_reserved)
                 break;
             // Pending loads/READY versions and retired generations already own
             // future capacity. Never demote additional hot experts to pay twice
