@@ -112,6 +112,7 @@ struct DeepSeek4PrefillCohortOwnerRequest {
     int members = 4, member_rows = 512;
     // Metadata diagnostic only; always returns incomplete and cannot admit execution.
     bool diagnostic_endpoints_only = false;
+    bool profiled_experts = false;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
 
 };
@@ -140,7 +141,8 @@ struct DeepSeek4PackedPrefillPhaseEstimate : DeepSeek4PrefillPhaseEstimate {
     size_t metadata_classes = 0, topology_cases = 0;
 };
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-    const DeepSeek4Weights &, ggml_backend_buffer_type_t, int maximum_member_rows = 512, bool diagnostic_endpoints_only = false);
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t, int maximum_member_rows = 512, bool diagnostic_endpoints_only = false,
+    bool profiled_experts = false);
 DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillCohortOwnerRequest &);

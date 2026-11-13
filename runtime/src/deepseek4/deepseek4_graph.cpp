@@ -13300,7 +13300,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
 // storage are external admitted owners; a descriptor token is NOT a runtime
 // version lease and cannot authorize numerical execution.
 DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
-        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft, int maximum_member_rows, bool diagnostic_endpoints_only) {
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft, int maximum_member_rows,
+        bool diagnostic_endpoints_only,bool profiled_experts) {
     if((maximum_member_rows!=512 && maximum_member_rows!=1024 && maximum_member_rows!=2048 && !(diagnostic_endpoints_only && maximum_member_rows==4096))||!buft||w.n_layer!=40||w.n_expert!=384||w.n_embd!=5120||w.n_hc!=4||w.n_hash_layer)
         throw std::invalid_argument("unsupported packed prefill metadata family");
     DeepSeek4PackedPrefillPhaseEstimate peak;
@@ -13321,7 +13322,7 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
     auto *journals=ggml_new_tensor_2d(descriptors.get(),GGML_TYPE_I64,stride*w.n_layer,4);
     auto descriptor_owner=std::make_shared<int>(0);
     std::unordered_map<std::string,int> classes;
-    const auto measure=[&](int layer,int member_rows,int members,bool schema) {
+    const auto measure_policy=[&](int layer,int member_rows,int members,bool schema,bool banked) {
 
         const size_t meta=adaptive_prefill_packed_metadata_bytes;
         std::unique_ptr<ggml_context,decltype(&quality_ggml_free)> ctx(
@@ -13339,13 +13340,18 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
                 size_t(i*w.n_layer)*size_t(stride)*sizeof(int64_t));
             seg.request_hash=uint64_t(i+1);seg.first_position=131072-maximum_member_rows;
             seg.owner=descriptor_owner;
+            // Include an IQ1-capable member for every banked shape. The
+            // workspace layout is independent of the segment policy values;
+            // larger cohorts also exercise full and IQ2 capture bindings.
+            if(banked)seg.serving_profile=ServingProfile(i?i%3:1);
         }
         const auto packed=deepseek4_define_packed_prefill_ffn(ctx.get(),graph,w,layer,
             segments,size_t(members),descriptor_owner);
         if(!packed.producer||packed.count!=size_t(members))throw std::runtime_error("incomplete packed FFN graph");
         std::vector<ggml_tensor*> external;
         for(auto*c:{w.ctx,w.routing_ctx,w.adaptive_ctx,descriptors.get()})add_context(c,external);
-        for(const auto &L:w.layers)for(auto*t:{L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage})
+        for(const auto &L:w.layers)for(auto*t:{L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage,
+                L.adaptive_profile_pointers,L.adaptive_profile_formats})
             if(t)external.push_back(t);
         size_t arena=0;auto *alloc=ggml_gallocr_new(buft);if(!alloc)throw std::bad_alloc();
         ggml_gallocr_reserve_n_size_external(alloc,graph,nullptr,nullptr,external.data(),external.size(),&arena);
@@ -13384,7 +13390,8 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
             const auto &L=w.layers[size_t(layer)];
             for(auto*t:{L.ffn_norm,L.ffn_gate_inp,L.ffn_exp_probs_b,L.ffn_gate_shexp,
                         L.ffn_up_shexp,L.ffn_down_shexp,L.native_selection_bias,L.protected_mask,
-                        L.adaptive_expert_pointers,L.adaptive_expert_formats})visit(t);
+                        L.adaptive_expert_pointers,L.adaptive_expert_formats,
+                        L.adaptive_profile_pointers,L.adaptive_profile_formats})visit(t);
             const auto append=[&](const void*p,size_t n){key.append(static_cast<const char*>(p),n);};
             const auto scalar=[&](auto value){append(&value,sizeof(value));};
             scalar(tensors.size());
@@ -13401,6 +13408,17 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
             }
             scalar(ggml_graph_n_nodes(graph));
             for(int i=0;i<ggml_graph_n_nodes(graph);++i)scalar(ids.at(ggml_graph_node(graph,i)));
+        }
+        return key;
+    };
+    const auto measure=[&](int layer,int rows,int members,bool schema) {
+        auto key=measure_policy(layer,rows,members,schema,false);
+        if(profiled_experts) {
+            auto banked=measure_policy(layer,rows,members,schema,true);
+            if(schema) {
+                const uint64_t length=banked.size();
+                key.append(reinterpret_cast<const char*>(&length),sizeof(length));key+=banked;
+            }
         }
         return key;
     };
@@ -13437,6 +13455,7 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     member.max_context = request.history_ceiling;
     member.maximum_chunk_rows = request.member_rows;
     member.backend_capabilities = request.backend_capabilities;
+    member.profiled_experts=request.profiled_experts;
     const auto one = deepseek4_size_prefill_owner_envelope(w, buft, member);
     const long page_query = ::sysconf(_SC_PAGESIZE);
     if (page_query <= 0) throw std::runtime_error("unknown cohort owner page size");
@@ -13462,7 +13481,8 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     out.serial_attention_arena=one.attention_arena_bytes;
     out.ordinary_ffn_arena=one.ordinary_ffn_arena_bytes;
     out.engram_phase_bound=one.engram_only_bytes;
-    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows,request.diagnostic_endpoints_only);
+    const auto packed=deepseek4_size_packed_prefill_ffn(w,buft,request.member_rows,request.diagnostic_endpoints_only,
+        request.profiled_experts);
     out.packed_ffn=page(packed.all_temporaries_bytes);
     out.canonical_phase_arena_bytes=page(std::max({one.attention_arena_bytes,packed.arena_bytes,one.ordinary_ffn_arena_bytes,one.engram_only_bytes}));
     out.packed_ffn_arena=page(packed.arena_bytes);out.packed_ffn_nodes=packed.graph_nodes;

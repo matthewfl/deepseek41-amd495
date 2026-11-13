@@ -653,3 +653,35 @@ Packed-cohort prefill sizing still requires a profile-aware union. Background
 compact-demand submission and real-model HTTP/quality/throughput qualification
 also remain; these partial memory-sizing checks do not establish those gates.
 Public aliases remain disabled.
+
+## Packed-cohort startup workspace union
+
+Packed-prefill sizing now measures ordinary and profile-banked producers for
+every existing admitted row/member case. Metadata class deduplication compares
+the combined pair of schemas, preserving the existing limit on model binding
+classes. Each measurement contributes to the same peak reservation; it does not
+sum mutually exclusive graph arenas. Banked measurements include an IQ1-capable
+member, and larger cohorts include the full and IQ2 capture bindings. Profile
+values change dispatch/capture behavior but not the banked scratch layout.
+
+The cohort owner request propagates this requirement to both member sizing and
+the packed producer. Startup selects it from the prepared-model facts alongside
+ordinary verification and single-prefill sizing. Existing diagnostic endpoint
+mode remains diagnostic; it cannot substitute for production's exhaustive
+row-width family.
+
+Two CPU checks passed in 0.93 seconds. A header-only 40-layer/384-expert model
+checks the endpoint union, extra temporary bytes, unchanged metadata class count
+and doubled ordinary/banked topology measurements. A separate packed graph
+check verifies equal workspace bytes and graph node counts for full-only,
+all-Fast1, all-Fast2 and mixed banked policies. No expert payload is allocated in
+these tests. The mixed/all-fast native engine regression passed in 3.43 seconds.
+Receipts are `state/qualification/fast-serving/packed-profile-workspace-cpu-tests.log`,
+`packed-profile-workspace-gpu-tests.log` and `packed-profile-workspace-build.log`.
+The native server built; the live full service was restarted on its existing
+build.
+
+Real prepared-model startup still needs qualification with the new receipts.
+Fast1 routing must be connected to background compact demand, followed by
+HTTP continuation/concurrency and real-model quality/throughput checks. Public
+aliases remain disabled pending those steps.

@@ -264,6 +264,7 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
             if(!v||std::strcmp(v,"1"))throw std::invalid_argument(std::string("cohort policy requires ")+key+"=1");
         }
         DeepSeek4PrefillCohortOwnerRequest request;
+        request.profiled_experts=facts.profiled_experts;
         request.member_rows=member_rows;
         request.backend_capabilities=facts.backend_capabilities;
         const auto cohort=deepseek4_size_prefill_cohort_owners(w,buft,request);

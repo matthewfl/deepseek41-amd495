@@ -41,5 +41,17 @@ int main() {
     try {(void)define_packed_prefill_ffn_graph(ctx,graph,prepared,3,banks,formats,256,10.f,owner);}
     catch(const std::invalid_argument &){rejected=true;}
     assert(rejected);
+    // Policy values change kernels/capture behavior, not banked workspace
+    // ownership. Verify full-only, all-fast and mixed packed shapes.
+    const auto bytes=ggml_nbytes(result.producer->src[5]);
+    for(const auto policies:{std::array<int,3>{0,0,0},std::array<int,3>{1,1,1},
+                             std::array<int,3>{2,2,2},std::array<int,3>{2,0,1}}) {
+        for(int i=0;i<3;++i)prepared[i].segment.serving_profile=ServingProfile(policies[i]);
+        auto *other_graph=ggml_new_graph(ctx);
+        const auto other=define_packed_prefill_ffn_graph(ctx,other_graph,prepared,3,banks,formats,
+            256,10.f,owner,nullptr,nullptr,experts);
+        assert(ggml_nbytes(other.producer->src[5])==bytes);
+        assert(ggml_graph_n_nodes(other_graph)==ggml_graph_n_nodes(graph));
+    }
     ggml_free(ctx);
 }

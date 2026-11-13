@@ -129,6 +129,25 @@ static void check_fast_prefill_graph_metadata() {
         assert(combined.attention.arena_bytes==ordinary.attention.arena_bytes);
         free_deepseek4_cache(cache);ggml_backend_free(backend);
     }
+    {
+        // Header-only production geometry: no expert weights are allocated.
+        DeepSeek4Weights packed;ds41_fixture::initialize_random_target_metadata(packed,1);
+        packed.n_layer=40;packed.n_expert=384;
+        auto layer=packed.layers[0];
+        layer.ffn_gate_inp=ggml_new_tensor_2d(packed.ctx,GGML_TYPE_Q8_0,5120,384);
+        layer.adaptive_expert_pointers=ggml_new_tensor_2d(packed.ctx,GGML_TYPE_I64,384,6);
+        layer.adaptive_expert_formats=ggml_new_tensor_1d(packed.ctx,GGML_TYPE_I8,384);
+        layer.adaptive_profile_pointers=ggml_new_tensor_2d(packed.ctx,GGML_TYPE_I64,1152,6);
+        layer.adaptive_profile_formats=ggml_new_tensor_1d(packed.ctx,GGML_TYPE_I8,1152);
+        packed.layers.assign(40,layer);
+        const auto ordinary=deepseek4_size_packed_prefill_ffn(packed,ggml_backend_cpu_buffer_type(),512,true,false);
+        const auto combined=deepseek4_size_packed_prefill_ffn(packed,ggml_backend_cpu_buffer_type(),512,true,true);
+        assert(combined.arena_bytes>=ordinary.arena_bytes);
+        assert(combined.all_temporaries_bytes>ordinary.all_temporaries_bytes);
+        assert(combined.topology_cases==2*ordinary.topology_cases);
+        assert(combined.metadata_classes==ordinary.metadata_classes);
+        ggml_free(packed.ctx);packed.ctx=nullptr;
+    }
     auto *banks=L.adaptive_profile_pointers;L.adaptive_profile_pointers=nullptr;
     DeepSeek4CachedDecodeFfnGraph missing;bool rejected=false;
     try {(void)ds4_define_prefill_ffn(missing,w,L,0,6,false,journal,nullptr,nullptr,false,ServingProfile::fast_2bit);}
