@@ -81,6 +81,12 @@ proposals do not automatically improve committed-token throughput.
   that actual operator for one-, three- and five-token batches, compare outputs
   with independent route calls, and check that only full rows update promotion
   counters. The production engine still has not selected this operator.
+- Bulk FFN now has an explicit IQ1 capability using the existing MMB IQ1_S
+  decoder and WMMA tiles. Gate/up and down dispatch select IQ1 versus IQ2/Q2
+  by descriptor format. Compact-only dispatch skips native input quantization
+  and native FP4 kernels; tests require equal compact outputs with and without
+  those native launches. Ordinary serving retains its existing policy. This
+  qualifies bulk arithmetic, not request-level profile selection.
 - RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
@@ -267,3 +273,42 @@ warning (`profile-demand-incremental-final-check.log`). Serialize subsequent
 builds with `flock build/fast-server/.build.lock` and wait for the current build
 handle to finish before starting tests or another build. The live full service
 was restarted using its existing build after the short GPU test.
+
+## Compact bulk-kernel checkpoint
+
+The existing MMB implementation already contains a generic IQ1_S decoder. Bulk
+execution now reuses that decoder for gate/up and down projections, rather than
+introducing a new weight format or token-wise GEMV prefill fallback. An internal
+operator policy admits ready IQ1 descriptors and optionally guarantees that all
+selected experts are compact, allowing native FP8/FP4 work to be omitted.
+Activations retain the bulk path's existing BF16 boundaries. Full serving's
+policy defaults to zero and retains the established launches.
+
+The differential fixture compares against separate existing per-token kernels
+using the same packed weights. It covers all-IQ1, all-IQ2 and mixed IQ1/IQ2
+experts, both compact-only and mixed-capable dispatch, and short routing tails.
+Results from the compact-only and mixed-capable policies must compare equal.
+Unknown policy bits are rejected by support validation; a codec not admitted by
+the selected policy produces visible NaNs instead of consuming stale scratch.
+The largest observed numerical NMSE against the per-token reference was
+0.000314, within the existing 0.002 bulk-arithmetic screen. This measures
+implementation arithmetic, not quantization quality against official weights.
+
+Qualification passed:
+
+- Existing bulk FP4/IQ2 regression: 0.34 seconds.
+- IQ1/IQ2 bulk, 128 tokens: 8.16 seconds, including codec setup and reference work.
+- IQ1/IQ2 bulk, seven-token tails: 8.36 seconds.
+- CPU bulk-layout/default-policy check: passed.
+
+Receipts under `state/qualification/fast-serving/` are
+`bulk-compact-policy-gpu-tests.log`, `bulk-compact-policy-detail.log`,
+`bulk-policy-cpu-tests.log` and `bulk-compact-policy-build.log`. A subsequent
+serialized dry run reported no build work. The live service was restarted with
+its existing build after GPU qualification.
+
+These kernels still need per-request bank selection in staged/packed prefill,
+profile-aware snapshot ownership and promotion-journal isolation at chunk
+commit. Background IQ1 preparation/publication and native admission/HTTP
+qualification are also unfinished. The aliases remain unavailable, and no
+end-to-end throughput improvement is claimed from these small fixtures.

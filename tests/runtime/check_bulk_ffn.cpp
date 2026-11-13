@@ -30,6 +30,8 @@ int main() {
     auto *shared = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 256, 64);
     auto *output = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, 256, 10.f);
     assert(output->op == GGML_OP_DS41_BULK_FFN && ggml_are_same_shape(input, output));
+    assert(output->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==0);
+    static_assert((GGML_DS41_BULK_ALLOW_IQ1|GGML_DS41_BULK_COMPACT_ONLY)==3);
     assert(output->src[3] == pointers && output->src[4] == formats);
     const auto layout = ggml_ds41_bulk_layout(256, 256, 6, 64, 8);
     assert(ggml_nbytes(output->src[5]) == layout.bytes);

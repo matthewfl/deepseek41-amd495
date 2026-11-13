@@ -5,6 +5,8 @@
 #include "ggml-backend.h"
 #include "ggml-cuda.h"
 #include "ggml-ds41-bulk.h"
+#include "ggml-quants.h"
+#include "ggml-cuda/ds41-sample-layout.h"
 #include <hip/hip_runtime.h>
 #include <cassert>
 #include <chrono>
@@ -16,9 +18,11 @@
 #include <vector>
 
 int main(int argc,char **argv) {
+    const bool iq1_test=std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
+    if(iq1_test)ggml_quantize_init(GGML_TYPE_IQ1_S);
     const int d=argc>1?std::atoi(argv[1]):256;
     const int h=argc>2?std::atoi(argv[2]):256;
-    const int t=argc>3?std::atoi(argv[3]):128;
+    const int t=argc>3?std::atoi(argv[3]):std::getenv("DS41_BULK_TAIL_TEST")?7:128;
     constexpr int e=8,r=6;
     const int reference_tokens=d==256?t:16;
     assert(d>0&&h>0&&t>=reference_tokens);
@@ -38,7 +42,17 @@ int main(int argc,char **argv) {
     auto one_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,1);
     auto one_routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,r,1);
     auto one_shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,1);
-    auto one=ggml_ds41_adaptive_ffn(ctx,one_x,one_ids,one_routing,ptr,format,one_shared,h,10.f);
+    ggml_tensor *reference_banks=nullptr,*reference_formats=nullptr,*reference_rows=nullptr,*reference_journal=nullptr;
+    ggml_tensor *one=nullptr;
+    if(iq1_test) {
+        reference_banks=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,3*e,6);
+        reference_formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,3*e);
+        reference_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,1);
+        reference_journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*e);
+        one=ggml_ds41_profiled_ffn(ctx,one_x,one_ids,one_routing,reference_banks,reference_formats,
+            one_shared,h,10.f,e,reference_journal,reference_rows,nullptr,0,0);
+        bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=GGML_DS41_BULK_ALLOW_IQ1;
+    } else one=ggml_ds41_adaptive_ffn(ctx,one_x,one_ids,one_routing,ptr,format,one_shared,h,10.f);
     auto graph=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(graph,bulk);
     auto reference=ggml_new_graph_custom(ctx,128,false);
@@ -82,21 +96,49 @@ int main(int argc,char **argv) {
         }
         compact[slot*e+expert]=upload(quant);
     }
+    std::vector<uint64_t>iq1(e*6);
+    if(iq1_test) {
+        std::normal_distribution<float> distribution(0.f,.05f);
+        for(int expert=0;expert<e;++expert)for(int slot=0;slot<3;++slot) {
+            const int cols=slot==2?h:d, rows=slot==2?d:h;
+            std::vector<float> values(size_t(rows)*cols),importance(cols,1.f);
+            for(auto &value:values)value=distribution(random);
+            std::vector<unsigned char> packed(size_t(rows)*ggml_row_size(GGML_TYPE_IQ1_S,cols));
+            assert(ggml_quantize_chunk(GGML_TYPE_IQ1_S,values.data(),packed.data(),0,rows,cols,importance.data())==packed.size());
+            iq1[slot*e+expert]=upload(packed);
+        }
+        ds41_sample_row row{991,65536,1,1,1};std::vector<uint64_t> zero(2*e);
+        ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
+        ggml_backend_tensor_set(reference_journal,zero.data(),0,zero.size()*8);
+    }
     ggml_backend_tensor_set(x,inputs.data(),0,inputs.size()*4);
     ggml_backend_tensor_set(shared,shared_values.data(),0,shared_values.size()*4);
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
     for(int scenario=0;scenario<3;++scenario) {
+      std::vector<float> first_compact_result;
+      const auto expert_policies=!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
+      for(int expert_policy : expert_policies) {
+      bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=expert_policy;
       for(int policy : (argc>4 && std::atoi(argv[4])==-1 ? std::vector<int>{128,65,96} : std::vector<int>{argc>4?std::atoi(argv[4]):0})) {
         bulk->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM] = policy;
         std::vector<uint8_t> formats(e);
         for(int expert=0;expert<e;++expert) {
             bool fp4=scenario==0||(scenario==2&&expert%2==0);
-            formats[expert]=fp4?4:16;
-            for(int slot=0;slot<6;++slot)table[slot*e+expert]=(fp4?native:compact)[slot*e+expert];
+            formats[expert]=fp4?(iq1_test?1:4):16;
+            for(int slot=0;slot<6;++slot)table[slot*e+expert]=(fp4?(iq1_test?iq1:native):compact)[slot*e+expert];
         }
         ggml_backend_tensor_set(ptr,table.data(),0,table.size()*8);
         ggml_backend_tensor_set(format,formats.data(),0,formats.size());
+        if(iq1_test) {
+            std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
+            for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
+                codecs[bank*e+expert]=formats[expert];
+                for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=table[slot*e+expert];
+            }
+            ggml_backend_tensor_set(reference_banks,banks.data(),0,banks.size()*8);
+            ggml_backend_tensor_set(reference_formats,codecs.data(),0,codecs.size());
+        }
         assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
         ggml_backend_synchronize(backend);
         auto start=std::chrono::steady_clock::now();
@@ -105,6 +147,10 @@ int main(int argc,char **argv) {
         const double milliseconds=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/5;
         std::vector<float> actual(d*t),expected(d*t);
         ggml_backend_tensor_get(bulk,actual.data(),0,actual.size()*4);
+        if(iq1_test) {
+            if(first_compact_result.empty())first_compact_result=actual;
+            else assert(actual==first_compact_result); // omitting native work is numerically exact
+        }
         for(int token=0;token<reference_tokens;++token) {
             ggml_backend_tensor_set(one_x,inputs.data()+token*d,0,d*4);
             ggml_backend_tensor_set(one_shared,shared_values.data()+token*d,0,d*4);
@@ -120,11 +166,21 @@ int main(int argc,char **argv) {
             energy+=double(expected[i])*expected[i];
         }
         double nmse=error/std::max(energy,1e-20);
-        std::cout<<"scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
+        std::cout<<"iq1="<<iq1_test<<" expert_policy="<<expert_policy<<" scenario="<<scenario<<" threshold="<<ggml_ds41_bulk_big_threshold(policy)<<" ms="<<milliseconds<<" NMSE="<<nmse<<std::endl;
         // WMMA accumulation and compact BF16 input differ from GEMV accumulation;
         // this is a numerical error screen, not a bitwise identity assertion.
         assert(nmse<.002);
       }
+    }
+    }
+    if(iq1_test) {
+        bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=4;
+        assert(!ggml_backend_supports_op(backend,bulk));
+        bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=0;
+        assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
+        std::vector<float> uncovered(d*t);ggml_backend_tensor_get(bulk,uncovered.data(),0,uncovered.size()*4);
+        bool visible=false;for(float value:uncovered)visible|=std::isnan(value);
+        assert(visible); // IQ1 routes without permission cannot silently reuse old outputs
     }
     ggml_backend_synchronize(backend);
     for(auto p:allocations)assert(hipFree(p)==hipSuccess);

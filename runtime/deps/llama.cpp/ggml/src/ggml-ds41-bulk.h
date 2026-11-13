@@ -5,10 +5,16 @@
 // Internal operator parameter reserved for the model-free tile-policy probe.
 // Production leaves it zero. At 65--127 routes a BN128 tile replaces two
 // BN64 tiles without increasing padded arithmetic or changing K order.
-enum { GGML_DS41_BULK_TILE_POLICY_PARAM = 2, GGML_DS41_BULK_BIG_THRESHOLD = 65 };
+enum { GGML_DS41_BULK_TILE_POLICY_PARAM = 2, GGML_DS41_BULK_BIG_THRESHOLD = 65,
+       GGML_DS41_BULK_EXPERT_POLICY_PARAM = 3,
+       GGML_DS41_BULK_ALLOW_IQ1 = 1, GGML_DS41_BULK_COMPACT_ONLY = 2 };
 static inline int ggml_ds41_bulk_big_threshold(int requested) {
     return requested ? requested : GGML_DS41_BULK_BIG_THRESHOLD;
 }
+
+// Expert policy is internal dispatch metadata: bit0 admits ready IQ1 weights;
+// bit1 guarantees compact-only descriptors and omits native FP8/FP4 work.
+// Unsupported codecs produce visible NaNs instead of reusing scratch values.
 
 // One graph-owned allocation. The same layout is used by graph construction,
 // HIP dispatch and model-free ownership tests; no hidden persistent repacks.

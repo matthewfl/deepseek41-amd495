@@ -207,3 +207,14 @@ ds41_gpu_fixture(ds41-check-vocab-batched tests/runtime/check_vocab_batched.cpp)
 ds41_gpu_fixture(ds41-gpu-compact-tiers tests/runtime/check_compact_tier_ffn.cu)
 ds41_gpu_fixture(ds41-gpu-profiled-ffn tests/runtime/check_profiled_ffn.cu)
 ds41_gpu_fixture(ds41-gpu-profiled-journal tests/runtime/check_profiled_journal.cu)
+
+# Compact bulk tiles use the same differential fixture with ready IQ1 experts.
+add_test(NAME ds41-gpu-bulk-iq1-ffn COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
+set_tests_properties(ds41-gpu-bulk-iq1-ffn PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_IQ1_TEST=1")
+
+add_test(NAME ds41-gpu-bulk-iq1-tail COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
+set_tests_properties(ds41-gpu-bulk-iq1-tail PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_IQ1_TEST=1;DS41_BULK_TAIL_TEST=1")

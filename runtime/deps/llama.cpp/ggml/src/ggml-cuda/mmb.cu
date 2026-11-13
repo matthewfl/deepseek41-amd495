@@ -533,7 +533,7 @@ mmb_routed_kernel(const uint8_t * __restrict__ W, const void * const * __restric
     const uint32_t dsc = desc[blockIdx.y];
     if (dsc == UINT32_MAX) return;   // uniform across the block, before any barrier
     const int e = dsc & 0xffff, jt = dsc >> 16;
-    if (formats && formats[e] != 16) return;
+    if (formats && formats[e] != (WTYPE == 32 + GGML_TYPE_IQ1_S ? 1 : 16)) return;
     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
     const int m0 = blockIdx.x * BM;
     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
@@ -887,7 +887,7 @@ mmb_routed_glu_kernel(const uint8_t * __restrict__ Wg, const uint8_t * __restric
     const uint32_t dsc = desc[blockIdx.y];
     if (dsc == UINT32_MAX) return;
     const int e = dsc & 0xffff, jt = dsc >> 16;
-    if (formats && formats[e] != 16) return;
+    if (formats && formats[e] != (WTYPE == 32 + GGML_TYPE_IQ1_S ? 1 : 16)) return;
     const int r0 = bounds[e] + jt * BN, cnt = bounds[e + 1] - r0;
     const int m0 = blockIdx.x * BM;
     const size_t wrow_bytes = mmb_row_bytes<WTYPE>(K);
