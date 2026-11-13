@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <stdexcept>
+#include <vector>
 namespace luce::common {
 struct AdaptivePrefillProfile {
     bool staggered = false, dense = false, monolithic = false, gpu_hc = false,
@@ -33,6 +34,32 @@ inline bool ds41_stager_yield_to_gathered(bool bulk_pending, bool decode_due,
         bool has_decoders, bool ready_prompt_tail, bool packed_cohort_active) {
     return bulk_pending && !packed_cohort_active &&
         (ready_prompt_tail || (decode_due && has_decoders));
+}
+// Preferred growth amortizes allocation work; it must not make a request
+// depend on spare memory for tokens that were never requested.
+inline std::vector<uint32_t> ds41_workspace_history_candidates(
+        uint32_t required, uint32_t admitted, uint32_t maximum) {
+    if (!maximum || required > maximum || admitted > maximum)
+        throw std::out_of_range("invalid workspace history requirement");
+    uint32_t history = std::max(admitted, uint32_t(128));
+    history = std::min(history, maximum);
+    while (history < required)
+        history = uint32_t(std::min(uint64_t(maximum), uint64_t(history) * 2));
+    std::vector<uint32_t> candidates{history};
+    if (required > admitted) {
+        const uint32_t tight = uint32_t(std::min(uint64_t(maximum),
+            (uint64_t(required) + 8191) / 8192 * 8192));
+        if (tight < history) candidates.push_back(tight);
+    }
+    return candidates;
+}
+// Exhausting row retries must also shed speculative history capacity.
+inline uint32_t ds41_workspace_retry_history(uint32_t required, uint32_t history,
+        int rows, uint64_t elapsed_ms) {
+    if (elapsed_ms < 2000 || rows > 128 || required >= history) return 0;
+    const uint32_t tight = uint32_t(std::min(uint64_t(history),
+        (uint64_t(required) + 8191) / 8192 * 8192));
+    return tight < history ? tight : 0;
 }
 // Optional bytes can remain held by a retired graph or asynchronous owner.
 // A preferred profile must not wait indefinitely on that optimistic credit.

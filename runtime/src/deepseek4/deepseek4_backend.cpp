@@ -1614,10 +1614,11 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
     auto bank = mandatory_workspace_bank();
     if (!bank) throw std::logic_error("operating workspace has no admitted bank");
     if (!workspace_growth_active_) {
-        uint32_t history = std::max(w_.admitted_history_ceiling, uint32_t(128));
-        while (history < required && history < uint32_t(cfg_.max_ctx))
-            history = uint32_t(std::min(uint64_t(cfg_.max_ctx), uint64_t(history) * 2));
-        if (required > uint32_t(cfg_.max_ctx)) throw std::out_of_range("request exceeds configured context");
+        auto histories = ds41_workspace_history_candidates(required,
+            w_.admitted_history_ceiling, uint32_t(cfg_.max_ctx));
+        if (workspace_growth_history_ceiling_ >= required &&
+                workspace_growth_history_ceiling_ < histories.front())
+            histories = {workspace_growth_history_ceiling_};
         // At a new bulk-prefill boundary, reconsider previously yielded row
         // capacity using cached allocation proofs and current admission room.
         // Decode-only growth preserves its smaller execution profile.
@@ -1631,19 +1632,27 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
         const auto headroom = registry->workspace_growth_headroom();
         const auto optional = registry->optional_physical_bytes();
         bool selected = false;
-        for (int row : rows) {
-            auto profile = size_operating_workspace(history, row);
-            const uint64_t delta = profile.capacity > bank->snapshot().capacity
-                ? profile.capacity - bank->snapshot().capacity : 0;
-            if (delta > headroom && delta - headroom > optional) continue;
-            growing_workspace_ = profile;
-            selected = true;
-            break;
+        for (auto history : histories) {
+            for (int row : rows) {
+                auto profile = size_operating_workspace(history, row);
+                const uint64_t delta = profile.capacity > bank->snapshot().capacity
+                    ? profile.capacity - bank->snapshot().capacity : 0;
+                if (delta > headroom && delta - headroom > optional) continue;
+                growing_workspace_ = profile;
+                selected = true;
+                break;
+            }
+            if (selected) break;
         }
+        if (selected && growing_workspace_.history != histories.front())
+            std::fprintf(stderr,"[ds41-workspace-tight-growth] required=%u preferred=%u selected=%u rows=%d capacity=%zu\n",
+                required,histories.front(),growing_workspace_.history,
+                growing_workspace_.rows,growing_workspace_.capacity);
         if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
         if (growing_workspace_.history == w_.admitted_history_ceiling &&
                 growing_workspace_.rows == w_.admitted_prefill_max_rows) {
             workspace_growth_row_ceiling_ = 0;
+            workspace_growth_history_ceiling_ = 0;
             return true;
         }
         ggml_backend_synchronize(backend_);
@@ -1674,14 +1683,20 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
             std::chrono::steady_clock::now() - workspace_growth_started_).count();
         const int smaller = image_block ? 0 : ds41_workspace_retry_rows(growing_workspace_.rows,
             uint64_t(std::max<int64_t>(0, elapsed)));
-        if (smaller) {
+        const uint32_t tighter = smaller ? 0 : ds41_workspace_retry_history(
+            required, growing_workspace_.history, growing_workspace_.rows,
+            uint64_t(std::max<int64_t>(0, elapsed)));
+        if (smaller || tighter) {
             // Quiescence was established above. Abort the optional reservation
             // before retrying another fully sized, explicitly admitted profile.
             registry->finish_optional_owner_control_transition();
             workspace_growth_active_ = false;
-            workspace_growth_row_ceiling_ = smaller;
-            std::fprintf(stderr,"[ds41-workspace-retry] history=%u rows=%d next_rows=%d waited_ms=%lld baseline_preserved=1\n",
-                growing_workspace_.history,growing_workspace_.rows,smaller,(long long)elapsed);
+            workspace_growth_row_ceiling_ = smaller ? smaller : growing_workspace_.rows;
+            if (tighter) workspace_growth_history_ceiling_ = tighter;
+            std::fprintf(stderr,"[ds41-workspace-retry] history=%u rows=%d next_rows=%d next_history=%u waited_ms=%lld baseline_preserved=1\n",
+                growing_workspace_.history,growing_workspace_.rows,
+                workspace_growth_row_ceiling_,tighter ? tighter : growing_workspace_.history,
+                (long long)elapsed);
         }
         return false;
     }
@@ -1697,6 +1712,7 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
     workspace_growth_active_ = false;
     if (bank->snapshot().capacity < growing_workspace_.capacity) return false;
     workspace_growth_row_ceiling_ = 0;
+    workspace_growth_history_ceiling_ = 0;
     w_.admitted_history_ceiling = growing_workspace_.history;
     w_.admitted_prefill_max_rows = growing_workspace_.rows;
     // Capacity can retain an old larger owner until the idle shrink fence.

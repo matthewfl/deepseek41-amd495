@@ -381,3 +381,5 @@ target_link_libraries(ds41-prefill-selection-owner PRIVATE ggml-base ggml-cpu)
 ds41_cpu_test(ds41-grouped_ffn_scratch tests/runtime/check_grouped_ffn_scratch.cpp)
 
 ds41_cpu_test(ds41-completion-status tests/runtime/check_completion_status.cpp)
+
+ds41_cpu_test(ds41-workspace-history-admission tests/runtime/check_workspace_history_admission.cpp)

@@ -1,0 +1,35 @@
+#include "deepseek4/adaptive_prefill_policy.h"
+#include <cassert>
+#include <cstdio>
+#include <random>
+using namespace luce::common;
+int main() {
+    // Pi stalled here: geometric growth asks for 262144 although the
+    // request needs only 133738. A valid smaller profile must be considered.
+    auto candidates = ds41_workspace_history_candidates(133738, 131072, 460800);
+    bool admitted = false;
+    for (auto history : candidates) if (history <= 147456) admitted = true;
+    assert(admitted);
+    assert(candidates.front() == 262144);
+    assert(candidates.back() >= 133738 && candidates.back() <= 141930);
+    assert(ds41_workspace_retry_history(133738,262144,128,1999)==0);
+    assert(ds41_workspace_retry_history(133738,262144,256,2000)==0);
+    assert(ds41_workspace_retry_history(133738,262144,128,2000)==139264);
+    assert(ds41_workspace_retry_history(133738,139264,128,2000)==0);
+    assert(ds41_workspace_retry_history(262144,262144,128,2000)==0);
+    std::mt19937 rng(20261113);
+    for (int i=0;i<10000;++i) {
+        uint32_t maximum=128+rng()%460673;
+        uint32_t current=1+rng()%maximum, required=1+rng()%maximum;
+        auto values=ds41_workspace_history_candidates(required,current,maximum);
+        for(auto history:values) assert(history>=required && history<=maximum);
+        assert(values.size()<=2);
+        if(required>current) assert(values.back()<=std::min<uint64_t>(maximum,uint64_t(required)+8191));
+        else assert(values.size()==1 && values.front()>=current);
+    }
+    bool rejected=false;
+    try { ds41_workspace_history_candidates(460801,131072,460800); }
+    catch(const std::out_of_range&) { rejected=true; }
+    assert(rejected);
+    std::puts("PASS workspace growth admits requested history without requiring geometric spare capacity");
+}
