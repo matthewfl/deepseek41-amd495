@@ -10085,7 +10085,7 @@ struct ggml_tensor * ggml_ds41_adaptive_ffn_cohort(
     GGML_ASSERT(journal && journal->type==GGML_TYPE_I64 && ggml_is_contiguous(journal));
     GGML_ASSERT(ggml_nelements(journal)==2*pointers->ne[0]+5150 /* sizeof(ds41_sample_tail)/8 */);
     GGML_ASSERT(identities && identities->type==GGML_TYPE_I64 && ggml_is_contiguous(identities));
-    GGML_ASSERT(identities->ne[0]==4 && identities->ne[1]==input->ne[1] && identities->ne[2]==1 && identities->ne[3]==1);
+    GGML_ASSERT(identities->ne[0]==GGML_DS41_SAMPLE_ROW_WORDS && identities->ne[1]==input->ne[1] && identities->ne[2]==1 && identities->ne[3]==1);
     GGML_ASSERT(all_images && all_images->type==GGML_TYPE_I64 && ggml_is_contiguous(all_images));
     GGML_ASSERT(all_images->ne[0]==ggml_nelements(journal) && all_images->ne[1]==total_rows && all_images->ne[2]==1 && all_images->ne[3]==1);
     struct ggml_tensor *op=ggml_ds41_adaptive_ffn_impl(ctx,input,ids,routing,pointers,formats,shared_out,intermediate,clamp,true);

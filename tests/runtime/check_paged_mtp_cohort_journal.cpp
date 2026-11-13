@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdio>
 #include <vector>
+#include <type_traits>
 using namespace luce::common;
 constexpr size_t experts = 8, layers = 3;
 constexpr size_t words = 2 * experts + sizeof(ds41_sample_tail) / 8;
@@ -37,11 +38,26 @@ template<class Call> static void fails(Call call) {
     assert(failed);
 }
 int main() {
+    static_assert(std::is_trivial_v<ds41_sample_row>);
+    static_assert(std::is_standard_layout_v<ds41_sample_row>);
+    static_assert(uint64_t(ServingProfile::full)==0 && uint64_t(ServingProfile::fast_1bit)==1 &&
+                  uint64_t(ServingProfile::fast_2bit)==2);
     const std::array<PagedMtpCohortSlot, 4> slots{{
         {3, 11, 1, 131073, 3}, {0, 7, 2, 131074, 3},
         {2, 19, 3, 131075, 3}, {1, 4, 4, 131076, 3}}};
     const auto cohort = PagedMtpCohortRows::make(slots.data(), slots.size(), 401408);
     assert(cohort.rows == 12 && cohort.slots == 4);
+    { // Gathered MTP rows retain each sequence's policy, including padded widths.
+        auto mixed = slots;
+        mixed[1].serving_profile = ServingProfile::fast_1bit;
+        mixed[2].serving_profile = ServingProfile::fast_2bit;
+        auto rows = PagedMtpCohortRows::make(mixed.data(), mixed.size(), 401408);
+        for (size_t r=0; r<rows.rows; ++r)
+            assert(rows.identities[r].serving_profile == uint64_t(mixed[r/3].serving_profile));
+        mixed[0].serving_profile = static_cast<ServingProfile>(99);
+        fails([&] { PagedMtpCohortRows::make(mixed.data(), mixed.size(), 401408); });
+    }
+
     for (size_t row = 0; row < cohort.rows; ++row) {
         assert(cohort.row_slots[row] == slots[row / 3].slot);
         if (row % 3 == 2) assert(!cohort.state_prefix_image(row));

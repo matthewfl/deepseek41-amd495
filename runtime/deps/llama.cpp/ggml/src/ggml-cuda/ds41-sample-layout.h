@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "../ggml-ds41-ffn-cohort.h"
 // Wire layout appended to each layer's I64 usage journal. Counts remain first.
 // One CTA writes each record. Owner reads only a completed, stream-ordered D2H
 // snapshot; it must never inspect these device bytes concurrently from CPU.
@@ -28,6 +29,8 @@ static_assert(sizeof(ds41_sample_tail)%8==0,"journal I64 alignment");
 #define DS41_SAMPLE_MAX_ROWS 5
 struct ds41_sample_row {
     uint64_t request_hash, position, slot_generation, valid;
+    // 0: full, 1: compact IQ1, 2: compact IQ2/Q2. Not part of token history.
+    uint64_t serving_profile;
 };
 #if defined(__HIPCC__) || defined(__CUDACC__)
 #define DS41_SAMPLE_HD __host__ __device__
@@ -46,7 +49,7 @@ static DS41_SAMPLE_HD inline bool ds41_sample_row_due(const ds41_sample_row &row
     return row.valid == 1 && row.request_hash && row.slot_generation && cadence &&
         row.position % cadence == row.request_hash % cadence;
 }
-static_assert(sizeof(ds41_sample_row)==32,"paged row wire ABI");
+static_assert(sizeof(ds41_sample_row)==GGML_DS41_SAMPLE_ROW_WORDS*sizeof(uint64_t),"paged row wire ABI");
 
 // At most two records fit the existing journal ABI. Rotate when several rows
 // share the same cadence phase, so fixed scheduler ordering cannot starve the

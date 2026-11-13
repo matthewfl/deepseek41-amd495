@@ -1,5 +1,6 @@
 #pragma once
 #include "../../deps/llama.cpp/ggml/src/ggml-cuda/ds41-sample-layout.h"
+#include "common/serving_profile.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +16,7 @@ struct PagedMtpCohortSlot {
     int slot = -1;
     uint64_t generation = 0, request = 0, position = 0;
     uint32_t width = 0;
+    ServingProfile serving_profile = ServingProfile::full;
 };
 struct PagedMtpCohortRows {
     static constexpr size_t max_slots = 4, max_width = 3, max_rows = 12;
@@ -34,6 +36,7 @@ struct PagedMtpCohortRows {
         result.slots = count;
         for (size_t s = 0; s < count; ++s) {
             const auto &slot = input[s];
+            (void)serving_profile_desired_expert_bits(slot.serving_profile);
             if (slot.slot < 0 || slot.slot >= int(max_slots) || !slot.generation || !slot.request ||
                 !slot.width || slot.width > max_width || slot.position >= max_context ||
                 slot.width > max_context - slot.position)
@@ -45,7 +48,7 @@ struct PagedMtpCohortRows {
             result.offsets[s] = result.rows;
             for (uint32_t local = 0; local < slot.width; ++local) {
                 const size_t row = result.rows++;
-                result.identities[row] = {slot.request, slot.position + local, slot.generation, 1};
+                result.identities[row] = {slot.request, slot.position + local, slot.generation, 1, uint64_t(slot.serving_profile)};
                 result.row_slots[row] = slot.slot;
                 result.local_rows[row] = local;
             }

@@ -246,7 +246,7 @@ std::vector<SeqEngine::DecodeOutput> DeepSeek4SeqEngine::step_mtp_cohort(
             if (proposal.position!=slot.cur_pos || proposal.tokens.empty() || proposal.tokens.size()>3)
                 throw std::logic_error("cohort proposal interval mismatch");
             members[i]={input.slot,slot.handle.generation,adaptive_request_hash_.at(size_t(input.slot)),
-                uint64_t(proposal.position),uint32_t(proposal.tokens.size())};
+                uint64_t(proposal.position),uint32_t(proposal.tokens.size()),slot.serving_profile};
             std::fill_n(want_logits.begin()+total_rows,proposal.tokens.size(),uint8_t(proposal.want_full_logits));
             total_rows+=proposal.tokens.size();full_logits|=proposal.want_full_logits;
             proposals[i]=std::move(proposal.tokens);
@@ -1420,16 +1420,15 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     // prefilling in the same step.
     const bool bucket_history = b_.moe_hybrid_ &&
         (plan.prefills.empty() || b_.w_.hc_staggered_pre);
-    std::array<uint64_t,4*5> adaptive_rows{};
+    std::array<ds41_sample_row,DS41_SAMPLE_MAX_ROWS> adaptive_rows{};
     if(adaptive_paged_) {
         if(lane_tokens.size()>5)return fail_step("adaptive gathered row limit exceeded");
         for(size_t i=0;i<lane_tokens.size();++i) {
             const int slot=lane_slots[i];
             if(slot<0)continue;
-            adaptive_rows[4*i]=adaptive_request_hash_.at(size_t(slot));
-            adaptive_rows[4*i+1]=uint64_t(lane_positions[i]);
-            adaptive_rows[4*i+2]=adaptive_slot_generation_.at(size_t(slot));
-            adaptive_rows[4*i+3]=1;
+            adaptive_rows[i]={adaptive_request_hash_.at(size_t(slot)),
+                uint64_t(lane_positions[i]), adaptive_slot_generation_.at(size_t(slot)), 1,
+                uint64_t(slots_.slot(slot).serving_profile)};
         }
     }
     const auto feature_plan = paged_target_capture_plan();
@@ -1446,7 +1445,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             lane_tokens.data(), lane_positions.data(), lane_slots.data(),
             (uint32_t)lane_tokens.size(), table_data, stride_, bucket_history, logit_lanes.data(),
             logits, argmax, b_.moe_hybrid_.get(), b_.routing_stats_.get(),
-            timing ? &telemetry : nullptr, adaptive_paged_ ? adaptive_rows.data() : nullptr,
+            timing ? &telemetry : nullptr, adaptive_paged_ ? reinterpret_cast<const uint64_t *>(adaptive_rows.data()) : nullptr,
             adaptive_paged_ ? adaptive_logits_ : nullptr,
             adaptive_paged_ ? adaptive_logits_capacity_ : 0,
             captured.owner ? &feature_plan.layer_ids : nullptr, captured.data,

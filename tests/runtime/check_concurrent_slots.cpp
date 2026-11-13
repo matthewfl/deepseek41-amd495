@@ -10,6 +10,30 @@
 #include <vector>
 using namespace luce::common;
 int main() {
+    { // Slot reuse cannot inherit a retired request's compact execution policy.
+        PagedKvPool pool(16, 2, 2);
+        SeqSlotManager slots(pool, 32);
+        SamplerCfg sampler;
+        auto fast = slots.admit(1, {1,2,3}, sampler, nullptr, nullptr,
+                                ServingProfile::fast_1bit);
+        auto full = slots.admit(2, {4,5,6}, sampler);
+        assert(fast.status == SeqEngine::AdmitResult::Status::admitted);
+        assert(full.status == SeqEngine::AdmitResult::Status::admitted);
+        assert(slots.slot(fast.slot).serving_profile == ServingProfile::fast_1bit);
+        assert(slots.slot(full.slot).serving_profile == ServingProfile::full);
+        slots.retire(fast.slot);
+        auto reused = slots.admit(3, {7,8,9}, sampler);
+        assert(reused.status == SeqEngine::AdmitResult::Status::admitted);
+        assert(reused.slot == fast.slot);
+        assert(slots.slot(reused.slot).serving_profile == ServingProfile::full);
+        slots.retire(reused.slot);
+        auto fast2 = slots.admit(4, {1,2}, sampler, nullptr, nullptr,
+                                 ServingProfile::fast_2bit);
+        assert(fast2.status == SeqEngine::AdmitResult::Status::admitted);
+        assert(slots.slot(fast2.slot).serving_profile == ServingProfile::fast_2bit);
+        slots.retire(fast2.slot);
+        slots.retire(full.slot);
+    }
     assert(ds41_adaptive_context_supported(401408));
     assert(ds41_adaptive_context_supported(524288));
     assert(!ds41_adaptive_context_supported(0));

@@ -1,8 +1,10 @@
 #pragma once
 // Explicit numerical/capture contract installed only by a graph constructor
 // after typed cohort-owner admission. Shapes alone do not authenticate an owner.
-// src8: I64[4,local_rows] scheduler identities; src9: I64[journal_words,N]
+// src8: I64[GGML_DS41_SAMPLE_ROW_WORDS,local_rows] scheduler identities; src9: I64[journal_words,N]
 // ALL N cumulative post-row images. op_params[2] is the global first row.
+// Four identity words plus an explicit immutable serving profile. Shared with C graph constructors.
+#define GGML_DS41_SAMPLE_ROW_WORDS 5
 #define GGML_DS41_FFN_COHORT_TAG_PARAM 3
 #define GGML_DS41_FFN_COHORT_ROWS_PARAM 4
 #define GGML_DS41_FFN_COHORT_TAG 0x4346464e

@@ -39,7 +39,7 @@ struct Case {
         prefix_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
         serial_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
         offset_images = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, journal_words, tokens - 1);
-        rows = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, 4, tokens);
+        rows = ggml_new_tensor_2d(ctx, GGML_TYPE_I64, GGML_DS41_SAMPLE_ROW_WORDS, tokens);
         wide = ggml_ds41_adaptive_ffn(ctx, x, ids, weights, pointers, formats, shared, hidden, 10.f);
         ggml_ds41_adaptive_ffn_set_journal(wide, wide_journal);
         wide->src[8] = rows;

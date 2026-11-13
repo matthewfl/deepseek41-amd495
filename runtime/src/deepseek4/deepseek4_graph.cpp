@@ -7571,7 +7571,7 @@ struct Ds4FusedVerifyCache {
             int64_t mask_off = -1;
             int64_t mask_n = 0;
         };
-        ggml_tensor * adaptive_rows = nullptr; // i64 [4,q], per-request identity
+        ggml_tensor * adaptive_rows = nullptr; // i64 [GGML_DS41_SAMPLE_ROW_WORDS,q], per-request identity/profile
         ggml_tensor * pos_q = nullptr;    // i32 [q]
         ggml_tensor * neg_q = nullptr;    // i32 [q]
         ggml_tensor * engram_keys = nullptr; // f32 [cols*key_len, q, n_engram_layers]

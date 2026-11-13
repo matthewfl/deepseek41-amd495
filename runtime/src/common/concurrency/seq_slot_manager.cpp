@@ -103,7 +103,9 @@ bool SeqSlotManager::has_prefill_prompt_at_least(int tokens) const {
 
 SeqEngine::AdmitResult SeqSlotManager::admit(
         uint64_t request_id, const std::vector<int32_t> & prompt,
-        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *prefix_copy) {
+        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *prefix_copy,
+        ServingProfile profile) {
+    (void)serving_profile_desired_expert_bits(profile);
     using AdmitStatus = SeqEngine::AdmitResult::Status;
     SeqEngine::AdmitResult r;
     // Parked requests already own a response and must resume before new
@@ -196,6 +198,7 @@ SeqEngine::AdmitResult SeqSlotManager::admit(
     }
     SeqSlot & s = slots_[(size_t)slot];
     s.phase = SeqSlotPhase::prefill;
+    s.serving_profile = profile;
     s.handle = handle;
     s.cur_pos = prefix?int(prefix->tokens()):0;
     s.original_prompt_len = prompt_len;

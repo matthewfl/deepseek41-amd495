@@ -22,7 +22,7 @@ constexpr int D=5120,H=2304,E=384,R=6;
 void run_case(int N){auto backend=ggml_backend_cuda_init(0);assert(backend);auto ctx=ggml_init({256*ggml_tensor_overhead()+ggml_graph_overhead(),nullptr,true});
  auto x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,D,N),ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,R,N),routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,R,N),shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,D,N);
  auto pointers=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,E,6),formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,E);size_t words=2*E+sizeof(ds41_sample_tail)/8;
- auto journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words),rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,N),image_owner=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,words,N+2);
+ auto journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words),rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,N),image_owner=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,words,N+2);
  auto images=ggml_view_2d(ctx,image_owner,words,N,words*8,words*8);
  const size_t scratch_bytes=ggml_ds41_ffn_cohort_scratch_bytes(D,H,R,N);
  auto scratch_owner=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,(scratch_bytes+512)/4);

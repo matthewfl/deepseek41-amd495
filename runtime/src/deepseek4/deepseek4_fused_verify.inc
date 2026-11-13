@@ -795,7 +795,7 @@ static bool ds4_build_fused_verify_graph(
     ex.q = q;
     if(adaptive_graph && (paged_mode || q>1 || !capture_ids.empty())) {
         if(q>(cohort?12:5) || hybrid)return false;
-        ex.adaptive_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,q);
+        ex.adaptive_rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,q);
         ggml_set_input(ex.adaptive_rows);
     }
     ex.pos_q = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, q);  ggml_set_input(ex.pos_q);
@@ -1010,7 +1010,7 @@ static bool ds4_build_fused_verify_graph(
         const auto cohort_binding=[&](int first,int count) {
             luce::deepseek4::AdaptiveFfnGraphBindings binding{
                 L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage,
-                ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,count,
+                ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,count,
                     ex.adaptive_rows->nb[1],size_t(first)*ex.adaptive_rows->nb[1]):nullptr};
             if(cohort){binding.cohort=&cohort->snapshots.manifest;binding.cohort_images=prefix_journal;binding.cohort_first_row=first;}
             return binding;
@@ -1857,7 +1857,7 @@ if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(attn_batch,"c
                     auto binding=cohort_binding(lane_start+t,1);
                     ggml_tensor * fo = ds4_build_hash_routed_ffn(
                         ctx, w, L, ggml_cont(ctx, fcol), hcol, 1,
-                        ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,1,
+                        ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,1,
                             ex.adaptive_rows->nb[1],size_t(lane_start+t)*ex.adaptive_rows->nb[1]):nullptr,
                         nullptr,cohort?&binding:nullptr);
                     if (!fo || !capture_prefix_journal(fo,lane_start+t)) { ffn_out = nullptr; break; }
@@ -1897,7 +1897,7 @@ if(std::getenv("DS41_COHORT_CAPTURE_BOUNDARIES")){ggml_format_name(attn_batch,"c
                     : ffn_normed;
                 auto binding=cohort_binding(lane_start+first,count);
                 ggml_tensor * one = build_moe_ffn(ctx, part, w, L, il, count,nullptr,
-                    ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,4,count,
+                    ex.adaptive_rows?ggml_view_2d(ctx,ex.adaptive_rows,GGML_DS41_SAMPLE_ROW_WORDS,count,
                         ex.adaptive_rows->nb[1],size_t(lane_start+first)*ex.adaptive_rows->nb[1]):nullptr,
                     nullptr,nullptr,cohort?&binding:nullptr);
                 if (!capture_prefix_journal(one,lane_start+first)) return false;

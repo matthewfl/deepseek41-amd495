@@ -16,7 +16,7 @@ int main() {
         auto *formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,8);
         auto *shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,256,q);
         auto *usage=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,16);
-        auto *observations=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,q);
+        auto *observations=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,q);
         luce::deepseek4::AdaptiveFfnGraphBindings bindings{pointers,formats,usage,observations};
         auto *metadata=bindings.build(ctx,input,ids,routing,shared,256,10.f);
         auto *reference=ggml_ds41_adaptive_ffn(ctx,input,ids,routing,pointers,formats,shared,256,10.f);

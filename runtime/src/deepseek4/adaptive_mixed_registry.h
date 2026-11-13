@@ -230,7 +230,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         bool invalid_forward = false, keep_journal = false;
         bool cohort_evaluated = false;
         // rows, slots, then four (physical slot,generation,request,position,width).
-        std::array<uint64_t,22> cohort_descriptor{};
+        std::array<uint64_t,26> cohort_descriptor{};
         std::pmr::vector<std::shared_ptr<const void>> leases;
         OwnerFreezeState(std::shared_ptr<AdaptiveMixedRegistry> owner, std::shared_ptr<void> memory,
                          void *data, size_t size, std::pmr::memory_resource *resource)
@@ -965,7 +965,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         if (!paged_journal_ || !rows || count < 1 || count > DS41_SAMPLE_MAX_ROWS)
             throw std::invalid_argument("unconfigured adaptive paged journal");
         for (size_t i = 0; i < count; ++i) {
-            if (rows[i].valid > 1 ||
+            if (rows[i].serving_profile > 2 || rows[i].valid > 1 ||
                 (rows[i].valid && (!rows[i].request_hash || !rows[i].slot_generation)))
                 throw std::invalid_argument("invalid adaptive paged row identity");
         }

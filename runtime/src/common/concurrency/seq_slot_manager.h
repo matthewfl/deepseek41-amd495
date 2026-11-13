@@ -38,6 +38,7 @@ enum class SeqSlotPhase {
 
 struct SeqSlot {
     SeqSlotPhase phase = SeqSlotPhase::free;
+    ServingProfile serving_profile = ServingProfile::full;
     PagedKvSequenceHandle handle;
     // The original prompt boundary stays fixed for generation accounting.
     // prompt_len is the prefill endpoint and grows when history is replayed.
@@ -93,7 +94,8 @@ public:
                                  const std::vector<int32_t> & prompt,
                                  const SamplerCfg & sampler,
                                  const PagedKvPrefix *prefix=nullptr,
-                                 PagedKvPrefixCopy *prefix_copy=nullptr);
+                                 PagedKvPrefixCopy *prefix_copy=nullptr,
+                                 ServingProfile profile=ServingProfile::full);
 
     struct PrefillChunk {
         bool ok = false;

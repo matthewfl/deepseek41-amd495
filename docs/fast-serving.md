@@ -40,6 +40,14 @@ proposals do not automatically improve committed-token throughput.
   of sampler settings. Until the backend qualifies a profile, all three HTTP
   API shapes reject its alias rather than silently executing the full model.
   The model-free HTTP lifecycle test passed with these guards.
+- Sequence slots and gathered decode/MTP rows carry an explicit profile. Slot
+  reuse resets it to full unless admission supplies another profile, and MTP
+  transaction descriptors include it in their identity checks. The row wire
+  layout is shared by C graph sizing, host upload and GPU consumers; it remains
+  a trivial type suitable for GPU shared memory. Mixed-profile row and slot
+  reuse regressions pass. All 128 CPU checks passed after these changes, and
+  the native server compiled in the isolated `build/fast-server` directory.
+  These checks do not establish that descriptor selection is implemented.
 - The existing expert quantizer is being extended to encode/decode ggml IQ1_S
   from official FP4 source projections. The two-bit tier reuses the existing
   IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
@@ -115,3 +123,19 @@ choices for each sequence.
 
 Native wire/layout changes will be built in `build/fast-server`, keeping the
 currently running full server's build and libraries separate until qualification.
+
+## Current integration checkpoint
+
+The explicit row wire has five 64-bit words, including profile; existing
+four-word aggregate identity initializers default the new trailing word to full.
+CPU qualification is recorded in
+`state/qualification/fast-serving/profile-row-tests.log` (128/128, 50.63 seconds),
+with focused slot/cohort/graph tests in `profile-row-focused-tests.log`.
+Native compilation receipts are `native-profile-build.log` and
+`native-profile-final-build.log`. The live service has not been switched to this
+wire layout; do not mix this feature build's libraries with `build/server`.
+
+The next integration is the policy-specific descriptor banks and their leases,
+followed by asynchronous IQ1 preparation and promotion-isolated usage journals.
+The full model's active/preferred roster must remain independent. The model
+aliases remain unavailable until both prefill and decode actually honor policy.

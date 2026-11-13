@@ -49,7 +49,7 @@ static void check(int tokens,bool positioned) {
     }
     auto mixed=ggml_ds41_adaptive_ffn(ctx,x,ids,weights,pointers,formats,shared,inter,10.f);
     auto journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,2*experts+sizeof(ds41_sample_tail)/8);
-    auto rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,tokens);
+    auto rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,tokens);
     ggml_ds41_adaptive_ffn_set_journal(mixed,journal);
     if(positioned)mixed->src[8]=rows;
     ggml_tensor *prefix_images=nullptr;

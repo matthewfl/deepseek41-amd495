@@ -412,7 +412,7 @@ struct CohortFfnReplayOwner {
         routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,6,n);shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,5120,n);
         pointers=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,6,6);formats=ggml_new_tensor_1d(ctx,GGML_TYPE_I8,6);
         const size_t words=12+sizeof(ds41_sample_tail)/8;
-        journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words);rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,4,n);
+        journal=ggml_new_tensor_1d(ctx,GGML_TYPE_I64,words);rows=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,GGML_DS41_SAMPLE_ROW_WORDS,n);
         images=ggml_new_tensor_2d(ctx,GGML_TYPE_I64,words,n);
         auto *viewed=input;
         for(int i=0;i<view_nodes;++i)viewed=ggml_view_2d(ctx,viewed,5120,n,input->nb[1],0);

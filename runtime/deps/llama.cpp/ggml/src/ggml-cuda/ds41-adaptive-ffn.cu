@@ -34,7 +34,7 @@ bool ggml_cuda_ds41_adaptive_ffn_supported(const ggml_tensor * dst) {
     const int image_rows=ggml_get_op_params_i32(dst,GGML_DS41_FFN_COHORT_ROWS_PARAM);
     if(cohort && (!dst->src[7]||!dst->src[8]||!dst->src[9]||image_rows<1||
         image_rows>GGML_DS41_FFN_COHORT_MAX_ROWS))return false;
-    if(dst->src[8] && (!dst->src[7] || dst->src[8]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[8]) || dst->src[8]->ne[0]!=4 || ggml_nelements(dst->src[8])!=4*dst->ne[1]))return false;
+    if(dst->src[8] && (!dst->src[7] || dst->src[8]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[8]) || dst->src[8]->ne[0]!=GGML_DS41_SAMPLE_ROW_WORDS || ggml_nelements(dst->src[8])!=GGML_DS41_SAMPLE_ROW_WORDS*dst->ne[1]))return false;
     for(int j=0;j<7;++j)if(!dst->src[j] || !ggml_is_contiguous(dst->src[j]))return false;
     if(dst->src[7] && (dst->src[7]->type!=GGML_TYPE_I64 || !ggml_is_contiguous(dst->src[7]) || (ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0] && ggml_nelements(dst->src[7])!=2*dst->src[3]->ne[0]+sizeof(ds41_sample_tail)/8)))return false;
     if (dst->src[9] && (!dst->src[7] || !dst->src[8] ||

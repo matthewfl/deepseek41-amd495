@@ -59,7 +59,7 @@ std::shared_ptr<void> AdaptiveMixedRegistry::acquire_transaction(
 }
 
 namespace {
-std::array<uint64_t,22> cohort_descriptor(const common::PagedMtpCohortRows &cohort) {
+std::array<uint64_t,26> cohort_descriptor(const common::PagedMtpCohortRows &cohort) {
     static_assert(common::PagedMtpCohortRows::max_slots == 4);
     const auto canonical = common::PagedMtpCohortRows::make(
         cohort.sequences.data(), cohort.slots, UINT64_MAX);
@@ -70,14 +70,14 @@ std::array<uint64_t,22> cohort_descriptor(const common::PagedMtpCohortRows &coho
             cohort.local_rows[row] != canonical.local_rows[row] ||
             std::memcmp(&cohort.identities[row], &canonical.identities[row], sizeof(ds41_sample_row)))
             throw std::invalid_argument("invalid paged cohort row identity");
-    std::array<uint64_t,22> result{};
+    std::array<uint64_t,26> result{};
     result[0] = cohort.rows; result[1] = cohort.slots;
     for (size_t slot = 0; slot < cohort.slots; ++slot) {
         if (cohort.offsets[slot] != canonical.offsets[slot])
             throw std::invalid_argument("invalid paged cohort row offset");
         const auto &s = canonical.sequences[slot];
-        const uint64_t values[]{uint64_t(s.slot),s.generation,s.request,s.position,s.width};
-        std::copy_n(values,5,result.begin()+2+slot*5);
+        const uint64_t values[]{uint64_t(s.slot),s.generation,s.request,s.position,s.width,uint64_t(s.serving_profile)};
+        std::copy_n(values,6,result.begin()+2+slot*6);
     }
     return result;
 }
