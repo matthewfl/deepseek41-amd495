@@ -34,7 +34,7 @@ void NativeProjection::decode_row(size_t row, std::span<float> out) const {
 }
 size_t CompactProjection::row_bytes() const {
     if (type != GGML_TYPE_IQ2_XXS && type != GGML_TYPE_Q2_K &&
-        type != GGML_TYPE_Q1_0 && type != GGML_TYPE_Q2_0)
+        type != GGML_TYPE_IQ1_S)
         throw std::invalid_argument("unsupported expert codec");
     return ggml_row_size(ggml_type(type), cols);
 }
@@ -51,10 +51,8 @@ void CompactProjection::decode_row(size_t row, std::span<float> out) const {
         dequantize_row_iq2_xxs(reinterpret_cast<const block_iq2_xxs *>(p), out.data(), cols);
     else if (type == GGML_TYPE_Q2_K)
         dequantize_row_q2_K(reinterpret_cast<const block_q2_K *>(p), out.data(), cols);
-    else if (type == GGML_TYPE_Q1_0)
-        dequantize_row_q1_0(reinterpret_cast<const block_q1_0 *>(p), out.data(), cols);
-    else if (type == GGML_TYPE_Q2_0)
-        dequantize_row_q2_0(reinterpret_cast<const block_q2_0 *>(p), out.data(), cols);
+    else if (type == GGML_TYPE_IQ1_S)
+        dequantize_row_iq1_s(reinterpret_cast<const block_iq1_s *>(p), out.data(), cols);
     else
         throw std::invalid_argument("unsupported expert codec");
 }
@@ -74,7 +72,10 @@ CompactProjection encode(const NativeProjection &source, int type,
     // ggml's IQ2 lookup initialization is process-global; do it once before
     // row cancellation points. Never ggml_quantize_free while server lives.
     static std::once_flag initialized;
-    std::call_once(initialized, [] { ggml_quantize_init(GGML_TYPE_IQ2_XXS); });
+    std::call_once(initialized, [] {
+        ggml_quantize_init(GGML_TYPE_IQ2_XXS);
+        ggml_quantize_init(GGML_TYPE_IQ1_S);
+    });
     out.payload.resize(source.rows * bytes);
     std::vector<float> row(source.cols);
     for (size_t r = 0; r < source.rows; ++r) {

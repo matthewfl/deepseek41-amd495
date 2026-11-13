@@ -36,16 +36,16 @@ proposals do not automatically improve committed-token throughput.
 
 - Typed model/profile mapping, desired expert precision, promotion eligibility
   and KV-domain compatibility in `common/serving_profile.h`.
-- The existing expert quantizer can encode/decode ggml Q1_0 and Q2_0 from official
-  FP4 source projections, alongside its existing IQ2_XXS/Q2_K support.
+- The existing expert quantizer is being extended to encode/decode ggml IQ1_S
+  from official FP4 source projections. The two-bit tier reuses the existing
+  IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
 - Tests compare packed bytes against the ggml codecs, check finite reconstruction
   and cancellation, and cover policy separation. All 128 CPU checks passed.
 
-Q1_0 stores 128 one-bit weights plus a half-precision scale: 1.125 bits/weight.
-Q2_0 stores 64 two-bit weights plus a half-precision scale: 2.25 bits/weight.
-Names describe weight codes; reports must include scale overhead. These codecs'
-current library encoders ignore calibration importance; merely passing observed
-samples to them is not activation-aware optimization.
+The names are approximate precision tiers, as requested. IQ1_S uses 50 bytes
+per 256 weights (1.5625 bits/weight including metadata). Existing gate/up IQ2_XXS
+uses 66 bytes per 256 weights (2.0625 bits/weight); down Q2_K uses 84 bytes per
+256 weights (2.625 bits/weight). No new exact-bit storage format is required.
 
 The full runtime already uses a compact IQ2_XXS/IQ2_XXS/Q2_K expert baseline.
 Consequently, the two-bit profile's speed opportunity includes avoiding FP4

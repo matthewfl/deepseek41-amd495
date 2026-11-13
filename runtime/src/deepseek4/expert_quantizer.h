@@ -1,5 +1,5 @@
 #pragma once
-// Worker-only adapters to existing ggml IQ2_XXS, Q2_K, Q1_0 and Q2_0 encoders.
+// Worker-only adapters to existing ggml IQ2_XXS, Q2_K and IQ1_S encoders.
 // A codec's availability here does not establish runtime kernel qualification.
 #include <cstddef>
 #include <cstdint>
@@ -48,8 +48,6 @@ struct CompactProjection {
 };
 // Importance is E[x_k^2] from CALIBRATION requests only. Existing encoders
 // receive the exact vector without custom codebook or integer reinterpretation.
-// Q1_0/Q2_0 currently use ggml's unweighted reference encoders; their scales
-// are not yet calibrated from this importance vector.
 CompactProjection encode(const NativeProjection &source, int ggml_type,
                          std::span<const float> importance, const Checkpoint &alive,
                          std::pmr::memory_resource *resource = std::pmr::get_default_resource());
