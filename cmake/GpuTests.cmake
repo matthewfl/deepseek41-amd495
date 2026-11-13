@@ -203,3 +203,5 @@ set_tests_properties(ds41-gpu-verification-map-bucket-topology PROPERTIES LABELS
 # Correctness checks belong to the opt-in GPU test suite, not benchmark builds.
 ds41_gpu_fixture(ds41-gpu-static-norm-mirror tests/runtime/check_static_norm_mirror.cpp)
 ds41_gpu_fixture(ds41-check-vocab-batched tests/runtime/check_vocab_batched.cpp)
+
+ds41_gpu_fixture(ds41-gpu-compact-tiers tests/runtime/check_compact_tier_ffn.cu)

@@ -41,6 +41,11 @@ proposals do not automatically improve committed-token throughput.
   IQ2_XXS/IQ2_XXS/Q2_K expert versions unchanged.
 - Tests compare packed bytes against the ggml codecs, check finite reconstruction
   and cancellation, and cover policy separation. All 128 CPU checks passed.
+- A compact-only decode/verification FFN entrypoint reuses the existing IQ1_S
+  and IQ2/Q2 GPU projection arithmetic, including IQ2 fallback routes. It avoids
+  native FP4 dispatch for compact-only work. A model-free GPU fixture passed
+  11 geometries/route layouts against the unfused projection/activation reference
+  in 15.2 seconds. This is numerical qualification, not an end-to-end speed claim.
 - RAM prefix-cache entries and asynchronous disk cache keys now accept explicit
   profile domains. Tests save different snapshot contents for identical token
   sequences and verify isolated restores both before and after restart. Full
