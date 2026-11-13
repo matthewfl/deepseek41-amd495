@@ -1,5 +1,6 @@
 #pragma once
 #include "expert_churn_test_policy.h"
+#include "../common/serving_profile.h"
 // Interface and owned state for the mixed-precision expert registry.
 // The inference owner selects ready versions; source I/O and preparation run on
 // workers. The expert_registry_*.cpp files separate policy, publication, memory,
@@ -798,6 +799,26 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         }
         return {std::static_pointer_cast<const void>(state),layer.epoch};
     }
+    // Profile banks may select active native weights, hidden preferred IQ2
+    // fallback, or ready IQ1. Retain all alternatives for this layer until its
+    // graph fences; no source read or wait for compact preparation is added.
+    PrefillLayerSnapshot profiled_prefill_layer_snapshot(int layer_id, hipStream_t stream) {
+        auto active=active_prefill_layer_snapshot(layer_id,stream);
+        const auto &layer=*layers_.at(layer_id);
+        auto state=common::pinned_shared_owner<PrefillLeaseState>(owner_pool_,shared_from_this(),
+                                                                 owner_pool_->resource());
+        state->leases.reserve(1+size_t(experts_)*2);
+        state->leases.emplace_back(std::move(active.lease));
+        for(const auto &version:layer.preferred) {
+            if(version.format!=16)throw std::logic_error("profile prefill requires IQ2 fallback");
+            if(version.storage)state->leases.emplace_back(version.storage);
+        }
+        for(const auto &entry:fast_versions_)
+            if(entry.first.layer==layer_id)state->leases.emplace_back(entry.second.version.storage);
+        // Full observations authenticate the full publication epoch. Optional
+        // IQ1 publication has its own epoch and never advances full evidence.
+        return {std::static_pointer_cast<const void>(state),active.epoch};
+    }
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
                                size_t group_experts = 2,
                                std::shared_ptr<const common::CanonicalExpertFile> canonical_file = {});
@@ -1100,7 +1121,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // any layer. Later publication does not invalidate already fenced evidence;
     // bulk callers capture active layer.epoch, compact-hook callers prefill_epoch.
     template <class Merge>
-    bool commit_prefill_chunk(hipStream_t stream, uint64_t rows, Merge &&merge) {
+    bool commit_prefill_chunk(hipStream_t stream, uint64_t rows, Merge &&merge,
+                              common::ServingProfile profile=common::ServingProfile::full) {
+        (void)common::serving_profile_desired_expert_bits(profile);
         owner(stream);
         require_execution_ready();
         if (owner_freeze_ || !paged_journal_mode_ || !journal_ || rows < 6 || rows > 16384 ||
@@ -1118,6 +1141,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             if (!merged)
                 return false; // Contract: invalid GPU manifest changes no byte.
             check(hipEventRecord(last_use_, stream));
+            // Fast chunks still validate their zero-observation manifests, but
+            // do not advance full-model sampling cadence or promotion windows.
+            if(profile!=common::ServingProfile::full)return true;
             const uint64_t committed = sequence_ + rows;
             if (!sampling_) {
                 capture_generation_ =

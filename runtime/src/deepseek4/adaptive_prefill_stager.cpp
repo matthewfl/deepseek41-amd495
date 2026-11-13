@@ -125,6 +125,7 @@ void AdaptivePrefillStager::reset() noexcept {
     complete_ = false;
     checkpoint_ready_=false;checkpoint_=0;
     request_hash_ = 0;
+    serving_profile_=ServingProfile::full;
     prefix_ = position_ = rows_ = layer_ = 0;
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
@@ -142,8 +143,10 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         const DeepSeek4PagedTargetCapturePlan *capture,
         std::shared_ptr<AdaptivePrefillGeneration> generation,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows,
-        AdaptivePrefillImages images, AdaptivePrefillResume resume) {
+        AdaptivePrefillImages images, AdaptivePrefillResume resume, ServingProfile profile) {
     reset();
+    (void)serving_profile_desired_expert_bits(profile);
+    serving_profile_=profile;
     images_ = std::move(images);
     try {
         const auto enabled = [](const char *key) {
@@ -581,6 +584,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
             ds4_prefill_kv_only_band(layer_, decoder_cut_, position_, rows_, cone);
         if (kv_only_observed) *kv_only_observed = kv_only;
         const int executed_rows = kv_only ? 0 : slice.count;
+        if(serving_profile_!=ServingProfile::full && !boundary && executed_rows)
+            throw std::logic_error("fast prefill requires the profiled packed boundary");
         // Decoder graphs can regrow after every layer-sized yield. This
         // boundary precedes ALL compute phases (including HC/Engram), rather
         // than depending on the later attention-only allocation retry. Do not
@@ -601,7 +606,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         tail->cadence = 32;
         ggml_backend_tensor_set(layer_journals_[layer_], counts, 0, stride_ * 8);
         cpu_ranges_[2*layer_] = tail->base_position;
-        cpu_ranges_[2*layer_+1] = uint64_t(executed_rows);
+        cpu_ranges_[2*layer_+1] = serving_profile_==ServingProfile::full?uint64_t(executed_rows):0;
         ggml_backend_tensor_set(ranges_, cpu_ranges_ + 2*layer_, size_t(layer_)*16, 16);
         cpu_epochs_[layer_] = snapshot.epoch;
         ggml_backend_tensor_set(epochs_, cpu_epochs_ + layer_, size_t(layer_) * 8, 8);
@@ -633,6 +638,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
             if (cone.first) floor.floor = cone.first;
             if (boundary && !kv_only) {
                 boundary->request_hash = request_hash_;
+                boundary->serving_profile=serving_profile_;
                 boundary->layer = layer_;
                 boundary->position = slice.first;
                 boundary->rows = slice.count;
@@ -704,7 +710,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::advance_layer(bool decode
                     return ggml_backend_cuda_ds41_commit_prefill_ranges(
                         backend_, global, journal_->data, stride, experts, layers, rows_,
                         epochs_->data, ranges_->data, status_->data, cpu_status_);
-                }))
+                },serving_profile_))
             throw std::runtime_error("adaptive prefill chunk provenance validation rejected");
         cache_.engram_tokens = engram_before_;
         for (int t = std::max(0, rows_ - DeepSeek4EngramTokens::kSize); t < rows_; ++t)
@@ -915,7 +921,8 @@ bool AdaptivePrefillCohortCoordinator::begin(const AdaptivePrefillCohortRequest 
         for(size_t i=0;i<count;++i) {
             p.members[i]=AdaptivePrefillStager::create(p.metadata,p.bank,p.backend,p.device,p.weights,131072);
             if(!p.members[i]->begin_in_generation(requests[i].request_hash,requests[i].tokens,
-                    requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace,p.member_rows))
+                    requests[i].prefix,false,error,0,capture,p.generation,p.phase_workspace,p.member_rows,
+                    {},{},requests[i].serving_profile))
                 throw std::runtime_error(error);
             p.requests[i].tokens=nullptr;
         }
@@ -971,7 +978,12 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         ScopedPinnedGgmlEnvironment environment(p.backend,p.metadata);
         auto stream=static_cast<hipStream_t>(ggml_backend_cuda_get_stream(p.backend));
         p.weights.adaptive_runtime->prepare_model_admission(stream);
-        auto snapshot=p.weights.adaptive_runtime->active_prefill_layer_snapshot(layer,stream);
+        bool profiles=false;
+        for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_)
+            profiles |= p.members[i]->serving_profile_!=ServingProfile::full;
+        auto snapshot=profiles
+            ?p.weights.adaptive_runtime->profiled_prefill_layer_snapshot(layer,stream)
+            :p.weights.adaptive_runtime->active_prefill_layer_snapshot(layer,stream);
         struct Graph {
             ggml_backend_t backend=nullptr;
             ggml_context *ctx=nullptr;

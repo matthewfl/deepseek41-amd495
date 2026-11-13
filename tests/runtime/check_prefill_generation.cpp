@@ -57,6 +57,13 @@ int main() {
     weights.admitted_prefill_cohort_member_rows=512;
     int32_t token=0;std::array<AdaptivePrefillCohortRequest,4> requests;
     for(size_t i=0;i<4;++i)requests[i]={i+1,i+1,int(i),131071,0,&token};
+    for(int profile=0;profile<3;++profile) {
+        requests[0].serving_profile=ServingProfile(profile);
+        assert(adaptive_prefill_cohort_eligible(weights,requests.data(),1));
+    }
+    requests[0].serving_profile=ServingProfile(3);
+    assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),1));
+    requests[0].serving_profile=ServingProfile::full;
     assert(!adaptive_prefill_cohort_eligible(weights,nullptr,1));
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),0));
     assert(!adaptive_prefill_cohort_eligible(weights,requests.data(),5));

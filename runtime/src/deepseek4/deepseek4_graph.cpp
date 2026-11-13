@@ -8160,9 +8160,13 @@ PackedPrefillFfnGraph deepseek4_define_packed_prefill_ffn(
             w.n_embd,rows,packed_shared->nb[1],first*packed_shared->nb[1]);
         first+=size_t(rows);
     }
+    bool profiles=false;
+    for(size_t i=0;i<count;++i)profiles |= segments[i].serving_profile!=ServingProfile::full;
     return define_packed_prefill_ffn_graph(ctx, graph, prepared.data(), count,
-        L.adaptive_expert_pointers, L.adaptive_expert_formats, w.n_ff_exp,
-        w.swiglu_clamp_exp, std::move(version_lease),packed_input,packed_shared);
+        profiles?L.adaptive_profile_pointers:L.adaptive_expert_pointers,
+        profiles?L.adaptive_profile_formats:L.adaptive_expert_formats,w.n_ff_exp,
+        w.swiglu_clamp_exp,std::move(version_lease),packed_input,packed_shared,
+        profiles?w.n_expert:0);
 }
 
 static bool ds4_fused_ensure_fn_mirrors(

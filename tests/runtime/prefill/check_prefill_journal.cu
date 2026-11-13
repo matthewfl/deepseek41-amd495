@@ -89,6 +89,24 @@ int main(){
    OK(hipStreamSynchronize(stream)); OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost)); assert(flag==1);
   }
  }
+ // Fast chunks execute numerical FFNs but contribute zero full-model
+ // observations. Every layer validates before the no-op journal merge.
+ reset();
+ OK(hipMemcpyAsync(global,initial.data(),bytes,hipMemcpyHostToDevice,stream));
+ uint64_t quiet_intervals[]={64,0,64,0};
+ OK(hipMemcpyAsync(ranges,quiet_intervals,sizeof(quiet_intervals),hipMemcpyHostToDevice,stream));
+ OK(hipMemsetAsync(invalid,0,4,stream));
+ ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,N,epochs,invalid,ranges);
+ ds41_merge_prefill_journal<<<L,256,0,stream>>>(global,local,stride,E,invalid);
+ OK(hipStreamSynchronize(stream));OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==0);
+ OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
+ // Even one accidental fast observation must reject the whole commit.
+ uint64_t accidental=1;OK(hipMemcpyAsync(local,&accidental,8,hipMemcpyHostToDevice,stream));
+ OK(hipMemsetAsync(invalid,0,4,stream));
+ ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,N,epochs,invalid,ranges);
+ ds41_merge_prefill_journal<<<L,256,0,stream>>>(global,local,stride,E,invalid);
+ OK(hipStreamSynchronize(stream));OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==1);
+ OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
  OK(hipFree(ranges));
  puts("PASS GPU prunedprefill interval manifest: suffix and zero-FFN layers accepted; falsecounts/outofchunk rejected");
  puts("PASS GPU tentativeprefill: partial/cancel nevererase interleaveddecode; wholechunk validation+merge exactusage/counters/sourceepoch/positions/activation/actual4or16precision; no FFNreplay");

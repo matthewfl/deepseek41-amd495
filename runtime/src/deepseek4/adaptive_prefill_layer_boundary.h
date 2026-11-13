@@ -26,6 +26,7 @@ struct AdaptivePrefillLayerBoundary {
     ggml_tensor *collapsed = nullptr, *residual_hc = nullptr, *split = nullptr;
     ggml_tensor *hash_ids = nullptr, *journal = nullptr;
     uint64_t request_hash = 0;
+    ServingProfile serving_profile=ServingProfile::full;
     int layer = -1, position = -1, rows = 0;
     std::shared_ptr<const void> owner, version_lease, coefficients_owner;
     float *pre_coefficients = nullptr;
@@ -43,7 +44,7 @@ struct AdaptivePrefillLayerBoundary {
     PackedPrefillFfnSegment segment() const {
         if (state != State::Prepared)
             throw std::logic_error("adaptive FFN boundary is not prepared");
-        return {collapsed,hash_ids,journal,request_hash,uint64_t(position),owner};
+        return {collapsed,hash_ids,journal,request_hash,uint64_t(position),owner,serving_profile};
     }
 };
 inline bool adaptive_prefill_boundary_layout_valid(const AdaptivePrefillLayerBoundary &b) {

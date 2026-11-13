@@ -74,7 +74,8 @@ class AdaptivePrefillStager {
     bool begin_in_generation(uint64_t, const int32_t *, int, bool, std::string &, int,
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0,
-        AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {});
+        AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
+        ServingProfile profile=ServingProfile::full);
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0,
         DeepSeek4StepTelemetry * = nullptr, bool *kv_only_observed = nullptr);
@@ -124,6 +125,7 @@ class AdaptivePrefillStager {
     float *hc_pre_ = nullptr, *hc_split_ = nullptr;
     AdaptivePrefillImages images_;
     uint64_t request_hash_ = 0;
+    ServingProfile serving_profile_=ServingProfile::full;
     int prefix_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
     int maximum_chunk_rows_ = 0;
     std::shared_ptr<AdaptivePrefillPinnedStorage> tokens_, cpu_, tensor_meta_;
@@ -143,6 +145,7 @@ struct AdaptivePrefillCohortRequest {
     uint64_t request_hash = 0, slot_generation = 0;
     int slot = -1, prefix = 0, checkpoint = 0;
     const int32_t *tokens = nullptr; // copied by begin; never borrowed afterward
+    ServingProfile serving_profile=ServingProfile::full;
 };
 struct AdaptivePrefillCohortAdmission {
     uint32_t admitted_prefill_cohort_members=0, admitted_prefill_cohort_history=0,
@@ -158,6 +161,7 @@ inline bool adaptive_prefill_cohort_eligible(const AdaptivePrefillCohortAdmissio
        w.admitted_prefill_cohort_history<131072 || !adaptive_prefill_cohort_rows_supported(w.admitted_prefill_cohort_member_rows) || w.n_hash_layer)
         return false;
     for(size_t i=0;i<count;++i) {
+        if(uint64_t(r[i].serving_profile)>2)return false;
         if(!r[i].request_hash || !r[i].slot_generation || r[i].slot<0 || !r[i].tokens ||
            r[i].prefix<6 || r[i].prefix>131072 || r[i].prefix!=r[0].prefix ||
            (r[i].checkpoint>0 && r[i].checkpoint<r[i].prefix))return false;

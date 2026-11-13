@@ -18,14 +18,14 @@ int main() {
     const size_t part=D*H/256*sizeof(block_iq1_s);
     const size_t packed_charge=Storage::charged_size(std::array<size_t,3>{part,part,part});
     hipStream_t stream;ok(hipStreamCreate(&stream));
-    void *table=nullptr,*formats=nullptr,*baseline=nullptr;
+    void *table=nullptr,*formats=nullptr,*baseline=nullptr,*commit_journal=nullptr;
     ok(hipMalloc(&table,6*E*8));ok(hipMalloc(&formats,E));ok(hipMalloc(&baseline,1));
     std::vector<uintptr_t> pointers(6*E);
     for(int p=0;p<3;++p)for(int e=0;e<E;++e)pointers[p*E+e]=uintptr_t(baseline);
     ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));ok(hipMemset(formats,16,E));
     std::atomic<bool>entered{false},allow{false};std::atomic<int>loads{0};std::thread::id source_thread;
     {
-        Registry registry(D,H,E,Storage::charged_size(source_sizes)+packed_charge+
+        auto registry_owner=std::make_shared<Registry>(D,H,E,Storage::charged_size(source_sizes)+packed_charge+
             Storage::charged_size(std::array<size_t,1>{part}),[&](int,int,Budget &budget) {
             source_thread=std::this_thread::get_id();++loads;entered=true;
             while(!allow.load())std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -33,7 +33,13 @@ int main() {
                 std::memset(out,p<3?0x21:121,bytes);
             });
         },0,false,true);
+        auto &registry=*registry_owner;
         registry.bind_layer(0,table,formats,pointers);
+        const size_t journal_words=2*E+sizeof(ds41_sample_tail)/8;
+        ok(hipMalloc(&commit_journal,journal_words*8));
+        ok(hipMemset(commit_journal,0,journal_words*8));
+        registry.bind_journal(commit_journal,1,true);registry.initialize_paged_journal();
+
         const auto original_version=registry.incumbent_snapshot(0,0).version;
         auto tick=[&] {registry.before_graph(stream);registry.after_graph(stream);ok(hipStreamSynchronize(stream));};
         auto codec=[&](int bank,int e) {
@@ -74,15 +80,20 @@ int main() {
         registry.request_upgrade(0,1);
         await([&]{tick();return codec(0,1)==4;});
         assert(codec(1,1)==1&&codec(2,1)==16&&registry.fast_stats().published==2);
-        auto lease=registry.ready_fast_expert_owner(0,1);assert(lease);
+        registry.maintenance_state()->foreground=1;
+        auto snapshot=registry.profiled_prefill_layer_snapshot(0,stream);
+        auto lease=std::move(snapshot.lease);assert(lease);
+        const auto retained_bytes=packed_charge+Storage::charged_size(source_sizes);
+        assert(registry.candidate_budget().physical_bytes()==retained_bytes);
+        registry.maintenance_state()->foreground=0;
         auto pressure=luce::common::LinuxPressureDecision{};
         pressure.pause_promotions=true;pressure.severe=true;pressure.reclaim_bytes=1u<<20;
         pressure.reason=luce::common::PressureReason::severe;pressure.optional_headroom=0;
         registry.notify_pressure(pressure);
         await([&]{tick();return codec(1,1)==16&&codec(0,1)==16;});
         assert(registry.fast_stats().cached==0&&!registry.ready_fast_expert_owner(0,1));
-        await([&]{tick();return registry.candidate_budget().physical_bytes()==packed_charge;});
-        // Descriptor eviction cannot free an invocation's retained payload.
+        await([&]{tick();return registry.candidate_budget().physical_bytes()==retained_bytes;});
+        // Descriptor eviction cannot free the snapshot's native or IQ1 payload.
         assert(lease);lease.reset();
         await([&]{tick();return registry.candidate_budget().physical_bytes()==0;});
         assert(registry.fast_stats().evicted==2&&registry.fast_stats().failures==0);
@@ -104,8 +115,22 @@ int main() {
         await([&]{tick();return registry.fast_stats().deferrals>before_cancel.deferrals &&
             registry.candidate_budget().physical_bytes()==0;});
         assert(registry.fast_stats().published==before_cancel.published && codec(1,0)==16);
+        // Registry commit bookkeeping must also exclude fast chunks. The
+        // separate journal fixture tests the real GPU validation/merge; this
+        // callback isolates the registry's cadence and rejected-commit state.
+        registry.maintenance_state()->foreground=1;
+        const auto full_steps=registry.stats().steps;
+        for(auto profile:{luce::common::ServingProfile::fast_1bit,luce::common::ServingProfile::fast_2bit}) {
+            assert(!registry.commit_prefill_chunk(stream,6,[](auto...){return false;},profile));
+            assert(registry.stats().steps==full_steps);
+            assert(registry.commit_prefill_chunk(stream,6,[](auto...){return true;},profile));
+            assert(registry.stats().steps==full_steps);
+        }
+        assert(registry.commit_prefill_chunk(stream,6,[](auto...){return true;}));
+        assert(registry.stats().steps==full_steps+6);
+        ok(hipStreamSynchronize(stream));registry.maintenance_state()->foreground=0;
         registry.shutdown_maintenance();
     }
-    ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+    ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
     std::puts("PASS asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
 }

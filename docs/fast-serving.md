@@ -482,3 +482,39 @@ profile propagation through staged scheduling, and fast-aware chunk commit
 validation. Single-request verification, Fast1 demand hints and HTTP admission
 also remain. Public aliases remain disabled; end-to-end quality and throughput
 have not yet been established.
+
+## Cohort prefill snapshot and commit integration
+
+Cohort admission descriptors now carry each request's serving profile. The
+coordinator propagates it through member stagers and layer boundaries to the
+packed producer. If any live member is fast, it retains a profiled layer
+snapshot covering active weights, hidden preferred fallback owners and ready
+IQ1 storage. The production packed-graph adapter selects banked descriptors for
+those segments. Full-only cohorts retain their existing snapshot and graph.
+Publication remains outside the layer's execution boundary.
+
+Fast members submit zero-observation intervals for every layer to the existing
+GPU chunk validator. This accepts an honestly empty journal, rejects even one
+accidental route observation, and leaves committed full-model evidence
+unchanged. After validation, the registry excludes fast commits from its full
+sampling counter and promotion-window progression. Failed commits advance no
+counter. Non-cohort fast prefill is still explicitly unsupported at this stage;
+it cannot silently execute the ordinary full-policy FFN.
+
+Two CPU checks passed in 0.07 seconds, including valid and invalid cohort
+profiles. Four GPU checks passed in 9.44 seconds: actual profile capture,
+existing full-model engine cohort, prefill journal validation/merge, and compact
+worker/snapshot ownership. The snapshot fixture verifies that both native and
+IQ1 payloads remain resident through pressure demotion until the layer lease
+is released. It also separately checks registry cadence bookkeeping for rejected
+and accepted fast commits versus full commits. The journal fixture exercises
+actual GPU validation and no-op merging for zero-observation chunks, including
+atomic rejection of an accidental observation. Receipts are
+`state/qualification/fast-serving/profile-prefill-cpu-tests.log` and
+`profile-prefill-gpu-tests.log`; the server and regression targets built.
+
+Mixed-profile coordinator execution still needs qualification and startup
+workspace sizing must cover the banked operator's extra route scratch. Request
+admission, single-stream prefill/verification, route demand hints and real-model
+HTTP/quality/throughput qualification remain incomplete. Public fast aliases
+are disabled. The live full service was restarted on its existing build.
