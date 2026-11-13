@@ -1,6 +1,7 @@
 // SSE emitter implementation — streaming state machine for all 3 API formats.
 
 #include "sse_emitter.h"
+#include "completion_status.h"
 #include "utf8_utils.h"
 
 #include <algorithm>
@@ -1007,8 +1008,8 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
         }
     }
 
-    if (fr == "stop" && !stop_hit_ && !ended_on_eos &&
-        generation_cap >= 0 && completion_tokens >= generation_cap) {
+    if (completion_is_truncated(fr, completion_tokens, generation_cap,
+                                ended_on_eos, stop_hit_)) {
         fr = "length";
     }
     finish_reason_ = fr;
@@ -1099,8 +1100,10 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
         // arguments delta and done, done -- at the next output_index.
         // Clients such as Pi build a tool call only from an item that
         // response.output_item.added opened.
-        const json final_output = responses_output_items(
+        json final_output = responses_output_items(
             msg_item_id_, accumulated_content_, tool_calls_, reasoning_text_);
+        const bool incomplete = fr == "length";
+        if (incomplete) final_output[0]["status"] = "incomplete";
         out.push_back(format_responses_event("response.output_item.done", {
             {"output_index", 0}, {"item", final_output[0]}
         }));
@@ -1155,13 +1158,15 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
         }
         json shell = {
             {"id", request_id_}, {"object", "response"},
-            {"created_at", created_at_}, {"status", "completed"},
+            {"created_at", created_at_}, {"status", incomplete ? "incomplete" : "completed"},
             {"model", model_name_},
             {"output", final_output},
             {"output_text", accumulated_content_},
             {"usage", resp_usage}
         };
-        out.push_back(format_responses_event("response.completed", {{"response", shell}}));
+        if (incomplete) shell["incomplete_details"] = {{"reason", "max_output_tokens"}};
+        out.push_back(format_responses_event(incomplete ? "response.incomplete" : "response.completed",
+                                              {{"response", shell}}));
         break;
     }
 

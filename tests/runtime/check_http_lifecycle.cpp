@@ -582,6 +582,49 @@ void idle_ram_ttl_http(Tokenizer &tokenizer) {
     assert(fixture.payloads.empty()); // Policy expiry really released engine payloads.
 }
 
+// Exercise actual HTTP serialization with only the numerical backend replaced.
+// Pi must receive an incomplete response on a cap, in both transport modes.
+void responses_truncation_http(Tokenizer &tokenizer) {
+    auto backend=std::make_unique<test::FakeServingBackend>();
+    auto *fake=backend.get();
+    luce::engine::LuceEngine engine(std::move(backend));
+    ServerConfig config; config.host="127.0.0.1";config.port=unused_port();
+    config.model_name="fixture";config.max_ctx=1024;config.prefix_cache_cap=0;
+    HttpServer server(engine,tokenizer,config);
+    std::thread listener([&]{server.run();});
+    bool ready=false;
+    for(int i=0;i<500;++i){int fd=connect_to(config.port);
+        if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+    assert(ready);
+    for(bool streaming:{false,true})for(bool eos:{false,true})for(int cap:{1,2})for(bool stopped:{false,true}) {
+        fake->emitted_token=eos?tokenizer.eos_id():0;
+        json body={{"model","fixture"},{"input","abc"},{"max_output_tokens",cap},
+                   {"stream",streaming},{"reasoning",{{"effort","none"}}}};
+        if(stopped)body["stop"]=json::array({"a"});
+        auto payload=body.dump();
+        auto wire=request(config.port,"POST /v1/responses HTTP/1.1\r\nContent-Type: application/json\r\nContent-Length: "+
+            std::to_string(payload.size())+"\r\n\r\n"+payload);
+        contains(wire,"200 OK");
+        const bool incomplete=!eos && cap==1 && !stopped;
+        json response;
+        if(streaming) {
+            int terminals=0;size_t position=0;
+            while((position=wire.find("data: ",position))!=std::string::npos){
+                position+=6;auto end=wire.find('\n',position);auto text=wire.substr(position,end-position);
+                auto event=json::parse(text);auto type=event.value("type","");
+                if(type=="response.completed"||type=="response.incomplete"){
+                    ++terminals;assert(type==(incomplete?"response.incomplete":"response.completed"));
+                    response=event.at("response");
+                }
+            }
+            assert(terminals==1);
+        } else response=json::parse(wire.substr(wire.find("\r\n\r\n")+4));
+        assert(response.at("status")== (incomplete?"incomplete":"completed"));
+        if(incomplete)assert(response.at("incomplete_details").at("reason")=="max_output_tokens");
+    }
+    server.request_stop();listener.join();
+}
+
 // Inspect the real terminal serializer for every API shape, including a true
 // speculative run that accepted no proposals and an autoregressive fallback.
 void streaming_execution_metadata() {
@@ -759,6 +802,7 @@ int main() {
     assert(gguf_write_to_file(metadata, vocabulary, true));
     gguf_free(metadata);
     assert(tokenizer.load_from_gguf(vocabulary));
+    responses_truncation_http(tokenizer);
     disk_capacity_retry_http(tokenizer);
     native_completion_disk_roundtrip(tokenizer);
     idle_ram_ttl_http(tokenizer);

@@ -20,7 +20,7 @@ from benchmark import deadline, fit_prompt, post
 
 def consume(response, started):
     result = {"started": started, "payload_times": [], "thinking_times": [],
-              "text": "", "thinking": "", "usage": None, "completed": False}
+              "text": "", "thinking": "", "usage": None, "terminal_received": False}
     opened = {}
     for raw in response:
         line = raw.decode('utf-8').strip()
@@ -31,7 +31,7 @@ def consume(response, started):
             break
         event = json.loads(data)
         kind = event.get('type', '')
-        if event.get('error') or kind in ('error', 'response.failed', 'response.incomplete'):
+        if event.get('error') or kind in ('error', 'response.failed'):
             raise RuntimeError(f"response failure: {event}")
         if kind == 'response.output_item.added':
             index = event['output_index']
@@ -53,10 +53,13 @@ def consume(response, started):
                 result['thinking'] += event['delta']
             else:
                 result['text'] += event['delta']
+        if kind == 'response.incomplete' and event.get('response', {}).get('incomplete_details', {}).get('reason') != 'max_output_tokens':
+            raise RuntimeError(f"unexpected incomplete reason: {event}")
         if kind == 'response.created':
             result['response_id'] = event['response']['id']
-        if kind == 'response.completed':
-            result['completed'] = True
+        if kind in ('response.completed', 'response.incomplete'):
+            result['terminal_received'] = True
+            result['terminal_status'] = event['response'].get('status')
             result['usage'] = event['response'].get('usage')
             result['terminal_output'] = event['response'].get('output', [])
     result['finished'] = time.monotonic()
@@ -70,8 +73,8 @@ def assess(results, peak_active, minimum_prefill_tps, max_gap):
             errors.append(f"client {index}: {result['error']}")
             continue
         stamps = result['payload_times']
-        if not result['completed'] or not result['usage'] or not stamps:
-            errors.append(f'client {index}: missing payload, usage, or successful terminal')
+        if not result['terminal_received'] or not result['usage'] or not stamps:
+            errors.append(f'client {index}: missing payload, usage, or valid terminal')
             continue
         if not result['thinking_times'] or not result['thinking']:
             errors.append(f'client {index}: missing incremental thinking')

@@ -1,3 +1,4 @@
+#include "completion_status.h"
 // HTTP server implementation.
 //
 // Core infrastructure: socket listen/accept, client threads, HTTP parsing,
@@ -4908,14 +4909,19 @@ json build_anthropic_response(
 
 json build_responses_api_response(
         const ParsedRequest & req, const GenerateResult & result,
-        const GenTimings & timings, const CompletionTokenCounts & counts,
-        const SseEmitter & emitter) {
+        int generation_cap, const GenTimings & timings, const CompletionTokenCounts & counts,
+        const SseEmitter & emitter, const Tokenizer *tokenizer) {
     // The same items as the stream's response.completed: the assistant
     // message first, then one function_call item per call.
-    const json output = responses_output_items(
+    const bool is_eos = tokenizer && !result.tokens.empty() &&
+        (result.tokens.back() == tokenizer->eos_id() || result.tokens.back() == tokenizer->eos_chat_id());
+    const bool incomplete = completion_is_truncated(emitter.finish_reason(), counts.total,
+        generation_cap, is_eos, emitter.stop_hit(), result.degenerate_decode_close);
+    json output = responses_output_items(
         req.response_id + "_msg", emitter.accumulated_text(), emitter.tool_calls(),
         emitter.reasoning_text());
 
+    if (incomplete) output[0]["status"] = "incomplete";
     const int prompt_tokens = usage_prompt_tokens(req);
     const json usage = {
         {"input_tokens", prompt_tokens},
@@ -4928,14 +4934,16 @@ json build_responses_api_response(
         {"accept_rate", result.accept_rate},
         {"spec_decode_ran", result.spec_decode_ran},
     };
-    return {
+    json response = {
         {"id", req.response_id},
         {"object", "response"},
-        {"status", "completed"},
+        {"status", incomplete ? "incomplete" : "completed"},
         {"model", req.model},
         {"output", output},
         {"usage", usage},
     };
+    if (incomplete) response["incomplete_details"] = {{"reason", "max_output_tokens"}};
+    return response;
 }
 
 json build_non_streaming_response(
@@ -4952,7 +4960,7 @@ json build_non_streaming_response(
             req, result, generation_cap, timings, counts, emitter, tokenizer);
     case ApiFormat::RESPONSES:
         return build_responses_api_response(
-            req, result, timings, counts, emitter);
+            req, result, generation_cap, timings, counts, emitter, tokenizer);
     default:
         return {{"text", emitter.accumulated_text()}};
     }

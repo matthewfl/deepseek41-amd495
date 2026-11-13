@@ -24,6 +24,7 @@ struct ThrowingAdmissionEngine final : SeqEngine {
 
 struct FakeServingBackend final : ModelBackend {
     std::atomic<bool> entered{false};
+    std::atomic<int> emitted_token{0};
     std::atomic<bool> cancelled{false};
     std::atomic<bool> wait_for_cancel{false};
     std::atomic<bool> resource_exhausted{false};
@@ -119,8 +120,9 @@ struct FakeServingBackend final : ModelBackend {
             return result;
         }
         if (!io.is_cancelled()) {
-            io.emit(0);
-            result.tokens.push_back(0);
+            const int token = emitted_token.load();
+            io.emit(token);
+            result.tokens.push_back(token);
         }
         result.spec_decode_ran = spec_decode_ran.load();
         result.accept_rate = accept_rate.load();

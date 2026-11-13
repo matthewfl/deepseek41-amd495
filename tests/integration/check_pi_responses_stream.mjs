@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
-const [fixture, adapter] = process.argv.slice(2);
+const [fixture, adapter, expectedStop = 'stop'] = process.argv.slice(2);
 if (!fixture || !adapter) throw new Error('Expected SSE fixture path and Pi Responses adapter path');
 const { processResponsesStream } = await import(pathToFileURL(adapter).href);
 const events = fs.readFileSync(fixture, 'utf8').split('\n')
@@ -21,4 +21,6 @@ await processResponsesStream(source(), output, {push: event => observed.push(str
 assert(observed.some(event => event.type === 'thinking_delta' && event.delta === 'consider carefully'));
 assert(observed.some(event => event.type === 'thinking_end' && event.content === 'consider carefully'));
 assert(output.content.some(block => block.type === 'text' && block.text === 'answer'));
-console.log('PASS Pi Responses parser: live thinking delta, thinking end, answer');
+assert.equal(output.stopReason, expectedStop);
+if (expectedStop === 'length') assert.equal(output.rawStopReason, 'incomplete.max_output_tokens');
+console.log(`PASS Pi Responses parser: thinking, answer, stopReason=${expectedStop}`);

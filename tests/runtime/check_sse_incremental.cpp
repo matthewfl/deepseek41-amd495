@@ -34,17 +34,66 @@ SseEmitter emitter(const std::vector<std::string> &stops = {}, bool thinking = f
 int main(int argc, char **argv) {
     // A model-free stream fixture for testing real client parsers as well as
     // the assertions below. No live requests or GPU are required.
-    if (argc == 2 && std::string(argv[1]) == "--responses-fixture") {
+    if (argc == 2 && (std::string(argv[1]) == "--responses-fixture" ||
+                     std::string(argv[1]) == "--responses-truncated-fixture")) {
         SseEmitter stream(ApiFormat::RESPONSES, "fixture", "ds41", 8,
                           json::array(), nullptr, {}, true);
         auto write = [](const auto &frames) { for (const auto &f : frames) std::cout << f; };
         write(stream.emit_start());
         write(stream.emit_token("consider carefully"));
         write(stream.emit_token("</think>answer"));
-        write(stream.emit_finish(9));
+        write(stream.emit_finish(9, nullptr,
+            std::string(argv[1]) == "--responses-truncated-fixture" ? 9 : -1));
         return 0;
     }
 
+    // Real Pi failure: the executor reports length, but Responses formerly
+    // always sent response.completed. A client must see incomplete + reason.
+    for (bool thinking : {false, true}) {
+        for (bool eos : {false, true}) {
+            SseEmitter stream(ApiFormat::RESPONSES, "cap-fixture", "ds41", 8,
+                              json::array(), nullptr, {}, thinking);
+            stream.emit_start(); stream.emit_token("partial output");
+            GenTimings timings; timings.prefill_s = .01;
+            int terminals = 0;
+            for (const auto &frame : stream.emit_finish(4, &timings, 4, eos)) {
+                const auto start = frame.find("data: ");
+                if (start == std::string::npos) continue;
+                const auto event = json::parse(frame.substr(start+6));
+                const auto type = event.value("type", "");
+                if (type != "response.completed" && type != "response.incomplete") continue;
+                ++terminals;
+                assert(type == (eos ? "response.completed" : "response.incomplete"));
+                const auto &response = event.at("response");
+                assert(response.at("status") == (eos ? "completed" : "incomplete"));
+                assert(response.at("usage").at("output_tokens") == 4);
+                if (!eos) assert(response.at("incomplete_details").at("reason") == "max_output_tokens");
+            }
+            assert(terminals == 1);
+            assert(stream.emit_finish(4, &timings, 4, eos).empty());
+        }
+    }
+    {
+        // Emulate the observed long coding response cut off inside tool XML.
+        // Synthetic chunks make this fast; no weights or token generation.
+        const json tools=json::array({{{"type","function"},{"function",{
+            {"name","write"},{"parameters",{{"type","object"},{"properties",{
+                {"content",{{"type","string"}}}}}}}}}}});
+        SseEmitter stream(ApiFormat::RESPONSES,"partial-tool","ds41",36698,tools,nullptr,{},true);
+        stream.emit_start();stream.emit_token("prepare file</think>");
+        stream.emit_token("<tool_call><function=write><parameter=content>");
+        for(int i=0;i<1000;++i)stream.emit_token("def sampled_function(): return 42\n");
+        int terminals=0;
+        for(const auto &frame:stream.emit_finish(7680,nullptr,7680,false)) {
+            const auto start=frame.find("data: ");if(start==std::string::npos)continue;
+            const auto event=json::parse(frame.substr(start+6));
+            assert(event.value("type","")!="response.completed");
+            if(event.value("type","")=="response.incomplete") {
+                ++terminals;assert(event.at("response").at("incomplete_details").at("reason")=="max_output_tokens");
+            }
+        }
+        assert(terminals==1);
+    }
     // Pi uses Responses reasoning items, not Chat reasoning_content. Verify
     // thinking is visible before finish, and item IDs/indices survive tools.
     for (bool started : {false, true}) {

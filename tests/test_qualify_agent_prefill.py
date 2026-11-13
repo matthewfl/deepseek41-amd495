@@ -10,7 +10,7 @@ import qualify_agent_prefill as q
 def result(start, first, prefill, stamps=None, thinking='reason'):
     return {'started':start, 'payload_times':stamps or [first,first+.1],
             'thinking_times':[first] if thinking else [], 'thinking':thinking, 'text':'answer',
-            'completed':True,'usage':{'timings':{'prefill_ms':prefill*1000,'prefilled_tokens':6000}},
+            'terminal_received':True,'usage':{'timings':{'prefill_ms':prefill*1000,'prefilled_tokens':6000}},
             'terminal_output':[{'type':'reasoning','summary':[{'text':thinking}]}]}
 
 
@@ -55,6 +55,14 @@ class AgentPrefillRegressionTests(unittest.TestCase):
                       {'type':'response.incomplete','response':{}}]:
             with self.assertRaises(RuntimeError):
                 q.consume([('data: '+json.dumps(event)+'\n').encode()],0)
+
+    def test_budget_truncation_is_a_valid_qualification_terminal(self):
+        event={'type':'response.incomplete','response':{'status':'incomplete',
+               'incomplete_details':{'reason':'max_output_tokens'},'usage':{'output_tokens':4}}}
+        parsed=q.consume([('data: '+json.dumps(event)+'\n').encode()],0)
+        self.assertTrue(parsed['terminal_received'])
+        self.assertEqual(parsed['terminal_status'],'incomplete')
+        self.assertEqual(parsed['usage']['output_tokens'],4)
 
     def test_terminal_does_not_substitute_for_incremental_thinking(self):
         a=result(0,10,10);a['thinking_times']=[]
