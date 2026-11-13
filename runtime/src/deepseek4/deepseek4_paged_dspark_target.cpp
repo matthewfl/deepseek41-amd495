@@ -58,7 +58,7 @@ bool DeepSeek4PagedDSparkTarget::verify_bounded(
         const uint64_t * rows = nullptr;
         if (weights_.adaptive_runtime)
             rows = reinterpret_cast<const uint64_t *>(
-                weights_.adaptive_runtime->verification_rows(expected_position, tokens.size()));
+                weights_.adaptive_runtime->verification_rows(expected_position,tokens.size(),slots_.slot(slot_).serving_profile));
         DeepSeek4StepTelemetryInvocation invocation(telemetry_);
         const bool verified = round_->verify(tokens.data(), uint32_t(tokens.size()), rows,
             !logits.empty(), invocation.sink ? &invocation.value : nullptr);

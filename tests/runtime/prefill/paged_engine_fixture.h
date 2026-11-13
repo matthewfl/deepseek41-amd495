@@ -50,6 +50,9 @@ struct PagedEngineFixtureAccess {
     static std::array<uint64_t,3> phase_counts(const luce::common::DeepSeek4SeqEngine &engine) {
         return {engine.phase_prefill_entries_,engine.phase_decode_entries_,engine.phase_deferred_rows_};
     }
+    static auto serving_profile(const luce::common::DeepSeek4SeqEngine &engine,int slot) {
+        return engine.slots_.slot(slot).serving_profile;
+    }
     static std::mt19937_64 decoder_rng(const luce::common::DeepSeek4SeqEngine &engine,int slot) {
         return engine.slots_.slot(slot).rng;
     }

@@ -532,7 +532,23 @@ StepPlanLimits DeepSeek4SeqEngine::step_plan_limits(
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit(
         uint64_t request_id, const std::vector<int32_t> & prompt,
         const SamplerCfg & sampler) {
-    AdmitResult result = admit_slot(request_id, prompt, sampler);
+    return admit_text_profile(request_id,prompt,sampler,ServingProfile::full);
+}
+
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_request(uint64_t request,
+        const std::vector<int32_t> &prompt,const SamplerCfg &sampler,ServingProfile profile,
+        const ImagePromptHandle &images,const PrefixStorePlan *prefix) {
+    if(uint64_t(profile)>2 || (profile!=ServingProfile::full && !adaptive_paged_)) {
+        AdmitResult result;result.error="unsupported DeepSeek4 serving profile";return result;
+    }
+    if(images)return admit_images_profile(request,prompt,sampler,images,profile);
+    if(prefix && supports_prefix_store())return admit_prefix_profile(request,prompt,sampler,*prefix,profile);
+    return admit_text_profile(request,prompt,sampler,profile);
+}
+
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_text_profile(uint64_t request_id,
+        const std::vector<int32_t> &prompt,const SamplerCfg &sampler,ServingProfile profile) {
+    AdmitResult result = admit_slot(request_id, prompt, sampler,nullptr,nullptr,profile);
     if (result.status == AdmitResult::Status::admitted &&
         !stage_text_prompt(request_id, result.slot, prompt) &&
         !slots_.is_active(result.slot)) {
@@ -607,7 +623,7 @@ bool DeepSeek4SeqEngine::stage_text_prompt(
 
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         uint64_t request_id, const std::vector<int32_t> & prompt,
-        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *copy) {
+        const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *copy,ServingProfile profile) {
     using AdmitStatus = AdmitResult::Status;
     // Initial admitted bulk profile proves GPU argmax only. Temperature alone
     // is insufficient: penalties/constraints also allocate host sampler work.
@@ -649,7 +665,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         }
     }
     AdmitResult result = slots_.admit(
-        request_id, prompt, sampler,prefix,copy);
+        request_id, prompt, sampler,prefix,copy,profile);
     if (result.status != AdmitStatus::admitted) return result;
     if (result.slot < 0 || result.slot >= slots_.slot_count()) {
         result.status = AdmitStatus::failed;
@@ -681,6 +697,11 @@ bool DeepSeek4SeqEngine::supports_images() const {
 SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
         uint64_t request_id, const std::vector<int32_t> & prompt,
         const SamplerCfg & sampler, const ImagePromptHandle & images) {
+    return admit_images_profile(request_id,prompt,sampler,images,ServingProfile::full);
+}
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images_profile(uint64_t request_id,
+        const std::vector<int32_t> &prompt,const SamplerCfg &sampler,
+        const ImagePromptHandle &images,ServingProfile profile) {
     AdmitResult refused;
     refused.status = AdmitResult::Status::failed;
     // Keep image blocks atomic in the image-aware layer-major prefill path.
@@ -704,7 +725,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images(
     }
     // Claim the slot before encoding: a busy pool defers the request and
     // retries it, and encoding first would rerun the encoder on every retry.
-    AdmitResult result = admit_slot(request_id, prompt, sampler);
+    AdmitResult result = admit_slot(request_id, prompt, sampler,nullptr,nullptr,profile);
     if (result.status != AdmitResult::Status::admitted) return result;
     if (staging_in_flight(result.slot)) {
         // The slot's staging cache still belongs to a pass in flight (its
@@ -936,7 +957,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
                 capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input),
                 {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
                  host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
-                 pending->resume_features})) {
+                 pending->resume_features},slots_.slot(pending->slot).serving_profile)) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d\n",
@@ -994,7 +1015,7 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
             const auto capture=slots_.slot(pending.slot).pending_capture;
             requests[count++]={adaptive_request_hash_.at(slot),adaptive_slot_generation_.at(slot),
                 pending.slot,pending.staged.prefix,capture.valid()?capture.checkpoint.tokens:0,
-                pending.staged.prompt.data()};
+                pending.staged.prompt.data(),slots_.slot(pending.slot).serving_profile};
         }
         if(!cohort.eligible(requests.data(),count)) {
             if(count)std::fprintf(stderr,"[ds41-prefill-cohort] formed=0 members=%zu fallback=serial_no_wait\n",count);

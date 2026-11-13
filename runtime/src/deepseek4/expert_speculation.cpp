@@ -161,12 +161,13 @@ bool AdaptiveMixedRegistry::commit_paged_cohort_journal(hipStream_t stream,
     return commit_owner_freeze_journal(stream, accepted);
 }
 
-const ds41_sample_row *AdaptiveMixedRegistry::verification_rows(int64_t position,size_t count) {
+const ds41_sample_row *AdaptiveMixedRegistry::verification_rows(int64_t position,size_t count,common::ServingProfile profile) {
+    (void)common::serving_profile_desired_expert_bits(profile);
     if (position<0 || count<1 || count>DS41_SAMPLE_MAX_ROWS || !maintenance_request_hash_)
         throw std::invalid_argument("invalid bounded verification observation rows");
     for (size_t i=0;i<count;++i)
         verification_rows_[i]={maintenance_request_hash_,uint64_t(position)+i,
-                               std::max<uint64_t>(1,capture_generation_),1};
+                               std::max<uint64_t>(1,capture_generation_),1,uint64_t(profile)};
     return verification_rows_.data();
 }
 

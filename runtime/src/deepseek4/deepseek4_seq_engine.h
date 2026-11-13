@@ -61,6 +61,9 @@ public:
     int max_context() const override { return slots_.max_context(); }
     AdmitResult admit(uint64_t request_id, const std::vector<int32_t> & prompt,
                       const SamplerCfg & sampler) override;
+    AdmitResult admit_request(uint64_t request_id,const std::vector<int32_t> &prompt,
+        const SamplerCfg &sampler,ServingProfile profile,const ImagePromptHandle &images,
+        const PrefixStorePlan *prefix=nullptr) override;
     bool supports_prefix_store() const override { return adaptive_paged_; }
     bool prefix_store_uses_admitted_pool() const override { return adaptive_paged_; }
     bool prefix_store_disk_transport() const override { return adaptive_paged_; }
@@ -114,7 +117,12 @@ public:
   private:
     AdmitResult admit_slot(uint64_t request_id, const std::vector<int32_t> &prompt,
                            const SamplerCfg &sampler, const PagedKvPrefix *prefix = nullptr,
-                           PagedKvPrefixCopy *copy = nullptr);
+                           PagedKvPrefixCopy *copy = nullptr,ServingProfile profile=ServingProfile::full);
+    AdmitResult admit_text_profile(uint64_t,const std::vector<int32_t> &,const SamplerCfg &,ServingProfile);
+    AdmitResult admit_prefix_profile(uint64_t,const std::vector<int32_t> &,const SamplerCfg &,
+                                    const PrefixStorePlan &,ServingProfile);
+    AdmitResult admit_images_profile(uint64_t,const std::vector<int32_t> &,const SamplerCfg &,
+                                    const ImagePromptHandle &,ServingProfile);
     // Stage a text prompt through the layer-major sparse path (only with
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);

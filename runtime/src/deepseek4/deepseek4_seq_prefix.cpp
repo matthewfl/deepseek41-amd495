@@ -161,6 +161,11 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
                                                              const std::vector<int32_t> &prompt,
                                                              const SamplerCfg &sampler,
                                                              const PrefixStorePlan &plan) {
+    return admit_prefix_profile(request,prompt,sampler,plan,ServingProfile::full);
+}
+SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_prefix_profile(uint64_t request,
+        const std::vector<int32_t> &prompt,const SamplerCfg &sampler,
+        const PrefixStorePlan &plan,ServingProfile profile) {
     using Clock = std::chrono::steady_clock;
     const auto started = Clock::now();
     PrefixStoreAdmission info;
@@ -176,7 +181,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_with_prefix(uint64_t request,
             info.invalidated = plan.restore;
     }
     PagedKvPrefixCopy copy;
-    auto result = admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy);
+    auto result = admit_slot(request, prompt, sampler, payload && payload->pages.valid() ? &payload->pages : nullptr, &copy,profile);
     // The scheduler owns eviction keys and persistence. Never erase its
     // checkpoint payloads here: request a cold spill and retry admission.
     if(result.status==AdmitResult::Status::busy&&!prefix_store_.empty())

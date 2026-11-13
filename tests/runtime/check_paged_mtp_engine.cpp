@@ -40,6 +40,7 @@ struct Request {
     int pending = -1, prefilled = 0, decode_steps = 0, limit = 7;
     bool active = true, prefilling = true, sampled = false;
     Outcome outcome;
+    ServingProfile profile=ServingProfile::full;
 };
 std::vector<int32_t> prompt_for(int label, int count = 4) {
     std::vector<int32_t> tokens(size_t(count), 0);
@@ -97,9 +98,10 @@ struct Domain {
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted && admitted.slot == 0);
         ++generations[0];
     }
-    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0, const std::vector<int32_t> *custom_prompt = nullptr, int request_top_k = -1) {
+    Request & add(int label, bool restore = false, bool capture = false, int limit = 7, int prompt_count = 0, const std::vector<int32_t> *custom_prompt = nullptr, int request_top_k = -1,
+                  ServingProfile profile=ServingProfile::full) {
         auto request = std::make_unique<Request>();
-        request->label = label;
+        request->label = label;request->profile=profile;
         request->prompt = custom_prompt ? *custom_prompt :
             prompt_for(label, prompt_count ? prompt_count : (bulk ? 257 : 4));
         request->id = request_id(label, request->prompt);
@@ -112,8 +114,9 @@ struct Domain {
         PrefixStorePlan prefix;
         if (restore) prefix.restore = checkpoint;
         if (capture) prefix.capture = {101, checkpoint};
-        const auto admitted = engine->admit_with_prefix(request->id, request->prompt, sampler, prefix);
+        const auto admitted = engine->admit_request(request->id,request->prompt,sampler,profile,{},&prefix);
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted);
+        assert(Access::serving_profile(*engine,admitted.slot)==profile);
         if (restore) assert(admitted.prefix_store.restored == checkpoint);
         request->slot = admitted.slot;
         request->generation = ++generations[size_t(request->slot)];
@@ -160,6 +163,7 @@ struct Domain {
                 for (auto & request : requests)
                     if (request->active && request->hash == record.request_hash) owner = request.get();
                 assert(owner && record.position < sequence(*owner).kv_seq_len);
+                assert(owner->profile==ServingProfile::full);
                 if (record.position < owner->prompt.size()) continue;
                 std::vector<unsigned char> bytes;
                 auto append = [&](const auto & values) {
@@ -288,6 +292,44 @@ struct Domain {
 // Exercise the production scheduler/prepare/verify/complete bridge with four
 // tiny streams. Component admission is deliberately fixture-sized; this is
 // lifecycle correctness, never a full-model memory or throughput claim.
+void check_serving_profiles(DeepSeek4Backend &backend,ds41_fixture::AdaptiveFixture &adaptive,
+                            ggml_backend_t gpu) {
+    for(bool bulk:{false,true})for(bool mixed:{false,true}) {
+        Domain domain(backend,adaptive,gpu,0,bulk,3,12);
+        const auto before=adaptive.registry->stats().steps;
+        for(int i=0;i<3;++i)domain.add(i,false,false,7,0,nullptr,-1,
+            mixed?ServingProfile(i):ServingProfile(1+i%2));
+        bool live=true;int rounds=0;
+        while(live) {
+            domain.advance(true,true);live=false;
+            for(auto &request:domain.requests) {
+                if(request->active && request->outcome.tokens.size()==size_t(request->limit))domain.retire(*request);
+                live|=request->active;
+            }
+            assert(++rounds<512);
+        }
+        if(!mixed)assert(adaptive.registry->stats().steps==before);
+        for(const auto &request:domain.requests)assert(request->outcome.tokens.size()==7);
+        if(bulk)assert(domain.observed_bulk_round);
+    }
+    {
+        Domain domain(backend,adaptive,gpu,0,true);
+        const auto before=adaptive.registry->stats().steps;
+        auto finish=[&](Request &request) {
+            for(int round=0;request.active;++round) {
+                assert(round<512);domain.advance(true,true);
+                if(request.outcome.tokens.size()==size_t(request.limit))domain.retire(request);
+            }
+        };
+        auto &first=domain.add(0,false,true,7,0,nullptr,-1,ServingProfile::fast_2bit);
+        finish(first);assert(domain.checkpoint_saved);
+        auto &continued=domain.add(2,true,false,7,0,nullptr,-1,ServingProfile::fast_2bit);
+        finish(continued);
+        assert(adaptive.registry->stats().steps==before);
+    }
+    std::puts("PASS native profile admission, mixed/all-fast short and bulk prompts, speculative decode and full-observation isolation");
+}
+
 void check_joint_cohort(DeepSeek4Backend &backend,
                         ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu,
                         bool reject) {
@@ -766,7 +808,7 @@ void check_gathered_retirement(DeepSeek4Backend & backend,
 } // namespace
 int main() {
     const std::string selected = std::getenv("DS41_ENGINE_FIXTURE_CASE") ? std::getenv("DS41_ENGINE_FIXTURE_CASE") : "baseline";
-    assert(selected == "cache-pressure" || selected == "baseline" || selected == "phase" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
+    assert(selected == "profiles" || selected == "cache-pressure" || selected == "baseline" || selected == "phase" || selected == "bulk" || selected == "lru" || selected == "lifecycle" || selected == "transition" || selected == "wide" || selected == "wmma" || selected == "completion" || selected == "cohort" || selected == "cohort-sampling");
     const bool wmma_only = selected == "wmma";
     if (wmma_only || selected == "wide") {
         setenv("GGML_CUDA_MLA_STREAM_TOPK", "1", 1);
@@ -782,7 +824,7 @@ int main() {
     const size_t streaming_before = ggml_backend_cuda_get_mla_stream_topk_launch_count();
     const bool transition_only = selected == "transition";
     const bool wide_only = selected == "wide";
-    const bool bulk_only = selected == "phase" || selected == "bulk" || transition_only || wide_only, lru_only = selected == "lru";
+    const bool bulk_only = selected == "phase" || selected == "bulk" || selected == "profiles" || transition_only || wide_only, lru_only = selected == "lru";
     const bool lifecycle_only = selected == "lifecycle";
     if (wide_only) setenv("LUCE_DS4_SPEC_Q", "5", 1);
     setenv("LUCE_HIP_NO_AUTO_UMA", "1", 1);
@@ -849,7 +891,8 @@ int main() {
             if ((lifecycle_only||selected=="cache-pressure") && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
+            if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
+            else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
             else if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);
             else if (selected == "cohort") check_joint_cohort(backend, adaptive, gpu, reject);
             else if (selected == "completion") check_completion_reuse(backend, adaptive, gpu);

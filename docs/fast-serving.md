@@ -584,3 +584,37 @@ startup workspace receipts for profiled graphs, compact preparation demand
 hints, and real-model HTTP continuation/concurrency/quality/throughput checks.
 These tests use existing resident IQ2/Q2 fallbacks; they do not establish the
 quality or speed of an IQ1-dominant real model. Fast aliases remain disabled.
+
+## Native request admission and scheduling
+
+The native engine now overrides the explicit profile-aware admission entrypoint.
+Text, prefix restoration and image admission pass the profile directly to slot
+allocation; legacy entrypoints retain full policy. Invalid profiles and fast
+profiles on a nonadaptive engine fail before claiming a slot. No temporary
+engine-wide precision switch is used. Pending single-prefill and cohort jobs
+read the admitted slot profile and pass it to their stagers.
+
+Standalone speculative verification also passes the slot profile when creating
+its verification-row identities. This was a separate path from ordinary
+gathered decode and joint cohorts and previously defaulted those rows to full
+policy. The change keeps expert selection and full-observation isolation
+consistent when the engine switches between speculative and ordinary rounds.
+
+Three actual engine GPU tests passed in 7.47 seconds. The new profile mode
+admits three mixed or all-fast requests, with both short gathered-prefill and
+257-token bulk-prefill prompts, and drives them through speculative decode
+with accepted and rejected draft fixtures. It asserts the stored slot profiles,
+completion, full-only sample ownership and unchanged full sampling counters for
+all-fast workloads. A further Fast2 case captures a prefix checkpoint, retires
+the first request and restores it into a new request before continuing decode;
+full-model cadence remains unchanged. Existing full-model bulk and cohort
+engine regressions passed alongside the new test. Receipts are
+`state/qualification/fast-serving/profile-admission-gpu-tests.log` and
+`profile-admission-*-build.log`. The native server built and the live full
+service was restarted on its existing build.
+
+Public HTTP aliases remain disabled until startup workspace sizing, background
+compact-demand integration and real-model HTTP/quality/throughput qualification
+are complete. Native synthetic admission tests do not establish those gates.
+The profile-aware scheduler cache domains introduced earlier remain responsible
+for separating full/Fast1/Fast2 prefix-cache keys, including persisted entries.

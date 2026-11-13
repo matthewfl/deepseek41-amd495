@@ -691,7 +691,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw CapacityDeferred(
                 "baseline readiness degraded by host memory pressure; recovery is asynchronous");
     }
-    const ds41_sample_row *verification_rows(int64_t position, size_t count);
+    const ds41_sample_row *verification_rows(int64_t position,size_t count,
+        common::ServingProfile profile=common::ServingProfile::full);
     bool execution_ready() const noexcept;
     void wait_for_execution_ready(const std::function<bool()> &cancelled = {}) const;
     std::shared_ptr<void> acquire_expert_routes(const void *weights, const ggml_tensor *ids,
