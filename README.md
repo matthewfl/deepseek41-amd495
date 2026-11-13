@@ -79,6 +79,11 @@ with explicit execution-path and prefill-latency regression gates. The
 expert copies during a continued coding session and fails on any expert disk wait;
 the qualified ten-minute run completed 914 demotions at 22.64–23.41 decode TPS.
 
+Full and compact request policies are being qualified in one shared server.
+See [fast serving profiles](docs/fast-serving.md) for `ds41-fast-1bit` and
+`ds41-fast-2bit`, their approximate expert formats, fallback behavior and current
+qualification limits.
+
 ## How it works
 
 - **Server-owned preparation:** validates checkpoint ranges and tokenizer metadata, builds IQ2_XXS gate/up and Q2_K down compact experts, and preserves supported native nonexpert values and scales.

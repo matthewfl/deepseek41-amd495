@@ -25,9 +25,14 @@ def main():
     parser.add_argument('--url', default='http://127.0.0.1:8143')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--timeout', type=float, default=600)
+    parser.add_argument('--archive-records', type=int, default=0, help='append deterministic records for a longer prefill comparison')
+    parser.add_argument('--max-tokens', type=int, default=256)
     args = parser.parse_args()
+    if not 0 <= args.archive_records <= 4096 or not 1 <= args.max_tokens <= 2048:
+        parser.error('archive-records must be 0..4096 and max-tokens 1..2048')
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    result = {'url': args.url, 'started': time.time(), 'requests': []}
+    result = {'url': args.url, 'started': time.time(), 'archive_records': args.archive_records,
+              'max_tokens': args.max_tokens, 'requests': []}
 
     def api(path, body=None):
         data = None if body is None else json.dumps(body).encode()
@@ -44,7 +49,7 @@ def main():
         started = time.monotonic()
         response = api('/v1/chat/completions', {
             'model': model, 'messages': messages, 'temperature': 0,
-            'thinking': False, 'max_tokens': 256, 'stream': False})
+            'thinking': False, 'max_tokens': args.max_tokens, 'stream': False})
         assert response.get('model') == model, response
         content = response['choices'][0]['message'].get('content') or ''
         assert content.strip(), response
@@ -67,7 +72,15 @@ def main():
         result['discovery'] = discovery
         result['initial_metrics'] = api('/metrics')
         save()
-        initial = [{'role': 'user', 'content': SOURCE}]
+        source = SOURCE
+        if args.archive_records:
+            source = ('This document includes routine archive records after the pilot report. '
+                      'Summarize the pilot facts, not the routine records.\n' + SOURCE +
+                      '\nRoutine archive records (no changes to pilot facts):\n' + ''.join(
+                          f'Record {i:04d}: staff checked shelf section {i % 32:02d}, logged the device register, and confirmed that no pilot budget or opening-hour changes were made.\n'
+                          for i in range(args.archive_records)))
+        result['input_characters'] = len(source)
+        initial = [{'role': 'user', 'content': source}]
         summaries = {}
         for model in MODELS:
             record = run(model, initial, 'summary')
