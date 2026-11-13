@@ -383,3 +383,5 @@ ds41_cpu_test(ds41-grouped_ffn_scratch tests/runtime/check_grouped_ffn_scratch.c
 ds41_cpu_test(ds41-completion-status tests/runtime/check_completion_status.cpp)
 
 ds41_cpu_test(ds41-workspace-history-admission tests/runtime/check_workspace_history_admission.cpp)
+
+ds41_cpu_test(ds41-serving-profile tests/runtime/check_serving_profile.cpp)

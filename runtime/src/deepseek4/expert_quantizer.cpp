@@ -33,7 +33,8 @@ void NativeProjection::decode_row(size_t row, std::span<float> out) const {
     }
 }
 size_t CompactProjection::row_bytes() const {
-    if (type != GGML_TYPE_IQ2_XXS && type != GGML_TYPE_Q2_K)
+    if (type != GGML_TYPE_IQ2_XXS && type != GGML_TYPE_Q2_K &&
+        type != GGML_TYPE_Q1_0 && type != GGML_TYPE_Q2_0)
         throw std::invalid_argument("unsupported expert codec");
     return ggml_row_size(ggml_type(type), cols);
 }
@@ -50,6 +51,10 @@ void CompactProjection::decode_row(size_t row, std::span<float> out) const {
         dequantize_row_iq2_xxs(reinterpret_cast<const block_iq2_xxs *>(p), out.data(), cols);
     else if (type == GGML_TYPE_Q2_K)
         dequantize_row_q2_K(reinterpret_cast<const block_q2_K *>(p), out.data(), cols);
+    else if (type == GGML_TYPE_Q1_0)
+        dequantize_row_q1_0(reinterpret_cast<const block_q1_0 *>(p), out.data(), cols);
+    else if (type == GGML_TYPE_Q2_0)
+        dequantize_row_q2_0(reinterpret_cast<const block_q2_0 *>(p), out.data(), cols);
     else
         throw std::invalid_argument("unsupported expert codec");
 }

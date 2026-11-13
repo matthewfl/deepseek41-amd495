@@ -23,7 +23,7 @@ int main() {
     const auto c = (w[k / 2] >> (4 * (k & 1))) & 15;
     assert(row[k] == (c & 8 ? -levels[c & 7] : levels[c & 7]));
   }
-  for (int type : {int(GGML_TYPE_IQ2_XXS), int(GGML_TYPE_Q2_K)}) {
+  for (int type : {int(GGML_TYPE_IQ2_XXS), int(GGML_TYPE_Q2_K), int(GGML_TYPE_Q1_0), int(GGML_TYPE_Q2_0)}) {
     auto packed = encode(native, type, importance, [] { return true; });
     packed.validate();
     std::vector<uint8_t> direct(packed.payload.size());

@@ -1,0 +1,80 @@
+# Fast serving profiles
+
+Implementation is in progress on `feature/fast-serving`. The public aliases
+are not enabled yet. This document distinguishes the intended behavior from
+implemented pieces and records the acceptance criteria.
+
+## Intended behavior
+
+One process serves `ds41`, `ds41-fast-1bit` and `ds41-fast-2bit`, sharing immutable
+model weights, the expert artifact store, attention kernels, Engram access and
+memory admission. The aliases express an immutable request policy, not separate
+copies of the entire model.
+
+`ds41` continues to use the best resident expert version and drive ordinary
+usage-based higher-precision promotions. Fast traffic requests compact versions
+and must not cause native FP4 promotions or distort the full model's promotion
+statistics. Its compact preparation and usage still need their own accounting.
+
+The precision limit is a *desired representation*, not permission to wait for
+NVMe on every missing compact version or to drop an expert contribution. Until
+a requested compact version is ready, execution uses an appropriate resident
+fallback. Higher precision may also be used when sharing an invocation with a
+full-model request is demonstrably cheaper. Selection always keeps immutable
+payload ownership through completion and preserves all routed experts.
+
+Activations and KV retain the existing standard types. Fast aliases do not
+quantize attention or the draft model just because their expert weights are
+compact. Different profiles have separate KV cache domains: identical prompt
+text alone does not make differently computed activations interchangeable.
+
+Speculative verification remains correct for the selected expert policy. Longer
+proposal chains or permissive acceptance are separate, measured choices; more
+proposals do not automatically improve committed-token throughput.
+
+## Implemented foundation
+
+- Typed model/profile mapping, desired expert precision, promotion eligibility
+  and KV-domain compatibility in `common/serving_profile.h`.
+- The existing expert quantizer can encode/decode ggml Q1_0 and Q2_0 from official
+  FP4 source projections, alongside its existing IQ2_XXS/Q2_K support.
+- Tests compare packed bytes against the ggml codecs, check finite reconstruction
+  and cancellation, and cover policy separation. All 128 CPU checks passed.
+
+Q1_0 stores 128 one-bit weights plus a half-precision scale: 1.125 bits/weight.
+Q2_0 stores 64 two-bit weights plus a half-precision scale: 2.25 bits/weight.
+Names describe weight codes; reports must include scale overhead. These codecs'
+current library encoders ignore calibration importance; merely passing observed
+samples to them is not activation-aware optimization.
+
+The full runtime already uses a compact IQ2_XXS/IQ2_XXS/Q2_K expert baseline.
+Consequently, the two-bit profile's speed opportunity includes avoiding FP4
+promotions and cheaper decoding arithmetic, not a claimed universal halving of
+weight traffic. Kernel measurements and end-to-end results must establish the
+actual effect.
+
+## Remaining integration and acceptance
+
+1. Carry explicit per-request policy through HTTP admission and slot ownership;
+   advertise exactly the supported aliases and preserve model names in replies.
+2. Isolate RAM and persisted prefix-cache domains while preserving each alias's
+   own continuation reuse. Never change tokens fed to the model as a cache-key
+   workaround.
+3. Add policy-specific ready expert descriptors, ownership and asynchronous
+   compact preparation from authenticated source artifacts. Keep the main
+   preferred/active roster and promotion statistics independent.
+4. Connect Q1/Q2 execution for both bulk prefill and decode. Validate randomized
+   small expert FFNs against decoded scalar/BLAS references before loading the
+   full model. Include tails, mixed routes, ownership changes and cancellation.
+5. Schedule concurrent profiles without publishing global precision changes
+   into another request. Graph/cache identities and speculative transactions
+   must reflect their execution policy.
+6. Qualify HTTP streaming, thinking, tool calls and cached continuations for
+   every alias, including concurrent full/fast traffic and expert churn.
+7. Measure cold prefill, continuation prefill, decode and memory with controlled
+   matched prompts. Assess simple summaries and instruction following, report
+   quality loss honestly, and retain the full model's quality/performance checks.
+
+Codec availability and passing CPU tests do not establish that these profiles
+are serving, faster, or useful. Completion requires the native integrations and
+measurements above.
