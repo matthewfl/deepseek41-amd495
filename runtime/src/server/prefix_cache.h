@@ -55,11 +55,9 @@ PrefixHash hash_prefix(const int32_t * ids, int count,
 
 // Prefix-aware inline eviction: given cached prefixes in LRU order (0 = oldest),
 // return the index of the oldest "leaf" — an entry that is not a strict prefix
-// of any other — so shared ancestors stay resident. A turn kept between a
-// conversation's head and its newest snapshot (see
-// PrefixCache::prune_superseded_ancestors) goes before any leaf: it only
-// serves an edit of the last message. Pointer overload is the core (no token
-// copies); the value overload is for tests.
+// of any other — so reusable prompt ancestors stay resident. A raw completion
+// may not match a client's next re-serialized turn; it does not make its prompt
+// ancestor redundant. Pointer overload is the core; value overload is for tests.
 //
 // protected_lru (optional, same size): entries marked true are skipped.
 // Without skip_index, if every leaf is protected, the oldest protected leaf
@@ -247,7 +245,7 @@ public:
     // spaced restore point, and nothing is reserved when that adds no prefix.
     // Resident budget: when no single entry makes room for a capture that
     // fits the budget at all, the reservation plans several, least recently
-    // used first (edit backups, then leaves); see the definition for what is
+    // used first among leaves, then ancestors; see the definition for what is
     // never planned. All or nothing: a plan exists only when the capture
     // fits once they are gone, else the capture is skipped and nothing is
     // touched. They are evicted when it commits, never when it fails or is
@@ -292,11 +290,8 @@ public:
         int keep_slot, std::vector<bool> * persist = nullptr);
 
     // ── Disk persistence of evicted entries ─────────────────────────
-    // Whether the entry in `slot`, about to leave RAM, should be written to
-    // disk: every conversation's newest snapshot and the shared heads are;
-    // a previous turn kept only as an edit backup (see
-    // prune_superseded_ancestors) is not while a deeper snapshot of its
-    // conversation is resident. False when `slot` holds no entry.
+    // Every valid committed checkpoint is eligible for disk spill, including
+    // prompt ancestors behind raw completions. False when the slot is absent.
     bool persist_on_evict(int slot) const;
     // Token ids an entry in `slot` covers (empty when none).
     std::vector<int32_t> entry_tokens(int slot) const;
@@ -406,9 +401,6 @@ private:
         std::vector<int32_t> ids;  // prefix tokens [0, target_cut) for prefix-aware eviction
         bool                 protect = false;  // sticky tools-boundary pin
         size_t               resident_bytes = 0;
-        // Kept behind a deeper snapshot of its conversation only so an
-        // edit of the last message can resume (prune_superseded_ancestors).
-        bool                 edit_backup = false;
         std::chrono::steady_clock::time_point last_used{};
         ServingProfile profile = ServingProfile::full;
     };
@@ -490,7 +482,7 @@ private:
     int find_entry(const PrefixHash & h) const;
     int find_slot_entry(int slot) const;
     // Indices of entries a new entry for ids[0, len) supersedes: its strict
-    // prefixes except the shallowest and protected pins.
+    // prefixes except the shallowest, deepest and protected pins.
     std::vector<int> superseded_entries(const int32_t * ids, size_t len,
                                         ServingProfile profile) const;
     // select_inline_evict_victim over the entries in LRU order.

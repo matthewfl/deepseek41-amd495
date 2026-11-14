@@ -250,19 +250,9 @@ int select_inline_evict_victim(const std::vector<const std::vector<int32_t> *> &
         }
         return false;
     };
-    auto has_ancestor = [&](int i) {
-        for (int j = 0; j < n; j++) {
-            if (j == i) continue;
-            if (is_strict_prefix(*ids_lru[j], *ids_lru[i])) return true;
-        }
-        return false;
-    };
-    // A turn kept between a conversation's head and its newest snapshot only
-    // serves an edit of the last message: it goes first.
-    for (int i = 0; i < n; i++) {
-        if (i == skip_index || is_protected(i)) continue;
-        if (is_ancestor(i) && has_ancestor(i)) return i;
-    }
+    // A strict ancestor can be the next request's only matching checkpoint:
+    // raw completion tokens may not survive client-side re-serialization.
+    // Do not preferentially discard it as a redundant "middle" entry.
     // Oldest-first scan: prefer an unprotected leaf so sticky tools pins
     // survive. skip_index (the in-flight restore source) is never a victim.
     int oldest_protected_leaf = -1;
@@ -275,8 +265,8 @@ int select_inline_evict_victim(const std::vector<const std::vector<int32_t> *> &
     if (skip_index >= 0) {
         // No unprotected leaf outside the restore source — e.g. a linearly
         // growing conversation whose only leaf is the restore source itself.
-        // Evict the shallowest non-protected ancestor (its KV is subsumed by
-        // every deeper entry) so the new snapshot lands in a different slot
+        // Evict the shallowest non-protected ancestor so the new snapshot
+        // lands in a different slot
         // and the restore point can slide forward. Never the protected tools
         // pin, never the restore source.
         int shallowest_ancestor = -1;
@@ -775,6 +765,19 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
 
     const bool protect = prefer_tools_boundary &&
         (forced || (!candidates.empty() && target_cut == candidates.front()));
+    if (restore_source_slot < 0) {
+        // Completion captures have no active restore source, but replacing
+        // their own deepest prompt ancestor can destroy the only checkpoint
+        // the client's next re-serialized tool turn will match.
+        size_t deepest=0;
+        for (const auto &entry : entries_) {
+            if (entry.profile==profile && entry.ids.size()>deepest &&
+                is_strict_prefix(entry.ids,prompt_ids.data(),size_t(target_cut))) {
+                deepest=entry.ids.size();
+                restore_source_slot=entry.slot;
+            }
+        }
+    }
     PrefixHash victim_key{};
     bool has_victim = false;
     int slot = -1;
@@ -878,25 +881,11 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
                 }
                 return true;
             };
-            const auto is_middle = [&](int candidate) {
-                if (is_leaf(candidate)) return false;
-                for (int i = 0; i < (int)entries_.size(); ++i) {
-                    if (i != candidate &&
-                        entries_[(size_t)i].profile == entries_[(size_t)candidate].profile &&
-                        is_strict_prefix(entries_[(size_t)i].ids,
-                                         entries_[(size_t)candidate].ids)) {
-                        return true;
-                    }
-                }
-                return false;
-            };
-            // A turn kept behind a conversation's newest snapshot first (see
-            // select_inline_evict_victim), then leaves, then the rest;
-            // unprotected entries before protected ones.
+            // Prefer old unprotected leaves, then other unprotected entries.
+            // Prompt ancestors are useful even when a completion is resident.
             const auto pick_single = [&](int first_pass, int last_pass) {
                 for (int pass = first_pass; pass <= last_pass; ++pass) {
-                    const bool require_middle = pass == 0;
-                    const bool require_leaf = pass == 1 || pass == 2;
+                    const bool require_leaf = pass == 0 || pass == 2;
                     const bool allow_protected = pass == 2 || pass == 4;
                     for (int i = 0; i < (int)entries_.size(); ++i) {
                         if (restore_source_slot >= 0 &&
@@ -904,7 +893,6 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
                             continue;
                         if (slot_reserved(entries_[(size_t)i].slot)) continue;
                         if (!fits(i)) continue;
-                        if (require_middle && !is_middle(i)) continue;
                         if (require_leaf && !is_leaf(i)) continue;
                         if (!allow_protected && entries_[(size_t)i].protect)
                             continue;
@@ -924,9 +912,8 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
             // are evicted only when the capture commits. A capture that
             // fails or is cancelled evicts none of them, and one larger
             // than the whole budget plans none. What a plan never takes:
-            // protected pins; heads (entries that other resident entries
-            // extend, unless kept only as an edit backup); this capture's
-            // own ancestors and restore source, which it builds on; and
+            // protected pins; this capture's deepest prompt ancestor and
+            // explicit restore source; and
             // entries a capture in flight writes, evicts or already counts
             // as freed, so two captures never count the same bytes.
             const auto plan_several = [&]() {
@@ -943,8 +930,8 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
                     return after_free <= max_resident_bytes_ &&
                         estimated_bytes <= max_resident_bytes_ - after_free;
                 };
-                // Edit backups first (they are not written to disk while
-                // their deeper snapshot is resident), then leaves.
+                // Old leaves first, then ancestors; preserve restore and
+                // reservation exclusions and do not double-count credits.
                 for (int pass = 0; pass < 2; ++pass) {
                     for (int i = 0; i < (int)entries_.size(); ++i) {
                         const auto & entry = entries_[(size_t)i];
@@ -954,11 +941,8 @@ PrefixCache::InlineReservation PrefixCache::reserve_inline_snap(
                             entry.slot == restore_source_slot) continue;
                         if (slot_reserved(entry.slot) ||
                             slot_credited(entry.slot)) continue;
-                        if (is_strict_prefix(entry.ids, prompt_ids.data(),
-                                             (size_t)target_cut)) continue;
                         const bool leaf = is_leaf(i);
-                        if (pass == 0 ? !(entry.edit_backup && !leaf) : !leaf)
-                            continue;
+                        if ((pass == 0 && !leaf) || (pass == 1 && leaf)) continue;
                         plan.push_back(i);
                         freed += entry.resident_bytes;
                         if (room()) return plan;
@@ -1040,7 +1024,7 @@ void PrefixCache::replace_inline_entry(
     std::vector<int32_t> ids(
         prompt_ids.begin(), prompt_ids.begin() + target_cut);
     entries_.push_back(
-        {key, slot, std::move(ids), protect, resident_bytes, false, inline_clock_(), profile});
+        {key, slot, std::move(ids), protect, resident_bytes, inline_clock_(), profile});
     entries_size_count_.fetch_add(1, std::memory_order_relaxed);
     resident_bytes_ += resident_bytes;
     resident_bytes_count_.store(
@@ -1061,9 +1045,8 @@ bool PrefixCache::commit_inline_reservation(
         reservation.abort();
         return false;
     }
-    // The further entries its plan evicts, before the slot's own victim:
-    // an edit backup leaves while its deeper snapshot is still resident, so
-    // it is not written to disk (persist_on_evict).
+    // Record extra planned victims before replacing the slot's own victim;
+    // all valid checkpoints remain eligible for asynchronous disk spill.
     if (const ActiveReservation * active = find_active_reservation(reservation.id_)) {
         size_t evicted = 0, freed = 0;
         for (size_t i = 0; i < active->extra_victims.size(); ++i) {
@@ -1152,15 +1135,11 @@ int PrefixCache::pick_evict_victim(int skip_index) const {
 
 std::vector<int> PrefixCache::superseded_entries(
         const int32_t * ids, size_t len, ServingProfile profile) const {
-    // A conversation saves one snapshot per turn, each a strict prefix of the
-    // next. Restores use the deepest one, or the one before it when a person
-    // edits their last message; the turns before those are dead weight. Keep
-    // the shallowest ancestor (the system/tools head that a compacted or
-    // sibling conversation reuses) and any protected pin. The previous turn
-    // is in the list: prune_superseded_ancestors keeps it while the budget
-    // holds it, and a capture's budget counts it as freed.
+    // Keep both the shallow shared head and the deepest prompt ancestor.
+    // A raw completion may not match the next request after reasoning/tool
+    // re-serialization, so that ancestor is not a reclaimable capture credit.
     std::vector<int> out;
-    int shallowest = -1;
+    int shallowest = -1, deepest = -1;
     for (int i = 0; i < (int)entries_.size(); ++i) {
         const auto & entry = entries_[(size_t)i];
         if (entry.profile != profile || !is_strict_prefix(entry.ids, ids, len)) continue;
@@ -1168,9 +1147,11 @@ std::vector<int> PrefixCache::superseded_entries(
             entry.ids.size() < entries_[(size_t)shallowest].ids.size()) {
             shallowest = i;
         }
+        if (deepest < 0 || entry.ids.size() > entries_[(size_t)deepest].ids.size()) deepest=i;
         if (!entry.protect) out.push_back(i);
     }
     out.erase(std::remove(out.begin(), out.end(), shallowest), out.end());
+    out.erase(std::remove(out.begin(), out.end(), deepest), out.end());
     return out;
 }
 
@@ -1183,23 +1164,6 @@ std::vector<int> PrefixCache::prune_superseded_ancestors(
     const auto & newest_ids = entries_[(size_t)newest].ids;
     const size_t newest_len = newest_ids.size();
     auto superseded = superseded_entries(newest_ids.data(), newest_len, entries_[(size_t)newest].profile);
-    // Keep the previous turn, the deepest of them, if the budget holds it
-    // once the others are gone.
-    int previous = -1;
-    size_t others = 0;
-    for (const int i : superseded) {
-        if (previous < 0 ||
-            entries_[(size_t)i].ids.size() > entries_[(size_t)previous].ids.size()) {
-            previous = i;
-        }
-        others += entries_[(size_t)i].resident_bytes;
-    }
-    if (previous >= 0) others -= entries_[(size_t)previous].resident_bytes;
-    if (previous >= 0 &&
-        (max_resident_bytes_ == 0 || resident_bytes_ - others <= max_resident_bytes_)) {
-        superseded.erase(std::find(superseded.begin(), superseded.end(), previous));
-        entries_[(size_t)previous].edit_backup = true;
-    }
     size_t freed = 0;
     // Erase from the back so earlier indices stay valid.
     for (auto it = superseded.rbegin(); it != superseded.rend(); ++it) {
@@ -1226,8 +1190,8 @@ std::vector<int> PrefixCache::enforce_resident_budget(
     while (resident_bytes_ > max_resident_bytes_) {
         const int keep = find_slot_entry(keep_slot);
         if (keep < 0) break;
-        // Oldest unprotected leaf first, then the shallowest unprotected
-        // ancestor; never the new entry or a protected pin.
+        // Oldest unprotected leaf first, then an unprotected ancestor;
+        // never the new entry or a protected pin.
         const int victim = pick_evict_victim(keep);
         if (victim < 0) break;
         const int slot = entries_[(size_t)victim].slot;
@@ -1246,17 +1210,9 @@ std::vector<int> PrefixCache::enforce_resident_budget(
 }
 
 bool PrefixCache::persist_on_evict(int slot) const {
-    const int idx = find_slot_entry(slot);
-    if (idx < 0) return false;
-    const auto & entry = entries_[(size_t)idx];
-    if (!entry.edit_backup || entry.protect) return true;
-    for (int i = 0; i < (int)entries_.size(); ++i) {
-        if (i != idx && entry.profile == entries_[(size_t)i].profile &&
-            is_strict_prefix(entry.ids, entries_[(size_t)i].ids)) {
-            return false;  // its conversation's deeper snapshot is resident
-        }
-    }
-    return true;
+    // A deeper raw completion does not subsume a prompt checkpoint for
+    // clients that omit reasoning or reconstruct tool-call message tokens.
+    return find_slot_entry(slot) >= 0;
 }
 
 std::vector<int32_t> PrefixCache::entry_tokens(int slot) const {

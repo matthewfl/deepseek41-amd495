@@ -14,6 +14,38 @@ int main() {
     gguf_set_val_u32(metadata, "tokenizer.ggml.eos_token_id", 2);
     assert(gguf_write_to_file(metadata, path, true)); gguf_free(metadata);
     Tokenizer tokenizer; assert(tokenizer.load_from_gguf(path)); unlink(path);
+    // A raw completion extends a prompt, but the next tool turn may omit
+    // reasoning/re-serialize generated tokens and match ONLY that prompt.
+    // Concurrent completion insertion must not preferentially evict it as
+    // a supposedly redundant middle ancestor.
+    for(size_t budget:{size_t(0),size_t(400),size_t(300)}) {
+        const bool multiple=budget==300;
+        PrefixCache interleaved(multiple?8:4,tokenizer);
+        interleaved.set_prunes_superseded(true);
+        interleaved.set_max_resident_bytes(budget);
+        auto head=std::vector<int32_t>(8,0);head[0]=1;head[1]=3;
+        auto a=head;a.resize(64,100);a.back()=4;
+        auto completion=a;completion.resize(74,200);
+        auto b=head;b.resize(48,300);b.back()=4;
+        interleaved.confirm_inline_snap(0,8,head,false,multiple?30:100);
+        interleaved.confirm_inline_snap(1,64,a,false,multiple?80:100);
+        interleaved.confirm_inline_snap(2,74,completion,false,multiple?90:100);
+        interleaved.prune_superseded_ancestors(2);
+        interleaved.confirm_inline_snap(3,48,b,false,multiple?60:100);
+        auto b_completion=b;b_completion.resize(58,400);
+        const size_t incoming=multiple?140:100;
+        auto capture=interleaved.reserve_inline_snap(b_completion,0,false,58,-1,
+            [incoming](int){return incoming;},6);
+        assert(capture.active());
+        if(multiple)assert(capture.extra_victim_slots().size()==2);
+        const int slot=capture.slot();
+        assert(capture.commit(b_completion,incoming));
+        interleaved.prune_superseded_ancestors(slot);
+        auto followup=a;followup.resize(84,500);
+        assert(interleaved.lookup(followup).second>=64);
+        assert(interleaved.persist_on_evict(1));
+        if(budget)assert(interleaved.stats().resident_bytes<=budget);
+    }
     // Equal token IDs from different execution profiles are different KV.
     {
         PrefixCache domains(8, tokenizer);

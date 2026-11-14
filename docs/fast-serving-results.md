@@ -223,3 +223,29 @@ match an unsliced reference. CPU endpoint tests cover repaired short remainders
 and invalid geometry. The final CPU/phase pair passed in 3.77 seconds; neighboring
 bulk, mixed-profile and cache-pressure GPU tests passed in 10.19 seconds.
 This is a regression result; the restarted pi task must still finish naturally.
+
+The third attempt verified alternating 1,024-token service between real prompt
+slots, including a short continuation finishing before the older long prompt.
+It then exposed a prefix-cache policy defect: after the main prompt reached
+62,660 tokens, concurrent completion insertion preferentially evicted its
+62,659-token prompt checkpoint as a redundant middle ancestor. The next main
+request restored only the old 7,595-token shared head. A raw completion can
+contain reasoning or tool-call tokens that the client does not replay verbatim,
+so it does not subsume that prompt checkpoint. The old edit-backup classification
+also incorrectly suppressed disk spill of the useful ancestor.
+
+The cache now prefers old leaves over prompt ancestors, retains its deepest
+prompt ancestor rather than counting it as reclaimable capture credit, and
+protects that ancestor while capturing its own completion. Every valid committed
+checkpoint remains eligible for spill. Entry/byte limits, explicit restore
+exclusions, reservations, profile isolation and protected pins remain enforced;
+this does not guarantee that every checkpoint fits in RAM.
+
+A CPU regression reproduces two conversations with a shared head, a main prompt
+and raw completion, then background completion insertion. The old implementation
+fails by restoring only eight tokens instead of 64. The corrected implementation
+restores the prompt across entry limits, byte limits and a two-victim pressure
+plan, and keeps it spill-eligible. The cache and HTTP lifecycle checks passed in
+6.11 seconds. Evidence: `state/qualification/pi-agent-loop/prefix-parent-red.log`
+and `prefix-parent-final.log`. The third pi attempt was stopped for this fix;
+interactive completion still requires the next run to finish naturally.
