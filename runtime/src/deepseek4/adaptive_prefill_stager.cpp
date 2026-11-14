@@ -590,7 +590,11 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         // boundary precedes ALL compute phases (including HC/Engram), rather
         // than depending on the later attention-only allocation retry. Do not
         // evict on an asynchronous-I/O-only yield above or a pruned layer.
-        if (decoders && slice.count && retire_peer_graphs_) retire_peer_graphs_();
+        // The serialized engine may pass decoders=false to this bounded
+        // prefill slice while retaining live decoder slots between slices.
+        // Notify actual GPU entry after asynchronous-read readiness, rather
+        // than inferring physical ownership from the chunk-sizing hint.
+        if (slice.count && retire_peer_graphs_) retire_peer_graphs_();
         auto stream = static_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
         if (!version_lease) runtime->prepare_model_admission(stream);
         auto snapshot = version_lease ? luce::deepseek4::AdaptiveMixedRegistry::PrefillLayerSnapshot{version_lease,epoch}

@@ -402,7 +402,7 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
             adaptive_stager_ = AdaptivePrefillStager::create(
                 b_.w_.adaptive_runtime->owner_metadata_pool(), bank, b_.backend_,
                 b_.cfg_.device.gpu, b_.w_, max_ctx,
-                [this] { deepseek4_evict_paged_gathered_graphs(b_.paged_cache_); });
+                [this] { enter_prefill_phase(); });
             if (b_.w_.admitted_prefill_cohort_members >= 4 &&
                 b_.w_.admitted_prefill_cohort_history >= 131072 &&
                 adaptive_prefill_cohort_rows_supported(b_.w_.admitted_prefill_cohort_member_rows) && max_ctx == 401408) {
@@ -1081,6 +1081,20 @@ void DeepSeek4SeqEngine::fail_prefill(
     outputs.push_back(std::move(out));
 }
 
+void DeepSeek4SeqEngine::enter_prefill_phase() {
+    if (!b_.w_.admitted_cohort_phase_handoff) {
+        deepseek4_evict_paged_gathered_graphs(b_.paged_cache_);
+        return;
+    }
+    if (phase_prefill_active_) return;
+    ggml_backend_synchronize(b_.backend_);
+    deepseek4_release_paged_gathered_runtime(b_.paged_cache_);
+    release_unused_host_heap();
+    phase_prefill_active_=true;
+    ++phase_prefill_entries_;
+    std::fprintf(stderr,"[ds41-phase-handoff] phase=prefill gathered_runtime_retired=1\n");
+}
+
 SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     // The execution owner is between requests/graph slices. Encoded rows are
     // request-owned, so retiring the idle encoder cannot invalidate a stager.
@@ -1167,20 +1181,21 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             phase_decode_due_,!inputs.empty(),ready_prompt_tail,
             adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active());
         if(serial_yield) {
-            adaptive_stager_->suspend_graphs_for_decode();
-            deepseek4_release_runtime_graphs(b_.w_);
-            phase_prefill_active_=false;phase_decode_due_=false;
-            decode_only_quantum=true;++phase_decode_entries_;
-            std::fprintf(stderr,"[ds41-phase-handoff] phase=decode resumable_prefill=1 decoders=%zu ready_prompt_tail=%d\n",inputs.size(),int(ready_prompt_tail));
+            if (phase_prefill_active_) {
+                adaptive_stager_->suspend_graphs_for_decode();
+                deepseek4_release_runtime_graphs(b_.w_);
+                phase_prefill_active_=false;
+                ++phase_decode_entries_;
+                std::fprintf(stderr,"[ds41-phase-handoff] phase=decode resumable_prefill=1 decoders=%zu ready_prompt_tail=%d\n",inputs.size(),int(ready_prompt_tail));
+            }
+            phase_decode_due_=false;
+            decode_only_quantum=true;
         } else if(bulk_pending) {
             result.awaiting_owned_work=plan.prefills.empty();
-            if(!phase_prefill_active_) {
-                ggml_backend_synchronize(b_.backend_);
-                deepseek4_release_paged_gathered_runtime(b_.paged_cache_);
-                release_unused_host_heap();
-                phase_prefill_active_=true;++phase_prefill_entries_;
-                std::fprintf(stderr,"[ds41-phase-handoff] phase=prefill gathered_runtime_retired=1 decoders=%zu\n",plan.decode.size());
-            }
+            // The stager callback retires gathered graphs immediately before
+            // allocating/executing bulk work. A pending admission or async
+            // Engram read is not a GPU phase transition: preserve warm decode
+            // graphs when this poll cannot execute a prefill layer.
             // Pending tokens, RNG, target feature tails and canonical paged
             // state of decoders are untouched. Cancellation still reaches the
             // scheduler after every bounded asynchronous prefill slice.

@@ -33,7 +33,7 @@ struct PagedEngineFixtureAccess {
         engine.adaptive_stager_ = luce::common::AdaptivePrefillStager::create(
             b.w_.adaptive_runtime->owner_metadata_pool(), bank, b.backend_, b.cfg_.device.gpu,
             b.w_, engine.max_context(),
-            [&b] { luce::common::deepseek4_evict_paged_gathered_graphs(b.paged_cache_); });
+            [&engine] { engine.enter_prefill_phase(); });
         engine.adaptive_bulk_prefill_ = true;
     }
     static auto feature_capture_plan(luce::common::DeepSeek4SeqEngine &engine){return engine.paged_target_capture_plan();}

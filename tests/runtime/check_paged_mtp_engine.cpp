@@ -244,7 +244,9 @@ struct Domain {
             auto & request = request_for(output.slot);
             assert(!output.failed);
             if(output.deferred) {
-                assert(weights.admitted_cohort_phase_handoff && Access::phase_prefill_live(*engine));
+                assert(weights.admitted_cohort_phase_handoff &&
+                    (Access::phase_prefill_live(*engine) ||
+                     (!Access::bulk_round_live(*engine) && adaptive.bank->snapshot().stager_generation)));
                 assert(output.token<0 && output.committed_tokens.empty() && !output.spec_accepted && !output.spec_proposed);
                 assert(sequence(request).kv_seq_len==request.prompt.size()+request.outcome.tokens.size()-1);
                 assert(snapshot(request)==cache_before.at(output.slot));
@@ -591,6 +593,22 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         assert(Access::cache(backend).gathered_runtime!=nullptr);
     }
     auto & b = domain.add(1);
+    if (Access::weights(backend).admitted_cohort_phase_handoff && !cancel) {
+        // Reproduce a pending prefill whose physical admission is not ready.
+        // Polling it must not retire/rebuild the live decoder's GPU phase.
+        auto blocked = adaptive.bank->try_begin_stager();
+        assert(blocked);
+        const auto phases = Access::phase_counts(*domain.engine);
+        const auto tokens = a.outcome.tokens.size();
+        domain.advance(true, fallback);
+        domain.advance(true, fallback);
+        const auto after = Access::phase_counts(*domain.engine);
+        assert(after[0] == phases[0] && after[1] == phases[1]);
+        assert(a.outcome.tokens.size() > tokens && b.prefilling);
+        assert(Access::cache(backend).gathered_runtime != nullptr);
+        blocked = {};
+        std::fprintf(stderr,"PASS blocked prefill admission preserves warm decoder phase and progress\n");
+    }
     Request * c = nullptr;
     int iterations = 0;
     while (true) {
