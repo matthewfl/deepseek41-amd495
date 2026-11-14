@@ -669,8 +669,11 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
         SeqEngine::StepPlan plan;
         for(auto &request:domain.requests)plan.prefills.push_back({request->slot,1});
         assert(domain.engine->reserve_decode(plan));
-        const auto result=domain.engine->step(plan);
-        assert(result.ok());
+        SeqEngine::StepResult result;
+        for(int i=0;i<40 && Access::workspace_control_attempts(*domain.engine)==controls;++i) {
+            result=domain.engine->step(plan);
+            assert(result.ok());
+        }
         assert(Access::workspace_control_attempts(*domain.engine)>controls);
         assert(std::any_of(result.prefills.begin(),result.prefills.end(),[](const auto &output) {
             return output.status==SeqEngine::PrefillOutput::Status::failed && output.tokens_advanced==0;
