@@ -9576,13 +9576,10 @@ bool HttpServer::persist_evicted_slot(int slot, bool persist, const char * reaso
     const bool queued = disk_cache_.save_async(
         std::move(snap), key->second,
         aux == slot_aux_.end() ? std::string() : aux->second, profile);
-    const int pruned = queued
-        ? disk_cache_.prune_ancestors(key->second, config_.disk_cache_cold_max_tokens, profile)
-        : 0;
     std::fprintf(stderr,
-        "[disk-cache] %s slot=%d tokens=%zu pos=%d -> %s (pruned %d older)\n",
+        "[disk-cache] %s slot=%d tokens=%zu pos=%d -> %s\n",
         reason, slot, key->second.size(), pos,
-        queued ? "write queued" : "not written", pruned);
+        queued ? "write queued" : "not written");
     return queued;
 }
 

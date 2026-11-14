@@ -382,7 +382,6 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 const int pos=snap.cur_pos();
                 const bool queued=disk_cache_.save_async(std::move(snap),evicted.ids,
                     aux==slot_aux_.end()?std::string():aux->second,evicted.profile);
-                if(queued)disk_cache_.prune_ancestors(evicted.ids,config_.disk_cache_cold_max_tokens,evicted.profile);
                 std::fprintf(stderr,"[disk-cache] ram eviction checkpoint=%d tokens=%zu pos=%d -> %s\n",
                     evicted.slot+1,evicted.ids.size(),pos,queued?"write queued":"not written");
             }
