@@ -15,7 +15,7 @@ deepest eligible terminal. Scope restrictions still limit matches to explicitly
 allowed boundaries. Different model identities and the full, 1-bit and 2-bit
 serving profiles cannot restore one another's state.
 
-The trie is rebuilt from authenticated manifests at startup. The manifests keep
+The trie is rebuilt from verified manifests at startup. The manifests keep
 the exact key tokens, not only a hash, and restoration checks those tokens again.
 Token metadata is small compared with KV state; manifests currently retain their
 own complete token keys rather than introducing another persistent parent chain.

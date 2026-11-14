@@ -1598,6 +1598,10 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             if (out.slot < 0 || out.slot >= n_slots) continue;
             SchedSlot & s = slots[(size_t)out.slot];
             if (!s.job) continue;
+            // A committed prefill boundary can release the single staging
+            // owner even while this prompt remains pending. Retry image/disk
+            // admissions now rather than missing that short control window.
+            if(out.tokens_advanced>0)deferred_admissions.resources_changed();
             if (s.prompt_left != std::numeric_limits<int>::max())
                 s.prompt_left=out.status==PrefillStatus::completed ? 0 :
                     std::max(0,s.prompt_left-out.tokens_advanced);
@@ -1664,8 +1668,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             if (out.status == PrefillStatus::completed) {
                 s.prefilling = false;
                 publish_live_count();
-                // A prefill lane just became reusable, so the FIFO head may
-                // be admissible even though no KV blocks were retired.
+                // A prefill lane just became reusable, so blocked requests
+                // can become admissible without retiring KV blocks.
                 deferred_admissions.resources_changed();
                 // Recompute continues the same generation. Keep its original
                 // timing boundary so decode wall time includes parking and
