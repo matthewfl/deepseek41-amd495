@@ -53,6 +53,22 @@ struct PagedEngineFixtureAccess {
         assert(b.workspace_failed_proofs_.size()==1);
         assert(b.request_workspace_profiles({294912},{128}));
         assert(!b.workspace_proof_job_.valid());
+        // A lower owner-drain poll must retain the transaction's complete
+        // history and image lifetime. Otherwise a placeholder128 poll could
+        // shrink150K to8192 or drop an encoder reservation during row retry.
+        b.workspace_growth_required_=150000;b.workspace_growth_images_=true;
+        auto demand=b.workspace_transition_demand(128,false);
+        assert(demand.history==150000 && demand.images);
+        assert(luce::common::ds41_workspace_retry_history(demand.history,262144,128,2000)==155648);
+        auto larger=b.workspace_transition_demand(180000,false);
+        assert(larger.history==180000 && larger.images);
+        // Retry-abort preserves the bound even after relinquishing owner
+        // control, until a replacement profile can be explicitly committed.
+        b.workspace_growth_active_=false;
+        demand=b.workspace_transition_demand(128,false);
+        assert(demand.history==150000 && demand.images);
+        b.workspace_growth_required_=0;b.workspace_growth_images_=false;
+        assert(!b.workspace_transition_demand(128,false).images);
         // Nonadaptive fixtures remain runnable, even without admittedhistory.
         assert(b.workspace_execution_ready(450000));
     }

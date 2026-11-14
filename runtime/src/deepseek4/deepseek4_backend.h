@@ -222,6 +222,9 @@ private:
     uint32_t warm_workspace_history_ = 0;
     int warm_workspace_rows_ = 0;
     bool workspace_growth_active_ = false;
+    uint32_t workspace_growth_required_ = 0;
+    bool workspace_growth_images_ = false;
+    Ds41WorkspaceDemand workspace_transition_demand(uint32_t, bool) const;
     int workspace_growth_row_ceiling_ = 0;
     uint32_t workspace_growth_history_ceiling_ = 0;
     std::chrono::steady_clock::time_point workspace_growth_started_{};

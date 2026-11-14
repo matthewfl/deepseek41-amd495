@@ -1698,9 +1698,16 @@ bool DeepSeek4Backend::request_workspace_profiles(const std::vector<uint32_t> &h
     return false;
 }
 
+Ds41WorkspaceDemand DeepSeek4Backend::workspace_transition_demand(uint32_t required,bool images) const {
+    Ds41WorkspaceDemand demand;
+    demand.include(required,images);
+    demand.include(workspace_growth_required_,workspace_growth_images_);
+    return demand;
+}
+
 bool DeepSeek4Backend::workspace_execution_ready(uint32_t required,bool images) const {
     if(!w_.adaptive_runtime || !w_.admitted_history_ceiling) return true;
-    return !workspace_growth_active_ && required<=w_.admitted_history_ceiling &&
+    return !workspace_growth_active_ && !workspace_growth_required_ && required<=w_.admitted_history_ceiling &&
         (!images || (w_.admitted_prefill_max_rows>=1280 &&
             (cfg_.mmproj_path.empty() || w_.admitted_vision_workspace_bytes>=DS41_VISION_WORKSPACE_BYTES))) &&
         (!w_.adaptive_runtime || !w_.adaptive_runtime->severe_request_cancel());
@@ -1716,11 +1723,30 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         warm_workspace_rows_ = w_.admitted_prefill_max_rows;
     }
     auto registry = w_.adaptive_runtime;
+    if(workspace_growth_required_) {
+        workspace_growth_required_=std::max(workspace_growth_required_,required);
+        workspace_growth_images_=workspace_growth_images_ || image_block;
+    }
+    const auto transaction_demand=workspace_transition_demand(required,image_block);
+    required=transaction_demand.history;image_block=transaction_demand.images;
+    // A poll for an unrelated shorter row cannot change an in-flight owner
+    // transaction. A genuinely larger/new-image demand requires a new proof.
+    if(workspace_growth_active_ && (required>growing_workspace_.history ||
+            (image_block && (growing_workspace_.rows<1280 ||
+                (!cfg_.mmproj_path.empty() && growing_workspace_.execution.vision_workspace_bytes<DS41_VISION_WORKSPACE_BYTES))))) {
+        if(!registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
+        registry->finish_optional_owner_control_transition();
+        workspace_growth_active_=false;
+        workspace_growth_row_ceiling_=0;workspace_growth_history_ceiling_=0;
+    }
+    const bool phase_rebalance_needed=!image_block && !vision_resident_bytes_.load() &&
+        w_.admitted_vision_workspace_bytes>0;
     const int preferred_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
         w_.admitted_prefill_max_rows, cfg_.chunk, true, image_block);
     const bool recover_rows = recover_prefill_rows &&
         w_.admitted_prefill_max_rows < preferred_rows;
-    if (!workspace_growth_active_ && !recover_rows && required <= w_.admitted_history_ceiling &&
+    if (!workspace_growth_active_ && !workspace_growth_required_ && !recover_rows &&
+            !phase_rebalance_needed && required <= w_.admitted_history_ceiling &&
             (!image_block || (w_.admitted_prefill_max_rows >= 1280 &&
                 (cfg_.mmproj_path.empty() || w_.admitted_vision_workspace_bytes>=DS41_VISION_WORKSPACE_BYTES))))
         return registry->severe_request_cancel()?WorkspaceReadiness::memory_pressure:WorkspaceReadiness::ready;
@@ -1765,11 +1791,14 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         }
         if (growing_workspace_.history == w_.admitted_history_ceiling &&
                 growing_workspace_.rows == w_.admitted_prefill_max_rows &&
-                growing_workspace_.execution.vision_workspace_bytes==w_.admitted_vision_workspace_bytes) {
+                growing_workspace_.execution.vision_workspace_bytes==w_.admitted_vision_workspace_bytes &&
+                bank->snapshot().capacity>=growing_workspace_.capacity) {
+            workspace_growth_required_=0;workspace_growth_images_=false;
             workspace_growth_row_ceiling_ = 0;
             workspace_growth_history_ceiling_ = 0;
             return WorkspaceReadiness::ready;
         }
+        workspace_growth_required_=required;workspace_growth_images_=image_block;
         ggml_backend_synchronize(backend_);
         deepseek4_release_paged_gathered_runtime(paged_cache_);
         // Reproducible model graphs can retain optional expert versions even
@@ -1829,6 +1858,9 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
     if (bank->snapshot().capacity < growing_workspace_.capacity) return WorkspaceReadiness::owner_draining;
     workspace_growth_row_ceiling_ = 0;
     workspace_growth_history_ceiling_ = 0;
+    if(growing_workspace_.history<workspace_growth_required_)
+        throw std::logic_error("workspace transaction would commit below its request bound");
+    workspace_growth_required_=0;workspace_growth_images_=false;
     w_.admitted_vision_workspace_bytes=growing_workspace_.execution.vision_workspace_bytes;
     w_.admitted_history_ceiling = growing_workspace_.history;
     w_.admitted_prefill_max_rows = growing_workspace_.rows;
@@ -1861,7 +1893,8 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
         else if (rows > 128) rows = 128;
     }
     if (w_.admitted_history_ceiling == warm_workspace_history_ &&
-            w_.admitted_prefill_max_rows == rows) return false;
+            w_.admitted_prefill_max_rows == rows &&
+            (vision_resident_bytes_.load() || !w_.admitted_vision_workspace_bytes)) return false;
     auto profile = workspace_profile_for_phase(size_operating_workspace(warm_workspace_history_, rows),false);
     auto bank = mandatory_workspace_bank();
     ggml_backend_synchronize(backend_);
