@@ -303,13 +303,22 @@ struct FairDiskBackend final : ModelBackend {
 struct FairDiskFixture final : CompletionFixture {
     FairDiskBackend &backend;
     std::atomic<bool> hold_disk_admission{true};
-    std::atomic<int> busy_attempts{0},cold_admissions{0};
+    std::atomic<int> busy_attempts{0},cold_admissions{0},cancellations{0};
+    std::atomic<uint64_t> disk_admission_id{0},first_cold_id{0},second_cold_id{0},cancelled_id{0};
     explicit FairDiskFixture(FairDiskBackend &b):backend(b) {}
     bool prefix_store_in_backend_snapshots() const override {return true;}
+    void cancel_pending_admission(uint64_t id) override {
+        assert(id && id==disk_admission_id.load());
+        assert(id!=first_cold_id.load() && id!=second_cold_id.load());
+        cancelled_id=id;assert(cancellations.fetch_add(1)==0);
+    }
     AdmitResult admit_with_prefix(uint64_t id,const std::vector<int32_t>&prompt,
             const SamplerCfg &sampler,const PrefixStorePlan &plan) override {
         const bool disk_prompt=prompt.size()>=3 && prompt[0]==0&&prompt[1]==1&&prompt[2]==2;
         if(disk_prompt) {
+            const auto previous=disk_admission_id.load();
+            if(previous)assert(id==previous);else disk_admission_id=id;
+            assert(id && id!=first_cold_id.load() && id!=second_cold_id.load());
             assert(plan.restore.valid()&&plan.restore.tokens==3);
             assert(backend.snapshot_used(int(plan.restore.id)-1));
             if(hold_disk_admission.load()) {
@@ -318,7 +327,11 @@ struct FairDiskFixture final : CompletionFixture {
             payloads[plan.restore.id]={0,1,2};
         }
         auto result=CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
-        if(!disk_prompt && result.status==AdmitResult::Status::admitted)++cold_admissions;
+        if(!disk_prompt && result.status==AdmitResult::Status::admitted) {
+            assert(id && id!=disk_admission_id.load());
+            auto &record=prompt.front()==1?first_cold_id:second_cold_id;
+            record=id;++cold_admissions;
+        }
         return result;
     }
 };
@@ -601,8 +614,9 @@ void disk_admission_fairness_http(Tokenizer &tokenizer) {
         while(!predicate() && std::chrono::steady_clock::now()<deadline)std::this_thread::sleep_for(1ms);
         assert(predicate());
     };
-    // Natural completion, cancellation after adoption, shutdown during read.
-    for(int scenario=0;scenario<3;++scenario) {
+    // Natural completion, cancellation after adoption, shutdown during read,
+    // and shutdown of an engine-pending admission with a stable request ID.
+    for(int scenario=0;scenario<4;++scenario) {
         char directory[]="/tmp/ds41-disk-fairness-XXXXXX";assert(mkdtemp(directory));
         auto backend=std::make_unique<FairDiskBackend>();auto *observer=backend.get();
         FairDiskFixture fixture(*observer);observer->engine=&fixture;
@@ -650,6 +664,7 @@ void disk_admission_fairness_http(Tokenizer &tokenizer) {
                 assert(disk_response.wait_for(2s)==std::future_status::ready);
                 contains(disk_response.get(),"503 Service Unavailable");
                 assert(observer->adoptions==0 && observer->frees==0);
+                assert(fixture.cancellations==0); // Reader never reached engine admission.
             } else {
                 observer->unblock_reader();
                 await([&]{return fixture.busy_attempts.load()>0;});
@@ -658,22 +673,33 @@ void disk_admission_fairness_http(Tokenizer &tokenizer) {
                 // checkpoint, and cannot trigger a second NVMe read for A.
                 contains(request(config.port,wire("ccbc")),"200 OK");
                 assert(observer->adoptions==1 && observer->frees==0 && observer->reader_allocations==1);
+                assert(fixture.cancellations==0); // Admitted cold requests are not pending.
+                await([&]{return fixture.busy_attempts.load()>=2;});
                 if(scenario==1) {
                     linger reset{1,0};setsockopt(cancelled_fd,SOL_SOCKET,SO_LINGER,&reset,sizeof(reset));
                     close(cancelled_fd);await([&]{return observer->frees.load()==1;});
                     assert(fixture.restores==0);
+                    await([&]{return fixture.cancellations.load()==1;});
+                    assert(fixture.cancelled_id==fixture.disk_admission_id);
+                } else if(scenario==3) {
+                    server.request_stop();listener.join();
+                    assert(disk_response.wait_for(2s)==std::future_status::ready);
+                    contains(disk_response.get(),"503 Service Unavailable");
+                    assert(fixture.cancellations==1 && fixture.cancelled_id==fixture.disk_admission_id);
+                    assert(observer->frees==1 && fixture.restores==0);
                 } else {
                     fixture.hold_disk_admission=false;
                     assert(disk_response.wait_for(2s)==std::future_status::ready);
                     contains(disk_response.get(),"200 OK");assert(fixture.restores==1);
                     assert(observer->frees==1 && observer->reader_allocations==1);
+                    assert(fixture.cancellations==0);
                 }
-                server.request_stop();listener.join();
+                if(scenario!=3){server.request_stop();listener.join();}
             }
         }
         std::filesystem::remove_all(directory);
     }
-    puts("PASS unrelated admission bypasses blocked disk reader; busy checkpoint survives, cancellation/shutdown settle ownership");
+    puts("PASS unrelated admission bypasses blocked disk reader; stable pending IDs, exact cancellation and checkpoint ownership");
 }
 
 void workspace_step_reclaim_http(Tokenizer &tokenizer) {
