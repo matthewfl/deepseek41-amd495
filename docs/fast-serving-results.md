@@ -334,3 +334,27 @@ production pruning policy reproduces the failure. Removing eager ancestor
 pruning preserves the correct restore after restart, with shared block bytes
 still charged once and TTL/budget eviction still bounding storage. The pi run
 was terminated after diagnosis and requires a fresh attempt.
+
+
+The eighth attempt progressed through 274K prompts and produced a substantive
+review, but did not finish naturally. At a 278,663-token request, staging stopped
+at 277,680 while two fitting bulk peers continued advancing. GDB captured all
+three staging positions. The committed workspace history was 278,528; the
+long request needed another growth-control opportunity. Pi was stopped after
+confirming this scheduling defect. Its partial review and journal are archived
+under `state/qualification/pi-agent-loop/attempt-8-*`.
+
+Bulk arbitration had three bypasses: candidate discovery stopped at the first
+fit, growth was serviced only without fitting bulk work, and a fresh cohort
+could start before growth arbitration. Execution and control candidates are
+now collected separately; due control precedes fresh ownership, existing owners
+drain, and fitting demand is revalidated after control. The strengthened small
+GPU regression fails with the previous engine and passes with the refactor.
+CPU readiness and history selection plus GPU bulk, phase and profile checks
+pass (five tests, approximately ten seconds). These component tests do not
+establish successful completion of the interactive qualification.
+
+The run also recovered naturally from a valid client output-token limit while
+writing its review. An auxiliary request disconnected after a long prefill;
+therefore this attempt is not evidence that all HTTP requests met latency
+requirements. No new throughput target is claimed here.

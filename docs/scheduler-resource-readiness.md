@@ -37,6 +37,42 @@ capacity. Raw evidence is retained under
 `state/qualification/pi-agent-loop/`, including `growth-150k-metrics.json` and
 `attempt-5-growth-150k-stack.txt`.
 
+## Growth control must precede new execution ownership
+
+A later live run exposed starvation at a 278,663-token prompt. Its staging
+position remained at 277,680 while two shorter bulk prefills advanced. The
+committed history was 278,528. This was not evidence that loading more model
+weights or speeding up a kernel would resolve the wait: the blocked request
+was not receiving its scheduled resource-control opportunity.
+
+There were three routing defects. Bulk candidate discovery stopped at the
+first fitting request, growth preparation ran only when no fitting request
+existed, and a fresh cohort could acquire execution ownership before either
+check. Thus the bounded growth-service counter existed but did not govern
+all execution routes.
+
+Bulk arbitration now collects execution and growth candidates independently.
+At a canonical boundary it services due growth before admitting a new serial
+quantum or cohort. Already active owners finish their bounded slice and
+retirement completes before physical resource changes. A metadata or capacity
+wait may yield to fitting work, whose demand is checked again after the
+control attempt. Execution must never use readiness computed before a physical
+transition. This retains the existing HTTP scheduler and model-engine ownership
+boundary rather than introducing another independent retry loop.
+
+A step-wide resource wait means every output is deferred. Final result
+publication clears that wait when a fitting peer delivers tokens, a cache event,
+or a request failure. Polling time alone does not clear it. This avoids losing
+consumable results or requesting scheduler backoff while useful work is ready.
+A production-path failure regression fails without this normalization.
+
+The regression uses synthetic weights and a long blocked prompt alongside two
+fitting bulk peers. It checks that control happens before peers finish, that
+capacity waiting preserves peer progress, and that publishing sufficient
+history resumes the long request. Live qualification remains separate from
+these small scheduling tests; a new pi run must finish naturally before the
+interactive goal can be declared complete.
+
 ## Execution and preparation have separate states
 
 The HTTP scheduler retains responsibility for requests, streaming, cancellation,

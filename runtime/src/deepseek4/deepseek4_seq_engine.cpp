@@ -1325,6 +1325,19 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         for (auto &output : result.prefills)
             output.tokens_advanced += staged_advanced[size_t(output.slot)];
         result.prefill_service_us = prefill_service_us_;
+        // ResourceWait describes an entirely deferred result, not one blocked
+        // request beside a fitting peer. Account staged publication before
+        // deciding whether the caller should back off. Polling time alone is
+        // not progress; failures and prefix events still require delivery.
+        const bool delivers_work =
+            std::any_of(result.decode.begin(),result.decode.end(),[](const auto &out) { return !out.deferred; }) ||
+            std::any_of(result.prefills.begin(),result.prefills.end(),[](const auto &out) {
+                return out.tokens_advanced || out.status != PrefillOutput::Status::advanced || out.prefix_store.attempted();
+            });
+        if (delivers_work) {
+            result.resource_wait = ResourceWait::none;
+            result.required_history = 0;
+        }
         const bool executed = prefill_service_us_ ||
             std::any_of(result.decode.begin(),result.decode.end(),[](const auto &out) { return !out.deferred && !out.failed; }) ||
             std::any_of(result.prefills.begin(),result.prefills.end(),[](const auto &out) { return out.tokens_advanced>0; });
