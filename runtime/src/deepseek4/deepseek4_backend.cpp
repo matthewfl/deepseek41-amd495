@@ -1600,7 +1600,8 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::size_operating_wor
 }
 
 bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_block,
-                                               bool recover_prefill_rows) {
+                                               bool recover_prefill_rows, bool *reclaim_prefix) {
+    if (reclaim_prefix) *reclaim_prefix = false;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (!w_.adaptive_runtime || !w_.admitted_history_ceiling) return true;
     if (!warm_workspace_history_) {
@@ -1653,7 +1654,10 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
             std::fprintf(stderr,"[ds41-workspace-tight-growth] required=%u preferred=%u selected=%u rows=%d capacity=%zu\n",
                 required,histories.front(),growing_workspace_.history,
                 growing_workspace_.rows,growing_workspace_.capacity);
-        if (!selected) return false; // Memory pressure: yield, never make a baseline hole.
+        if (!selected) {
+            if (reclaim_prefix) *reclaim_prefix = true;
+            return false; // Memory pressure: yield, never make a baseline hole.
+        }
         if (growing_workspace_.history == w_.admitted_history_ceiling &&
                 growing_workspace_.rows == w_.admitted_prefill_max_rows) {
             workspace_growth_row_ceiling_ = 0;
@@ -1684,6 +1688,7 @@ bool DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_bl
     }
     if (!registry->mtp_transition_quiescent()) return false;
     if (!registry->prepare_workspace_materialization()) {
+        if (reclaim_prefix) *reclaim_prefix = true;
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - workspace_growth_started_).count();
         const int smaller = image_block ? 0 : ds41_workspace_retry_rows(growing_workspace_.rows,

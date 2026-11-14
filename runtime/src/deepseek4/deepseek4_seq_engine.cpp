@@ -916,11 +916,12 @@ Ds41WorkspaceDemand DeepSeek4SeqEngine::workspace_demand() const {
 }
 
 bool DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand, bool recover_rows) {
-    if (b_.ensure_workspace_history(demand.history,demand.images,recover_rows)) return true;
+    bool reclaim_prefix=false;
+    if (b_.ensure_workspace_history(demand.history,demand.images,recover_rows,&reclaim_prefix)) return true;
     // Optional checkpoints live under scheduler policy, outside the expert
     // registry's reclaimable owners. A successful decode reservation does
     // not imply that growing the execution workspace can materialize.
-    prefix_reclaim_requested_=true;
+    prefix_reclaim_requested_=prefix_reclaim_requested_ || reclaim_prefix;
     return false;
 }
 
