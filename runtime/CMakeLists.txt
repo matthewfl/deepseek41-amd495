@@ -50,7 +50,7 @@ target_compile_options(luce_common PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wno-unused-parameter;-Wno-unused-function>)
 target_link_libraries(luce_common PUBLIC ggml ggml-hip ggml-base ds41_json
     PRIVATE hip::host Threads::Threads OpenMP::OpenMP_CXX ${DS41_URING_LIBRARY} ${CMAKE_DL_LIBS}
-        ds41_lodepng JPEG::JPEG)
+        ds41_lodepng JPEG::JPEG OpenSSL::Crypto)
 set_source_files_properties(
     src/deepseek4/deepseek4_hc_cuda.cu src/rms_norm_hip.cu
     src/common/geometric_draft_topk_cuda.cu src/common/specla_commit_cuda.cu

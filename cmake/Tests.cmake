@@ -387,3 +387,8 @@ ds41_cpu_test(ds41-completion-status tests/runtime/check_completion_status.cpp)
 ds41_cpu_test(ds41-workspace-history-admission tests/runtime/check_workspace_history_admission.cpp)
 
 ds41_cpu_test(ds41-serving-profile tests/runtime/check_serving_profile.cpp)
+
+# Immutable disk KV objects are CPU-only and need neither model nor GPU.
+ds41_cpu_test(ds41-disk-kv-block-store tests/runtime/check_disk_kv_block_store.cpp)
+target_sources(ds41-disk-kv-block-store PRIVATE runtime/src/server/disk_kv_block_store.cpp)
+target_link_libraries(ds41-disk-kv-block-store PRIVATE OpenSSL::Crypto)

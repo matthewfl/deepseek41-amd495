@@ -109,6 +109,7 @@ set(DS41_RUNTIME_SOURCES
     src/server/prefix_cache.cpp
     src/server/pin_friendly_prompt.cpp
     src/server/disk_prefix_cache.cpp
+    src/server/disk_kv_block_store.cpp
     src/server/freeze_history.cpp
     deps/llama.cpp/common/jinja/lexer.cpp
     deps/llama.cpp/common/jinja/parser.cpp
