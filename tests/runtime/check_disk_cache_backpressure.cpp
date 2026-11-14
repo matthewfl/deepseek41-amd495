@@ -378,6 +378,78 @@ static size_t block_count(const fs::path &root) {
             ++count;
     return count;
 }
+static void retained_prompt_survives_completion_branch() {
+    char directory[] = "/tmp/ds41-disk-ancestors-XXXXXX";
+    assert(mkdtemp(directory));
+    struct Cleanup {
+        const char *path;
+        ~Cleanup() { fs::remove_all(path); }
+    } cleanup{directory};
+    Backend backend;
+    DiskCacheConfig config;
+    config.cache_dir = directory;
+    config.min_tokens = 1;
+    config.budget_bytes = 8 * DISK_CACHE_BLOCK_BYTES;
+    config.max_pending_bytes = 4u << 20;
+    config.ttl_seconds = 100;
+    std::atomic<uint64_t> clock{100};
+    std::vector<int32_t> prompt(86427);
+    for (size_t i = 0; i < prompt.size(); ++i)
+        prompt[i] = int32_t(i % 101);
+    const std::vector<int32_t> head(prompt.begin(), prompt.begin() + 8326);
+    auto completion = prompt;
+    completion.resize(86691, 5);
+    auto branch = completion;
+    branch[86428] = 7;
+    branch.resize(96463, 8);
+    uint64_t persisted_bytes = 0;
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        // These are ownership transfers of actual host checkpoints. After each
+        // drain there is no RAM checkpoint left for a restore to fall back to.
+        assert(cache.save_async(branching_snapshot(2, 0, 8326), head));
+        cache.drain(5);
+        ++clock;
+        assert(cache.save_async(branching_snapshot(3, 3, 86427), prompt));
+        cache.drain(5);
+        ++clock;
+        assert(cache.save_async(branching_snapshot(3, 4, 86691), completion));
+        cache.drain(5);
+        // Completion publication must retain its prompt checkpoint: a later
+        // tool result/edit can diverge before the completed response ends.
+        // RED against the historical spill consumer called
+        // prune_ancestors(completion,8326) here and deleted the86427 prompt.
+        cache.drain(5);
+        const auto match = cache.longest_prefix(branch);
+        assert(match.len == 86427 && match.cur_pos == 86427);
+        auto restored = cache.load(prompt);
+        assert(!restored.empty());
+        assert(restored.cur_pos() == 86427);
+        assert(cache.entry_count() == 3 && block_count(directory) == 4);
+        persisted_bytes = cache.total_bytes();
+        assert(persisted_bytes < config.budget_bytes);
+    }
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        // Restart removes even the possibility of a pending-write RAM copy.
+        assert(cache.longest_prefix(branch).len == 86427);
+        assert(cache.total_bytes() == persisted_bytes && block_count(directory) == 4);
+        assert(!cache.load(prompt).empty());
+        cache.drain(5);
+        clock = 250;
+        assert(cache.load(prompt).empty());
+        assert(cache.load(head).empty() && cache.load(completion).empty());
+        cache.drain(5);
+        assert(cache.entry_count() == 0 && block_count(directory) == 0);
+    }
+}
+
 static void shared_branch_manifests_and_recovery() {
     char directory[] = "/tmp/ds41-shared-manifests-XXXXXX";
     assert(mkdtemp(directory));
@@ -514,6 +586,7 @@ static void shared_branch_manifests_and_recovery() {
 }
 
 int main() {
+    retained_prompt_survives_completion_branch();
     shared_branch_manifests_and_recovery();
     execution_profile_domains();
     layout_does_not_require_readable_snapshot_ref();

@@ -38,7 +38,7 @@ conversation branch. Mutable rolling state, feature tails and partial final
 chunks simply receive different references when their bytes differ.
 
 Every manifest lists all its own references. It does **not** say “restore the
-parent and then apply these changes.” Expiring, pruning or evicting a parent
+parent and then apply these changes.” Expiring or evicting a parent
 therefore cannot invalidate a surviving child. Reads verify each object's length
 and SHA-256 before its bytes can be adopted as KV state.
 
@@ -79,7 +79,10 @@ unpublished transaction can temporarily consume extra space, bounded by an
 admitted pending snapshot. Write failure leaves inference unaffected and causes
 that optional persistence attempt to fail.
 
-TTL, least-recently-used eviction and ancestor pruning retire manifests. The
+TTL and least-recently-used eviction retire manifests. Completing a response does
+not prune its prompt ancestors: a following tool result or edit may branch before
+the generated response ends, leaving the prompt as its deepest usable checkpoint.
+Shared immutable blocks make retaining that checkpoint inexpensive. The
 worker durably unlinks each retired manifest before releasing its block roots;
 then it collects objects not referenced by any surviving manifest. A concurrent
 restore holds the storage lock, so collection cannot remove a block halfway
@@ -102,3 +105,10 @@ map; profile-separated lookup; native paged-KV round trips; actual sharing betwe
 stored in four physical objects; child restoration after ancestor expiry;
 corruption, orphan recovery, TTL and queue backpressure; and a blocked real writer
 that must not block index operations. These tests require no model or GPU work.
+
+The ancestor regression reproduces the observed 8,326-token head, 86,427-token
+prompt, 86,691-token completion and 96,463-token branched request. With all source
+RAM checkpoints transferred to disk, the branch restores at token 86,427, including
+after restart. Calling the former ancestor-pruning policy on the completion made
+this test fail by deleting that prompt and falling back to token 8,326. The test
+also checks shared block accounting and eventual TTL reclamation.

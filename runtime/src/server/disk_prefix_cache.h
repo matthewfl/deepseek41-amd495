@@ -239,14 +239,6 @@ public:
                                const std::vector<int> * allowed_lengths = nullptr,
                                ServingProfile profile = ServingProfile::full);
 
-    // Delete live-layout entries whose key is a strict prefix of `tokens`
-    // and longer than `keep_max` tokens: a deeper state of the same session
-    // supersedes them. Entries up to keep_max (the shared system/tools head)
-    // stay for other sessions; when there is none, the shallowest ancestor
-    // stays in its place (a longer head). Returns the number of files removed.
-    int prune_ancestors(const std::vector<int32_t> & tokens, int keep_max,
-                        ServingProfile profile = ServingProfile::full);
-
     // Check if a continued checkpoint should be saved after generation.
     // `all_tokens` = prompt + generated tokens, `cur_pos` = final position.
     // If cur_pos crosses a continued-interval boundary since last save,

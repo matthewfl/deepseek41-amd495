@@ -1243,47 +1243,6 @@ DiskPrefixCache::PrefixProbe DiskPrefixCache::longest_prefix(
     return out;
 }
 
-int DiskPrefixCache::prune_ancestors(const std::vector<int32_t> & tokens,
-                                     int keep_max, ServingProfile profile) {
-    if (disabled()) return 0;
-    std::lock_guard<std::mutex> lock(mu_);
-    if (!layout_known_) return 0;
-    // The session's older states on disk: strict prefixes of `tokens`.
-    std::vector<size_t> ancestors;
-    bool head_kept = false;  // one at or below keep_max: the shared head
-    size_t shallowest = SIZE_MAX;
-    auto trie = tries_.find(trie_domain(layout_id_, profile));
-    if (trie == tries_.end())
-        return 0;
-    for (auto id : trie->second.prefixes(tokens)) {
-        const int index = find_entry_id(id);
-        if (index < 0)
-            continue;
-        const size_t i = size_t(index);
-        const DiskEntry &e = entries_[i];
-        if (e.token_count >= tokens.size())
-            continue;
-        if ((int)e.token_count <= keep_max) {
-            head_kept = true;
-            continue;
-        }
-        ancestors.push_back(i);
-        if (shallowest == SIZE_MAX ||
-            e.token_count < entries_[shallowest].token_count) shallowest = i;
-    }
-    // Without a short head on disk, the shallowest ancestor stands in for
-    // it (a long system/tools head other sessions restore), as the RAM
-    // cache keeps its shallowest entry.
-    int removed = 0;
-    std::sort(ancestors.begin(), ancestors.end(), std::greater<size_t>());
-    for (const size_t i : ancestors) {
-        if (!head_kept && i == shallowest) continue;
-        remove_entry(i, "superseded by deeper session state");
-        ++removed;
-    }
-    return removed;
-}
-
 // ─── Save ───────────────────────────────────────────────────────────────
 
 bool DiskPrefixCache::save_async(OwnedSnapshot snap,
