@@ -1037,6 +1037,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     // (StepPlanLimits::prefill_time_share): no prompt chunk joins a step that
     // has them until it ends.
     std::chrono::steady_clock::time_point decode_only_until{};
+    SeqEngine::ResourceWait resource_wait = SeqEngine::ResourceWait::none;
+    uint32_t resource_wait_history = 0;
+    std::chrono::steady_clock::time_point resource_wait_started{}, resource_wait_logged{};
 
     // PFlash. A prompt over the compression threshold leaves the line for
     // the compression thread: live slots keep decoding while the drafter
@@ -1472,7 +1475,6 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         if (!prefill_candidates.empty()) ++prefill_round_robin_start;
         if (step_plan.decode.empty() && step_plan.prefills.empty()) continue;
 
-        const auto step_started = std::chrono::steady_clock::now();
         SeqEngine::StepResult step_result;
         try {
             step_result = engine.step(step_plan);
@@ -1492,16 +1494,15 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         for (const PrefillSlice & slice : step_plan.prefills) {
             SchedSlot & s = slots[(size_t)slice.slot];
             long_prompt |= s.prompt_new > long_prompt_tokens;
-            if (s.prompt_left != std::numeric_limits<int>::max())
-                s.prompt_left = std::max(0, s.prompt_left - slice.max_tokens);
         }
-        if (long_prompt && !step_plan.decode.empty()) {
+        if (long_prompt && !step_plan.decode.empty() && step_result.prefill_service_us &&
+                step_result.resource_wait == SeqEngine::ResourceWait::none) {
             const double share = step_limits.prefill_time_share;
             if (share > 0.0 && share < 1.0) {
                 const auto now = std::chrono::steady_clock::now();
                 decode_only_until = now + std::chrono::duration_cast<
                     std::chrono::steady_clock::duration>(
-                        (now - step_started) * ((1.0 - share) / share));
+                        std::chrono::microseconds(step_result.prefill_service_us) * ((1.0 - share) / share));
             }
         }
         const std::string protocol_error =
@@ -1554,27 +1555,66 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 return !s.finished;
             });
         }
-        if (step_result.awaiting_owned_work &&
-            std::all_of(step_result.prefills.begin(),step_result.prefills.end(),
-                [](const auto &output) { return output.status==SeqEngine::PrefillOutput::Status::advanced &&
-                    !output.prefix_store.attempted(); }) &&
-            std::all_of(step_result.decode.begin(),step_result.decode.end(),
-                [](const auto &output) { return output.deferred; })) {
-            // Let asynchronous payload owners drain without spinning on the
-            // same pending tokens. Flush/cancellation still run every tick.
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        const auto wait_now = std::chrono::steady_clock::now();
+        if (step_result.resource_wait != SeqEngine::ResourceWait::none) {
+            const bool changed = resource_wait != step_result.resource_wait ||
+                resource_wait_history != step_result.required_history;
+            if (changed) resource_wait_started = wait_now;
+            if (changed || wait_now - resource_wait_logged >= std::chrono::seconds(10)) {
+                const char * reason = "unknown";
+                switch (step_result.resource_wait) {
+                    case SeqEngine::ResourceWait::workspace_sizing: reason="workspace_sizing";break;
+                    case SeqEngine::ResourceWait::owner_release: reason="owner_release";break;
+                    case SeqEngine::ResourceWait::memory_capacity: reason="memory_capacity";break;
+                    case SeqEngine::ResourceWait::none: break;
+                }
+                std::fprintf(stderr,"[scheduler-resource-wait] reason=%s history=%u waited_ms=%lld active=%d\n",
+                    reason,step_result.required_history,
+                    (long long)std::chrono::duration_cast<std::chrono::milliseconds>(
+                        wait_now-resource_wait_started).count(),live_slots);
+                resource_wait_logged=wait_now;
+            }
+            resource_wait=step_result.resource_wait;
+            resource_wait_history=step_result.required_history;
+            // No execution took place. Do not create decode-time debt from
+            // resource preparation. Wake early for shutdown/admission signals;
+            // capacity itself is rechecked at the host-pressure cadence.
+            decode_only_until={};
+            std::unique_lock<std::mutex> lock(queue_mu_);
+            queue_cv_.wait_for(lock,std::chrono::milliseconds(
+                step_resource_wait_milliseconds(resource_wait)));
+        } else {
+            if(resource_wait != SeqEngine::ResourceWait::none) {
+                std::fprintf(stderr,"[scheduler-resource-ready] history=%u waited_ms=%lld\n",
+                    resource_wait_history,(long long)std::chrono::duration_cast<
+                        std::chrono::milliseconds>(wait_now-resource_wait_started).count());
+                resource_wait=SeqEngine::ResourceWait::none;
+            }
+            if (step_result.awaiting_owned_work &&
+                std::all_of(step_result.prefills.begin(),step_result.prefills.end(),
+                    [](const auto &output) { return output.status==SeqEngine::PrefillOutput::Status::advanced &&
+                        output.tokens_advanced==0 && !output.prefix_store.attempted(); }) &&
+                std::all_of(step_result.decode.begin(),step_result.decode.end(),
+                    [](const auto &output) { return output.deferred; })) {
+                // Asynchronous Engram/payload work has separate ownership
+                // from workspace planning and never changes pending tokens.
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
         }
         using PrefillStatus = SeqEngine::PrefillOutput::Status;
         for (const auto & out : step_result.prefills) {
             if (out.slot < 0 || out.slot >= n_slots) continue;
             SchedSlot & s = slots[(size_t)out.slot];
             if (!s.job) continue;
+            if (s.prompt_left != std::numeric_limits<int>::max())
+                s.prompt_left=out.status==PrefillStatus::completed ? 0 :
+                    std::max(0,s.prompt_left-out.tokens_advanced);
             if (out.prefix_store.attempted()) {
                 const int captured =
                     (int)out.prefix_store.ticket.checkpoint.id - 1;
                 // The checkpoint this capture replaced in its slot (the
                 // reservation's victim) left RAM: write it to disk unless it
-                // was only an edit backup. Claimed on every outcome.
+                // it is eligible for persistence. Claimed on every outcome.
                 auto displaced=take_displaced_checkpoint(captured);
                 prefix_cache_.record_capture_attempt(
                     out.prefix_store.elapsed_us,

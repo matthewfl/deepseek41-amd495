@@ -94,6 +94,36 @@ int main() {
         assert(!validate_step_result(plan,result,2).empty());
     }
 
+    { // Resource waits are explicit, immutable and separately paced.
+        SeqEngine::StepPlan plan;
+        plan.decode.push_back({0,7,true,3});
+        SeqEngine::StepResult result;
+        SeqEngine::DecodeOutput output; output.slot=0;output.deferred=true;
+        result.decode.push_back(output);
+        for(auto reason:{SeqEngine::ResourceWait::workspace_sizing,
+                         SeqEngine::ResourceWait::owner_release,
+                         SeqEngine::ResourceWait::memory_capacity}) {
+            result.resource_wait=reason;
+            assert(validate_step_result(plan,result,2).empty());
+            assert(step_resource_wait_milliseconds(reason)>0);
+        }
+        assert(step_resource_wait_milliseconds(SeqEngine::ResourceWait::memory_capacity)==100);
+        assert(step_resource_wait_milliseconds(SeqEngine::ResourceWait::none)==0);
+        result.decode[0].deferred=false;result.decode[0].token=9;
+        assert(!validate_step_result(plan,result,2).empty());
+        result.decode[0]=output;
+        plan.prefills.push_back({1,8});
+        SeqEngine::PrefillOutput prefill;prefill.slot=1;
+        result.prefills.push_back(prefill);
+        assert(validate_step_result(plan,result,2).empty());
+        result.prefills[0].tokens_advanced=1;
+        assert(!validate_step_result(plan,result,2).empty());
+        result.resource_wait=SeqEngine::ResourceWait::none;
+        assert(validate_step_result(plan,result,2).empty());
+        result.prefills[0].tokens_advanced=-1;
+        assert(!validate_step_result(plan,result,2).empty());
+    }
+
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,true));
     assert(!ds41_paged_prefill_allowed(PrefillAttentionMode::Dense,false));
     assert(ds41_paged_prefill_allowed(PrefillAttentionMode::Exact,false));

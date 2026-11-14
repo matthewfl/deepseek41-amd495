@@ -297,6 +297,9 @@ public:
 
         int slot = -1;
         Status status = Status::advanced;
+        // Actual prompt rows committed by this iteration. A deferred or
+        // partially executed layer pass reports zero, never its requested budget.
+        int tokens_advanced = 0;
         // Present only for completed: the request's first sampled token,
         // pending until the scheduler feeds it into the next decode step.
         int32_t token = -1;
@@ -318,6 +321,13 @@ public:
         std::vector<PrefillSlice> prefills;
     };
 
+    enum class ResourceWait {
+        none,
+        workspace_sizing,
+        owner_release,
+        memory_capacity,
+    };
+
     struct StepResult {
         std::vector<DecodeOutput>  decode;
         std::vector<PrefillOutput> prefills;
@@ -330,6 +340,13 @@ public:
         // A cancelled prefill may still own asynchronous payload tickets.
         // While these drain, explicit deferred decodes preserve their input.
         bool awaiting_owned_work = false;
+        // A reason for an entirely blocked step, separate from an executed
+        // prefill quantum. Fitting rows must run before reporting this wait.
+        ResourceWait resource_wait = ResourceWait::none;
+        uint32_t required_history = 0;
+        // Time spent servicing prefill execution, excluding proof construction
+        // and resource waits. Scheduler fairness uses this instead of wall wait.
+        uint64_t prefill_service_us = 0;
 
         bool ok() const { return error.empty(); }
     };
@@ -410,6 +427,19 @@ public:
     virtual bool token_is_eos(int32_t token) const = 0;
 };
 
+// Capacity waits follow the pressure monitor's cadence, not an inference-speed
+// spin. Notifications may wake these upper bounds early. Owner retirement and
+// isolated metadata sizing have their own shorter control cadences.
+inline int step_resource_wait_milliseconds(SeqEngine::ResourceWait reason) {
+    switch (reason) {
+        case SeqEngine::ResourceWait::none: return 0;
+        case SeqEngine::ResourceWait::workspace_sizing: return 10;
+        case SeqEngine::ResourceWait::owner_release: return 1;
+        case SeqEngine::ResourceWait::memory_capacity: return 100;
+    }
+    return 100;
+}
+
 template <typename Advance>
 inline bool consume_decode_output_tokens(
         const SeqEngine::DecodeOutput & output, Advance advance) {
@@ -465,11 +495,14 @@ inline std::string validate_step_result(
             return "decode output names an unplanned slot";
         if (decode_seen[(size_t)output.slot])
             return "step returned duplicate decode outputs";
+        if (result.resource_wait != SeqEngine::ResourceWait::none && !output.deferred)
+            return "resource wait carries decode mutation payload";
         if (output.deferred) {
             if (output.failed || output.token != -1 || !output.error.empty() ||
                 !output.committed_tokens.empty() || output.spec_accepted || output.spec_proposed)
                 return "deferred decode carries mutation payload";
-            if (plan.prefills.empty() && !result.awaiting_owned_work)
+            if (plan.prefills.empty() && !result.awaiting_owned_work &&
+                result.resource_wait == SeqEngine::ResourceWait::none)
                 return "deferred decode requires prefill or owned background work";
         } else if (output.failed) {
             if (output.token >= 0 || !output.committed_tokens.empty() ||
@@ -504,6 +537,12 @@ inline std::string validate_step_result(
             return "prefill output names an unselected slot";
         if (prefill_seen[(size_t)output.slot])
             return "step returned duplicate prefill outputs";
+        if (output.tokens_advanced < 0)
+            return "prefill progress cannot be negative";
+        if (result.resource_wait != SeqEngine::ResourceWait::none &&
+            (output.tokens_advanced || output.status != PrefillStatus::advanced ||
+             output.prefix_store.attempted()))
+            return "resource wait carries prefill mutation payload";
         if (output.status != PrefillStatus::advanced &&
             output.status != PrefillStatus::completed &&
             output.status != PrefillStatus::failed)
