@@ -203,22 +203,8 @@ int disk_prefix_cache_auto_boundary(
     return common >= min_tokens ? common : 0;
 }
 
-// Little-endian I/O helpers.
-static void write_u32(FILE * f, uint32_t v) { std::fwrite(&v, 4, 1, f); }
-static void write_u64(FILE * f, uint64_t v) { std::fwrite(&v, 8, 1, f); }
-static bool read_u32(FILE * f, uint32_t & out) { return std::fread(&out, 4, 1, f) == 1; }
-static bool read_u64(FILE * f, uint64_t & out) { return std::fread(&out, 8, 1, f) == 1; }
-static bool read_i64(FILE * f, int64_t & out)  { return std::fread(&out, 8, 1, f) == 1; }
-static bool read_u16(FILE * f, uint16_t & out) { return std::fread(&out, 2, 1, f) == 1; }
-
-// 64-bit safe absolute seek.
-static bool seek_to(FILE * f, uint64_t offset) {
-#if defined(_WIN32)
-    return _fseeki64(f, (__int64)offset, SEEK_SET) == 0;
-#else
-    return fseeko(f, (off_t)offset, SEEK_SET) == 0;
-#endif
-}
+// Mutable LRU timestamp; excluded from the manifest checksum.
+static void write_u64(FILE *f, uint64_t value) { std::fwrite(&value, 8, 1, f); }
 
 // ─── Checksum ───────────────────────────────────────────────────────────
 // Streaming XXH64 (seed 0): fast enough for multi-GB payloads, unlike SHA-1,
@@ -446,30 +432,6 @@ static void hash_header(Checksum64 & sum, const uint8_t raw[DISK_CACHE_HEADER_SI
     sum.update(copy, DISK_CACHE_HEADER_SIZE);
 }
 
-// Skip the tensor table and key tokens of a file positioned after its
-// header, then read the auxiliary blob.
-static bool read_aux_section(FILE * f, uint32_t n_tensors, uint32_t token_count,
-                             std::string & aux) {
-    for (uint32_t i = 0; i < n_tensors; ++i) {
-        uint16_t name_len = 0;
-        if (!read_u16(f, name_len) ||
-            std::fseek(f, (long)name_len + 4 + 32 + 8, SEEK_CUR) != 0) {
-            return false;
-        }
-    }
-    // Key tokens: up to 4 * 2^32 bytes, so step in bounded seeks.
-    uint64_t skip = 4ull * token_count;
-    while (skip > 0) {
-        const long step = (long)std::min<uint64_t>(skip, 1u << 30);
-        if (std::fseek(f, step, SEEK_CUR) != 0) return false;
-        skip -= (uint64_t)step;
-    }
-    uint32_t len = 0;
-    if (!read_u32(f, len) || len > (64u << 20)) return false;
-    aux.resize(len);
-    return len == 0 || std::fread(aux.data(), 1, len, f) == len;
-}
-
 // Flush a written file to stable storage.
 static bool sync_file(FILE * f) {
 #if defined(_WIN32)
@@ -480,15 +442,19 @@ static bool sync_file(FILE * f) {
 }
 
 // Make a rename inside `dir` durable (POSIX; a no-op elsewhere).
-static void sync_directory(const std::string & dir) {
+static bool sync_directory(const std::string &dir) {
 #if !defined(_WIN32)
-    const int fd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY);
-    if (fd >= 0) {
-        (void)::fsync(fd);
-        ::close(fd);
-    }
+    const int fd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    const bool ok = ::fsync(fd) == 0;
+    const int error = errno;
+    ::close(fd);
+    errno = error;
+    return ok;
 #else
     (void)dir;
+    return true;
 #endif
 }
 
@@ -547,68 +513,157 @@ static bool has_suffix(const std::string & s, const char * suffix) {
     return s.size() >= n && s.compare(s.size() - n, n, suffix) == 0;
 }
 
-// Validate a snapshot file without reading tensor data: header, version,
-// tensor table, payload sum and exact file size. A file cut short by a crash
-// or a full disk, or written by an older format, fails here. Bit corruption
-// inside the file is caught by the checksum when it is read (read_file).
-static bool validate_snapshot_file(const std::string & path,
-                                   DiskCacheHeader & hdr,
-                                   uint64_t & file_size,
-                                   const char *& why) {
+struct CloseFile {
+    void operator()(FILE *file) const {
+        if (file)
+            std::fclose(file);
+    }
+};
+
+struct DiskManifest {
+    DiskCacheHeader header{};
+    std::vector<DiskTensorEntry> tensors;
+    std::vector<int32_t> tokens;
+    std::string aux;
+    std::vector<DiskKvBlockRef> blocks;
+    ServingProfile profile = ServingProfile::full;
+    uint64_t file_size = 0;
+};
+
+// Parse and authenticate the entire small manifest before allocating model
+// buffers. Tensor payload stays in independently authenticated block objects.
+static bool read_manifest(const std::string &path, DiskManifest &out, const char *&why) {
     std::error_code ec;
-    file_size = (uint64_t) fs::file_size(path, ec);
-    if (ec) { why = "unreadable size"; return false; }
-    FILE * f = std::fopen(path.c_str(), "rb");
-    if (!f) { why = "unreadable"; return false; }
-    bool ok = false;
-    do {
-        uint8_t raw[DISK_CACHE_HEADER_SIZE];
-        if (std::fread(raw, 1, sizeof(raw), f) != sizeof(raw)) {
-            why = "short header"; break;
+    uint64_t size = fs::file_size(path, ec);
+    if (ec || size < DISK_CACHE_HEADER_SIZE + DISK_CACHE_CHECKSUM_SIZE || size > (256u << 20)) {
+        why = "manifest size";
+        return false;
+    }
+    FILE *file = std::fopen(path.c_str(), "rb");
+    if (!file) {
+        why = "unreadable";
+        return false;
+    }
+    std::unique_ptr<FILE, CloseFile> close(file);
+    HashedReader r{file, {}};
+    uint8_t raw[DISK_CACHE_HEADER_SIZE];
+    if (std::fread(raw, 1, sizeof(raw), file) != sizeof(raw)) {
+        why = "header";
+        return false;
+    }
+    hash_header(r.sum, raw);
+    parse_header(raw, out.header);
+    const auto &h = out.header;
+    if (std::memcmp(h.magic, "DKVC", 4) || h.version != DISK_CACHE_VERSION) {
+        why = "old or unknown version";
+        return false;
+    }
+    if (!h.cur_pos || h.cur_pos > h.token_count || h.cur_pos > INT_MAX || !h.n_tensors ||
+        h.n_tensors > 4096 || h.token_count > size / 4) {
+        why = "header bounds";
+        return false;
+    }
+    uint64_t payload = 0;
+    out.tensors.clear();
+    out.blocks.clear();
+    for (uint32_t i = 0; i < h.n_tensors; ++i) {
+        DiskTensorEntry ent{};
+        uint16_t name_len = 0;
+        uint64_t nbytes = 0;
+        char name[GGML_MAX_NAME]{};
+        if (!r.read(&name_len, 2) || name_len >= GGML_MAX_NAME || !r.read(name, name_len) ||
+            std::memchr(name, 0, name_len) || !r.read(&ent.type, 4)) {
+            why = "tensor name/type";
+            return false;
         }
-        DiskCacheHeader h{};
-        parse_header(raw, h);
-        if (std::memcmp(h.magic, "DKVC", 4) != 0) { why = "bad magic"; break; }
-        if (h.version != DISK_CACHE_VERSION) { why = "old or unknown version"; break; }
-        if (h.cur_pos == 0 || h.cur_pos > h.token_count) {
-            why = "snapshot past key"; break;
+        for (auto &dim : ent.ne)
+            if (!r.read(&dim, 8)) {
+                why = "tensor shape";
+                return false;
+            }
+        if (!r.read(&nbytes, 8) || !valid_tensor_metadata(ent.type, ent.ne, nbytes) ||
+            payload > h.payload_bytes || nbytes > h.payload_bytes - payload) {
+            why = "tensor metadata";
+            return false;
         }
-        if (h.n_tensors == 0 || h.n_tensors > 4096) { why = "tensor count"; break; }
-        uint64_t table_bytes = 0;
-        uint64_t payload = 0;
-        bool table_ok = true;
-        for (uint32_t i = 0; i < h.n_tensors && table_ok; ++i) {
-            uint16_t name_len = 0;
-            uint32_t type = 0;
-            int64_t ne[4] = {};
-            uint64_t nbytes = 0;
-            table_ok = read_u16(f, name_len) && name_len < GGML_MAX_NAME &&
-                std::fseek(f, name_len, SEEK_CUR) == 0 && read_u32(f, type) &&
-                type < GGML_TYPE_COUNT;
-            for (int d = 0; d < 4 && table_ok; ++d) table_ok = read_i64(f, ne[d]);
-            table_ok = table_ok && read_u64(f, nbytes) &&
-                valid_tensor_metadata(type, ne, nbytes) &&
-                payload <= file_size && nbytes <= file_size - payload;
-            payload += nbytes;
-            table_bytes += 2 + name_len + 4 + 32 + 8;
+        ent.name = name;
+        ent.nbytes = size_t(nbytes);
+        payload += nbytes;
+        out.tensors.push_back(std::move(ent));
+    }
+    if (payload != h.payload_bytes) {
+        why = "payload size";
+        return false;
+    }
+    out.tokens.resize(h.token_count);
+    if (!r.read(out.tokens.data(), out.tokens.size() * sizeof(int32_t))) {
+        why = "tokens";
+        return false;
+    }
+    bool profile_found = false;
+    for (auto profile :
+         {ServingProfile::full, ServingProfile::fast_1bit, ServingProfile::fast_2bit}) {
+        auto hash = hash_prefix(out.tokens.data(), int(out.tokens.size()), profile);
+        if (!std::memcmp(hash.data(), h.token_hash, hash.size())) {
+            out.profile = profile;
+            profile_found = true;
+            break;
         }
-        if (!table_ok) { why = "bad tensor table"; break; }
-        if (payload != h.payload_bytes) { why = "payload mismatch"; break; }
-        uint32_t aux_len = 0;
-        const uint64_t aux_at = DISK_CACHE_HEADER_SIZE + table_bytes +
-            4ull * h.token_count;
-        if (aux_at + 4 > file_size ||
-            !seek_to(f, aux_at) || !read_u32(f, aux_len)) {
-            why = "truncated metadata"; break;
-        }
+    }
+    if (!profile_found) {
+        why = "token/profile hash";
+        return false;
+    }
+    uint32_t aux_size = 0;
+    if (!r.read(&aux_size, 4) || aux_size > (64u << 20) || aux_size > size) {
+        why = "aux size";
+        return false;
+    }
+    out.aux.resize(aux_size);
+    if (!r.read(out.aux.data(), aux_size)) {
+        why = "aux";
+        return false;
+    }
+    for (const auto &ent : out.tensors) {
+        uint32_t count = 0;
         const uint64_t expected =
-            aux_at + 4 + aux_len + payload + DISK_CACHE_CHECKSUM_SIZE;
-        if (file_size != expected) { why = "truncated or oversized"; break; }
-        hdr = h;
-        ok = true;
-    } while (false);
-    std::fclose(f);
-    return ok;
+            (ent.nbytes + DISK_CACHE_BLOCK_BYTES - 1) / DISK_CACHE_BLOCK_BYTES;
+        if (!r.read(&count, 4) || count != expected || count > size / 68) {
+            why = "block count";
+            return false;
+        }
+        uint64_t bytes = 0;
+        for (uint32_t i = 0; i < count; ++i) {
+            char id[64];
+            uint32_t n = 0;
+            if (!r.read(id, sizeof(id)) || !r.read(&n, 4)) {
+                why = "block reference";
+                return false;
+            }
+            DiskKvBlockRef ref{std::string(id, sizeof(id)), n};
+            const uint64_t expected_bytes =
+                std::min<uint64_t>(DISK_CACHE_BLOCK_BYTES, ent.nbytes - bytes);
+            if (ref.id.find_first_not_of("0123456789abcdef") != std::string::npos ||
+                n != expected_bytes) {
+                why = "block reference bounds";
+                return false;
+            }
+            bytes += n;
+            out.blocks.push_back(std::move(ref));
+        }
+        if (bytes != ent.nbytes) {
+            why = "block bytes";
+            return false;
+        }
+    }
+    uint64_t checksum = 0;
+    if (std::fread(&checksum, 1, sizeof(checksum), file) != sizeof(checksum) ||
+        std::fgetc(file) != EOF || checksum != r.sum.digest()) {
+        why = "manifest checksum";
+        return false;
+    }
+    out.file_size = size;
+    return true;
 }
 
 // ─── Initialization ─────────────────────────────────────────────────────
@@ -647,9 +702,22 @@ bool DiskPrefixCache::init() {
         config_.cache_dir.clear();
         return true;
     }
+    try {
+        blocks_ = std::make_unique<DiskKvBlockStore>(config_.cache_dir + "/objects");
+    } catch (const std::exception &e) {
+        std::fprintf(stderr, "[disk-cache] disabled: %s\n", e.what());
+        config_.cache_dir.clear();
+        return false;
+    }
     space_sample_=query_disk_space();
     std::lock_guard<std::mutex> lock(mu_);
-    scan_all();
+    try {
+        scan_all();
+    } catch (const std::exception &e) {
+        std::fprintf(stderr, "[disk-cache] disabled during scan: %s\n", e.what());
+        config_.cache_dir.clear();
+        return false;
+    }
     // Budget and TTL hold from the first moment, before any request.
     expire_locked();
     make_room_locked(0);
@@ -757,62 +825,115 @@ void DiskPrefixCache::learn_layout(int slot) {
 
 void DiskPrefixCache::scan_all() {
     entries_.clear();
+    tries_.clear();
+    block_uses_.clear();
     total_bytes_ = 0;
     size_t removed = 0;
     std::error_code ec;
-    for (const auto & de : fs::directory_iterator(config_.cache_dir, ec)) {
-        const std::string base = de.path().filename().string();
-        std::error_code dec;
-        if (base.empty() || base[0] == '.' || !de.is_directory(dec)) continue;
-        bool kept_any = false;
-        std::error_code sec;
-        for (const auto & se : fs::directory_iterator(de.path(), sec)) {
-            const std::string name = se.path().filename().string();
-            const std::string path = se.path().string();
-            std::error_code rec;
-            if (has_suffix(name, ".dkv.tmp")) {
-                // A write the previous process never renamed into place.
-                fs::remove(path, rec);
+    for (const auto &dir : fs::directory_iterator(config_.cache_dir, ec)) {
+        const std::string base = dir.path().filename().string();
+        std::error_code error;
+        // Only cache-owned 128-bit layout directories are eligible for cleanup.
+        if (base.size() != 32 || base.find_first_not_of("0123456789abcdef") != std::string::npos ||
+            dir.is_symlink(error) || !dir.is_directory(error))
+            continue;
+        for (const auto &file : fs::directory_iterator(dir.path(), error)) {
+            const std::string name = file.path().filename().string();
+            if (name.size() < 32 ||
+                name.substr(0, 32).find_first_not_of("0123456789abcdef") != std::string::npos)
+                continue;
+            if (name.size() == 40 && has_suffix(name, ".dkv.tmp")) {
+                fs::remove(file.path(), error);
                 ++removed;
                 continue;
             }
-            if (!has_suffix(name, ".dkv")) continue;
-            DiskCacheHeader hdr{};
-            uint64_t size = 0;
-            const char * why = "";
-            bool ok = validate_snapshot_file(path, hdr, size, why);
-            if (ok && (hex(hdr.layout_id, 16) != base ||
-                       hex(hdr.token_hash, 16) + ".dkv" != name)) {
+            if (name.size() != 36 || !has_suffix(name, ".dkv") || file.is_symlink(error) ||
+                !file.is_regular_file(error))
+                continue;
+            DiskManifest manifest;
+            const char *why = "";
+            bool ok = read_manifest(file.path().string(), manifest, why);
+            const auto &h = manifest.header;
+            if (ok && (hex(h.layout_id, 16) != base || hex(h.token_hash, 16) + ".dkv" != name)) {
                 ok = false;
                 why = "name does not match header";
             }
             if (!ok) {
-                std::fprintf(stderr, "[disk-cache] removing %s: %s\n",
-                             path.c_str(), why);
-                fs::remove(path, rec);
+                std::fprintf(stderr, "[disk-cache] removing %s: %s\n", file.path().c_str(), why);
+                fs::remove(file.path(), error);
                 ++removed;
                 continue;
             }
             DiskEntry entry;
-            entry.id          = next_entry_id_++;
-            entry.path        = path;
-            std::memcpy(entry.token_hash.data(), hdr.token_hash, 16);
-            std::memcpy(entry.layout_id.data(), hdr.layout_id, 16);
-            entry.token_count = hdr.token_count;
-            entry.cur_pos     = hdr.cur_pos;
-            entry.last_used   = hdr.last_used;
-            entry.file_size   = size;
-            entry.own_salt    = std::memcmp(hdr.identity_salt,
-                                            identity_salt_.data(), 16) == 0;
+            entry.id = next_entry_id_++;
+            entry.path = file.path().string();
+            std::memcpy(entry.token_hash.data(), h.token_hash, 16);
+            std::memcpy(entry.layout_id.data(), h.layout_id, 16);
+            entry.token_count = h.token_count;
+            entry.cur_pos = h.cur_pos;
+            entry.last_used = h.last_used;
+            entry.file_size = manifest.file_size;
+            entry.profile = manifest.profile;
+            entry.blocks = std::move(manifest.blocks);
+            entry.own_salt = std::memcmp(h.identity_salt, identity_salt_.data(), 16) == 0;
             total_bytes_ += entry.file_size;
+            add_blocks_locked(entry.blocks);
+            index_key_locked(entry, manifest.tokens);
             entries_.push_back(std::move(entry));
-            kept_any = true;
         }
-        std::error_code rec;
-        if (!kept_any) fs::remove(de.path(), rec);  // only removes if empty
+        fs::remove(dir.path(), error); // succeeds only for an empty layout
     }
-    std::fprintf(stderr, "[disk-cache] scanned %zu files, %.1f MB (%zu removed)\n",
-                 entries_.size(), mib(total_bytes_), removed);
+    std::unordered_set<std::string> live;
+    for (const auto &item : block_uses_)
+        live.insert(item.first);
+    auto collected = blocks_->collect(live);
+    std::fprintf(stderr,
+                 "[disk-cache] scanned %zu manifests, %.1f MB unique (%zu manifests, %llu orphan "
+                 "blocks removed)\n",
+                 entries_.size(), mib(total_bytes_), removed,
+                 (unsigned long long)collected.removed_objects);
+}
+
+std::string DiskPrefixCache::trie_domain(const std::array<uint8_t, 16> &layout,
+                                         ServingProfile profile) const {
+    return hex(layout.data(), 16) + ":" + std::to_string(static_cast<int>(profile));
+}
+void DiskPrefixCache::index_key_locked(const DiskEntry &entry, const std::vector<int32_t> &key) {
+    tries_[trie_domain(entry.layout_id, entry.profile)].insert(key, entry.id);
+}
+void DiskPrefixCache::add_blocks_locked(const std::vector<DiskKvBlockRef> &refs) {
+    for (const auto &ref : refs) {
+        auto &use = block_uses_[ref.id];
+        if (!use.references) {
+            use.bytes = ref.bytes;
+            total_bytes_ += ref.bytes;
+        }
+        ++use.references;
+    }
+}
+void DiskPrefixCache::remove_blocks_locked(const std::vector<DiskKvBlockRef> &refs) {
+    for (const auto &ref : refs) {
+        auto found = block_uses_.find(ref.id);
+        if (found == block_uses_.end())
+            continue;
+        if (!--found->second.references) {
+            total_bytes_ -= std::min<uint64_t>(total_bytes_, found->second.bytes);
+            block_uses_.erase(found);
+        }
+    }
+}
+void DiskPrefixCache::collect_blocks() {
+    std::lock_guard<std::mutex> io(storage_mu_);
+    std::unordered_set<std::string> live;
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        for (const auto &item : block_uses_)
+            live.insert(item.first);
+        for (const auto &item : retired_blocks_)
+            for (const auto &ref : item.second)
+                live.insert(ref.id);
+    }
+    blocks_->collect(live);
 }
 
 // ─── Index maintenance ──────────────────────────────────────────────────
@@ -824,7 +945,7 @@ bool DiskPrefixCache::expired(const DiskEntry & e, uint64_t t) const {
 
 void DiskPrefixCache::release_pending_locked(DiskEntry & e) {
     if (!e.pending) return;
-    pending_bytes_ -= std::min<uint64_t>(pending_bytes_, e.file_size);
+    pending_bytes_ -= std::min<uint64_t>(pending_bytes_, e.pending->resident_bytes);
     e.pending.reset();
 }
 
@@ -847,15 +968,21 @@ void DiskPrefixCache::remove_entry(size_t idx, const char * why) {
         queue_.erase(std::remove(queue_.begin(), queue_.end(), e.id), queue_.end());
         if(e.id==writing_id_) {
             // The worker still owns this payload after its index entry leaves.
-            orphaned_write_bytes_+=e.file_size;
+            orphaned_write_bytes_ += e.pending->resident_bytes;
             e.pending.reset();
         } else release_pending_locked(e);
         ++stats_.write_cancelled;
     } else {
+        if (!e.blocks.empty())
+            retired_blocks_[e.path] = e.blocks;
         delete_paths_.push_back(e.path);
         touched_paths_.erase(e.path);
         writer_cv_.notify_one();
     }
+    auto trie = tries_.find(trie_domain(e.layout_id, e.profile));
+    if (trie != tries_.end())
+        trie->second.erase(e.id);
+    remove_blocks_locked(e.blocks);
     total_bytes_ -= std::min<size_t>(total_bytes_, e.file_size);
     entries_.erase(entries_.begin() + (long)idx);
     done_cv_.notify_all();
@@ -890,7 +1017,10 @@ uint64_t DiskPrefixCache::budget_locked() {
     const auto reserve=space_sample_.reserve;
     const auto known=space_sample_.known;
     if (known) {
-        const uint64_t indexed_pending=pending_bytes_-std::min(pending_bytes_,orphaned_write_bytes_);
+        uint64_t indexed_pending = 0;
+        for (const auto &entry : entries_)
+            if (entry.pending)
+                indexed_pending += entry.file_size;
         const uint64_t on_disk=total_bytes_-std::min<uint64_t>(total_bytes_,indexed_pending);
         const uint64_t room = available > reserve ? available - reserve : 0;
         const uint64_t limit = on_disk + room;
@@ -1074,14 +1204,15 @@ void DiskPrefixCache::for_each_aux(
     }
     std::sort(files.begin(), files.end());
     for (const auto & file : files) {
-        FILE * f = std::fopen(file.second.c_str(), "rb");
-        if (!f) continue;
-        DiskCacheHeader hdr{};
-        std::string aux;
-        const bool ok = read_header(f, hdr) &&
-            read_aux_section(f, hdr.n_tensors, hdr.token_count, aux);
-        std::fclose(f);
-        if (ok && !aux.empty()) visit(aux);
+        DiskManifest manifest;
+        const char *why = "";
+        bool ok = false;
+        {
+            std::lock_guard<std::mutex> io(storage_mu_);
+            ok = read_manifest(file.second, manifest, why);
+        }
+        if (ok && !manifest.aux.empty())
+            visit(manifest.aux);
     }
 }
 
@@ -1093,25 +1224,21 @@ DiskPrefixCache::PrefixProbe DiskPrefixCache::longest_prefix(
     std::lock_guard<std::mutex> lock(mu_);
     if (!layout_known_) return out;
     const uint64_t t = now();
-    std::vector<uint32_t> lengths;
-    for (const auto & e : entries_) {
-        if (e.layout_id != layout_id_ || expired(e, t)) continue;
-        if (e.token_count > prompt_ids.size()) continue;
-        if ((int)e.token_count < config_.min_tokens) continue;
-        if (allowed_lengths &&
-            std::find(allowed_lengths->begin(), allowed_lengths->end(),
-                      (int)e.token_count) == allowed_lengths->end()) continue;
-        lengths.push_back(e.token_count);
-    }
-    std::sort(lengths.begin(), lengths.end(), std::greater<uint32_t>());
-    lengths.erase(std::unique(lengths.begin(), lengths.end()), lengths.end());
-    for (uint32_t len : lengths) {
-        const int idx = find_entry(hash_prefix(prompt_ids.data(), (int)len, profile));
-        if (idx >= 0) {
-            out.len = (int)len;
-            out.cur_pos = (int)entries_[(size_t)idx].cur_pos;
-            return out;
-        }
+    auto trie = tries_.find(trie_domain(layout_id_, profile));
+    if (trie == tries_.end())
+        return out;
+    const auto matches = trie->second.prefixes(prompt_ids);
+    for (auto match = matches.rbegin(); match != matches.rend(); ++match) {
+        const int idx = find_entry_id(*match);
+        if (idx < 0)
+            continue;
+        const auto &entry = entries_[size_t(idx)];
+        if (expired(entry, t) || int(entry.token_count) < config_.min_tokens)
+            continue;
+        if (allowed_lengths && std::find(allowed_lengths->begin(), allowed_lengths->end(),
+                                         int(entry.token_count)) == allowed_lengths->end())
+            continue;
+        return {int(entry.token_count), int(entry.cur_pos)};
     }
     return out;
 }
@@ -1125,10 +1252,17 @@ int DiskPrefixCache::prune_ancestors(const std::vector<int32_t> & tokens,
     std::vector<size_t> ancestors;
     bool head_kept = false;  // one at or below keep_max: the shared head
     size_t shallowest = SIZE_MAX;
-    for (size_t i = 0; i < entries_.size(); ++i) {
-        const DiskEntry & e = entries_[i];
-        if (e.layout_id != layout_id_ || e.token_count >= tokens.size()) continue;
-        if (hash_prefix(tokens.data(), (int)e.token_count, profile) != e.token_hash) continue;
+    auto trie = tries_.find(trie_domain(layout_id_, profile));
+    if (trie == tries_.end())
+        return 0;
+    for (auto id : trie->second.prefixes(tokens)) {
+        const int index = find_entry_id(id);
+        if (index < 0)
+            continue;
+        const size_t i = size_t(index);
+        const DiskEntry &e = entries_[i];
+        if (e.token_count >= tokens.size())
+            continue;
         if ((int)e.token_count <= keep_max) {
             head_kept = true;
             continue;
@@ -1171,14 +1305,16 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
 
     uint64_t payload = 0;
     size_t table_bytes = 0;
+    uint64_t reference_bytes = 0;
     for (ggml_tensor * t = ggml_get_first_tensor(snap.ctx()); t;
          t = ggml_get_next_tensor(snap.ctx(), t)) {
         payload += ggml_nbytes(t);
         table_bytes += 2 + std::strlen(t->name) + 4 + 32 + 8;
+        reference_bytes +=
+            4 + 68 * ((ggml_nbytes(t) + DISK_CACHE_BLOCK_BYTES - 1) / DISK_CACHE_BLOCK_BYTES);
     }
-    const uint64_t est_size = DISK_CACHE_HEADER_SIZE + table_bytes +
-        4ull * prompt_ids.size() + 4 + aux.size() + payload +
-        DISK_CACHE_CHECKSUM_SIZE;
+    const uint64_t est_size = DISK_CACHE_HEADER_SIZE + table_bytes + 4ull * prompt_ids.size() + 4 +
+                              aux.size() + payload + reference_bytes + DISK_CACHE_CHECKSUM_SIZE;
     const PrefixHash hash = hash_prefix(prompt_ids.data(), (int)prompt_ids.size(), profile);
 
     std::unique_lock<std::mutex> lock(mu_);
@@ -1197,13 +1333,16 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
         touch_locked(entries_[(size_t)existing]);
         return true;
     }
-    // Make room first, so the budget holds while the file is being written.
-    if (est_size > budget_locked()) {
+    // Only small manifest metadata is reserved before the worker hashes the
+    // payload. Charging its full logical KV size here would evict the shared
+    // ancestors that content-addressed storage is intended to preserve.
+    const uint64_t manifest_size = est_size - payload;
+    if (manifest_size > budget_locked()) {
         std::fprintf(stderr, "[disk-cache] skip save: %.1f MB exceeds budget\n",
                      mib(est_size));
         return false;
     }
-    make_room_locked(est_size);
+    make_room_locked(manifest_size);
 
     auto job = std::make_shared<PendingWrite>();
     job->snap = std::move(snap);
@@ -1211,6 +1350,7 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
     job->aux = aux;
     job->profile = profile;
     job->path = make_path(hash);
+    job->resident_bytes = est_size;
     job->created_at = now();
     job->layout_id = layout_id_;
 
@@ -1222,12 +1362,14 @@ bool DiskPrefixCache::save_async(OwnedSnapshot snap,
     entry.token_count = (uint32_t)prompt_ids.size();
     entry.cur_pos     = (uint32_t)job->snap.cur_pos();
     entry.last_used   = job->created_at;
+    entry.profile = profile;
     entry.own_salt    = true;
-    entry.file_size   = est_size;
+    entry.file_size = manifest_size;
     entry.pending     = job;
-    total_bytes_ += est_size;
+    total_bytes_ += manifest_size;
     pending_bytes_ += est_size;
     queue_.push_back(entry.id);
+    index_key_locked(entry, prompt_ids);
     entries_.push_back(std::move(entry));
     lock.unlock();
     writer_cv_.notify_one();
@@ -1274,14 +1416,27 @@ void DiskPrefixCache::writer_loop() {
             if(removing){path=std::move(delete_paths_.front());delete_paths_.pop_front();}
             else {auto item=touched_paths_.begin();path=item->first;timestamp=item->second;touched_paths_.erase(item);}
             metadata_busy_=true;
+            bool unlinked = false;
             lock.unlock();
-            run_worker_task("disk-cache metadata",[&]{
-                if(removing){std::error_code error;fs::remove(path,error);}
-                else if(FILE *file=std::fopen(path.c_str(),"r+b")) {
-                    if(std::fseek(file,DISK_CACHE_LAST_USED_OFFSET,SEEK_SET)==0)write_u64(file,timestamp);
+            run_worker_task("disk-cache metadata", [&] {
+                std::lock_guard<std::mutex> io(storage_mu_);
+                if (removing) {
+                    std::error_code error;
+                    fs::remove(path, error);
+                    if (!error)
+                        unlinked = sync_directory(fs::path(path).parent_path().string());
+                } else if (FILE *file = std::fopen(path.c_str(), "r+b")) {
+                    if (std::fseek(file, DISK_CACHE_LAST_USED_OFFSET, SEEK_SET) == 0)
+                        write_u64(file, timestamp);
                     std::fclose(file);
                 }
             });
+            if (unlinked) {
+                std::lock_guard<std::mutex> index(mu_);
+                retired_blocks_.erase(path);
+            }
+            if (removing)
+                run_worker_task("disk-cache collection", [&] { collect_blocks(); });
             lock.lock();metadata_busy_=false;done_cv_.notify_all();continue;
         }
         if(queue_.empty())break;
@@ -1304,14 +1459,21 @@ void DiskPrefixCache::writer_loop() {
 
         std::string tmp_path;
         std::string dir;
+        std::vector<DiskKvBlockRef> written_refs;
+        uint64_t manifest_bytes = 0;
         const auto t0 = std::chrono::steady_clock::now();
         bool ok = false;
         int err = EIO;
         const bool completed = still_owned && run_worker_task("disk-cache writer", [&] {
             tmp_path = job->path + ".tmp";
             dir = fs::path(job->path).parent_path().string();
-            mkdir_p(dir);
-            ok = write_file(tmp_path, *job);
+            if (!mkdir_p(dir) || !sync_directory(config_.cache_dir)) {
+                err = errno;
+                return;
+            }
+            ok = write_file(tmp_path, *job, written_refs);
+            if (ok)
+                manifest_bytes = fs::file_size(tmp_path);
             err = ok ? 0 : errno;
         });
         ok = completed && ok;
@@ -1325,9 +1487,13 @@ void DiskPrefixCache::writer_loop() {
         // mutex needed by inference-side probe/enqueue/expiry operations.
         bool published=false;
         if(publish) {
+            std::lock_guard<std::mutex> io(storage_mu_);
             ok=std::rename(tmp_path.c_str(),job->path.c_str())==0;
             published=ok;
-            if(ok)sync_directory(dir);
+            if (ok)
+                ok = sync_directory(dir);
+            if (!ok)
+                err = errno;
             if(ok&&timestamp!=job->last_used) {
                 if(FILE *file=std::fopen(job->path.c_str(),"r+b")) {
                     if(std::fseek(file,DISK_CACHE_LAST_USED_OFFSET,SEEK_SET)==0)write_u64(file,timestamp);
@@ -1340,14 +1506,24 @@ void DiskPrefixCache::writer_loop() {
         lock.lock();
         if(refreshed)space_sample_=fresh_space;
         const int at=find_entry_id(id);
-        if(published&&(at<0||abort_write_.load()))delete_paths_.push_back(job->path);
+        if (published && (!ok || at < 0 || abort_write_.load())) {
+            retired_blocks_[job->path] = written_refs;
+            delete_paths_.push_back(job->path);
+        }
         if (at >= 0) {
             DiskEntry & e = entries_[(size_t)at];
             if (ok && !abort_write_.load()) {
                 if(e.last_used!=timestamp)touched_paths_[e.path]=e.last_used;
+                const uint64_t reserved = e.file_size;
                 release_pending_locked(e);
+                total_bytes_ -= std::min<uint64_t>(total_bytes_, reserved);
+                e.file_size = manifest_bytes;
+                total_bytes_ += manifest_bytes;
+                const uint64_t before_blocks = total_bytes_;
+                e.blocks = std::move(written_refs);
+                add_blocks_locked(e.blocks);
                 ++stats_.writes;
-                stats_.write_bytes += e.file_size;
+                stats_.write_bytes += manifest_bytes + total_bytes_ - before_blocks;
                 std::fprintf(stderr,
                              "[disk-cache] wrote %s (%u tokens, %u pos, %.1f MB, %.2fs)\n",
                              e.path.c_str(),
@@ -1362,9 +1538,16 @@ void DiskPrefixCache::writer_loop() {
                 remove_entry((size_t)at, "write failed");
             }
         }
+        make_room_locked(0); // published manifest + unique block accounting
         job.reset();  // frees the payload unless a lookup still copies it
         pending_bytes_-=std::min(pending_bytes_,orphaned_write_bytes_);
         orphaned_write_bytes_=0;
+        // Failed/cancelled writes may leave unpublished objects. Collection
+        // runs with the index mutex released and serialized against readers.
+        lock.unlock();
+        if (!ok || at < 0)
+            run_worker_task("disk-cache collection", [&] { collect_blocks(); });
+        lock.lock();
         writing_id_ = 0;
         done_cv_.notify_all();
     }
@@ -1481,9 +1664,12 @@ int DiskPrefixCache::find_entry_id(uint64_t id) const {
 
 // ─── File I/O: Write ────────────────────────────────────────────────────
 
-bool DiskPrefixCache::write_file(const std::string & path, const PendingWrite & job) {
+bool DiskPrefixCache::write_file(const std::string &path, const PendingWrite &job,
+                                 std::vector<DiskKvBlockRef> &refs) {
+    std::lock_guard<std::mutex> io(storage_mu_);
     FILE * f = std::fopen(path.c_str(), "wb");
     if (!f) return false;
+    std::unique_ptr<FILE, CloseFile> guard(f);
     ggml_context * ctx = job.snap.ctx();
 
     uint32_t n_tensors = 0;
@@ -1529,117 +1715,73 @@ bool DiskPrefixCache::write_file(const std::string & path, const PendingWrite & 
     const uint32_t aux_len = (uint32_t)job.aux.size();
     w.write(&aux_len, 4);
     w.write(job.aux.data(), job.aux.size());
-    // Tensor data: the snapshot's bytes as stored, no conversion. The payload
-    // is host memory (OwnedSnapshot), written in bounded chunks so a drain
-    // time limit can stop it.
-    constexpr size_t kChunk = 8u << 20;
-    for (ggml_tensor * t = ggml_get_first_tensor(ctx); w.ok && t; t = ggml_get_next_tensor(ctx, t)) {
-        const size_t nbytes = ggml_nbytes(t);
-        for (size_t offset = 0; w.ok && offset < nbytes; offset += kChunk) {
-            if (abort_write_.load(std::memory_order_relaxed)) w.ok = false;
-            w.write((const char *)t->data + offset, std::min(kChunk, nbytes - offset));
+    // Exact, stable byte chunks are shared even across branched token streams.
+    // A manifest directly owns every block; it never depends on an older file.
+    for (ggml_tensor *t = ggml_get_first_tensor(ctx); w.ok && t; t = ggml_get_next_tensor(ctx, t)) {
+        const size_t bytes = ggml_nbytes(t);
+        const uint32_t count =
+            uint32_t((bytes + DISK_CACHE_BLOCK_BYTES - 1) / DISK_CACHE_BLOCK_BYTES);
+        w.write(&count, 4);
+        for (size_t at = 0; w.ok && at < bytes; at += DISK_CACHE_BLOCK_BYTES) {
+            if (abort_write_.load(std::memory_order_relaxed)) {
+                w.ok = false;
+                break;
+            }
+            auto ref = blocks_->put(static_cast<const char *>(t->data) + at,
+                                    std::min(DISK_CACHE_BLOCK_BYTES, bytes - at), false);
+            const uint32_t length = uint32_t(ref.bytes);
+            w.write(ref.id.data(), 64);
+            w.write(&length, 4);
+            refs.push_back(std::move(ref));
         }
     }
+    // Publish block directory entries durably before any manifest can name them.
+    if (w.ok)
+        blocks_->sync();
     const uint64_t digest = w.sum.digest();
     bool ok = w.ok && std::fwrite(&digest, 1, 8, f) == 8;
     // Durable before the rename publishes it.
     ok = ok && std::fflush(f) == 0 && sync_file(f);
-    ok = (std::fclose(f) == 0) && ok;
+    ok = (std::fclose(guard.release()) == 0) && ok;
     return ok;
 }
 
 // ─── File I/O: Read ─────────────────────────────────────────────────────
 
-OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
-                                         const std::vector<int32_t> & prompt_ids, bool &retry, ServingProfile profile) {
-    std::array<uint8_t, 16> layout_id{};
+OwnedSnapshot DiskPrefixCache::read_file(const std::string &path,
+                                         const std::vector<int32_t> &prompt_ids, bool &retry,
+                                         ServingProfile profile) {
+    std::array<uint8_t, 16> layout;
     {
         std::lock_guard<std::mutex> lock(mu_);
-        layout_id = layout_id_;
+        layout = layout_id_;
     }
-    FILE * f = std::fopen(path.c_str(), "rb");
-    if (!f) {
-        retry=errno==ENOMEM||errno==EMFILE||errno==ENFILE||errno==EAGAIN||errno==EINTR;
-        return {};
-    }
-    std::unique_ptr<FILE,decltype(&std::fclose)> file(f,&std::fclose);
-    const auto fail = [&](const char * why) {
-        if (why) std::fprintf(stderr, "[disk-cache] %s %s: %s\n",
-            retry?"deferred":"rejecting",path.c_str(),why);
+    std::lock_guard<std::mutex> io(storage_mu_);
+    DiskManifest manifest;
+    const char *reason = "";
+    auto fail = [&](const char *why) {
+        std::fprintf(stderr, "[disk-cache] rejecting %s: %s\n", path.c_str(), why);
         return OwnedSnapshot{};
     };
-    HashedReader r{f, {}};
-    std::error_code ec;
-    const uint64_t file_size = fs::file_size(path, ec);
-    if (ec) return fail("unreadable size");
-    uint8_t raw[DISK_CACHE_HEADER_SIZE];
-    if (std::fread(raw, 1, sizeof(raw), f) != sizeof(raw)) return fail("short header");
-    hash_header(r.sum, raw);
-    DiskCacheHeader hdr{};
-    parse_header(raw, hdr);
-    if (std::memcmp(hdr.magic, "DKVC", 4) != 0 || hdr.version != DISK_CACHE_VERSION) {
-        return fail("bad magic or version");
+    errno = 0;
+    if (!read_manifest(path, manifest, reason)) {
+        if (std::strcmp(reason, "unreadable") == 0 &&
+            (errno == ENOMEM || errno == EMFILE || errno == ENFILE || errno == EAGAIN ||
+             errno == EINTR))
+            retry = true;
+        return fail(reason);
     }
-    if (std::memcmp(hdr.layout_id, layout_id.data(), 16) != 0) return fail("layout");
-    if (std::memcmp(hdr.identity_salt, identity_salt_.data(), 16) != 0) {
-        return fail("written by another model/KV type/config");
-    }
-    // Never restore a snapshot that extends past the tokens its key covers
-    // (see save_async()).
-    if (hdr.cur_pos == 0 || hdr.cur_pos > hdr.token_count || hdr.cur_pos > INT_MAX) {
-        return fail("snapshot past its key");
-    }
-    if (hdr.token_count != prompt_ids.size()) return fail("key length");
-    const auto expected_hash = hash_prefix(prompt_ids.data(), int(prompt_ids.size()), profile);
-    if (std::memcmp(hdr.token_hash, expected_hash.data(), expected_hash.size()) != 0)
-        return fail("key execution profile mismatch");
-    if (hdr.n_tensors == 0 || hdr.n_tensors > 4096) return fail("tensor count");
-    if (hdr.payload_bytes > file_size) return fail("payload size");
-
-    std::vector<DiskTensorEntry> table;
-    table.reserve(hdr.n_tensors);
-    uint64_t payload = 0;
-    for (uint32_t i = 0; i < hdr.n_tensors; ++i) {
-        DiskTensorEntry ent;
-        uint16_t name_len = 0;
-        char name_buf[GGML_MAX_NAME] = {};
-        uint64_t nbytes = 0;
-        if (!r.read(&name_len, 2) || name_len >= GGML_MAX_NAME ||
-            !r.read(name_buf, name_len) || !r.read(&ent.type, 4) ||
-            ent.type >= GGML_TYPE_COUNT) {
-            return fail("bad tensor table");
-        }
-        for (int d = 0; d < 4; ++d) {
-            if (!r.read(&ent.ne[d], 8) || ent.ne[d] < 0) return fail("bad tensor table");
-        }
-        if (!r.read(&nbytes, 8) || !valid_tensor_metadata(ent.type, ent.ne, nbytes) ||
-            payload > hdr.payload_bytes || nbytes > hdr.payload_bytes - payload) {
-            return fail("bad tensor metadata");
-        }
-        ent.name = name_buf;
-        ent.nbytes = (size_t)nbytes;
-        payload += nbytes;
-        table.push_back(std::move(ent));
-    }
-    if (payload != hdr.payload_bytes) return fail("payload size");
-    // The stored key must be exactly this prompt (not just its hash): a
-    // state keyed on another token stream, e.g. a compressed view, can
-    // never be restored for it.
-    std::vector<int32_t> stored(prompt_ids.size());
-    if (!r.read(stored.data(), stored.size() * sizeof(int32_t)) || stored != prompt_ids) {
-        return fail("stored tokens differ from the prompt");
-    }
-    uint32_t aux_len = 0;
-    if (!r.read(&aux_len, 4) || aux_len > (64u << 20)) return fail("aux");
-    std::string aux(aux_len, '\0');
-    if (!r.read(aux.data(), aux_len)) return fail("aux");
-
+    const auto &hdr = manifest.header;
+    if (std::memcmp(hdr.layout_id, layout.data(), 16) ||
+        std::memcmp(hdr.identity_salt, identity_salt_.data(), 16) || manifest.profile != profile ||
+        manifest.tokens != prompt_ids)
+        return fail("identity/key mismatch");
     ggml_init_params ip{};
-    ip.mem_size = ggml_tensor_overhead() * (size_t)(hdr.n_tensors + 4) + 4096;
+    ip.mem_size = ggml_tensor_overhead() * (size_t)(manifest.header.n_tensors + 4) + 4096;
     ip.no_alloc = true;
     ggml_context * ctx = ggml_init(ip);
     if (!ctx) {retry=true;return fail("metadata allocation deferred");}
-    for (const auto & ent : table) {
+    for (const auto &ent : manifest.tensors) {
         ggml_tensor * t = ggml_new_tensor(ctx, (ggml_type)ent.type, 4, ent.ne);
         if (!t || ggml_nbytes(t) != ent.nbytes) {
             ggml_free(ctx);
@@ -1657,30 +1799,23 @@ OwnedSnapshot DiskPrefixCache::read_file(const std::string & path,
         ggml_free(ctx);retry=true;
         return fail("host-buffer admission deferred");
     }
-    OwnedSnapshot out(ctx, buf, (int)hdr.cur_pos, hdr.last_tok);
-    for (ggml_tensor * t = ggml_get_first_tensor(ctx); t; t = ggml_get_next_tensor(ctx, t)) {
-        if (!r.read(t->data, ggml_nbytes(t))) return fail("truncated payload");
+    OwnedSnapshot out(ctx, buf, int(hdr.cur_pos), hdr.last_tok);
+    size_t block_index = 0;
+    try {
+        for (ggml_tensor *t = ggml_get_first_tensor(ctx); t; t = ggml_get_next_tensor(ctx, t)) {
+            const size_t bytes = ggml_nbytes(t);
+            for (size_t at = 0; at < bytes; at += DISK_CACHE_BLOCK_BYTES) {
+                auto block = blocks_->read(manifest.blocks.at(block_index++));
+                std::memcpy(static_cast<char *>(t->data) + at, block.data(), block.size());
+            }
+        }
+    } catch (const std::bad_alloc &) {
+        retry = true;
+        return {};
+    } catch (const std::exception &error) {
+        return fail(error.what());
     }
-    uint64_t stored_sum = 0;
-    if (std::fread(&stored_sum, 1, 8, f) != 8) return fail("missing checksum");
-    if (std::fgetc(f) != EOF) return fail("trailing bytes");
-    if (stored_sum != r.sum.digest()) return fail("checksum mismatch (corrupt file)");
     return out;
-}
-
-// ─── Header I/O ─────────────────────────────────────────────────────────
-
-bool DiskPrefixCache::write_header(FILE * f, const DiskCacheHeader & hdr) {
-    uint8_t raw[DISK_CACHE_HEADER_SIZE];
-    serialize_header(hdr, raw);
-    return std::fwrite(raw, 1, sizeof(raw), f) == sizeof(raw);
-}
-
-bool DiskPrefixCache::read_header(FILE * f, DiskCacheHeader & hdr) {
-    uint8_t raw[DISK_CACHE_HEADER_SIZE];
-    if (std::fread(raw, 1, sizeof(raw), f) != sizeof(raw)) return false;
-    parse_header(raw, hdr);
-    return true;
 }
 
 }  // namespace luce::common

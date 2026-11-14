@@ -1,14 +1,15 @@
-#include "server/disk_prefix_cache.h"
-#include "deepseek4/deepseek4_internal.h"
-#include "deepseek4/deepseek4_prefix_snapshot.h"
-#include "deepseek4/deepseek4_paged_prefix.h"
-#include "ggml-cpu.h"
-#include "common/pinned_snapshot_buffer.h"
 #include "common/concurrency/seq_slot_manager.h"
 #include "common/mandatory_workspace_cuda_provider.h"
+#include "common/pinned_snapshot_buffer.h"
+#include "deepseek4/deepseek4_internal.h"
+#include "deepseek4/deepseek4_paged_prefix.h"
+#include "deepseek4/deepseek4_prefix_snapshot.h"
+#include "ggml-cpu.h"
+#include "server/disk_prefix_cache.h"
 #include <cassert>
-#include <filesystem>
 #include <fcntl.h>
+#include <filesystem>
+#include <fstream>
 #include <random>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -170,8 +171,8 @@ static void native_paged_snapshot_round_trip() {
     auto *ctx=ggml_init({ggml_tensor_overhead()*8+4096,nullptr,true});assert(ctx);
     DeepSeek4PagedCache target;target.plan.max_ctx=1024;target.plan.physical_blocks=8;
     target.layers.resize(1);auto &layer=target.layers[0];layer.ratio=2;
-    layer.comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,4,512);
-    layer.index_comp_kv=ggml_new_tensor_2d(ctx,GGML_TYPE_F16,2,512);
+    layer.comp_kv = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, 512, 512);
+    layer.index_comp_kv = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, 128, 512);
     auto *buffer=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buffer);
     for(auto *plane:{layer.comp_kv,layer.index_comp_kv}) {
         std::vector<uint8_t> values(ggml_nbytes(plane));
@@ -192,13 +193,38 @@ static void native_paged_snapshot_round_trip() {
     pack_deepseek4_prefix_snapshot(frame_ctx,target,pages,5,640,rolling.data(),rolling.size(),tail);
     char directory[]="/tmp/ds41-native-disk-XXXXXX";assert(mkdtemp(directory));
     Backend backend;DiskCacheConfig config;config.cache_dir=directory;config.min_tokens=1;
-    config.budget_bytes=1u<<20;config.max_pending_bytes=1u<<20;
+    config.budget_bytes = 4u << 20;
+    config.max_pending_bytes = 4u << 20;
     {
         DiskPrefixCache disk(config,backend);disk.set_free_space_probe([]{return uint64_t(2)<<30;});
         assert(disk.init());std::vector<int32_t> key(640);
         for(size_t i=0;i<key.size();++i)key[i]=int32_t(i);
+        auto *parent_ctx = ggml_init({ggml_tensor_overhead() * 8 + 4096, nullptr, true});
+        assert(parent_ctx);
+        auto parent_tail = tail;
+        parent_tail.first_position = 508;
+        define_deepseek4_prefix_snapshot(parent_ctx, target, 512, parent_tail);
+        auto *parent_buf =
+            ggml_backend_alloc_ctx_tensors_from_buft(parent_ctx, ggml_backend_cpu_buffer_type());
+        assert(parent_buf);
+        pack_deepseek4_prefix_snapshot(parent_ctx, target, pages, 4, 512, rolling.data(),
+                                       rolling.size(), parent_tail);
+        uint64_t logical_bytes = 0;
+        for (auto *context : {parent_ctx, frame_ctx})
+            for (auto *tensor = ggml_get_first_tensor(context); tensor;
+                 tensor = ggml_get_next_tensor(context, tensor))
+                logical_bytes += ggml_nbytes(tensor);
+        assert(disk.save_async(OwnedSnapshot(parent_ctx, parent_buf, 512, -1),
+                               std::vector<int32_t>(key.begin(), key.begin() + 512)));
+        disk.drain(5);
         assert(disk.save_async(OwnedSnapshot(frame_ctx,frame_buf,640,-1),key));
-        disk.drain(5);assert(disk.stats().writes==1);
+        disk.drain(5);
+        assert(disk.stats().writes == 2);
+        // The real paged codec's first512 history tokens share physical disk
+        // blocks across the512- and640-token snapshots, despite different
+        // metadata, feature positions and partial trailing chunks.
+        DiskKvBlockStore objects(std::string(directory) + "/objects");
+        assert(objects.bytes_on_disk() + DISK_CACHE_BLOCK_BYTES <= logical_bytes);
         ggml_backend_buffer_clear(buffer,0); // The source KV no longer exists.
         auto restored=disk.load(key);assert(!restored.empty());
         DeepSeek4PrefixSnapshotView view;std::string error;
@@ -330,7 +356,165 @@ static void execution_profile_domains() {
     fs::remove_all(directory);
 }
 
+static OwnedSnapshot branching_snapshot(int blocks, uint8_t tail, int pos) {
+    auto *ctx = ggml_init({ggml_tensor_overhead() + 4096, nullptr, true});
+    assert(ctx);
+    auto *tensor = ggml_new_tensor_2d(ctx, GGML_TYPE_I8, DISK_CACHE_BLOCK_BYTES, blocks);
+    ggml_set_name(tensor, "branch.kv");
+    auto *buf = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_buffer_type());
+    assert(buf);
+    std::vector<uint8_t> bytes(DISK_CACHE_BLOCK_BYTES * blocks);
+    for (int block = 0; block < blocks; ++block)
+        std::fill(bytes.begin() + block * DISK_CACHE_BLOCK_BYTES,
+                  bytes.begin() + (block + 1) * DISK_CACHE_BLOCK_BYTES,
+                  block == 2 ? tail : uint8_t(block + 1));
+    ggml_backend_tensor_set(tensor, bytes.data(), 0, bytes.size());
+    return {ctx, buf, pos, -1};
+}
+static size_t block_count(const fs::path &root) {
+    size_t count = 0;
+    for (const auto &entry : fs::directory_iterator(root / "objects" / "blocks"))
+        if (entry.path().extension() == ".blk")
+            ++count;
+    return count;
+}
+static void shared_branch_manifests_and_recovery() {
+    char directory[] = "/tmp/ds41-shared-manifests-XXXXXX";
+    assert(mkdtemp(directory));
+    Backend backend;
+    DiskCacheConfig config;
+    config.cache_dir = directory;
+    config.min_tokens = 1;
+    config.budget_bytes = 5 * DISK_CACHE_BLOCK_BYTES;
+    config.max_pending_bytes = 4u << 20;
+    config.ttl_seconds = 30;
+    std::atomic<uint64_t> clock{100};
+    const std::vector<int32_t> parent{1, 2, 3, 4, 5, 6, 7, 8};
+    auto left = parent, right = parent;
+    left.push_back(11);
+    right.push_back(22);
+    auto check = [&](DiskPrefixCache &cache, const std::vector<int32_t> &key, uint8_t tail) {
+        auto restored = cache.load(key);
+        assert(!restored.empty());
+        auto *tensor = ggml_get_tensor(restored.ctx(), "branch.kv");
+        assert(tensor);
+        std::vector<uint8_t> bytes(ggml_nbytes(tensor));
+        ggml_backend_tensor_get(tensor, bytes.data(), 0, bytes.size());
+        assert(bytes.front() == 1 && bytes[DISK_CACHE_BLOCK_BYTES] == 2 && bytes.back() == tail);
+    };
+    uint64_t disk_bytes = 0;
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        assert(cache.save_async(branching_snapshot(2, 0, 8), parent, "parent"));
+        cache.drain(5);
+        clock = 110;
+        assert(cache.save_async(branching_snapshot(3, 3, 9), left, "left"));
+        cache.drain(5);
+        clock = 120;
+        assert(cache.save_async(branching_snapshot(3, 4, 9), right, "right"));
+        cache.drain(5);
+        // Eight logical blocks need only four physical objects. A conservative
+        // full-payload reservation used to evict the useful shared ancestors.
+        assert(cache.entry_count() == 3 && block_count(directory) == 4);
+        disk_bytes = cache.total_bytes();
+        assert(disk_bytes > 4 * DISK_CACHE_BLOCK_BYTES && disk_bytes < 5 * DISK_CACHE_BLOCK_BYTES);
+        uint64_t actual = 0;
+        for (const auto &file : fs::recursive_directory_iterator(directory))
+            if (file.is_regular_file() && file.path().filename() != ".lock")
+                actual += file.file_size();
+        assert(actual == disk_bytes);
+        auto query = left;
+        query.push_back(77);
+        assert(cache.longest_prefix(query).len == 9);
+        const std::vector<int> only_parent{8};
+        assert(cache.longest_prefix(query, &only_parent).len == 8);
+        assert(cache.longest_prefix(query, nullptr, ServingProfile::fast_1bit).len == 0);
+        // Leave a partial old write and an unreferenced durable object behind.
+        DiskKvBlockStore objects(std::string(directory) + "/objects");
+        std::vector<uint8_t> orphan(100, 99);
+        objects.put(orphan.data(), orphan.size());
+        std::ofstream(fs::path(objects.directory()) / (std::string(64, 'a') + ".blk.tmp-abandoned"))
+            << "partial";
+        std::ofstream(fs::path(directory) / "leave-me-alone") << "unrelated";
+        fs::path layout;
+        for (const auto &entry : fs::directory_iterator(directory))
+            if (entry.is_directory() && entry.path().filename().string().size() == 32)
+                layout = entry.path();
+        const auto old_path = layout / (std::string(32, 'c') + ".dkv");
+        std::ofstream legacy(old_path, std::ios::binary);
+        DiskCacheHeader old{};
+        std::memcpy(old.magic, "DKVC", 4);
+        old.version = 5;
+        legacy.write(reinterpret_cast<const char *>(&old), sizeof(old));
+        legacy.close();
+        std::ofstream(layout / (std::string(32, 'd') + ".dkv.tmp")) << "incomplete";
+        std::ofstream(layout / "unrelated.dkv") << "preserve";
+    }
+    {
+        clock = 131;
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        cache.drain(5);
+        // The parent expired; both branches still reconstruct without it.
+        assert(cache.entry_count() == 2 && block_count(directory) == 4);
+        check(cache, left, 3);
+        check(cache, right, 4);
+        cache.drain(5);
+        assert(fs::exists(fs::path(directory) / "leave-me-alone"));
+        assert(cache.total_bytes() < disk_bytes);
+        for (const auto &entry : fs::recursive_directory_iterator(directory)) {
+            assert(entry.path().filename() != std::string(32, 'c') + ".dkv");
+            assert(entry.path().filename() != std::string(32, 'd') + ".dkv.tmp");
+        }
+    }
+    // Damage shared tensor bytes, not the manifest. Both lookups must reject
+    // the corrupted state instead of ever adopting silently wrong KV values.
+    for (const auto &entry : fs::directory_iterator(fs::path(directory) / "objects" / "blocks")) {
+        std::fstream file(entry.path(), std::ios::in | std::ios::out | std::ios::binary);
+        char byte = 0;
+        file.get(byte);
+        file.seekp(0);
+        file.put(char(byte ^ 0xff));
+    }
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        assert(cache.load(left).empty() && cache.load(right).empty());
+        cache.drain(5);
+        assert(cache.entry_count() == 0 && block_count(directory) == 0);
+        assert(cache.stats().load_failures == 2);
+    }
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        assert(cache.save_async(branching_snapshot(3, 3, 9), left));
+        cache.drain(5);
+    }
+    auto objects = fs::path(directory) / "objects" / "blocks";
+    fs::remove(fs::directory_iterator(objects)->path());
+    {
+        DiskPrefixCache cache(config, backend);
+        cache.set_clock([&] { return clock.load(); });
+        cache.set_free_space_probe([] { return uint64_t(2) << 30; });
+        assert(cache.init());
+        assert(cache.load(left).empty());
+        cache.drain(5);
+        assert(cache.entry_count() == 0 && block_count(directory) == 0);
+    }
+    fs::remove_all(directory);
+}
+
 int main() {
+    shared_branch_manifests_and_recovery();
     execution_profile_domains();
     layout_does_not_require_readable_snapshot_ref();
     independent_host_copy_hook();
@@ -361,7 +545,9 @@ int main() {
         assert(cache.save_async(snapshot(),warmup));cache.drain(5);
         assert(cache.stats().writes==1);
         fs::path layout;
-        for(const auto &entry:fs::directory_iterator(directory))if(entry.is_directory())layout=entry.path();
+        for (const auto &entry : fs::directory_iterator(directory))
+            if (entry.is_directory() && entry.path().filename().string().size() == 32)
+                layout = entry.path();
         assert(!layout.empty());
         const auto hash=hash_prefix(first.data(),int(first.size()));
         std::string name;const char digits[]="0123456789abcdef";

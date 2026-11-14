@@ -3,36 +3,24 @@
 // Complements the in-memory PrefixCache by serializing snapshot tensors to
 // files, enabling cache survival across restarts and overflow to disk.
 //
-// File format (v5): 96-byte header + tensor table + the exact key token ids
-// + an auxiliary blob (u32 length + bytes; the server stores the session's
-// tool-call replay text there) + raw tensor data + an 8-byte checksum of
-// everything before it (the header with last_used zeroed, since a hit
-// rewrites that field in place). Tensor bytes are copied verbatim in the
-// cache's own type (e.g. q4_0 KV stays q4_0): no requantization on save or
-// restore. Files are keyed by SHA-1 of prompt token IDs (same as in-memory
-// cache), domain-separated for non-default execution profiles. A hit also
-// compares the stored token ids with the prompt before
-// adopting anything, and verifies the checksum over the whole file: a
-// corrupt or partial file is a logged miss and is deleted. A layout
-// fingerprint (SHA-1 of an identity salt plus the tensor names/types/shapes)
-// and the identity salt itself prevent loading snapshots from another
-// model, KV type or config.
+// Format v6 stores a small checksummed manifest of tensor metadata, tokens,
+// auxiliary data and content-addressed block references. Immutable 256-KiB
+// chunks share exact KV history across checkpoints and divergent sessions.
+// Each manifest owns all of its references, so ancestor removal cannot break
+// restoration. A compressed token radix trie indexes longest-prefix matches.
+// Model/profile identities remain isolated. Old v5 snapshots are disposable.
+// All filesystem work occurs during initialization or on disk workers; the
+// inference owner only probes/updates the in-memory index and queues work.
 //
-// Writes are asynchronous: save_async() takes ownership of a snapshot that
-// left RAM, indexes it at once (it counts against the budget and a lookup
-// serves it from memory until it is on disk), and a writer thread writes it
-// (temporary file, fdatasync, rename, directory sync).
-//
-// Directory structure:
-//   <cache_dir>/<layout_fingerprint_hex>/<token_hash_hex>.dkv
-//
-// Every layout directory is indexed for the disk budget and the TTL; only
-// the live layout's files are ever restored.
+//   <cache>/<layout>/<token_hash>.dkv   manifest
+//   <cache>/objects/blocks/<sha256>.blk shared exact tensor bytes
 
 #pragma once
 
-#include "prefix_cache.h"
 #include "common/model_backend.h"
+#include "disk_kv_block_store.h"
+#include "prefix_cache.h"
+#include "prefix_token_trie.h"
 
 #include <array>
 #include <atomic>
@@ -149,9 +137,11 @@ static constexpr long DISK_CACHE_LAST_USED_OFFSET = 68;
 // v3: ggml_type id 42 changed meaning (TQ3_0 -> Q2_0).
 // v4: identity salt in the header and the key token ids after the tensor
 // table.
-// v5: an 8-byte checksum trailer over the whole file. Older files are
-// deleted at startup.
-static constexpr uint32_t DISK_CACHE_VERSION = 5;
+// v5: an 8-byte checksum trailer over the whole file.
+// v6: payload replaced by shared immutable block references; v5 files are
+// disposable and deleted at startup.
+static constexpr uint32_t DISK_CACHE_VERSION = 6;
+static constexpr size_t DISK_CACHE_BLOCK_BYTES = 256u << 10;
 static constexpr size_t DISK_CACHE_CHECKSUM_SIZE = 8;
 
 // ─── Tensor table entry (on-disk) ──────────────────────────────────────
@@ -210,9 +200,11 @@ public:
 
     // Take ownership of a snapshot that left RAM and write it in the
     // background, keyed by `prompt_ids`, with an optional auxiliary blob.
-    // It is indexed at once: it counts against the budget (older files are
-    // evicted first) and lookups find it. Returns false when it is not
-    // written (disabled, below min_tokens, larger than the budget, a
+    // It is indexed at once and lookups find it. Host queue admission charges
+    // the full payload; disk admission charges manifest metadata until the
+    // worker can count unique blocks. LRU eviction uses that physical count.
+    // Returns false when not queued (disabled, below min_tokens, metadata or
+    // host queue larger than the budget, a
     // snapshot past its key); true when queued or already on disk.
     bool save_async(OwnedSnapshot snap, const std::vector<int32_t> & prompt_ids,
                     const std::string & aux = std::string(),
@@ -272,7 +264,8 @@ public:
     int cold_prefix_boundary(const std::vector<int32_t> & prompt_ids,
                              const std::vector<int> & boundaries);
 
-    // Get total bytes used on disk (all layouts), queued writes included.
+    // Indexed unique block bytes + manifest bytes across all layouts. Queued
+    // manifests reserve metadata only; pending host payload has its own bound.
     size_t total_bytes() const;
     size_t entry_count() const;
     int    cold_max_tokens() const { return config_.cold_max_tokens; }
@@ -347,6 +340,7 @@ private:
         std::vector<int32_t> key;
         std::string aux;
         std::string path;
+        uint64_t resident_bytes = 0; // host queue admission, separate from shared disk bytes
         uint64_t created_at = 0;
         uint64_t last_used = 0;  // the entry's, when the write started
         std::array<uint8_t, 16> layout_id{};
@@ -363,16 +357,30 @@ private:
         uint32_t    cur_pos     = 0;
         uint64_t    file_size   = 0;
         uint64_t    last_used   = 0;
+        ServingProfile profile = ServingProfile::full;
+        std::vector<DiskKvBlockRef> blocks;
         bool        own_salt    = false;  // written with identity_salt_
         std::shared_ptr<PendingWrite> pending;  // non-null until on disk
     };
     std::vector<DiskEntry> entries_;
+    std::map<std::string, PrefixTokenTrie> tries_;
+    struct BlockUse {
+        uint64_t references = 0, bytes = 0;
+    };
+    std::map<std::string, BlockUse> block_uses_;
+    std::unique_ptr<DiskKvBlockStore> blocks_;
+    // Never acquire this mutex while holding mu_. IO readers and the writer
+    // serialize here, leaving probes/enqueue/metrics independent of NVMe.
+    std::mutex storage_mu_;
     size_t total_bytes_ = 0;
     uint64_t next_entry_id_ = 1;
     uint64_t effective_budget_ = 0;
     struct DiskSpaceSample { uint64_t available=0, reserve=0; bool known=false; };
     DiskSpaceSample space_sample_;
     std::deque<std::string> delete_paths_;
+    // Removed index entries still root blocks until their manifest unlink is
+    // durable. Otherwise an unrelated GC could strand a crash-surviving file.
+    std::map<std::string, std::vector<DiskKvBlockRef>> retired_blocks_;
     std::map<std::string,uint64_t> touched_paths_;
     bool metadata_busy_ = false;
     uint64_t orphaned_write_bytes_ = 0;
@@ -419,13 +427,16 @@ private:
     void release_pending_locked(DiskEntry & e);
     void touch_locked(DiskEntry & e);
 
-    bool write_file(const std::string & path, const PendingWrite & job);
+    void index_key_locked(const DiskEntry &e, const std::vector<int32_t> &key);
+    std::string trie_domain(const std::array<uint8_t, 16> &layout, ServingProfile profile) const;
+    void add_blocks_locked(const std::vector<DiskKvBlockRef> &refs);
+    void remove_blocks_locked(const std::vector<DiskKvBlockRef> &refs);
+    void collect_blocks(); // worker only, no mu_ held
+    bool write_file(const std::string &path, const PendingWrite &job,
+                    std::vector<DiskKvBlockRef> &refs);
     OwnedSnapshot read_file(const std::string & path,
                             const std::vector<int32_t> & prompt_ids, bool &retry, ServingProfile profile);
 
-    // Header I/O.
-    static bool write_header(FILE * f, const DiskCacheHeader & hdr);
-    static bool read_header(FILE * f, DiskCacheHeader & hdr);
 };
 
 }  // namespace luce::common

@@ -400,3 +400,5 @@ ds41_cpu_test(ds41-serving-profile tests/runtime/check_serving_profile.cpp)
 ds41_cpu_test(ds41-disk-kv-block-store tests/runtime/check_disk_kv_block_store.cpp)
 target_sources(ds41-disk-kv-block-store PRIVATE runtime/src/server/disk_kv_block_store.cpp)
 target_link_libraries(ds41-disk-kv-block-store PRIVATE OpenSSL::Crypto)
+
+ds41_cpu_test(ds41-prefix-token-trie tests/runtime/check_prefix_token_trie.cpp)
