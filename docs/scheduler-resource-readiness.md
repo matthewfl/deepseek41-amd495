@@ -1,0 +1,116 @@
+# Scheduling inference as context grows
+
+A request that needs more memory must not stop another request that can run.
+Resource preparation is control work; it is not an inference quantum. This
+refactor makes that distinction explicit in the engine/scheduler contract.
+
+## Why the interactive runs stalled
+
+The pi review workload grows several different conversations concurrently.
+It exposed interacting problems rather than one unusually slow kernel:
+
+* Workspace demand included the final history of every pending prompt, even
+  when the selected operation belonged to a shorter request. That made the
+  longest pending request a barrier for the whole server.
+* Previously unseen workspace sizes built allocation-proof graphs on the
+  execution owner. These graphs contain no model payload, but constructing
+  them can still take minutes. The same verifier was rebuilt for row variants.
+* Resource deferral was represented by a generic boolean. Successful KV
+  reservation did not establish that execution workspace could materialize.
+  Releasing optional prefix snapshots therefore did not happen on every path.
+* Saturating physical headroom at zero discarded the size of an existing
+  deficit. A zero-growth profile could appear admissible while the existing
+  bank plus host reserve was already overdrawn.
+* Text-only work retained a 3 GiB promise for an absent vision encoder. An
+  encoder must have memory admitted before it loads, but capability alone
+  does not justify reserving its execution scratch throughout text serving.
+* The scheduler charged requested prefill rows as completed and used total
+  step wall time to allocate decode time. A resource wait could distort both
+  remaining-work estimates and fairness.
+
+The fourth attempt stalled around 134K history with reclaimable checkpoints
+still resident. Reclamation corrected that path. The fifth attempt progressed
+beyond 143K, then stalled at a 150K request with **zero** optional snapshots and
+no outstanding disk writes. Available memory was approximately 21.65 GB against
+21.78 GB of promised resources. Repeated retries could not create the missing
+capacity. Raw evidence is retained under
+`state/qualification/pi-agent-loop/`, including `growth-150k-metrics.json` and
+`attempt-5-growth-150k-stack.txt`.
+
+## Execution and preparation have separate states
+
+The HTTP scheduler retains responsibility for requests, streaming, cancellation,
+cache policy and fairness. The model engine owns device graphs, KV, sampling
+state and the workspace. It validates the complete logical plan, partitions
+runnable work from blocked work, and returns an explicit deferred row for each
+planned decoder it did not execute. A deferred decoder must not change its
+pending token, RNG, canonical KV, target features or speculation state.
+
+A workspace request can be ready, waiting for an allocation proof, draining
+physical owners, waiting for memory, or unable to fit the currently available
+profiles. These outcomes are not interchangeable. Sizing and ordinary capacity
+waiting may coexist with execution that fits the committed profile. A physical
+workspace transition has exclusive ownership: execution resumes only after it
+commits or safely aborts at a quiescent boundary.
+
+Allocation proofs use independent authenticated descriptors and a shared sizing
+cache on a metadata worker. The worker publishes immutable results; it never
+mutates live graphs, model weights, bank tickets or the inference stream.
+Only the execution owner retires graphs, changes resource reservations and
+publishes a new committed workspace. Model destruction joins outstanding proof
+work before releasing its dependencies.
+
+The selected request determines its resource requirement. A pending long prompt
+cannot raise the workspace requirement of a short prefill or a ready decoder.
+Bulk staging uses its actual producer requirement; where staging still needs a
+full-prefix layout, that requirement belongs only to that staging candidate.
+
+The scheduler receives a distinct wait reason only when no selected work can
+execute. It backs off according to the resource involved and remains responsive
+to new work and shutdown. Diagnostics name the reason, required history and
+elapsed wait. A capacity wait with no reclaimable owners is not described as
+pending I/O. Actual prefill rows and prefill service time drive accounting;
+requested budgets and proof-construction time do not count as inference work.
+
+Text and image workspace reservations respect actual lifetimes. The exact
+vision scratch bucket may leave the text profile only while the encoder is
+absent. Image preparation must readmit the image-inclusive workspace before
+loading or allocating the encoder. This changes neither numerical precision nor
+the host memory guard.
+
+## Disk checkpoints share payloads
+
+The old disk format stores complete, independent snapshots. Asynchronous writes
+and pruning bound their impact but do not deduplicate common KV history.
+The replacement uses token-prefix radix indexing and immutable, content-addressed
+KV blocks. Each checkpoint manifest describes a complete restorable state and
+references shared blocks, rather than embedding another copy of every tensor.
+Different conversation branches can share unchanged history without depending
+on an ancestor checkpoint's continued existence.
+
+Manifests and referenced blocks are verified before adoption. Publication is
+atomic and durable. The disk budget counts unique stored payloads, and garbage
+collection removes a block only after no published or in-progress checkpoint
+can reference it. Startup discards interrupted publications and recovers the
+index. Disk I/O, hashing and garbage collection remain worker operations; the
+inference owner requests policy changes without waiting for storage.
+
+## Validation before another pi run
+
+Small deterministic tests must exercise the production readiness decisions:
+
+* A workspace-blocked long prefill alongside a fitting decoder and short prefill.
+* Different decoder histories, with deferred state unchanged for excluded rows.
+* Sizing that remains pending for several turns without holding the owner.
+* A pre-existing physical deficit, exhausted optional owners, and a fitting
+  phase-specific profile; no precision reduction or arbitrary guard reduction.
+* Image readiness after text releases its dormant encoder reservation.
+* Cancellation and teardown during sizing; no stale results or leaked owners.
+* Prefill progress and fairness accounting when work is deferred.
+* Disk prefix branching, restart, eviction, corrupt/missing blocks, interrupted
+  writes and orphan collection; restoring a child after deleting its ancestor.
+
+Tests are necessary but do not complete interactive qualification. Restart the
+normal server and user-provided pi script after integration. Completion requires
+the script to exit naturally with its review file and goal-completion evidence;
+only then send the requested completion notification.
