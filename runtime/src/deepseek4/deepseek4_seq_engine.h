@@ -186,6 +186,7 @@ public:
     PendingImage * pending_image(int slot);
     void advance_pending_images(bool decoding, bool idle);
     void advance_adaptive_bulk(bool decoding);
+    bool prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false);
     bool advance_adaptive_cohort();
     bool publish_adaptive_prefix(PendingImage &, AdaptivePrefillStager &, bool, std::string &);
     bool adaptive_bulk_prefill_ = false;

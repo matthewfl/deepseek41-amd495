@@ -915,6 +915,15 @@ Ds41WorkspaceDemand DeepSeek4SeqEngine::workspace_demand() const {
     return demand;
 }
 
+bool DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand, bool recover_rows) {
+    if (b_.ensure_workspace_history(demand.history,demand.images,recover_rows)) return true;
+    // Optional checkpoints live under scheduler policy, outside the expert
+    // registry's reclaimable owners. A successful decode reservation does
+    // not imply that growing the execution workspace can materialize.
+    prefix_reclaim_requested_=true;
+    return false;
+}
+
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
     if(advance_adaptive_cohort())return;
@@ -933,7 +942,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
         const auto demand = workspace_demand();
-        if (!b_.ensure_workspace_history(demand.history, demand.images, true)) return;
+        if (!prepare_step_workspace(demand,true)) return;
         std::string error;
         const auto capture = paged_target_capture_plan();
         if (!capture.layer_ids.empty()) {
@@ -1216,6 +1225,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             // state of decoders are untouched. Cancellation still reaches the
             // scheduler after every bounded asynchronous prefill slice.
             advance_pending_images(false,true);
+            result.awaiting_owned_work=result.awaiting_owned_work || prefix_reclaim_requested_;
             phase_decode_due_=!inputs.empty();
             for(const auto &input:plan.decode) {
                 DecodeOutput output;output.slot=input.slot;output.deferred=true;
@@ -1259,7 +1269,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         }
         auto demand = workspace_demand();
         demand.include(required, false);
-        if (!b_.ensure_workspace_history(demand.history, demand.images)) {
+        if (!prepare_step_workspace(demand)) {
             result.awaiting_owned_work = true;
             for (const auto &input : inputs) {
                 DecodeOutput output; output.slot = input.slot; output.deferred = true;

@@ -257,12 +257,32 @@ struct NativeTransportFixture final : ModelBackend, CompletionFixture {
     OwnedSnapshot layout;
     std::atomic<int> imported{0},exported{0},displaced_exports{0};
     bool inject_capacity_retry=false,reclaim_pending=false,reclamation_verified=false;
+    bool inject_step_pressure=false,step_reclamation_verified=false;
+    size_t step_before_reclaim=0;
+    int step_pressure_retries=0;
     std::atomic<bool> host_pressure{false};
     bool idle_cache_under_memory_pressure() const override {return host_pressure.load();}
     size_t before_reclaim=0;
     int capacity_retries=0;
     bool consume_prefix_reclaim_request() override {
         const bool requested=reclaim_pending;reclaim_pending=false;return requested;
+    }
+    StepResult step(const StepPlan &plan) override {
+        if(inject_step_pressure && completions>0) {
+            if(!step_pressure_retries) {
+                step_before_reclaim=payloads.size();assert(step_before_reclaim>0);
+                ++step_pressure_retries;
+            }
+            if(payloads.size()>=step_before_reclaim) {
+                reclaim_pending=true;
+                StepResult waiting;waiting.awaiting_owned_work=true;
+                for(const auto &row:plan.prefills){PrefillOutput out;out.slot=row.slot;waiting.prefills.push_back(out);}
+                for(const auto &row:plan.decode){DecodeOutput out;out.slot=row.slot;out.deferred=true;waiting.decode.push_back(out);}
+                return waiting;
+            }
+            step_reclamation_verified=true;inject_step_pressure=false;
+        }
+        return CompletionFixture::step(plan);
     }
     AdmitResult admit_with_prefix(uint64_t id,const std::vector<int32_t>&prompt,
             const SamplerCfg &sampler,const PrefixStorePlan &plan) override {
@@ -492,6 +512,37 @@ void disk_capacity_retry_http(Tokenizer &tokenizer) {
         server.request_stop();listener.join();
     }
     std::filesystem::remove_all(directory);
+}
+
+void workspace_step_reclaim_http(Tokenizer &tokenizer) {
+    char directory[]="/tmp/ds41-workspace-step-XXXXXX";assert(mkdtemp(directory));
+    {
+        auto backend=std::make_unique<NativeTransportFixture>();auto *observer=backend.get();
+        observer->inject_step_pressure=true;
+        luce::engine::LuceEngine engine(std::move(backend));
+        ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
+        config.max_ctx=1024;config.prefix_cache_cap=4;config.concurrent_prefix_cache=true;
+        config.chat_template_src="{{ messages[0]['content'] }}";
+        config.disk_cache_dir=directory;config.disk_cache_min_tokens=1;
+        config.disk_cache_policy.mode=DiskPrefixCacheMode::Full;
+        HttpServer server(engine,tokenizer,config);
+        std::thread listener([&]{assert(server.run()==0);});
+        bool ready=false;
+        for(int i=0;i<500;++i){int fd=connect_to(config.port);if(fd>=0){close(fd);ready=true;break;}std::this_thread::sleep_for(2ms);}
+        assert(ready);
+        for(const char *prompt:{"abca","bcab"}) {
+            json body{{"model","fixture"},{"messages",json::array({{{"role","user"},{"content",prompt}}})},
+                      {"max_tokens",4},{"temperature",0},{"stream",false}};
+            const auto text=body.dump();
+            contains(request(config.port,"POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+
+                std::to_string(text.size())+"\r\n\r\n"+text),"200 OK");
+        }
+        assert(observer->completions==2 && observer->step_pressure_retries==1 && observer->step_reclamation_verified);
+        contains(request(config.port,"GET /metrics HTTP/1.1\r\n\r\n"),"\"backpressure_waits\":0");
+        server.request_stop();listener.join();
+    }
+    std::filesystem::remove_all(directory);
+    puts("PASS post-step workspace pressure spills optional checkpoints and retries without admission failure");
 }
 
 void native_completion_disk_roundtrip(Tokenizer &tokenizer) {
@@ -825,6 +876,7 @@ int main() {
     assert(tokenizer.load_from_gguf(vocabulary));
     responses_truncation_http(tokenizer);
     disk_capacity_retry_http(tokenizer);
+    workspace_step_reclaim_http(tokenizer);
     native_completion_disk_roundtrip(tokenizer);
     idle_ram_ttl_http(tokenizer);
     unlink(vocabulary);

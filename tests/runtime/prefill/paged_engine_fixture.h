@@ -48,13 +48,38 @@ struct PagedEngineFixtureAccess {
         assert(rows>=6);
         engine.adaptive_prefill_quantum_rows_=rows;
     }
+    static bool workspace_reclaim_pending(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.prefix_reclaim_requested_;
+    }
+    static void force_workspace_shortfall(luce::common::DeepSeek4Backend &b,bool enabled,
+            std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> provider = {}) {
+        assert(!b.workspace_growth_active_);
+        if(enabled) {
+            assert(b.w_.admitted_history_ceiling==0 && b.operating_profiles_.empty());
+            assert(!b.mandatory_workspace_provider_ && provider);
+            b.mandatory_workspace_provider_=std::move(provider);
+            b.w_.admitted_history_ceiling=128;
+            b.warm_workspace_history_=128;
+            b.warm_workspace_rows_=b.w_.admitted_prefill_max_rows;
+            // A cached, deliberately unadmittable proof. No huge allocation
+            // or official checkpoint is needed to exercise actual admission.
+            b.operating_profiles_.push_back({512,b.w_.admitted_prefill_max_rows,{},size_t(1)<<60});
+        } else {
+            b.mandatory_workspace_provider_->bank()->set_coverage(luce::common::MandatoryWorkspaceBank::Required);
+            b.mandatory_workspace_provider_.reset();
+            b.w_.admitted_history_ceiling=0;
+            b.warm_workspace_history_=0;b.warm_workspace_rows_=0;
+            b.operating_profiles_.clear();
+        }
+    }
     static bool phase_prefill_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.phase_prefill_active_;
     }
     static std::array<uint64_t,3> phase_counts(const luce::common::DeepSeek4SeqEngine &engine) {
         return {engine.phase_prefill_entries_,engine.phase_decode_entries_,engine.phase_deferred_rows_};
     }
-    static bool set_profile_admission(luce::common::DeepSeek4Backend &b,bool enabled) {
+    static bool set_profile_admission(luce::common::DeepSeek4Backend &b,bool enabled,
+            std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> provider = {}) {
         const bool previous=b.w_.admitted_serving_profiles;b.w_.admitted_serving_profiles=enabled;return previous;
     }
     static auto serving_profile(const luce::common::DeepSeek4SeqEngine &engine,int slot) {

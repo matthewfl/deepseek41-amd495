@@ -1527,6 +1527,14 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             }
             continue;
         }
+        // Workspace materialization may yield AFTER reserve_decode succeeds.
+        // Service that pressure signal too, including nonempty pending-prefill
+        // outputs. Wait for an existing spill to release its physical owners
+        // before asking policy to remove another checkpoint.
+        if(engine.consume_prefix_reclaim_request()) {
+            if(!disk_enabled || disk_cache_.stats().pending_files==0)
+                reclaim_cold_checkpoint(-1);
+        }
         for (const auto & out : step_result.decode) {
             if (out.slot < 0 || out.slot >= n_slots) continue;
             SchedSlot & s = slots[(size_t)out.slot];
@@ -1546,7 +1554,10 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 return !s.finished;
             });
         }
-        if (step_result.awaiting_owned_work && step_result.prefills.empty() &&
+        if (step_result.awaiting_owned_work &&
+            std::all_of(step_result.prefills.begin(),step_result.prefills.end(),
+                [](const auto &output) { return output.status==SeqEngine::PrefillOutput::Status::advanced &&
+                    !output.prefix_store.attempted(); }) &&
             std::all_of(step_result.decode.begin(),step_result.decode.end(),
                 [](const auto &output) { return output.deferred; })) {
             // Let asynchronous payload owners drain without spinning on the

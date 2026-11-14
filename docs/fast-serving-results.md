@@ -249,3 +249,26 @@ plan, and keeps it spill-eligible. The cache and HTTP lifecycle checks passed in
 6.11 seconds. Evidence: `state/qualification/pi-agent-loop/prefix-parent-red.log`
 and `prefix-parent-final.log`. The third pi attempt was stopped for this fix;
 interactive completion still requires the next run to finish naturally.
+
+The fourth pi attempt retained useful prompt ancestors through 110K tokens,
+then stalled while growing the execution workspace past 128K. The owner was
+repeatedly probing physical headroom, with no GPU progress: approximately
+20.68 GB available versus a 21.56 GB materialization requirement. Optional
+prefix checkpoints were still retained, but workspace retries never requested
+the scheduler's checkpoint reclamation. Successful decode reservation hid this
+separate pressure path. Evidence is in
+`state/qualification/pi-agent-loop/growth-128k-owner.txt` and
+`growth-128k-metrics.json`.
+
+Workspace deferral now requests scheduler reclamation after execution steps as
+well as during admission. Reclamation uses the existing cold-checkpoint policy
+and asynchronous disk spill; while a spill retains physical owners, another
+checkpoint is not evicted. Deferred prefill output also receives the existing
+one-millisecond retry backoff instead of spinning on host memory probes.
+The HTTP regression keeps admission and decode reservation successful, injects
+pressure only during execution, and requires actual checkpoint release before
+completion. It timed out on the old scheduler and passes with the correction.
+The small GPU fixture separately exercises the real workspace admission failure
+and checks that its reclaim signal is consumable once, without advancing the
+blocked decoder; normal execution then resumes against its reference.
+The interactive qualification is still pending a naturally completed pi run.

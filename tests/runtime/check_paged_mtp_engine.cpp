@@ -246,6 +246,7 @@ struct Domain {
             if(output.deferred) {
                 assert(weights.admitted_cohort_phase_handoff &&
                     (Access::phase_prefill_live(*engine) ||
+                     Access::workspace_reclaim_pending(*engine) ||
                      (!Access::bulk_round_live(*engine) && adaptive.bank->snapshot().stager_generation)));
                 assert(output.token<0 && output.committed_tokens.empty() && !output.spec_accepted && !output.spec_proposed);
                 assert(sequence(request).kv_seq_len==request.prompt.size()+request.outcome.tokens.size()-1);
@@ -640,6 +641,14 @@ void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
         assert(Access::cache(backend).gathered_runtime != nullptr);
         blocked = {};
         std::fprintf(stderr,"PASS blocked prefill admission preserves warm decoder phase and progress\n");
+        const auto before_pressure=a.outcome.tokens.size();
+        Access::force_workspace_shortfall(backend,true,adaptive.provider);
+        domain.advance(true,fallback);
+        assert(domain.engine->consume_prefix_reclaim_request());
+        assert(!domain.engine->consume_prefix_reclaim_request());
+        assert(a.outcome.tokens.size()==before_pressure && b.prefilling);
+        Access::force_workspace_shortfall(backend,false);
+        std::fprintf(stderr,"PASS actual workspace shortfall emits one consumable scheduler reclaim signal without mutating decoder\n");
     }
     Request * c = nullptr;
     int iterations = 0;
