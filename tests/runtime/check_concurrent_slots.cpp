@@ -2,6 +2,7 @@
 // Physical KV markers stand in for device rows; ownership, append/rollback,
 // retained-prefix restoration and slot-generation behavior are production code.
 #include "common/concurrency/seq_slot_manager.h"
+#include "server/admission_retry_queue.h"
 #include "deepseek4/adaptive_paged_activity.h"
 #include "deepseek4/adaptive_paged_policy.h"
 #include <algorithm>
@@ -10,6 +11,27 @@
 #include <vector>
 using namespace luce::common;
 int main() {
+    { // A slow resource admission cannot monopolize other ready requests.
+        AdmissionRetryQueue<int> queue;int long_request=1,short_request=2,later=3;
+        const auto now=AdmissionRetryQueue<int>::Clock::now();
+        queue.defer(&long_request,now+std::chrono::seconds(1));
+        queue.defer(&short_request,now);
+        assert(queue.pop_ready(now)==&short_request);
+        assert(queue.pop_ready(now)==nullptr);
+        queue.defer(&later,now);
+        assert(queue.pop_ready(now)==&later);
+        bool duplicate=false;
+        try {queue.defer(&long_request,now);}catch(const std::logic_error &){duplicate=true;}
+        assert(duplicate && queue.size()==1);
+        queue.resources_changed();assert(queue.pop_ready(now)==&long_request);
+        assert(queue.empty());
+        queue.defer(&long_request,now);queue.defer(&short_request,now);
+        assert(queue.pop_ready(now)==&long_request);
+        queue.defer(&long_request,now);
+        assert(queue.pop_ready(now)==&short_request); // fair retry rotation
+        int finished=0;queue.drain([&](int *job){assert(job==&long_request);++finished;});
+        assert(finished==1 && queue.empty());
+    }
     { // Slot reuse cannot inherit a retired request's compact execution policy.
         PagedKvPool pool(16, 2, 2);
         SeqSlotManager slots(pool, 32);

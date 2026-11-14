@@ -1,3 +1,4 @@
+#include "admission_retry_queue.h"
 // Concurrent scheduler for --max-concurrency serving: the worker thread's
 // iteration-level loop over a backend's SeqEngine decode slots.
 //
@@ -121,10 +122,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     std::vector<SchedSlot> slots((size_t)n_slots);
     uint64_t next_request_id = 1;
     uint64_t next_admission_order = 0;
-    // Admission-deferred job (pool blocks/slots exhausted). Kept at the head
-    // of the line so FIFO order survives the deferral.
-    ServerJob * deferred = nullptr;
-    std::chrono::steady_clock::time_point deferred_retry_at{};
+    // Blocked admissions keep their place among other retries, but cannot
+    // prevent unrelated requests from using available execution resources.
+    AdmissionRetryQueue<ServerJob> deferred_admissions;
 
     // Disk session cache. Checkpoints that leave RAM (a capture replacing
     // its reservation's victim) are written by the disk writer thread; a
@@ -540,7 +540,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         preserve_completed_prefix(idx, s);
         engine.retire(idx);
         // A retirement may have released the blocks the head job needs.
-        deferred_retry_at = {};
+        deferred_admissions.resources_changed();
 
         // Hand any undrained bytes to the drain list; the job stays parked
         // until they are out (or the drain gives up).
@@ -681,8 +681,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 ? disk_cache_.longest_prefix(req.prompt_tokens,
                     mode == DiskPrefixCacheMode::Full ? nullptr : &scoped_lengths, req.serving_profile)
                 : DiskPrefixCache::PrefixProbe{};
-            if (disk_load && disk_load->job != job) drop_disk_load();
-            if (disk_staging_job && disk_staging_job != job) clear_disk_staging();
+            // A different request may own the single disk reader/staging
+            // slot. Preserve it while admitting work that needs no disk load.
             if (disk_staging_job == job) {
                 disk_restore = true;
                 restore_policy_slot = -1;
@@ -691,6 +691,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             } else if (probe.cur_pos > prefix_plan.restore.tokens &&
                 probe.cur_pos == probe.len &&
                 probe.cur_pos < (int)req.prompt_tokens.size()) {
+                if ((disk_load && disk_load->job!=job) ||
+                    (disk_staging_job && disk_staging_job!=job))
+                    return AdmissionDisposition::Deferred;
                 if (!disk_load) {
                     disk_load.emplace();
                     disk_load->job = job;
@@ -1166,26 +1169,21 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             }
             if(backend_.idle_cache_under_memory_pressure())reclaim_cold_checkpoint(-1);
         }
-        // Phase 1 — Admission: deferred job first (FIFO), then the queue.
+        // Phase 1 — Admission: due resource retries, then incoming work.
         // Blocking dequeue only when idle; between decode steps only a poll.
         // Engines reject atomically when their current slot, staging, or
         // reserved-capacity limit is reached, so policy stays model-neutral.
         auto idle_admission_deadline =
             std::chrono::steady_clock::time_point{};
-        while (live_slots < n_slots && !stopping_.load()) {
-            // A deferred job owns the front of the line, so nothing else may
-            // be admitted while its retry backoff is still running.
-            if (deferred &&
-                std::chrono::steady_clock::now() < deferred_retry_at) {
-                break;
-            }
-            // Retry the deferred job first; it was already queued ahead of
-            // everything still in the queue.
-            ServerJob * job = deferred;
-            deferred = nullptr;
+        int admission_attempts=0;
+        while (live_slots < n_slots && !stopping_.load() &&
+                admission_attempts++ < std::max(2,2*n_slots)) {
+            // One bounded round. Requeue a blocked request with its deadline
+            // and continue admitting unrelated work; no busy request owns FIFO.
+            ServerJob *job=deferred_admissions.pop_ready(std::chrono::steady_clock::now());
             bool woke_from_idle = false;
             if (!job) {
-                if (live_slots == 0 && drains.empty()) {
+                if (live_slots == 0 && drains.empty() && deferred_admissions.empty()) {
                     // Fully idle: no stream is waiting on us, so give the
                     // scratch memory back and park in a blocking dequeue.
                     publish_live_count();
@@ -1254,16 +1252,14 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 outcome != AdmissionDisposition::Deferred && disk_staging_job == job)
                 clear_disk_staging();
             if (outcome == AdmissionDisposition::Loading) {
-                deferred = job;
-                deferred_retry_at = std::chrono::steady_clock::now() +
-                                    std::chrono::milliseconds(2);
-                break;  // keep decoding while the disk read runs
+                deferred_admissions.defer(job,std::chrono::steady_clock::now()+
+                    std::chrono::milliseconds(2));
+                continue; // a disk read cannot block independent admissions
             }
             if (outcome == AdmissionDisposition::Deferred) {
-                deferred = job;
-                deferred_retry_at = std::chrono::steady_clock::now() +
-                                    std::chrono::seconds(1);
-                break;  // wait for a retire to free blocks
+                deferred_admissions.defer(job,std::chrono::steady_clock::now()+
+                    std::chrono::milliseconds(100));
+                continue; // resources differ between pending requests
             }
             if (outcome == AdmissionDisposition::Admitted) {
                 if (woke_from_idle && n_slots > 1 &&
@@ -1281,15 +1277,11 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         // Phase 2 — Idle: no slot to step, so only the drains need service.
         if (live_slots == 0) {
             service_drains();
-            if (deferred) {
-                // A defensive busy response with no live sequence must not
-                // turn the worker into a tight retry loop. Real capacity
-                // releases clear deferred_retry_at in retire_slot().
-                const auto now = std::chrono::steady_clock::now();
-                if (deferred_retry_at > now) {
-                    std::this_thread::sleep_until(std::min(
-                        deferred_retry_at, now + std::chrono::milliseconds(5)));
-                }
+            if (!deferred_admissions.empty()) {
+                // Wait without consuming a queued request. Admission signals
+                // can wake the next bounded retry/admission round early.
+                std::unique_lock<std::mutex> lock(queue_mu_);
+                queue_cv_.wait_for(lock,std::chrono::milliseconds(5));
                 continue;
             }
             if (!drains.empty()) {
@@ -1674,7 +1666,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 publish_live_count();
                 // A prefill lane just became reusable, so the FIFO head may
                 // be admissible even though no KV blocks were retired.
-                deferred_retry_at = {};
+                deferred_admissions.resources_changed();
                 // Recompute continues the same generation. Keep its original
                 // timing boundary so decode wall time includes parking and
                 // replay, matching the full response's completion-token count.
@@ -1759,17 +1751,15 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     service_drains();
     for (DrainJob & d : drains) finish_job(d.job);
     drains.clear();
-    if (deferred) {
-        // No response has been committed for a deferred admission.
-        const ParsedRequest & req = deferred->req;
-        const ResponseError error = ResponseError::unavailable(
-            "server_shutting_down", "server shutting down");
-        const json body = build_error_response(
-            req.format, error, req.response_id);
-        send_response(deferred->fd, response_error_http_status(error),
-                      "application/json", body.dump() + "\n");
-        finish_job(deferred);
-    }
+    deferred_admissions.drain([&](ServerJob *waiting) {
+        const ParsedRequest &req=waiting->req;
+        const ResponseError error=ResponseError::unavailable(
+            "server_shutting_down","server shutting down");
+        const json body=build_error_response(req.format,error,req.response_id);
+        send_response(waiting->fd,response_error_http_status(error),
+            "application/json",body.dump()+"\n");
+        finish_job(waiting);
+    });
     // Jobs that never reached admission are still parked in their client
     // threads too. Drain the raw queue before returning so run() does not hit
     // its client-shutdown timeout and the destructor never has to wake threads
