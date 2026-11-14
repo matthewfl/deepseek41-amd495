@@ -666,6 +666,8 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
         weights.admitted_prefill_cohort_members=4;
         weights.admitted_prefill_cohort_history=131072;
         weights.admitted_prefill_cohort_member_rows=512;
+        const auto peer_a_before=domain.sequence(peer_a);
+        const auto peer_b_before=domain.sequence(peer_b);
         bool observed=false;
         Access::probe_cohort_admission(*domain.engine,backend,adaptive.provider,[&] {
             assert(Access::workspace_control_attempts(*domain.engine)>controls);
@@ -674,7 +676,12 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
         });
         for(int i=0;i<40 && !observed;++i)Access::advance_bulk(*domain.engine);
         assert(observed && long_request.prompt_rows==256);
-        assert(domain.sequence(peer_a).kv_seq_len==0 && domain.sequence(peer_b).kv_seq_len==0);
+        const auto peer_a_after=domain.sequence(peer_a);
+        const auto peer_b_after=domain.sequence(peer_b);
+        assert(peer_a_after.kv_seq_len==peer_a_before.kv_seq_len &&
+               peer_a_after.block_table==peer_a_before.block_table);
+        assert(peer_b_after.kv_seq_len==peer_b_before.kv_seq_len &&
+               peer_b_after.block_table==peer_b_before.block_table);
         for(auto &request:domain.requests)if(request->active) {
             domain.engine->retire(request->slot);request->active=false;
         }
