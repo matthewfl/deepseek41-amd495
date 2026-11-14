@@ -97,6 +97,13 @@ struct PagedEngineFixtureAccess {
         assert(b.workspace_growth_pending());stager.reset();
         assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::ready);
         assert(b.w_.admitted_history_ceiling==155648 && b.w_.admitted_prefill_max_rows==128);
+        // The last request can retire while abort is draining. Once idle,
+        // maintenance must finish cancellation instead of ensuring the dead
+        // request's450K bound (which may never fit physical headroom).
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=128;
+        b.workspace_growth_required_=450000;
+        assert(b.shrink_idle_workspace());assert(!b.workspace_growth_pending());
+        assert(b.w_.admitted_history_ceiling==155648 && b.w_.admitted_prefill_max_rows==128);
         // Never falsely clear ownership if no authenticated fallback fits.
         b.workspace_growth_required_=450000;
         assert(bank->resize_after_admission(7*GiB));

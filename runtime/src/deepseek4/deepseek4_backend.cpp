@@ -1936,8 +1936,10 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (!warm_workspace_history_ || !w_.admitted_history_ceiling ||
             (seq_engine_ && seq_engine_->has_active_requests())) return false;
-    if (workspace_growth_active_ || workspace_growth_required_)
-        return ensure_workspace_history(warm_workspace_history_)==WorkspaceReadiness::ready;
+    // No live sequence owns this transaction anymore. Idle maintenance must
+    // settle cancellation, never resume the departed cohort's growth demand.
+    if (workspace_growth_pending())
+        return abort_workspace_growth()==WorkspaceReadiness::ready;
     int rows = std::min(warm_workspace_rows_, w_.admitted_prefill_max_rows);
     // Temporary execution owners should yield space to the adaptive expert
     // cache instead of permanently reserving the largest legal text chunk.
