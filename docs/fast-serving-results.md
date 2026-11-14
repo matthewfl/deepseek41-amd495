@@ -127,3 +127,36 @@ Further speed work should first measure routed IQ1 hit coverage and component
 costs at a representative cache working set. The current results support the
 shared serving policies and their correctness checks, not a claim that reduced
 expert precision has already improved end-to-end speed.
+
+## Precision accounting for the next pi-agent test
+
+The full profile promotes useful experts to native FP4 asynchronously, subject
+to memory admission, and uses the best ready version. Its resident IQ2/Q2
+fallbacks mean that selecting `ds41` does not guarantee FP4 for every expert.
+Existing `/metrics` fields `backend.owner.route_observations.total` and `native`
+count committed full-profile expert selections and the subset executed using
+native FP4. They are traffic counts, not counts of resident experts or HTTP
+requests. Existing `[ds41-adaptive-stats]` logs expose these as `routed_total`
+and `routed_hot`. These observations exclude fast-profile demand and rejected
+speculative work; they are not a complete GPU-work census.
+
+For the next pi test, start this recorder before launching pi with model `ds41`:
+
+```sh
+python3 tools/record_expert_precision.py \
+  --output state/qualification/pi-expert-precision.json
+```
+
+Stop it with Ctrl-C after requests finish and an idle tail allows asynchronous
+snapshots to settle. It saves periodic snapshots and reports the **test-interval
+delta** as native FP4 versus compact IQ2/Q2 selections and percentages. Report
+these beside TPS, including hot-version counts, capacity deferrals and any
+excluded reset intervals. Do not use lifetime percentages as the test result;
+do not interpret this full-profile journal as an IQ1 hit-rate measurement.
+Concurrent full-profile clients contribute to the same counters, so isolate pi
+traffic when attributing the result to that test.
+
+A read-only snapshot on 13 November after qualification showed 59,637 native
+selections out of 967,429 (6.16% FP4, 93.84% compact), with 51 hot versions.
+This is historical server-wide traffic, **not** a pi-test measurement or proof
+that those proportions will persist on a coding workload.
