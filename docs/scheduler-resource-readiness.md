@@ -51,7 +51,12 @@ physical owners, waiting for memory, or unable to fit the currently available
 profiles. These outcomes are not interchangeable. Sizing and ordinary capacity
 waiting may coexist with execution that fits the committed profile. A physical
 workspace transition has exclusive ownership: execution resumes only after it
-commits or safely aborts at a quiescent boundary.
+commits or safely aborts at a quiescent boundary. The transaction retains the
+history and image requirements of its producer: polling for a shorter operation
+cannot silently shrink those requirements. Cancellation is tied to that request's
+identity and slot generation. If the bank already shrank, abort publishes another
+cached, proven profile that fits its actual capacity; it never restores stale
+row/history assumptions merely because the producer was cancelled.
 
 Allocation proofs use independent authenticated descriptors and a shared sizing
 cache on a metadata worker. The worker publishes immutable results; it never
@@ -79,7 +84,9 @@ The scheduler receives a distinct wait reason only when no selected work can
 execute. It backs off according to the resource involved and remains responsive
 to new work and shutdown. Diagnostics name the reason, required history and
 elapsed wait. A capacity wait with no reclaimable owners is not described as
-pending I/O. Actual prefill rows and prefill service time drive accounting;
+pending I/O. Retiring optional expert owners uses the owner-release cadence,
+not the slower host-memory-pressure cadence, so a series of small releases does
+not add an artificial delay per expert. Actual prefill rows and prefill service time drive accounting;
 requested budgets and proof-construction time do not count as inference work.
 
 Text and image workspace reservations respect actual lifetimes. The exact
