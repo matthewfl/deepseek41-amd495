@@ -27,12 +27,14 @@ def main():
     parser.add_argument('--timeout', type=float, default=600)
     parser.add_argument('--archive-records', type=int, default=0, help='append deterministic records for a longer prefill comparison')
     parser.add_argument('--max-tokens', type=int, default=256)
+    parser.add_argument('--run-id', default='', help='document identifier shared by all aliases; use a new ID for fresh-prefill measurements')
+    parser.add_argument('--require-fresh', action='store_true', help='fail if an initial summary restores a prefix')
     args = parser.parse_args()
     if not 0 <= args.archive_records <= 4096 or not 1 <= args.max_tokens <= 2048:
         parser.error('archive-records must be 0..4096 and max-tokens 1..2048')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     result = {'url': args.url, 'started': time.time(), 'archive_records': args.archive_records,
-              'max_tokens': args.max_tokens, 'requests': []}
+              'max_tokens': args.max_tokens, 'run_id': args.run_id, 'requests': []}
 
     def api(path, body=None):
         data = None if body is None else json.dumps(body).encode()
@@ -62,6 +64,8 @@ def main():
         # aggregate alone cannot distinguish first-use fallback from warm IQ1.
         record['metrics_after'] = api('/metrics')
         if phase == 'summary':
+            if args.require_fresh:
+                assert not timings.get('cached_prefix_tokens', 0), record
             record['factual_checks'] = {
                 'registered': '240' in content, 'borrowers': '60' in content,
                 'loan_days': '14' in content, 'remaining': '1500' in content.replace(',', ''),
@@ -82,6 +86,8 @@ def main():
                       '\nRoutine archive records (no changes to pilot facts):\n' + ''.join(
                           f'Record {i:04d}: staff checked shelf section {i % 32:02d}, logged the device register, and confirmed that no pilot budget or opening-hour changes were made.\n'
                           for i in range(args.archive_records)))
+        if args.run_id:
+            source = 'Document identifier: ' + args.run_id + '\n' + source
         result['input_characters'] = len(source)
         initial = [{'role': 'user', 'content': source}]
         summaries = {}

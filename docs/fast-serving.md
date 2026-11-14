@@ -64,8 +64,11 @@ full-model load/publication counters.
 The first real HTTP smoke suite passed summary fact checks for all three
 aliases, continuations and concurrent requests. It exposed a capacity bug:
 Fast1 published no IQ1 experts and remained on IQ2 fallback. Those results are
-not evidence of IQ1 speed or quality. The capacity correction passes its GPU
-regression; real-model verification is in progress. No speedup is claimed yet.
+not evidence of IQ1 speed or quality. The capacity and reserve-only replacement corrections pass their GPU
+regressions. Real requests have published IQ1 versions and all three aliases
+passed streamed text, visible reasoning, automatic tool calls and tool
+continuations. Fresh-prefill and warmed-IQ1 performance qualification remains
+in progress; no IQ1 speedup is claimed yet.
 
 The qualification driver is `tools/qualify_fast_profiles.py`. For example:
 
@@ -89,9 +92,12 @@ an existing full-model limitation as well.
 Real longer-document testing exposed two further issues: fast counters could
 lag in the HTTP owner snapshot, and reserve-only pressure paused IQ1 preparation
 even when it could replace optional native payloads within the episode's entry
-footprint. Corrections are being qualified. No growth beyond that footprint is
-permitted during reserve-only replacement; actual host pressure still cancels
-work. The earlier fallback-only runs are not IQ1 measurements.
+footprint. The corrections pass real IQ1 publication and the protocol suite. No growth
+beyond that footprint is permitted during reserve-only replacement; actual host
+pressure still cancels work. A follow-up cache regression retains three IQ1
+experts together rather than repeatedly evicting the sole prepared version
+while cold optional native overlays remain. It checks the physical ceiling
+throughout replacement. The earlier fallback-only runs are not IQ1 measurements.
 
 [Implementation history](research/fast-serving-implementation-history.md)
 records intermediate checkpoints and detailed test receipts.

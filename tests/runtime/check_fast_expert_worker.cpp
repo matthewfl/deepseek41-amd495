@@ -13,7 +13,7 @@ using Budget=luce::common::PinnedExpertBudget;
 static void ok(hipError_t e){if(e!=hipSuccess)throw std::runtime_error(hipGetErrorString(e));}
 template<class F>void await(F f,const std::source_location where=std::source_location::current()){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(30);while(!f()){if(std::chrono::steady_clock::now()>=end){std::fprintf(stderr,"timed out at %s:%u\n",where.file_name(),where.line());std::abort();}std::this_thread::sleep_for(std::chrono::milliseconds(2));}}
 int main() {
-    constexpr int D=256,H=256,E=2;
+    constexpr int D=256,H=256,E=4;
     const std::array<size_t,6> source_sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
     const size_t part=D*H/256*sizeof(block_iq1_s);
     const size_t packed_charge=Storage::charged_size(std::array<size_t,3>{part,part,part});
@@ -140,7 +140,7 @@ int main() {
     // resident IQ2 fallback stays immediately usable.
     {
         auto owner=std::make_shared<Registry>(D,H,E,
-            2*Storage::charged_size(source_sizes),
+            E*Storage::charged_size(source_sizes),
             [&](int,int,Budget &budget) {
                 return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
                     std::memset(out,p<3?0x21:121,bytes);
@@ -157,10 +157,10 @@ int main() {
             return value;
         };
         tick();
-        registry.request_upgrade(0,0);
-        await([&]{tick();return codec(0,0)==4;});
-        registry.request_upgrade(0,1);
-        await([&]{tick();return codec(0,1)==4;});
+        for(int expert=0;expert<E;++expert) {
+            registry.request_upgrade(0,expert);
+            await([&]{tick();return codec(0,expert)==4;});
+        }
         auto reserve_only=luce::common::LinuxPressureDecision{};
         reserve_only.pause_promotions=true;reserve_only.reserve_only=true;
         reserve_only.reason=luce::common::PressureReason::moderate;
@@ -180,6 +180,17 @@ int main() {
         assert(codec(0,0)==16 && codec(0,1)==16);
         assert(registry.stats().published==published && registry.stats().loaded_bytes==loaded);
         assert(registry.fast_stats().published==1 && registry.fast_stats().failures==0);
+        for(int expert:{0,2}) {
+            assert(registry.request_fast_expert(0,expert));
+            await([&]{
+                sample=luce::common::LinuxPressureProbe{}.sample();
+                registry.notify_pressure(reserve_only,&sample);tick();
+                assert(registry.candidate_budget().physical_bytes()<=footprint);
+                return codec(1,expert)==1;
+            });
+        }
+        assert(registry.fast_stats().cached==3 && registry.fast_stats().evicted==0);
+        assert(codec(1,0)==1 && codec(1,1)==1 && codec(1,2)==1);
         registry.shutdown_maintenance();
     }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));

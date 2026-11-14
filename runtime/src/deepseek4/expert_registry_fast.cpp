@@ -232,22 +232,16 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
         for(const auto &key:fast_requests_)fast_outstanding_.erase(key);
         fast_requests_.clear();
       }
-        while(retired<wanted && !fast_versions_.empty()) {
-            auto cold=std::min_element(fast_versions_.begin(),fast_versions_.end(),[](const auto &a,const auto &b) {
-                return a.second.last_use<b.second.last_use;
-            });
-            const auto bytes=cold->second.version.storage->charged_bytes();
-            if(!publish_fast_version(cold->first,{},true))break;
-            retired+=bytes;
-        }
-        // First preparation must also work when native overlays fill the
-        // optional cache. Retire one cold overlay at a time, keeping resident
+        // New compact demand should grow its working set rather than churn
+        // its sole prepared expert while stale native overlays occupy room. Retire one cold overlay at a time, keeping resident
         // IQ2 available. Wait for leases/retirement before selecting another.
         const size_t physical=budget_.stats()[0];
-        if(!priority && retired<fast_need && pending_demotions_.empty() &&
-           outstanding_.empty() && !pending_reserved_ &&
-           physical<=active_owned_bytes_+fallback_hidden_bytes_+
-                     global_quality_retained_bytes_+fast_cached_bytes_) {
+        if(!priority && fast_need) {
+            if(!pending_demotions_.empty() || !outstanding_.empty() || pending_reserved_ ||
+               physical>active_owned_bytes_+fallback_hidden_bytes_+
+                        global_quality_retained_bytes_+fast_cached_bytes_) {
+                wake_.notify_one();return 0;
+            }
             Key victim{-1,-1};double score=0;
             for(const auto &key:active_hot_keys_) {
                 const auto &layer=*layers_.at(key.layer);
@@ -257,7 +251,18 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
                     victim=key;score=candidate;
                 }
             }
-            if(victim.layer>=0)pending_demotions_.insert(victim);
+            if(victim.layer>=0) {
+                pending_demotions_.insert(victim);
+                wake_.notify_one();return 0;
+            }
+        }
+        while(retired<wanted && !fast_versions_.empty()) {
+            auto cold=std::min_element(fast_versions_.begin(),fast_versions_.end(),[](const auto &a,const auto &b) {
+                return a.second.last_use<b.second.last_use;
+            });
+            const auto bytes=cold->second.version.storage->charged_bytes();
+            if(!publish_fast_version(cold->first,{},true))break;
+            retired+=bytes;
         }
         // Only an actual successful admission clears the deficit: descriptor
         // retirement alone does not mean physical payload credit was refunded.
