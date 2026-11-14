@@ -192,6 +192,8 @@ public:
     std::shared_ptr<AdaptivePrefillStager> adaptive_stager_;
     std::shared_ptr<AdaptivePrefillCohortCoordinator> adaptive_prefill_cohort_;
     int adaptive_stager_slot_ = -1;
+    int adaptive_prefill_last_slot_ = -1;
+    int adaptive_prefill_quantum_rows_ = 8192;
     bool phase_prefill_active_ = false, phase_decode_due_ = false;
     void enter_prefill_phase();
     uint64_t phase_prefill_entries_ = 0, phase_decode_entries_ = 0, phase_deferred_rows_ = 0;

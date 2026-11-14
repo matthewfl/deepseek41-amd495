@@ -44,6 +44,10 @@ struct PagedEngineFixtureAccess {
     static bool bulk_round_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.adaptive_stager_slot_ >= 0;
     }
+    static void service_quantum(luce::common::DeepSeek4SeqEngine &engine,int rows) {
+        assert(rows>=6);
+        engine.adaptive_prefill_quantum_rows_=rows;
+    }
     static bool phase_prefill_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.phase_prefill_active_;
     }

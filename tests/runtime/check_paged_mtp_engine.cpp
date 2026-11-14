@@ -573,6 +573,38 @@ Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & ad
     domain.retire(request);
     return request.outcome;
 }
+void check_prefill_fairness(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
+                            ggml_backend_t gpu, int short_prompt) {
+    const auto gold=reference(backend,adaptive,gpu,0,7,0,true);
+    Domain domain(backend,adaptive,gpu,0,true);
+    Access::service_quantum(*domain.engine,64);
+    auto &long_request=domain.add(0,false,true);
+    domain.advance(false,false); // Long prompt already owns the stager.
+    assert(long_request.prefilling && Access::bulk_round_live(*domain.engine));
+    auto &short_request=domain.add(1,false,false,7,short_prompt);
+    int iterations=0;
+    while(short_request.prefilling) {
+        domain.advance(false,false);
+        assert(++iterations<200);
+    }
+    assert(long_request.prefilling); // Cannot wait for the whole long prompt.
+    while(long_request.prefilling || long_request.outcome.tokens.size()<7 ||
+          short_request.outcome.tokens.size()<7) {
+        if(short_request.active && short_request.outcome.tokens.size()==7)domain.retire(short_request);
+        if(long_request.active && long_request.outcome.tokens.size()==7)domain.retire(long_request);
+        if(!long_request.active && !short_request.active)break;
+        domain.advance(false,false);
+        assert(++iterations<400);
+    }
+    if(long_request.active)domain.retire(long_request);
+    if(short_request.active)domain.retire(short_request);
+    assert(long_request.outcome.tokens==gold.tokens);
+    assert(long_request.outcome.features==gold.features);
+    assert(long_request.outcome.cache==gold.cache);
+    assert(adaptive.bank->snapshot().stager_generation==0);
+    domain.engine->discard_prefix_store(domain.checkpoint);
+    puts("PASS late short prefill completes before long prompt; resumed tokens/features/KV match unsliced reference");
+}
 void check(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & adaptive,
            ggml_backend_t gpu, bool reject, bool fallback, bool cancel, int sampling_top_k = 0, bool bulk = false) {
     // A one-token sampled distribution has an exact q1 stream oracle despite
@@ -921,6 +953,7 @@ int main() {
             if ((lifecycle_only||selected=="cache-pressure") && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
+            if(selected=="phase" && !reject)for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
             else if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);

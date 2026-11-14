@@ -35,6 +35,17 @@ inline bool ds41_stager_yield_to_gathered(bool bulk_pending, bool decode_due,
     return bulk_pending && !packed_cohort_active &&
         (ready_prompt_tail || (decode_due && has_decoders));
 }
+// Canonical prefix boundary for sharing ONE physical stager. Preserve at
+// least six rows in each bulk segment, including the final short remainder.
+inline int ds41_prefill_quantum_endpoint(int restored, int prefix, int quantum) {
+    if (restored < 0 || prefix <= restored || quantum < 12 || prefix-restored < 6)
+        throw std::invalid_argument("invalid prefill service quantum");
+    const int remaining = prefix - restored;
+    if (remaining <= quantum) return prefix;
+    int rows = quantum;
+    if (remaining - rows < 6) rows -= 6 - (remaining - rows);
+    return restored + rows;
+}
 struct Ds41WorkspaceDemand {
     uint32_t history = 128;
     bool images = false;

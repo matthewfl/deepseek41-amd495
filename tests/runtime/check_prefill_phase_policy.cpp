@@ -1,8 +1,25 @@
 #include "deepseek4/prefill_phase_arena_policy.h"
+#include "deepseek4/adaptive_prefill_policy.h"
 #include <cassert>
 #include <cstdio>
+#include <array>
 using namespace luce::common;
 int main(){
+ for(int quantum:{12,64,1024,8192})for(int prefix:{12,65,128,257,8193,73727}) {
+   int position=0;
+   while(position<prefix) {
+     int next=ds41_prefill_quantum_endpoint(position,prefix,quantum);
+     assert(next>position && next<=prefix && next-position>=6 && next-position<=quantum);
+     position=next;
+   }
+ }
+    for (auto triple : {std::array<int,3>{-1,20,64}, {20,20,64}, {20,21,64}, {0,20,11}}) {
+        bool rejected=false;
+        try {(void)ds41_prefill_quantum_endpoint(triple[0],triple[1],triple[2]);}
+        catch(const std::invalid_argument &) {rejected=true;}
+        assert(rejected);
+    }
+
     for(const char *key:{"LUCE_DS41_PREFILL_SHARED_ARENA","LUCE_DS41_HC_POST_INPLACE",
             "LUCE_DS41_HC_POST_BORROW_BOUNDARY","LUCE_DS41_HC_PRE_BORROW_INPUT",
             "LUCE_DS4_ENGRAM_DEVICE","LUCE_DS41_MONOLITHIC_PREFILL_FLASH",

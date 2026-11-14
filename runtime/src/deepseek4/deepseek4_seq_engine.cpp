@@ -923,8 +923,13 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!pending){
         if(adaptive_stager_slot_>=0)adaptive_stager_->reset();
         adaptive_stager_slot_=-1;
-        for(auto&candidate:pending_images_)if(candidate.adaptive_bulk&&candidate.staged.error.empty()&&
-            candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
+        // Round-robin complete canonical prefix quanta; a huge background
+        // prompt must not own the only stager until its entire prefill ends.
+        for (int offset=1; offset<=slots_.slot_count() && !pending; ++offset) {
+            const int slot=(adaptive_prefill_last_slot_+offset)%slots_.slot_count();
+            for(auto&candidate:pending_images_)if(candidate.slot==slot && candidate.adaptive_bulk&&candidate.staged.error.empty()&&
+                candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
+        }
         if(!pending)return;
         if(adaptive_stager_->waiting_for_retired_payloads())return;
         const auto demand = workspace_demand();
@@ -946,23 +951,28 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             image_input.ready=[this,handle](size_t pos,size_t count,std::string &e){return b_.image_chunk_ready(handle,pos,count,e);};
             image_input.embed=[this,handle](size_t pos,size_t count,float *out,std::string &e){return b_.embed_image_chunk(handle,pos,count,out,e);};
         }
+        const size_t waiting=std::count_if(pending_images_.begin(),pending_images_.end(),[](const auto &p) {
+            return p.adaptive_bulk && p.staged.error.empty() && p.staged.done<p.staged.prefix;
+        });
+        const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
+        const int endpoint=pending->staged.images?pending->staged.prefix:
+            ds41_prefill_quantum_endpoint(pending->resume_tokens,pending->staged.prefix,quantum);
+        const auto requested_checkpoint=slots_.slot(pending->slot).pending_capture;
+        const int checkpoint=requested_checkpoint.valid() &&
+            requested_checkpoint.checkpoint.tokens>pending->resume_tokens &&
+            requested_checkpoint.checkpoint.tokens<=endpoint-6 ? requested_checkpoint.checkpoint.tokens : 0;
         if (!adaptive_stager_->begin(
                 adaptive_request_hash_.at(size_t(pending->slot)), pending->staged.prompt.data(),
-                pending->staged.prefix, decoding, error,
-                slots_.slot(pending->slot).pending_capture.valid() &&
-                        slots_.slot(pending->slot).pending_capture.checkpoint.tokens <
-                            pending->staged.prefix
-                    ? slots_.slot(pending->slot).pending_capture.checkpoint.tokens
-                    : 0,
+                endpoint, decoding, error, checkpoint,
                 capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input),
                 {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
                  host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
                  pending->resume_features},slots_.slot(pending->slot).serving_profile)) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
-        std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d\n",
-            pending->resume_tokens,pending->staged.prefix-pending->resume_tokens,
-            b_.w_.admitted_prefill_max_rows);
+        std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d quantum_end=%d prompt_prefix=%d slot=%d\n",
+            pending->resume_tokens,endpoint-pending->resume_tokens,
+            b_.w_.admitted_prefill_max_rows,endpoint,pending->staged.prefix,pending->slot);
         pending->resume_features = {};
         adaptive_stager_slot_=pending->slot;
     }
@@ -971,11 +981,17 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(progress==AdaptivePrefillStager::Progress::Yielded)return;
     if(progress==AdaptivePrefillStager::Progress::Checkpoint||progress==AdaptivePrefillStager::Progress::Complete){
         const bool checkpoint=progress==AdaptivePrefillStager::Progress::Checkpoint;
+        const auto resume_features=adaptive_stager_->target_features();
         if(!publish_adaptive_prefix(*pending,*adaptive_stager_,checkpoint,error))
             pending->staged.error=error;
         else if(checkpoint)return;
+        else if(pending->staged.done<pending->staged.prefix) {
+            pending->resume_tokens=pending->staged.done;
+            pending->resume_features=resume_features;
+        }
     }else pending->staged.error=error.empty()?"adaptive staged prefix failed":error;
     // Fence/import/captured-graph retirement precede payload/ticket release.
+    adaptive_prefill_last_slot_=pending->slot;
     adaptive_stager_->reset();adaptive_stager_slot_=-1;
 }
 
@@ -1174,8 +1190,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         const bool ready_prompt_tail=std::any_of(plan.prefills.begin(),plan.prefills.end(),
             [&](const PrefillSlice &slice) {
                 const auto *pending=pending_image(slice.slot);
-                return pending && pending->staged.error.empty() &&
-                    pending->staged.done>=pending->staged.prefix && !pending->staged.staging;
+                return !pending || (pending->staged.error.empty() &&
+                    pending->staged.done>=pending->staged.prefix && !pending->staged.staging);
             });
         const bool serial_yield=ds41_stager_yield_to_gathered(bulk_pending,
             phase_decode_due_,!inputs.empty(),ready_prompt_tail,

@@ -199,3 +199,27 @@ These are component measurements, not full startup times or inference gains.
 The first verifier sweep for each history remains serial and expensive. The
 source checkpoint and authenticated metadata remain unchanged. Raw evidence is
 in `state/qualification/pi-agent-loop/sizing-cache-test.log`.
+
+The second pi attempt reached more than 111K main-agent prompt tokens with
+concurrent background traffic. It exposed a separate head-of-line problem:
+the oldest bulk prompt retained the sole stager until its entire prefix was
+complete. A background request began a 72,861-token suffix while a later main
+continuation needed only a short suffix. Decode interleaving did not solve
+fairness between the two prefills. This attempt was stopped for correction.
+
+Text prefills now publish canonical bounded prefixes and resume from paged KV
+and retained target features, rotating among pending slots. The service quantum
+is at most 8,192 new tokens when alone and 1,024 when multiple bulk prefills are
+already queued. A new arrival can still wait for the current quantum; this is
+a token bound, not a wall-time latency guarantee. Only one physical stager is
+retained. Ordinary short gathered-prefill rows also receive service while bulk
+work is pending. Image-span staging retains its existing behavior.
+
+The synthetic phase engine test starts a long prompt first, then admits a
+33-token ordinary request and, separately, a 129-token bulk request. Each short
+request completes prefill before the long one. After all prefix resumptions,
+the long request's generated tokens, target features and KV snapshot exactly
+match an unsliced reference. CPU endpoint tests cover repaired short remainders
+and invalid geometry. The final CPU/phase pair passed in 3.77 seconds; neighboring
+bulk, mixed-profile and cache-pressure GPU tests passed in 10.19 seconds.
+This is a regression result; the restarted pi task must still finish naturally.
