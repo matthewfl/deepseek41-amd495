@@ -5,6 +5,8 @@
 #include <cassert>
 #include <future>
 #include <iostream>
+#include <tuple>
+#include <limits>
 
 namespace ds41_fixture {
 struct PagedEngineFixtureAccess {
@@ -13,6 +15,7 @@ struct PagedEngineFixtureAccess {
     static Profile proof(uint32_t history,int rows,uint64_t capacity,uint64_t vision=0) {
         Profile p;p.history=history;p.rows=rows;p.capacity=capacity;
         p.execution.complete=true;p.execution.execution_floor=capacity;
+        p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         p.execution.vision_workspace_bytes=vision;return p;
     }
     static void check_phase_qualification() {
@@ -61,10 +64,67 @@ struct PagedEngineFixtureAccess {
         assert(!b.vision_load_inflight_ && !b.vision_ && b.vision_loads_==0);
         b.mandatory_workspace_bound_=false;
     }
+    static void check_publication(Backend &b) {
+        auto state=[&] {
+            const auto &w=b.w_;
+            return std::make_tuple(w.admitted_history_ceiling,w.admitted_prefill_max_rows,
+                w.admitted_workspace_capacity,w.admitted_execution_floor,w.admitted_kernel_pool_bytes,
+                w.admitted_vision_workspace_bytes,w.admitted_cohort_phase_handoff,w.admitted_cohort_rows,
+                w.admitted_cohort_min_context,w.admitted_cohort_context,w.admitted_cohort_mxfp8_hilo_allocation,
+                w.admitted_prefill_cohort_members,w.admitted_prefill_cohort_history,w.admitted_prefill_cohort_member_rows,
+                w.admitted_prefill_cohort_phase_arena_bytes,w.admitted_prefill_cohort_packed_arena_bytes,
+                w.admitted_cohort_mxfp8_hilo);
+        };
+        b.workspace_fixed_bytes_=1024;
+        b.w_.admitted_quality_inside_mandatory_bank=true;b.w_.admitted_quality_workspace_bytes=512;
+        b.w_.admitted_kernel_pool_bytes=256;b.w_.admitted_cohort_mxfp8_hilo=true;
+        auto p=proof(131072,512,4096,128);p.capacity=5632;
+        auto &e=p.execution;e.kernel_pool_bytes=256;e.phase_exclusive_saved=64;
+        e.cohort_rows=12;e.cohort_min_context=1;e.cohort_max_context=131072;
+        e.cohort_hilo_allocation_complete=true;
+        e.prefill_cohort_members=4;e.prefill_cohort_history=65536;e.prefill_cohort_member_rows=2048;
+        e.prefill_cohort_phase_arena_bytes=128;e.prefill_cohort_packed_arena_bytes=64;
+        b.publish_workspace_profile(p,7680);
+        assert(b.w_.admitted_history_ceiling==131072 && b.w_.admitted_prefill_max_rows==512);
+        assert(b.w_.admitted_workspace_capacity==7680 && b.w_.admitted_execution_floor==6656);
+        assert(b.w_.admitted_kernel_pool_bytes==256 && b.w_.admitted_vision_workspace_bytes==128);
+        assert(b.w_.admitted_cohort_phase_handoff && b.w_.admitted_cohort_rows==12);
+        assert(b.w_.admitted_cohort_min_context==1 && b.w_.admitted_cohort_context==131072);
+        assert(b.w_.admitted_cohort_mxfp8_hilo_allocation && b.w_.admitted_cohort_mxfp8_hilo);
+        assert(b.w_.admitted_prefill_cohort_members==4 && b.w_.admitted_prefill_cohort_history==65536);
+        assert(b.w_.admitted_prefill_cohort_member_rows==2048);
+        assert(b.w_.admitted_prefill_cohort_phase_arena_bytes==128 && b.w_.admitted_prefill_cohort_packed_arena_bytes==64);
+        const auto committed=state();
+        auto rejected=[&](const Profile &invalid,uint64_t actual=7680) {
+            bool threw=false;try {b.publish_workspace_profile(invalid,actual);}catch(const std::exception &) {threw=true;}
+            assert(threw && state()==committed);
+        };
+        auto bad=p;bad.execution.complete=false;rejected(bad);
+        bad=p;bad.history=65536;rejected(bad);
+        bad=p;bad.rows=128;rejected(bad);
+        bad=p;bad.execution.kernel_pool_bytes=512;rejected(bad);
+        bad=p;--bad.capacity;rejected(bad);
+        rejected(p,5631);
+        bad=p;bad.execution.prefill_cohort_members=0;rejected(bad);
+        bad=p;bad.execution.cohort_min_context=131073;rejected(bad);
+        bad=p;bad.execution.execution_floor=std::numeric_limits<uint64_t>::max();rejected(bad);
+        auto serial=proof(8192,128,4096);serial.capacity=5632;serial.execution.kernel_pool_bytes=256;
+        b.publish_workspace_profile(serial,5632);
+        assert(!b.w_.admitted_cohort_phase_handoff && !b.w_.admitted_cohort_rows);
+        assert(!b.w_.admitted_cohort_min_context && !b.w_.admitted_cohort_context);
+        assert(!b.w_.admitted_cohort_mxfp8_hilo_allocation && b.w_.admitted_cohort_mxfp8_hilo);
+        assert(!b.w_.admitted_prefill_cohort_members && !b.w_.admitted_prefill_cohort_history);
+        assert(!b.w_.admitted_prefill_cohort_member_rows && !b.w_.admitted_prefill_cohort_phase_arena_bytes &&
+               !b.w_.admitted_prefill_cohort_packed_arena_bytes);
+        b.workspace_fixed_bytes_=0;b.w_.admitted_quality_inside_mandatory_bank=false;
+        b.w_.admitted_quality_workspace_bytes=0;b.w_.admitted_kernel_pool_bytes=0;
+        b.w_.admitted_cohort_mxfp8_hilo=false;
+    }
     static void check() {
         constexpr uint64_t GiB=uint64_t(1)<<30;
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;
         Backend b(config);
+        check_publication(b);
         b.operating_profiles_.push_back(proof(262144,128,12*GiB,3*GiB));
         std::promise<std::vector<Profile>> pending;
         b.workspace_proof_job_=pending.get_future();

@@ -214,6 +214,7 @@ private:
     };
     std::vector<OperatingWorkspaceProfile> operating_profiles_;
     OperatingWorkspaceProfile workspace_profile_for_phase(OperatingWorkspaceProfile, bool images) const;
+    void publish_workspace_profile(const OperatingWorkspaceProfile &, uint64_t actual_capacity);
     OperatingWorkspaceProfile growing_workspace_;
     std::future<std::vector<OperatingWorkspaceProfile>> workspace_proof_job_;
     std::vector<std::pair<uint32_t,int>> workspace_failed_proofs_;
