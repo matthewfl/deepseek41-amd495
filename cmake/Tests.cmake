@@ -247,6 +247,14 @@ if(DS41_BUILD_SERVER AND UNIX)
     target_link_libraries(ds41-sse-incremental PRIVATE luce_common Threads::Threads)
     add_test(NAME ds41-sse-incremental COMMAND ds41-sse-incremental)
     set_tests_properties(ds41-sse-incremental PROPERTIES LABELS cpu TIMEOUT 30)
+    add_executable(ds41-workspace-readiness tests/runtime/check_workspace_readiness.cpp)
+    target_compile_features(ds41-workspace-readiness PRIVATE cxx_std_17)
+    target_compile_options(ds41-workspace-readiness PRIVATE -UNDEBUG)
+    target_include_directories(ds41-workspace-readiness PRIVATE runtime/src runtime/src/common
+        runtime/include runtime/deps/llama.cpp/ggml/src)
+    target_link_libraries(ds41-workspace-readiness PRIVATE luce_common Threads::Threads)
+    add_test(NAME ds41-workspace-readiness COMMAND ds41-workspace-readiness)
+    set_tests_properties(ds41-workspace-readiness PROPERTIES LABELS cpu TIMEOUT 30)
     add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
         runtime/src/server/http_server.cpp runtime/src/server/expert_admin.cpp runtime/src/server/scheduler.cpp
         runtime/src/server/model_card.cpp runtime/src/server/prompt_normalize.cpp)

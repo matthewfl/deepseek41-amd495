@@ -214,7 +214,10 @@ private:
     OperatingWorkspaceProfile growing_workspace_;
     std::future<std::vector<OperatingWorkspaceProfile>> workspace_proof_job_;
     std::vector<std::pair<uint32_t,int>> workspace_failed_proofs_;
+    bool poll_workspace_profiles();
     bool request_workspace_profiles(const std::vector<uint32_t> &, const std::vector<int> &);
+    std::optional<OperatingWorkspaceProfile> cached_workspace_profile(uint32_t required, int maximum_rows,
+        bool images,uint64_t current,uint64_t headroom,uint64_t deficit,uint64_t optional) const;
     uint64_t workspace_fixed_bytes_ = 0;
     uint32_t warm_workspace_history_ = 0;
     int warm_workspace_rows_ = 0;

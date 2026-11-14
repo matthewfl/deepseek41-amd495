@@ -1,0 +1,64 @@
+// CPU-only owner/proof-mailbox regression: no checkpoint, backend or GPU work.
+#include "deepseek4/deepseek4_backend.h"
+#include <cassert>
+#include <future>
+#include <iostream>
+
+namespace ds41_fixture {
+struct PagedEngineFixtureAccess {
+    using Backend=luce::common::DeepSeek4Backend;
+    using Profile=Backend::OperatingWorkspaceProfile;
+    static Profile proof(uint32_t history,int rows,uint64_t capacity,uint64_t vision=0) {
+        Profile p;p.history=history;p.rows=rows;p.capacity=capacity;
+        p.execution.complete=true;p.execution.execution_floor=capacity;
+        p.execution.vision_workspace_bytes=vision;return p;
+    }
+    static void check() {
+        constexpr uint64_t GiB=uint64_t(1)<<30;
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;
+        Backend b(config);
+        b.operating_profiles_.push_back(proof(262144,128,12*GiB,3*GiB));
+        std::promise<std::vector<Profile>> pending;
+        b.workspace_proof_job_=pending.get_future();
+        // A not-yet-completed unknown proof must never hide an already-cached
+        // covering startup profile (current147456 would geometrically double
+        // to294912, which is not one of the precomputed startup classes).
+        assert(!b.poll_workspace_profiles());
+        const auto ready=b.cached_workspace_profile(150000,128,false,10*GiB,0,GiB/8,0);
+        assert(ready && ready->history==262144 && ready->capacity==9*GiB);
+        assert(b.workspace_proof_job_.valid());
+        assert(!b.request_workspace_profiles({294912},{128}));
+        // Real mailbox completion is transferred exactly once on the owner.
+        pending.set_value({proof(155648,128,11*GiB,3*GiB)});
+        assert(b.poll_workspace_profiles());
+        assert(!b.workspace_proof_job_.valid() && b.operating_profiles_.size()==2);
+        assert(b.poll_workspace_profiles() && b.operating_profiles_.size()==2);
+        const auto nearer=b.cached_workspace_profile(150000,128,false,10*GiB,0,0,0);
+        assert(nearer && nearer->history==155648);
+        // Text cannot release an encoder that still owns real allocations.
+        b.vision_resident_bytes_.store(1);
+        assert(!b.cached_workspace_profile(150000,128,false,10*GiB,0,0,0));
+        b.vision_resident_bytes_.store(0);
+        // Image encoding needs the actual full image profile and1280rows.
+        b.operating_profiles_.push_back(proof(163840,1280,14*GiB,3*GiB));
+        assert(!b.cached_workspace_profile(150000,1280,true,10*GiB,0,0,0));
+        auto image=b.cached_workspace_profile(150000,1280,true,14*GiB,0,0,0);
+        assert(image && image->execution.vision_workspace_bytes==3*GiB);
+        // Authenticated proof failure is terminal in the mailbox, not repeated
+        // automatic descriptor construction on every scheduler poll.
+        std::promise<std::vector<Profile>> failed;
+        b.workspace_proof_job_=failed.get_future();
+        auto invalid=proof(294912,128,0);invalid.execution.complete=false;
+        failed.set_value({invalid});assert(b.poll_workspace_profiles());
+        assert(b.workspace_failed_proofs_.size()==1);
+        assert(b.request_workspace_profiles({294912},{128}));
+        assert(!b.workspace_proof_job_.valid());
+        // Nonadaptive fixtures remain runnable, even without admittedhistory.
+        assert(b.workspace_execution_ready(450000));
+    }
+};
+}
+int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check();
+    std::cout<<"PASS asynchronous proof mailbox, cached covering profiles, phase vision and failed proof lifecycle\n";
+}

@@ -1614,19 +1614,40 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::workspace_profile_
     return profile;
 }
 
-bool DeepSeek4Backend::request_workspace_profiles(const std::vector<uint32_t> &histories,
-                                                 const std::vector<int> &rows) {
+bool DeepSeek4Backend::poll_workspace_profiles() {
     // The owner only transfers immutable results. The metadata worker never
     // accesses live model weights, graph caches, bank tickets or HIP streams.
-    if (workspace_proof_job_.valid()) {
-        if (workspace_proof_job_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-            return false;
-        auto profiles = workspace_proof_job_.get();
-        for (auto &profile : profiles) {
-            if (profile.execution.complete) operating_profiles_.push_back(std::move(profile));
-            else workspace_failed_proofs_.emplace_back(profile.history,profile.rows);
-        }
+    if (!workspace_proof_job_.valid()) return true;
+    if (workspace_proof_job_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+    auto profiles=workspace_proof_job_.get();
+    for(auto &profile:profiles) {
+        if(profile.execution.complete) operating_profiles_.push_back(std::move(profile));
+        else workspace_failed_proofs_.emplace_back(profile.history,profile.rows);
     }
+    return true;
+}
+
+std::optional<DeepSeek4Backend::OperatingWorkspaceProfile> DeepSeek4Backend::cached_workspace_profile(
+        uint32_t required,int maximum_rows,bool images,uint64_t current,
+        uint64_t headroom,uint64_t deficit,uint64_t optional) const {
+    std::optional<OperatingWorkspaceProfile> best;
+    for(const auto &proof:operating_profiles_) {
+        if(proof.history<required || proof.history>uint32_t(cfg_.max_ctx) || proof.rows>maximum_rows ||
+                (images && proof.rows<1280) ||
+                (workspace_growth_history_ceiling_ && proof.history>workspace_growth_history_ceiling_)) continue;
+        auto profile=workspace_profile_for_phase(proof,images);
+        if(!ds41_workspace_profile_fits(profile.capacity,current,headroom,deficit,optional))continue;
+        // Reuse any already-proven covering history before asking the worker
+        // for new geometric/tight variants. Prefer throughput, then less spare.
+        if(!best || profile.rows>best->rows ||
+                (profile.rows==best->rows && profile.history<best->history)) best=std::move(profile);
+    }
+    return best;
+}
+
+bool DeepSeek4Backend::request_workspace_profiles(const std::vector<uint32_t> &histories,
+                                                 const std::vector<int> &rows) {
+    if(!poll_workspace_profiles()) return false;
     std::vector<std::pair<uint32_t,int>> missing;
     for (auto history : histories) for (int row : rows) {
         const auto key=std::make_pair(history,row);
@@ -1721,30 +1742,25 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         std::vector<int> rows{maximum_rows};
         if (!image_block) for (int row : {512, 256, 128})
             if (row < maximum_rows) rows.push_back(row);
-        const bool proofs_complete=request_workspace_profiles(histories,rows);
+        (void)poll_workspace_profiles();
         const auto room = registry->workspace_growth_room();
         const auto optional = registry->optional_physical_bytes();
-        bool selected = false;
-        for (auto history : histories) {
-            for (int row : rows) {
-                const auto found=std::find_if(operating_profiles_.begin(),operating_profiles_.end(),
-                    [&](const auto &p){return p.history==history && p.rows==row;});
-                if(found==operating_profiles_.end())continue;
-                const auto profile=workspace_profile_for_phase(*found,image_block);
-                if (!ds41_workspace_profile_fits(profile.capacity,bank->snapshot().capacity,
-                        room.headroom,room.deficit,optional)) continue;
-                growing_workspace_ = profile;
-                selected = true;
-                break;
-            }
-            if (selected) break;
+        auto cached=cached_workspace_profile(required,maximum_rows,image_block,
+            bank->snapshot().capacity,room.headroom,room.deficit,optional);
+        if(!cached) {
+            if(!request_workspace_profiles(histories,rows)) return WorkspaceReadiness::proof_pending;
+            // The worker can complete between the first poll and the request;
+            // consume that newly published proof before reporting exhaustion.
+            cached=cached_workspace_profile(required,maximum_rows,image_block,
+                bank->snapshot().capacity,room.headroom,room.deficit,optional);
         }
+        const bool selected=bool(cached);
+        if(cached) growing_workspace_=*cached;
         if (selected && growing_workspace_.history != histories.front())
             std::fprintf(stderr,"[ds41-workspace-tight-growth] required=%u preferred=%u selected=%u rows=%d capacity=%zu\n",
                 required,histories.front(),growing_workspace_.history,
                 growing_workspace_.rows,growing_workspace_.capacity);
         if (!selected) {
-            if (!proofs_complete) return WorkspaceReadiness::proof_pending;
             return optional?WorkspaceReadiness::memory_pressure:WorkspaceReadiness::profile_exhausted;
         }
         if (growing_workspace_.history == w_.admitted_history_ceiling &&
