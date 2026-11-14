@@ -14,6 +14,7 @@
 #include <cassert>
 #include <filesystem>
 #include <unistd.h>
+#include <chrono>
 
 using namespace luce::common;
 namespace fs = std::filesystem;
@@ -75,7 +76,8 @@ int main(int argc, char **argv) {
         assert_metadata(*owner);
         assert(owner->drafter().core.n_layer == 3);
         if (argc >= 4) {
-            const bool operating = argc == 5 && std::string(argv[4]) == "--operating-four-metadata";
+            const bool cache_check = argc == 5 && std::string(argv[4]) == "--sizing-cache";
+            const bool operating = cache_check || (argc == 5 && std::string(argv[4]) == "--operating-four-metadata");
             const bool cohort128 = argc == 5 && (std::string(argv[4]) == "--startup-four-cohort-metadata" ||
                 std::string(argv[4]) == "--startup-four-cohort-128-metadata");
             const bool capture256 = argc == 5 && std::string(argv[4]) == "--startup-four-capture256-metadata";
@@ -101,6 +103,31 @@ int main(int argc, char **argv) {
             request.physical_blocks = request.slots * ((request.max_context + 127) / 128);
             request.backend_capabilities = luce::deepseek4::graph_backend_capabilities("HIP");
             auto target = PreparedModelDescriptors::load(argv[3], argv[2], request);
+            if (cache_check) {
+                StartupExecutionSizingCache cache{*target, *owner, buft, {}, {}};
+                for (uint32_t history : {8192u, 16384u}) for (int rows : {128, 512}) {
+                    const auto t0=std::chrono::steady_clock::now();
+                    const auto gold = size_startup_execution_working_set(*target,*owner,buft,rows,false,history);
+                    const auto t1=std::chrono::steady_clock::now();
+                    const auto actual = size_startup_execution_working_set(*target,*owner,buft,rows,false,history,&cache);
+                    if (!gold.complete || !actual.complete) std::fprintf(stderr,"CACHE PROOF history=%u rows=%d gold=%s cached=%s\n",history,rows,gold.reason.c_str(),actual.reason.c_str());
+                    const auto t2=std::chrono::steady_clock::now();
+                    std::printf("CACHE timing history=%u rows=%d uncached_ms=%.1f cached_ms=%.1f\n",history,rows, std::chrono::duration<double,std::milli>(t1-t0).count(),std::chrono::duration<double,std::milli>(t2-t1).count());
+                    std::fflush(stdout);
+                    assert(gold.complete && actual.complete);
+                    assert(gold.execution_floor==actual.execution_floor);
+                    assert(gold.kernel_pool_bytes==actual.kernel_pool_bytes);
+                    assert(gold.verifier==actual.verifier && gold.mtp==actual.mtp);
+                    assert(gold.prefill_native==actual.prefill_native && gold.prefill_host==actual.prefill_host);
+                    assert(gold.prefill_metadata==actual.prefill_metadata && gold.shared_hc==actual.shared_hc);
+                    assert(gold.phase_exclusive_saved==actual.phase_exclusive_saved);
+                    assert(cache.verifiers.size()==(history==8192?1u:2u) && cache.mtp.has_value());
+                }
+                StartupExecutionSizingCache wrong{*target,*owner,ggml_backend_cpu_buffer_type(),{}, {}};
+                assert(!size_startup_execution_working_set(*target,*owner,buft,128,false,128,&wrong).complete);
+                puts("PASS cached/uncached operating proofs exact across rows/history; backend mismatch rejected");
+                return 0;
+            }
             if (operating) {
                 for(uint32_t history=8192;;) {
                     for(int rows:{512,256,128}) {

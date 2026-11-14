@@ -160,3 +160,42 @@ A read-only snapshot on 13 November after qualification showed 59,637 native
 selections out of 967,429 (6.16% FP4, 93.84% compact), with 51 hot versions.
 This is historical server-wide traffic, **not** a pi-test measurement or proof
 that those proportions will persist on a coding workload.
+
+## Pi-loop follow-up: graph ownership and startup sizing
+
+The first monitored pi review run exposed repeated prefill/decode phase
+retirement during polls that had not admitted bulk GPU work. Commit `5ee91416`
+moves the physical transition to the stager's existing pre-allocation/execution
+callback. A synthetic engine regression holds a foreign stager permit while a
+decoder is live: the decoder advances, the pending prompt stays queued, and
+phase counts remain unchanged. Bulk, phase and mixed-profile GPU checks passed
+in 8.42 seconds. The pi run was stopped for this correction and must finish on
+the updated service before it counts as a successful interactive qualification.
+
+Restart also exposed expensive serial startup sizing. Stack samples showed
+GGML allocator planning and copies of per-layer history vectors. The operating
+profile sweep reloaded target/draft descriptors and recomputed identical
+verifier/draft proofs for each prefill row tier. A scoped sizing cache now binds
+one immutable descriptor pair/backend to exact verifier results keyed by history
+and concurrent-capture policy; the draft proof is shared within that scope.
+Prefill proofs remain specific to their row/history geometry. Startup tier
+sizing and the operating-profile sweep use this cache. No memory allowances or
+topology families are omitted. Per-profile logs report history, rows, time and
+the number of cached verifier proofs.
+
+The metadata-only `ds41-prepared-dspark-descriptors --sizing-cache` mode compares
+cached and uncached execution, kernel, verifier, draft, prefill and phase-credit
+bounds across two supported row/history combinations and rejects a backend
+mismatch. It passed against the local prepared checkpoint with executor defaults:
+
+| History | Rows | Uncached ms | Cached ms |
+| --- | ---: | ---: | ---: |
+| 8,192 | 128, first proof | 5,040.1 | 4,894.1 |
+| 8,192 | 512, reused proof | 4,745.7 | 1,223.5 |
+| 16,384 | 128, first proof | 5,419.4 | 5,332.4 |
+| 16,384 | 512, reused proof | 5,202.1 | 1,623.9 |
+
+These are component measurements, not full startup times or inference gains.
+The first verifier sweep for each history remains serial and expensive. The
+source checkpoint and authenticated metadata remain unchanged. Raw evidence is
+in `state/qualification/pi-agent-loop/sizing-cache-test.log`.

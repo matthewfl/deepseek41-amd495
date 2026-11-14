@@ -216,7 +216,8 @@ private:
     int workspace_growth_row_ceiling_ = 0;
     uint32_t workspace_growth_history_ceiling_ = 0;
     std::chrono::steady_clock::time_point workspace_growth_started_{};
-    OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows);
+    OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows,
+        StartupExecutionSizingCache *sizing = nullptr);
     bool ensure_workspace_history(uint32_t required, bool image_block = false,
                                   bool recover_prefill_rows = false);
     bool shrink_idle_workspace();

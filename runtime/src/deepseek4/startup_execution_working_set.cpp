@@ -26,7 +26,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
         ggml_backend_buffer_type_t buft, int maximum_prefill_rows,
-        bool preserve_concurrent_captures, uint32_t history_ceiling) {
+        bool preserve_concurrent_captures, uint32_t history_ceiling, StartupExecutionSizingCache *cache) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -38,6 +38,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         const auto &facts = target.verification_inputs();
         if (!buft || target.source_identity() != prepared_draft.source_identity())
             throw std::invalid_argument("target/draft startup provenance mismatch");
+        if (cache && (&cache->target != &target || &cache->draft != &prepared_draft || cache->buft != buft))
+            throw std::invalid_argument("startup sizing cache descriptor/backend mismatch");
         if (!facts.backend_capabilities || !facts.backend_capabilities->hip_backend ||
             w.n_layer != 40 || w.n_embd != 5120 || w.n_hc != 4 || w.head_dim != 512 ||
             w.n_expert != 384 || w.n_vocab != 129280 || !w.shared_index_topk ||
@@ -65,13 +67,21 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
-        const auto verifier = size_paged_verifier_working_set(target, buft,preserve_concurrent_captures,history_ceiling);
+        const auto verifier_key = std::make_pair(history_ceiling, preserve_concurrent_captures);
+        PagedVerifierWorkingSet verifier;
+        if (cache && cache->verifiers.count(verifier_key))
+            verifier = cache->verifiers.at(verifier_key);
+        else {
+            verifier = size_paged_verifier_working_set(target, buft,preserve_concurrent_captures,history_ceiling);
+            if (cache && verifier.supported) cache->verifiers.emplace(verifier_key, verifier);
+        }
         if (!verifier.supported)
             throw std::runtime_error("verifier working set: " + verifier.reason);
-        const auto mtp = size_mtp_graph_working_set(prepared_draft, w.output, buft,
-                                                  {window, true});
+        const auto mtp = cache && cache->mtp ? *cache->mtp :
+            size_mtp_graph_working_set(prepared_draft, w.output, buft, {window, true});
+        if (cache && !cache->mtp) cache->mtp = mtp;
         auto kernel = absent_graph_kernel_scratch();
-        for (const auto *part : {&prefill.kernel_scratch, &verifier.kernel_scratch,
+        for (const auto *part : std::initializer_list<const GraphKernelScratchEstimate *>{&prefill.kernel_scratch, &verifier.kernel_scratch,
                                   &mtp.kernel_scratch}) {
             if (!part->complete)
                 throw std::runtime_error("startup kernel scratch: " + part->reason);
@@ -378,8 +388,9 @@ StartupExecutionTiers size_startup_execution_tiers(
     const auto &w = target.weights();
     const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
         !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx);
+    StartupExecutionSizingCache sizing{target, draft, buft, {}, {}};
     for (size_t i = 0; i < tiers.size(); ++i) {
-        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling);
+        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling, &sizing);
         if (!tiers[i].complete)
             throw std::runtime_error("startup execution tier sizing incomplete: " + tiers[i].reason);
     }

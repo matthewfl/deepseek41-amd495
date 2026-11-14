@@ -1,6 +1,10 @@
 #pragma once
 #include "ggml-backend.h"
 #include "common/vision_workspace_policy.h"
+#include "paged_verifier_working_set.h"
+#include "mtp_graph_working_set.h"
+#include <map>
+#include <optional>
 #include <cstdint>
 #include <cstddef>
 #include <array>
@@ -10,6 +14,16 @@
 namespace luce::common {
 class PreparedModelDescriptors;
 class PreparedDSparkDescriptors;
+// Scoped to one immutable descriptor pair/backend and startup policy. Never
+// reuse across model reloads or environment/policy changes. Prefill row tiers
+// do not change verifier or draft topology, so share those exact proofs.
+struct StartupExecutionSizingCache {
+    PreparedModelDescriptors &target;
+    const PreparedDSparkDescriptors &draft;
+    ggml_backend_buffer_type_t buft;
+    std::map<std::pair<uint32_t, bool>, PagedVerifierWorkingSet> verifiers;
+    std::optional<MtpGraphWorkingSet> mtp;
+};
 struct StartupExecutionWorkingSet {
     bool complete = false;
     std::string reason;
@@ -51,7 +65,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures,
-    uint32_t history_ceiling = 0);
+    uint32_t history_ceiling = 0, StartupExecutionSizingCache *cache = nullptr);
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);

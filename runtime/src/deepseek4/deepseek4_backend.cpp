@@ -1555,25 +1555,30 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
 }
 
 DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::size_operating_workspace(
-        uint32_t history, int rows) {
+        uint32_t history, int rows, StartupExecutionSizingCache *sizing) {
     for (const auto &profile : operating_profiles_)
         if (profile.history == history && profile.rows == rows) return profile;
     const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");
     if (!catalog || !*catalog || cfg_.draft_path.empty())
         throw std::logic_error("operating workspace lost its authenticated target/draft sources");
-    auto draft = PreparedDSparkDescriptors::load(cfg_.draft_path, catalog, PlacementBackend::Hip);
-    PreparedModelDescriptorRequest request;
-    request.images = !cfg_.mmproj_path.empty();
-    request.slots = cfg_.max_concurrency;
-    request.max_context = uint32_t(cfg_.max_ctx);
-    request.capture_layers = draft->drafter().capture_layer_ids;
-    request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
-    if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
-            cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0, request.physical_blocks))
-        throw std::logic_error("invalid operating workspace paged geometry");
-    auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
-    auto execution = size_startup_execution_working_set(*target, *draft,
-        ggml_backend_get_default_buffer_type(backend_), rows, false, history);
+    std::unique_ptr<PreparedDSparkDescriptors> draft;
+    std::unique_ptr<PreparedModelDescriptors> target;
+    if (!sizing) {
+        draft = PreparedDSparkDescriptors::load(cfg_.draft_path, catalog, PlacementBackend::Hip);
+        PreparedModelDescriptorRequest request;
+        request.images = !cfg_.mmproj_path.empty();
+        request.slots = cfg_.max_concurrency;
+        request.max_context = uint32_t(cfg_.max_ctx);
+        request.capture_layers = draft->drafter().capture_layer_ids;
+        request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
+        if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
+                cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0, request.physical_blocks))
+            throw std::logic_error("invalid operating workspace paged geometry");
+        target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
+    }
+    auto execution = size_startup_execution_working_set(
+        sizing ? sizing->target : *target, sizing ? sizing->draft : *draft,
+        ggml_backend_get_default_buffer_type(backend_), rows, false, history, sizing);
     if (!execution.complete) throw std::runtime_error("operating workspace sizing: " + execution.reason);
     // Retain the startup kernel-pool ceiling throughout graph retirement and
     // rebinding; smaller row/history classes must fit its admitted union.
@@ -3975,8 +3980,27 @@ bool DeepSeek4Backend::init() {
                 : w_.admitted_prefill_max_rows;
             std::vector<int> rows{maximum_rows};
             for (int row : {512,256,128}) if (row < maximum_rows) rows.push_back(row);
-            for (auto history : histories) for (int row : rows)
-                (void)size_operating_workspace(history,row);
+            const char *catalog = std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");
+            if (!catalog || !*catalog) throw std::logic_error("missing workspace source catalog");
+            auto draft = PreparedDSparkDescriptors::load(cfg_.draft_path, catalog, PlacementBackend::Hip);
+            PreparedModelDescriptorRequest request;
+            request.images = !cfg_.mmproj_path.empty();
+            request.slots = cfg_.max_concurrency;
+            request.max_context = uint32_t(cfg_.max_ctx);
+            request.capture_layers = draft->drafter().capture_layer_ids;
+            request.backend_capabilities = luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
+            if (!plan_deepseek4_paged_pool_blocks(request.max_context, request.slots,
+                    cfg_.kv_pool_tokens > 0 ? uint64_t(cfg_.kv_pool_tokens) : 0, request.physical_blocks))
+                throw std::logic_error("invalid operating workspace paged geometry");
+            auto target = PreparedModelDescriptors::load(cfg_.model_path, catalog, request);
+            StartupExecutionSizingCache sizing{*target, *draft, ggml_backend_get_default_buffer_type(backend_), {}, {}};
+            for (auto history : histories) for (int row : rows) {
+                const auto started = std::chrono::steady_clock::now();
+                (void)size_operating_workspace(history,row,&sizing);
+                std::fprintf(stderr,"[ds41-workspace-profile] history=%u rows=%d elapsed_ms=%.1f verifier_proofs=%zu\n",
+                    history,row,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count(),
+                    sizing.verifiers.size());
+            }
             std::fprintf(stderr,"[ds41-workspace-profile-cache] initial=%u maximum=%u histories=%zu profiles=%zu payload_free=1\n",
                 initial,histories.back(),histories.size(),operating_profiles_.size());
         } catch (const std::exception &error) {
