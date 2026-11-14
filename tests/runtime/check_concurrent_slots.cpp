@@ -211,6 +211,24 @@ int main() {
         return p.rows;
     };
     auto rows_a=fill(a.slot,100),rows_b=fill(b.slot,200);
+    { // Readiness reservation skips a blocked decoder without weakening the
+      // original complete-cohort contract or changing its canonical state.
+        const auto position=slots.slot(a.slot).cur_pos;
+        const auto history=slots.slot(a.slot).sample_history;
+        const auto rng=slots.slot(a.slot).rng;
+        uint32_t owned_before=0,owned_after=0;
+        assert(pool.owned_block_count(slots.slot(a.slot).handle,owned_before)==PagedKvStatus::Ok);
+        assert(!slots.reserve_decode({0,1}));
+        assert(slots.reserve_selected_decode({0,1}));
+        assert(slots.reserve_selected_decode({0,0}));
+        assert(!slots.reserve_selected_decode({-1,1}));
+        assert(pool.owned_block_count(slots.slot(a.slot).handle,owned_after)==PagedKvStatus::Ok);
+        assert(owned_before==owned_after && slots.slot(a.slot).cur_pos==position);
+        assert(slots.slot(a.slot).sample_history==history && slots.slot(a.slot).rng==rng);
+        auto staged=slots.append_token(a.slot,42);assert(staged.ok);
+        assert(!slots.reserve_selected_decode({0,1}));
+        assert(slots.rollback_step(a.slot));
+    }
     for(int turn=0;turn<3;++turn) {
         assert(slots.reserve_decode({1,1}));
         for(int slot:{a.slot,b.slot}) {

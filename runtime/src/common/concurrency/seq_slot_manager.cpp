@@ -435,6 +435,14 @@ bool SeqSlotManager::rollback_step(int slot) {
 }
 
 bool SeqSlotManager::reserve_decode(const std::vector<int> & growth) {
+    return reserve_decode_impl(growth,false);
+}
+
+bool SeqSlotManager::reserve_selected_decode(const std::vector<int> & growth) {
+    return reserve_decode_impl(growth,true);
+}
+
+bool SeqSlotManager::reserve_decode_impl(const std::vector<int> & growth, bool selected) {
     if (growth.size() != slots_.size()) return false;
     uint64_t additional = 0;
     for (size_t i = 0; i < slots_.size(); ++i) {
@@ -444,7 +452,7 @@ bool SeqSlotManager::reserve_decode(const std::vector<int> & growth) {
             if (tokens != 0) return false;
             continue;
         }
-        if (tokens < 1 || !s.staged_tokens.empty() ||
+        if (tokens < 0 || (!selected && tokens == 0) || !s.staged_tokens.empty() ||
             tokens > max_ctx_ - s.cur_pos) return false;
         uint32_t owned = 0;
         if (pool_.owned_block_count(s.handle, owned) != PagedKvStatus::Ok) return false;

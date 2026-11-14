@@ -178,6 +178,9 @@ public:
     // Tokens per slot for one decode step (zero for non-decoders). Preflight
     // the entire cohort before reserving anything; excludes parked slots.
     bool reserve_decode(const std::vector<int> & growth);
+    // An explicit engine readiness partition may leave decoding slots at zero.
+    // Their KV, pending tokens, sampler and RNG are untouched by reservation.
+    bool reserve_selected_decode(const std::vector<int> & growth);
 
     // Engine copies the KV bytes before detach, and restores them after
     // attach, on the same worker thread. All other slot state stays in place.
@@ -213,6 +216,7 @@ public:
     const SeqSlot & slot(int i) const { return slots_[(size_t)i]; }
 
 private:
+    bool reserve_decode_impl(const std::vector<int> & growth, bool selected);
     // Logical extent whose block count includes the sequence's current pages
     // plus one future page, capped at max_ctx.
     uint32_t decode_headroom_capacity(int logical_tokens) const;
