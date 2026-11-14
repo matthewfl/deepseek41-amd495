@@ -58,7 +58,11 @@ def main():
         result['samples'].append(dict(time=time.time(), routes=routes,
                                       hot_versions=owner['hot_versions'],
                                       hot_bytes=owner['hot_bytes'],
-                                      capacity_deferrals=owner['capacity_deferrals']))
+                                      capacity_deferrals=owner['capacity_deferrals'],
+                                      owner=owner,
+                                      maintenance=backend.get('maintenance', {}),
+                                      memory=backend.get('memory', {}),
+                                      baseline=backend.get('baseline', {})))
         result['summary'] = summarize(result['samples'])
         temp = args.output.with_suffix(args.output.suffix + '.tmp')
         temp.write_text(json.dumps(result, indent=2) + '\n')
