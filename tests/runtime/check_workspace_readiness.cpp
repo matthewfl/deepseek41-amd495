@@ -1,5 +1,6 @@
 // CPU-only owner/proof-mailbox regression: no checkpoint, backend or GPU work.
 #include "deepseek4/deepseek4_backend.h"
+#include "deepseek4/deepseek4_seq_engine.h"
 #include "common/mandatory_workspace_cuda_provider.h"
 #include <cassert>
 #include <future>
@@ -109,6 +110,33 @@ struct PagedEngineFixtureAccess {
         assert(bank->resize_after_admission(7*GiB));
         assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::profile_exhausted);
         assert(b.workspace_growth_pending());
+        b.workspace_growth_required_=0;b.w_.admitted_history_ceiling=0;
+        b.mandatory_workspace_provider_.reset();
+        // A scheduler withdrawal cancels only its matching pre-slot image
+        // identity. Exercise the actual engine callback and physical-bank
+        // fallback metadata without loading a model or creating a backend.
+        auto pending_bank=Bank::create_pinned(pool,8*GiB);
+        b.mandatory_workspace_provider_=std::make_shared<luce::common::MandatoryWorkspaceCudaProvider>(pending_bank,4096,pool);
+        b.operating_profiles_.clear();
+        b.operating_profiles_.push_back(proof(155648,128,8*GiB));
+        b.w_.admitted_history_ceiling=131072;b.w_.admitted_prefill_max_rows=512;
+        b.w_.admitted_workspace_capacity=10*GiB;b.workspace_growth_required_=150000;
+        luce::common::PagedKvPool kv(16,2,2);
+        luce::common::DeepSeek4SeqEngine engine(b,kv,32,2);
+        engine.workspace_growth_owner_request_=11;
+        engine.cancel_pending_admission(22);
+        assert(engine.workspace_growth_owner_request_==11 && b.workspace_growth_pending());
+        engine.cancel_pending_admission(11);
+        assert(!b.workspace_growth_pending() && !engine.workspace_abort_pending_);
+        assert(engine.workspace_growth_owner_request_==0);
+        assert(b.w_.admitted_history_ceiling==155648 && b.w_.admitted_prefill_max_rows==128);
+        engine.cancel_pending_admission(11); // Duplicate withdrawal is harmless.
+        engine.workspace_growth_owner_slot_=0;
+        engine.workspace_growth_owner_request_=11;
+        b.workspace_growth_required_=150000;
+        engine.cancel_pending_admission(11);
+        assert(b.workspace_growth_pending()); // Slot retirement owns admitted requests.
+        engine.workspace_growth_owner_slot_=-1;engine.workspace_growth_owner_request_=0;
         b.workspace_growth_required_=0;b.w_.admitted_history_ceiling=0;
         b.mandatory_workspace_provider_.reset();
         // Nonadaptive fixtures remain runnable, even without admittedhistory.

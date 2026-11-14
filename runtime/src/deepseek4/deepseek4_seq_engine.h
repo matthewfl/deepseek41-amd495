@@ -54,6 +54,7 @@ public:
     ~DeepSeek4SeqEngine() override;
 
     bool has_active_requests() const;
+    void cancel_pending_admission(uint64_t request_id) override;
     int slot_count() const override { return slots_.slot_count(); }
     int max_context() const override { return slots_.max_context(); }
     AdmitResult admit(uint64_t request_id, const std::vector<int32_t> & prompt,

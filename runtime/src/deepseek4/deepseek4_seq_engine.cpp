@@ -627,12 +627,18 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *copy,ServingProfile profile) {
     using AdmitStatus = AdmitResult::Status;
     if (adaptive_paged_) {
-        if (workspace_growth_owner_slot_<0 && workspace_growth_owner_request_ &&
-                workspace_growth_owner_request_!=request_id)
-            workspace_abort_pending_=true;
         if (service_workspace_abort()!=WorkspaceReadiness::ready) {
             AdmitResult refused;refused.status=AdmitStatus::busy;
             refused.error="cancelled workspace growth is releasing owners";
+            return refused;
+        }
+        // Preserve an admission opportunity for the queued image that owns a
+        // physical transition. Fitting resident work can continue, but another
+        // request must not take the final free slot and stop its owner retries.
+        if (b_.workspace_growth_pending() && workspace_growth_owner_slot_<0 &&
+                workspace_growth_owner_request_ && workspace_growth_owner_request_!=request_id) {
+            AdmitResult refused;refused.status=AdmitStatus::busy;
+            refused.error="pending image owns workspace admission";
             return refused;
         }
     }
@@ -747,13 +753,9 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images_profile(uint64_t request
                 return refused;
             }
             if (prepare_step_workspace(encoder,false,-1,request_id)!=WorkspaceReadiness::ready) {
-                // A queued image has no slot retirement callback. Do not leave
-                // its physical transaction retained across a busy admission:
-                // queue cancellation must never hold existing decoders hostage.
-                if (b_.workspace_growth_pending()) {
-                    workspace_abort_pending_=true;
-                    service_workspace_abort();
-                }
+                // The scheduler retains this request's stable pending identity.
+                // Keep its transition across busy retries; explicit withdrawal
+                // invokes cancel_pending_admission before that identity leaves.
                 refused.status = AdmitResult::Status::busy;
                 return refused;
             }
@@ -987,6 +989,15 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
         (!adaptive_prefill_cohort_ || !adaptive_prefill_cohort_->active()));
 }
 
+void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {
+    // Admitted requests have a slot/generation owner and retire through that
+    // lifecycle. An unrelated queued request cannot cancel their transaction.
+    if (!request_id || workspace_growth_owner_slot_>=0 ||
+            workspace_growth_owner_request_!=request_id) return;
+    workspace_abort_pending_=true;
+    service_workspace_abort();
+}
+
 WorkspaceReadiness DeepSeek4SeqEngine::service_workspace_abort() {
     if (!workspace_abort_pending_) return WorkspaceReadiness::ready;
     // Metadata-only jobs own no execution resources and may finish into the
@@ -1012,9 +1023,6 @@ WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41Workspac
     if (workspace_growth_owner_slot_>=0 &&
             (!slots_.is_active(workspace_growth_owner_slot_) ||
              adaptive_slot_generation_[size_t(workspace_growth_owner_slot_)]!=workspace_growth_owner_generation_))
-        workspace_abort_pending_=true;
-    if (producer_request && workspace_growth_owner_slot_<0 && workspace_growth_owner_request_ &&
-            producer_request!=workspace_growth_owner_request_)
         workspace_abort_pending_=true;
     if (service_workspace_abort()!=WorkspaceReadiness::ready) return workspace_wait_;
     if (!b_.workspace_growth_pending()) {
