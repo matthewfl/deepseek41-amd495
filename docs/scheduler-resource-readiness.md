@@ -137,7 +137,10 @@ The replacement uses token-prefix radix indexing and immutable, content-addresse
 KV blocks. Each checkpoint manifest describes a complete restorable state and
 references shared blocks, rather than embedding another copy of every tensor.
 Different conversation branches can share unchanged history without depending
-on an ancestor checkpoint's continued existence.
+on an ancestor checkpoint's continued existence. Publishing a completion does
+not eagerly delete its prompt ancestor: re-serialized output can make only the
+prompt checkpoint usable. TTL and the unique-physical-byte budget decide
+eviction.
 
 Manifests and referenced blocks are verified before adoption. Publication is
 atomic and durable. The disk budget counts unique stored payloads, and garbage
