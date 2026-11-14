@@ -1,0 +1,129 @@
+# Shared full and compact serving profiles — 13 November 2026
+
+The normal `ds41-server` user service now exposes `ds41`, `ds41-fast-1bit` and
+`ds41-fast-2bit` on port 8142. The profiles are implemented and passed the
+functional checks below. **This qualification did not demonstrate a material
+throughput improvement over `ds41`.** The names identify expert-selection
+policies, not measured speed guarantees or whole-model storage precision.
+
+## What each request does
+
+| Model | Routed experts | Promotion and calibration evidence |
+| --- | --- | --- |
+| `ds41` | Best ready full-model version, including native FP4 overlays | Updates the existing full-model evidence |
+| `ds41-fast-1bit` | Ready IQ1_S; otherwise resident IQ2/Q2 fallback | Separate compact demand; excluded from full-model evidence |
+| `ds41-fast-2bit` | Existing resident IQ2_XXS gate/up and Q2_K down | Excluded from full-model evidence |
+
+IQ1_S is 1.5625 bits/weight, IQ2_XXS is 2.0625, and Q2_K is 2.625 including
+block metadata. The existing formats and kernels are reused. Attention, KV,
+activations, vocabulary lookup, the draft model and speculative acceptance
+retain their existing settings. This change does not claim a new quantization
+algorithm or a larger speculative proposal window.
+
+One process owns the weights and memory policy. Per-request profiles select
+leased descriptor banks; they do not globally switch another request's
+precision. Identical selected payloads can share an expert group. Ready IQ1
+payloads are prepared asynchronously from authenticated native expert sources.
+Until then, inference uses its resident fallback without waiting for that
+preparation. RAM and disk prefix caches are separated by profile, while each
+profile reuses its own continuations.
+
+## Measured throughput
+
+These are short functional benchmark cases with about 4K input tokens and
+111–116 output tokens, not the earlier 64K/128K performance suites. They used
+the normal local four-slot, image-enabled, MTP-enabled configuration with
+460,800 maximum context, chunk 2,048 and strict speculative acceptance. Power
+mode was unchanged. All initial summaries had **zero restored prefix tokens**.
+
+| Request | Fresh input tokens | Prefill ms | Prefill tokens/s | Decode tokens/s |
+| --- | ---: | ---: | ---: | ---: |
+| `ds41` | 4,069 | 14,523.2 | 280.17 | 20.3 |
+| `ds41-fast-1bit`, initially cold IQ1 cache | 4,069 | 14,679.0 | 277.20 | 20.4 |
+| `ds41-fast-2bit` | 4,069 | 14,681.6 | 277.15 | 19.9 |
+| `ds41-fast-1bit`, 28 IQ1 versions ready before request | 4,072 | 15,015.7 | 271.18 | 20.5 |
+
+The last row uses a different document identifier to force fresh prefill. It
+is a warm expert-cache check, not a repeated statistical comparison against the
+first row. Background compact preparation continued during fast requests.
+Decode rates use the server's decode interval; they do not include prefill.
+
+The original full-model baseline already uses IQ2/Q2 for most experts, so Fast2
+usually selects the same numerical representation while avoiding native
+promotions. Fast1 had only 28 of the model's 15,360 routed experts resident in
+IQ1 at the start of the warm check. Most experts therefore still used IQ2/Q2.
+Resident expert count is not routed traffic coverage; this run did not measure
+the fraction of expert invocations that actually selected IQ1. It would be
+incorrect to describe these results as an entirely one-bit model benchmark.
+
+Three simultaneous cross-profile continuations completed successfully. Each
+reported about 6.5 decode tokens/s while sharing the GPU; the profiles did not
+provide three independent single-request rates. Sequential continuations
+restored 4,179–4,181 tokens and processed a 26-token suffix. Such small suffixes
+took about two seconds; this work does not resolve that existing fixed overhead.
+
+## Quality and protocol checks
+
+All four summaries passed five recorded fact checks each: registration count,
+borrower count, loan duration, unspent budget and review date. Manual review
+also confirmed the opening hours, pilot dates, device count and spending
+figures. This is a basic summarization screen, not a general quality evaluation
+or agreement measurement against the unquantized checkpoint.
+
+All three aliases passed streamed text, visible streamed reasoning, automatic
+function calls with parsed arguments, and tool-result continuations: 12 protocol
+requests in total. Their arithmetic answers were correct. Both the mixed-profile
+and warm-Fast1 suites completed their cached and concurrent continuations.
+Forced schema/tool constraints remain unsupported by existing adaptive bulk
+admission; the screen uses the automatic tool mode used by coding clients.
+
+At the final captured idle sample, the worker had prepared and published 67 IQ1
+versions, retaining 463,241,216 bytes, with no eviction, failure, dropped hint or
+remaining queued/ready work. It recorded 25 capacity deferrals; these yielded to
+resident fallback and were not expert disk waits. Baseline expert demand waits
+and process swap were both zero throughout the recorded suites.
+
+## Scheduling and memory regressions
+
+The small GPU worker fixture covers blocked source I/O without blocking owner
+ticks, exact ggml codec bytes, independent full/compact banks, fallback retention,
+pressure cancellation and lease-safe physical retirement. Its reserve-only case
+begins with a native-filled cache and checks that replacement never exceeds the
+episode's entry footprint. It retains three IQ1 versions together, verifies that
+unnecessary native victims survive, and forces READY publication to coexist with
+a later capacity retry. The worker and native mixed-profile engine regressions
+passed together in 11.49 seconds.
+
+Real qualification uncovered and corrected four related issues: native overlays
+could prevent first IQ1 preparation; reserve-only pauses rejected safe bounded
+replacement; stale capacity deficits caused excess eviction; and pending capacity
+work could starve READY publication. HTTP metrics also now read live fast counters
+instead of depending on full-model observation cadence. IQ1's initial codec table
+build runs before memory admission and HTTP readiness because it holds GGML's
+global context-initialization lock.
+
+## Evidence and reproduction
+
+[Curated responses, timings, metrics and discovery](evidence/fast-serving-20261113/results.json),
+[build identity](evidence/fast-serving-20261113/build.json),
+[GPU regressions](evidence/fast-serving-20261113/gpu-regressions.log) and
+[focused CPU/HTTP checks](evidence/fast-serving-20261113/cpu-regressions.log)
+are committed. Native source identity is `4ec80e78`; subsequent documentation
+commits do not change the measured server. Earlier captures in
+`state/qualification/fast-serving` are diagnostic history, not substitute results.
+
+Use [the profile guide](fast-serving.md) to select an alias. To repeat a fresh
+comparison, choose a new document identifier:
+
+```sh
+python3 tools/qualify_fast_profiles.py --url http://127.0.0.1:8142 \
+  --archive-records 128 --run-id NEW_DOCUMENT_ID --require-fresh \
+  --output state/qualification/fast-serving/new-fresh.json
+python3 tools/qualify_fast_protocols.py --url http://127.0.0.1:8142 \
+  --output state/qualification/fast-serving/new-protocols.json
+```
+
+Further speed work should first measure routed IQ1 hit coverage and component
+costs at a representative cache working set. The current results support the
+shared serving policies and their correctness checks, not a claim that reduced
+expert precision has already improved end-to-end speed.

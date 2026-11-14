@@ -1,0 +1,1715 @@
+{
+  "native_commit": "4ec80e78",
+  "cases": {
+    "http-qualification-service-fresh": {
+      "run_id": "service-final-ready-order-20261113",
+      "started": 1794618538.9237947,
+      "completed": 1794618622.5584965,
+      "requests": [
+        {
+          "model": "ds41",
+          "phase": "summary",
+          "content": "- The pilot ran from 3 March to 30 April, with 240 registered residents and 60 people borrowing devices.\n- Twelve devices were available, and loans lasted 14 days.\n- The pilot budget was $18,000; actual spending was $16,500, leaving $1,500.\n- Opening hours were Monday\u2013Thursday 09:00\u201318:00 and Friday 09:00\u201316:00, closed Saturday and Sunday.\n- Staff will review the pilot on 15 May before deciding whether to extend it.",
+          "wall_seconds": 20.023305934038945,
+          "usage": {
+            "accept_rate": 0.9200000166893005,
+            "completion_tokens": 111,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4069,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": false,
+              "cached_prefix_tokens": 0,
+              "decode_ms": 5459.5,
+              "decode_tokens_per_sec": 20.3,
+              "effective_prompt_tokens": 4069,
+              "prefill_ms": 14523.2,
+              "prefilled_tokens": 4069
+            },
+            "total_tokens": 4180
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 5459.5,
+            "decode_tokens_per_sec": 20.3,
+            "effective_prompt_tokens": 4069,
+            "prefill_ms": 14523.2,
+            "prefilled_tokens": 4069
+          },
+          "finish_reason": "stop",
+          "factual_checks": {
+            "registered": true,
+            "borrowers": true,
+            "loan_days": true,
+            "remaining": true,
+            "review": true
+          },
+          "fast_experts_after": {
+            "cached": 0,
+            "cached_bytes": 0,
+            "deferrals": 0,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 0,
+            "prepared": 0,
+            "published": 0,
+            "queued": 0,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "summary",
+          "content": "- The pilot ran from 3 March to 30 April, with 240 registered residents and 60 people borrowing devices.\n- Twelve devices were available, and loans lasted 14 days.\n- The library opened Monday\u2013Thursday 09:00\u201318:00 and Friday 09:00\u201316:00, and was closed Saturday and Sunday.\n- The pilot budget was $18,000; actual spending was $16,500, leaving $1,500.\n- Staff will review the pilot on 15 May before deciding whether to extend it.",
+          "wall_seconds": 20.2224043069873,
+          "usage": {
+            "accept_rate": 0.8433734774589539,
+            "completion_tokens": 113,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4069,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": false,
+              "cached_prefix_tokens": 0,
+              "decode_ms": 5538.0,
+              "decode_tokens_per_sec": 20.4,
+              "effective_prompt_tokens": 4069,
+              "prefill_ms": 14679.0,
+              "prefilled_tokens": 4069
+            },
+            "total_tokens": 4182
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 5538.0,
+            "decode_tokens_per_sec": 20.4,
+            "effective_prompt_tokens": 4069,
+            "prefill_ms": 14679.0,
+            "prefilled_tokens": 4069
+          },
+          "finish_reason": "stop",
+          "factual_checks": {
+            "registered": true,
+            "borrowers": true,
+            "loan_days": true,
+            "remaining": true,
+            "review": true
+          },
+          "fast_experts_after": {
+            "cached": 4,
+            "cached_bytes": 27656192,
+            "deferrals": 2,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 1980,
+            "prepared": 4,
+            "published": 4,
+            "queued": 32,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-2bit",
+          "phase": "summary",
+          "content": "- The pilot ran from 3 March to 30 April, with 240 registered residents and 60 people borrowing devices.\n- Twelve devices were available, and loans lasted 14 days.\n- The library opened Monday\u2013Thursday 09:00\u201318:00 and Friday 09:00\u201316:00, and was closed Saturday and Sunday.\n- The pilot budget was $18,000; actual spending was $16,500, leaving $1,500.\n- Staff will review the pilot on 15 May before deciding whether to extend it.",
+          "wall_seconds": 20.354228782933205,
+          "usage": {
+            "accept_rate": 0.8333333134651184,
+            "completion_tokens": 113,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4069,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": false,
+              "cached_prefix_tokens": 0,
+              "decode_ms": 5666.3,
+              "decode_tokens_per_sec": 19.9,
+              "effective_prompt_tokens": 4069,
+              "prefill_ms": 14681.6,
+              "prefilled_tokens": 4069
+            },
+            "total_tokens": 4182
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 5666.3,
+            "decode_tokens_per_sec": 19.9,
+            "effective_prompt_tokens": 4069,
+            "prefill_ms": 14681.6,
+            "prefilled_tokens": 4069
+          },
+          "finish_reason": "stop",
+          "factual_checks": {
+            "registered": true,
+            "borrowers": true,
+            "loan_days": true,
+            "remaining": true,
+            "review": true
+          },
+          "fast_experts_after": {
+            "cached": 8,
+            "cached_bytes": 55312384,
+            "deferrals": 4,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 1980,
+            "prepared": 8,
+            "published": 8,
+            "queued": 28,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41",
+          "phase": "continuation",
+          "content": "The unspent budget was $1,500, and the library was closed on Saturday and Sunday.",
+          "wall_seconds": 3.2147061740979552,
+          "usage": {
+            "accept_rate": 0.8125,
+            "completion_tokens": 22,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4205,
+            "prompt_tokens_details": {
+              "cached_tokens": 4179
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4179,
+              "decode_ms": 1189.0,
+              "decode_tokens_per_sec": 18.5,
+              "effective_prompt_tokens": 4205,
+              "prefill_ms": 2019.6,
+              "prefilled_tokens": 26
+            },
+            "total_tokens": 4227
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4179,
+            "decode_ms": 1189.0,
+            "decode_tokens_per_sec": 18.5,
+            "effective_prompt_tokens": 4205,
+            "prefill_ms": 2019.6,
+            "prefilled_tokens": 26
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 9,
+            "cached_bytes": 62226432,
+            "deferrals": 4,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 1980,
+            "prepared": 9,
+            "published": 9,
+            "queued": 27,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "continuation",
+          "content": "The unspent budget was $1,500, and the library was closed on Saturday and Sunday.",
+          "wall_seconds": 3.1853367750300094,
+          "usage": {
+            "accept_rate": 0.8125,
+            "completion_tokens": 22,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4207,
+            "prompt_tokens_details": {
+              "cached_tokens": 4181
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4181,
+              "decode_ms": 1148.3,
+              "decode_tokens_per_sec": 19.2,
+              "effective_prompt_tokens": 4207,
+              "prefill_ms": 2024.1,
+              "prefilled_tokens": 26
+            },
+            "total_tokens": 4229
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4181,
+            "decode_ms": 1148.3,
+            "decode_tokens_per_sec": 19.2,
+            "effective_prompt_tokens": 4207,
+            "prefill_ms": 2024.1,
+            "prefilled_tokens": 26
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 10,
+            "cached_bytes": 69140480,
+            "deferrals": 5,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 2940,
+            "prepared": 10,
+            "published": 10,
+            "queued": 31,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-2bit",
+          "phase": "continuation",
+          "content": "The unspent budget was $1,500, and the library was closed on Saturday and Sunday.",
+          "wall_seconds": 3.0726266589481384,
+          "usage": {
+            "accept_rate": 1.0,
+            "completion_tokens": 22,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4207,
+            "prompt_tokens_details": {
+              "cached_tokens": 4181
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4181,
+              "decode_ms": 998.1,
+              "decode_tokens_per_sec": 22.0,
+              "effective_prompt_tokens": 4207,
+              "prefill_ms": 2059.4,
+              "prefilled_tokens": 26
+            },
+            "total_tokens": 4229
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4181,
+            "decode_ms": 998.1,
+            "decode_tokens_per_sec": 22.0,
+            "effective_prompt_tokens": 4207,
+            "prefill_ms": 2059.4,
+            "prefilled_tokens": 26
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 10,
+            "cached_bytes": 69140480,
+            "deferrals": 5,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 2940,
+            "prepared": 10,
+            "published": 10,
+            "queued": 31,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41",
+          "phase": "concurrent_continuation",
+          "content": "The pilot review is scheduled for 15 May, when staff will decide whether to extend the pilot. As of the pilot period, $1,500 of the $18,000 budget remains unspent.",
+          "wall_seconds": 13.524249866022728,
+          "usage": {
+            "accept_rate": 0.8333333134651184,
+            "completion_tokens": 43,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4204,
+            "prompt_tokens_details": {
+              "cached_tokens": 4068
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4068,
+              "decode_ms": 6644.8,
+              "decode_tokens_per_sec": 6.5,
+              "effective_prompt_tokens": 4204,
+              "prefill_ms": 6852.7,
+              "prefilled_tokens": 136
+            },
+            "total_tokens": 4247
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4068,
+            "decode_ms": 6644.8,
+            "decode_tokens_per_sec": 6.5,
+            "effective_prompt_tokens": 4204,
+            "prefill_ms": 6852.7,
+            "prefilled_tokens": 136
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 13,
+            "cached_bytes": 89882624,
+            "deferrals": 6,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 3420,
+            "prepared": 13,
+            "published": 13,
+            "queued": 31,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "concurrent_continuation",
+          "content": "The pilot review is scheduled for 15 May, when staff will decide whether to extend the pilot. As of the pilot period, $1,500 of the $18,000 budget remains unspent.",
+          "wall_seconds": 13.53356496593915,
+          "usage": {
+            "accept_rate": 0.8333333134651184,
+            "completion_tokens": 43,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4206,
+            "prompt_tokens_details": {
+              "cached_tokens": 4068
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4068,
+              "decode_ms": 6648.4,
+              "decode_tokens_per_sec": 6.5,
+              "effective_prompt_tokens": 4206,
+              "prefill_ms": 6857.5,
+              "prefilled_tokens": 138
+            },
+            "total_tokens": 4249
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4068,
+            "decode_ms": 6648.4,
+            "decode_tokens_per_sec": 6.5,
+            "effective_prompt_tokens": 4206,
+            "prefill_ms": 6857.5,
+            "prefilled_tokens": 138
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 13,
+            "cached_bytes": 89882624,
+            "deferrals": 6,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 3420,
+            "prepared": 13,
+            "published": 13,
+            "queued": 31,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-2bit",
+          "phase": "concurrent_continuation",
+          "content": "The pilot review is scheduled for 15 May, when staff will decide whether to extend the pilot. As of the pilot period, $1,500 of the $18,000 budget remains unspent.",
+          "wall_seconds": 13.245318325003609,
+          "usage": {
+            "accept_rate": 0.8333333134651184,
+            "completion_tokens": 43,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4206,
+            "prompt_tokens_details": {
+              "cached_tokens": 4181
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4181,
+              "decode_ms": 6634.2,
+              "decode_tokens_per_sec": 6.5,
+              "effective_prompt_tokens": 4206,
+              "prefill_ms": 6596.6,
+              "prefilled_tokens": 25
+            },
+            "total_tokens": 4249
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4181,
+            "decode_ms": 6634.2,
+            "decode_tokens_per_sec": 6.5,
+            "effective_prompt_tokens": 4206,
+            "prefill_ms": 6596.6,
+            "prefilled_tokens": 25
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 13,
+            "cached_bytes": 89882624,
+            "deferrals": 6,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 3420,
+            "prepared": 13,
+            "published": 13,
+            "queued": 31,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        }
+      ],
+      "initial_fast_experts": {
+        "cached": 0,
+        "cached_bytes": 0,
+        "deferrals": 0,
+        "dropped": 0,
+        "evicted": 0,
+        "failures": 0,
+        "hints": 0,
+        "prepared": 0,
+        "published": 0,
+        "queued": 0,
+        "ready": 0,
+        "scope": "sampled_fast1_demand"
+      },
+      "final_fast_experts": {
+        "cached": 13,
+        "cached_bytes": 89882624,
+        "deferrals": 6,
+        "dropped": 0,
+        "evicted": 0,
+        "failures": 0,
+        "hints": 3420,
+        "prepared": 13,
+        "published": 13,
+        "queued": 31,
+        "ready": 0,
+        "scope": "sampled_fast1_demand"
+      },
+      "final_baseline": {
+        "demand_loaded_bytes": 0,
+        "demand_loaded_groups": 0,
+        "demand_wait_count": 0,
+        "demand_wait_ns": 0,
+        "missing_groups": 0,
+        "ready": true,
+        "reason_code": 0,
+        "reclaimed_bytes": 0,
+        "reloaded_bytes": 0,
+        "total_groups": 7680
+      },
+      "final_memory": {
+        "available_bytes": 19456319488,
+        "blocks_admitted_maintenance": false,
+        "cgroup_headroom_bytes": 18446744073709551615,
+        "effective_headroom_bytes": 19456319488,
+        "full_avg10": 0.0,
+        "future_mtp_reserved_bytes": 0,
+        "host_reserved_bytes": 8589934592,
+        "maintenance_paused": false,
+        "optional_headroom_bytes": 0,
+        "pause_promotions": true,
+        "process_swap_bytes": 0,
+        "reason": "moderate",
+        "reclaim_bytes": 0,
+        "required_unallocated_bytes": 19864547328,
+        "reserve_only": true,
+        "sample_additional_reserve_bytes": 11248840704,
+        "sample_age_ms": 24,
+        "sample_valid": true,
+        "severe": false,
+        "some_avg10": 0.0,
+        "workspace_bound": true,
+        "workspace_capacity_bytes": 14163947520,
+        "workspace_physical_bytes": 2889334784,
+        "workspace_unallocated_bytes": 11274612736
+      }
+    },
+    "http-qualification-service-warm-iq1": {
+      "run_id": "service-final-warm-iq1-20261113",
+      "started": 1794618691.3874104,
+      "completed": 1794618719.3551188,
+      "requests": [
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "summary",
+          "content": "- The North Library pilot ran from 3 March to 30 April.\n- There were 240 registered residents; 60 people borrowed devices from 12 available devices, with loans lasting 14 days.\n- The pilot budget was $18,000 and actual spending was $16,500, leaving $1,500.\n- Opening hours were Monday\u2013Thursday 09:00\u201318:00 and Friday 09:00\u201316:00; it was closed Saturday and Sunday.\n- Staff will review the pilot on 15 May before deciding whether to extend it.",
+          "wall_seconds": 20.672239823965356,
+          "usage": {
+            "accept_rate": 0.9135802388191223,
+            "completion_tokens": 116,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4072,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": false,
+              "cached_prefix_tokens": 0,
+              "decode_ms": 5648.1,
+              "decode_tokens_per_sec": 20.5,
+              "effective_prompt_tokens": 4072,
+              "prefill_ms": 15015.7,
+              "prefilled_tokens": 4072
+            },
+            "total_tokens": 4188
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 5648.1,
+            "decode_tokens_per_sec": 20.5,
+            "effective_prompt_tokens": 4072,
+            "prefill_ms": 15015.7,
+            "prefilled_tokens": 4072
+          },
+          "finish_reason": "stop",
+          "factual_checks": {
+            "registered": true,
+            "borrowers": true,
+            "loan_days": true,
+            "remaining": true,
+            "review": true
+          },
+          "fast_experts_after": {
+            "cached": 33,
+            "cached_bytes": 228163584,
+            "deferrals": 13,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 11879,
+            "prepared": 33,
+            "published": 33,
+            "queued": 32,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "continuation",
+          "content": "The unspent budget was $1,500, and the library was closed on Saturday and Sunday.",
+          "wall_seconds": 3.040791380102746,
+          "usage": {
+            "accept_rate": 1.0,
+            "completion_tokens": 22,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4213,
+            "prompt_tokens_details": {
+              "cached_tokens": 4187
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4187,
+              "decode_ms": 1005.2,
+              "decode_tokens_per_sec": 21.9,
+              "effective_prompt_tokens": 4213,
+              "prefill_ms": 2021.8,
+              "prefilled_tokens": 26
+            },
+            "total_tokens": 4235
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4187,
+            "decode_ms": 1005.2,
+            "decode_tokens_per_sec": 21.9,
+            "effective_prompt_tokens": 4213,
+            "prefill_ms": 2021.8,
+            "prefilled_tokens": 26
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 33,
+            "cached_bytes": 228163584,
+            "deferrals": 13,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 12839,
+            "prepared": 33,
+            "published": 33,
+            "queued": 32,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        },
+        {
+          "model": "ds41-fast-1bit",
+          "phase": "concurrent_continuation",
+          "content": "The staff review is scheduled for 15 May to decide whether to extend the North Library pilot. As of the pilot period, $1,500 of the $18,000 budget remains unspent.",
+          "wall_seconds": 4.237521442933939,
+          "usage": {
+            "accept_rate": 0.7272727489471436,
+            "completion_tokens": 42,
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "prompt_tokens": 4212,
+            "prompt_tokens_details": {
+              "cached_tokens": 4187
+            },
+            "spec_decode_ran": true,
+            "timings": {
+              "agent_turn_cache_hit": false,
+              "cache_hit": true,
+              "cached_prefix_tokens": 4187,
+              "decode_ms": 2331.7,
+              "decode_tokens_per_sec": 18.0,
+              "effective_prompt_tokens": 4212,
+              "prefill_ms": 1892.7,
+              "prefilled_tokens": 25
+            },
+            "total_tokens": 4254
+          },
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": true,
+            "cached_prefix_tokens": 4187,
+            "decode_ms": 2331.7,
+            "decode_tokens_per_sec": 18.0,
+            "effective_prompt_tokens": 4212,
+            "prefill_ms": 1892.7,
+            "prefilled_tokens": 25
+          },
+          "finish_reason": "stop",
+          "fast_experts_after": {
+            "cached": 34,
+            "cached_bytes": 235077632,
+            "deferrals": 13,
+            "dropped": 0,
+            "evicted": 0,
+            "failures": 0,
+            "hints": 13799,
+            "prepared": 34,
+            "published": 34,
+            "queued": 32,
+            "ready": 0,
+            "scope": "sampled_fast1_demand"
+          }
+        }
+      ],
+      "initial_fast_experts": {
+        "cached": 28,
+        "cached_bytes": 193593344,
+        "deferrals": 11,
+        "dropped": 0,
+        "evicted": 0,
+        "failures": 0,
+        "hints": 9660,
+        "prepared": 28,
+        "published": 28,
+        "queued": 27,
+        "ready": 0,
+        "scope": "sampled_fast1_demand"
+      },
+      "final_fast_experts": {
+        "cached": 34,
+        "cached_bytes": 235077632,
+        "deferrals": 13,
+        "dropped": 0,
+        "evicted": 0,
+        "failures": 0,
+        "hints": 13799,
+        "prepared": 34,
+        "published": 34,
+        "queued": 32,
+        "ready": 0,
+        "scope": "sampled_fast1_demand"
+      },
+      "final_baseline": {
+        "demand_loaded_bytes": 0,
+        "demand_loaded_groups": 0,
+        "demand_wait_count": 0,
+        "demand_wait_ns": 0,
+        "missing_groups": 0,
+        "ready": true,
+        "reason_code": 0,
+        "reclaimed_bytes": 0,
+        "reloaded_bytes": 0,
+        "total_groups": 7680
+      },
+      "final_memory": {
+        "available_bytes": 19677110272,
+        "blocks_admitted_maintenance": false,
+        "cgroup_headroom_bytes": 18446744073709551615,
+        "effective_headroom_bytes": 19677110272,
+        "full_avg10": 0.0,
+        "future_mtp_reserved_bytes": 0,
+        "host_reserved_bytes": 8589934592,
+        "maintenance_paused": false,
+        "optional_headroom_bytes": 0,
+        "pause_promotions": true,
+        "process_swap_bytes": 0,
+        "reason": "moderate",
+        "reclaim_bytes": 0,
+        "required_unallocated_bytes": 20031885312,
+        "reserve_only": true,
+        "sample_additional_reserve_bytes": 11456954368,
+        "sample_age_ms": 771,
+        "sample_valid": true,
+        "severe": false,
+        "some_avg10": 0.0,
+        "workspace_bound": true,
+        "workspace_capacity_bytes": 14163947520,
+        "workspace_physical_bytes": 2721996800,
+        "workspace_unallocated_bytes": 11441950720
+      }
+    }
+  },
+  "protocols": {
+    "started": 1794618622.6197963,
+    "url": "http://127.0.0.1:8142",
+    "requests": [
+      {
+        "model": "ds41",
+        "phase": "stream_text",
+        "content": "42",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.0,
+          "completion_tokens": 2,
+          "prompt_tokens": 15,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 141.1,
+            "decode_tokens_per_sec": 14.2,
+            "effective_prompt_tokens": 15,
+            "prefill_ms": 1227.1,
+            "prefilled_tokens": 15
+          },
+          "total_tokens": 17
+        },
+        "done": true,
+        "payload_events": 1,
+        "wall_seconds": 1.382675659027882
+      },
+      {
+        "model": "ds41",
+        "phase": "stream_reasoning",
+        "content": "\\(\\frac{3}{10}\\)",
+        "reasoning": "We need answer. Need compute. 3 red 2 blue total5. P both red = C(3,2)/C(5,2)=3/10. Or 3/5*2/4=6/20=3/10. Need fraction.",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.5,
+          "completion_tokens": 66,
+          "prompt_tokens": 63,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 4750.8,
+            "decode_tokens_per_sec": 13.9,
+            "effective_prompt_tokens": 63,
+            "prefill_ms": 4486.4,
+            "prefilled_tokens": 63
+          },
+          "total_tokens": 129
+        },
+        "done": true,
+        "payload_events": 63,
+        "wall_seconds": 9.253070333972573
+      },
+      {
+        "model": "ds41",
+        "phase": "stream_tool",
+        "content": "I'll check the status of project Atlas.\n\n",
+        "reasoning": "",
+        "tool_calls": {
+          "0": {
+            "id": "call_80a0a8e847dbe9bd69c640b1",
+            "type": "function",
+            "function": {
+              "name": "lookup_status",
+              "arguments": "{\"project\":\"Atlas\"}"
+            }
+          }
+        },
+        "usage": {
+          "accept_rate": 0.96875,
+          "completion_tokens": 48,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "prompt_tokens": 359,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 2337.9,
+            "decode_tokens_per_sec": 20.5,
+            "effective_prompt_tokens": 359,
+            "prefill_ms": 4337.7,
+            "prefilled_tokens": 359
+          },
+          "total_tokens": 407
+        },
+        "done": true,
+        "payload_events": 2,
+        "wall_seconds": 6.706491710036062
+      },
+      {
+        "model": "ds41",
+        "phase": "tool_continuation",
+        "content": "Project **Atlas** is currently **ready**, with **3 open tasks**.",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.5,
+          "completion_tokens": 17,
+          "prompt_tokens": 351,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 1135.9,
+            "decode_tokens_per_sec": 15.0,
+            "effective_prompt_tokens": 351,
+            "prefill_ms": 4837.0,
+            "prefilled_tokens": 351
+          },
+          "total_tokens": 368
+        },
+        "done": true,
+        "payload_events": 9,
+        "wall_seconds": 5.9885063219117
+      },
+      {
+        "model": "ds41-fast-1bit",
+        "phase": "stream_text",
+        "content": "42",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.0,
+          "completion_tokens": 2,
+          "prompt_tokens": 15,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 142.5,
+            "decode_tokens_per_sec": 14.0,
+            "effective_prompt_tokens": 15,
+            "prefill_ms": 1154.8,
+            "prefilled_tokens": 15
+          },
+          "total_tokens": 17
+        },
+        "done": true,
+        "payload_events": 1,
+        "wall_seconds": 1.3036631610011682
+      },
+      {
+        "model": "ds41-fast-1bit",
+        "phase": "stream_reasoning",
+        "content": "\\[\n\\frac{3}{10}\n\\]",
+        "reasoning": "We need answer. Need be careful. Probability both red = C(3,2)/C(5,2)=3/10. Or sequential 3/5*2/4=6/20=3/10. Need final concise.",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.75,
+          "completion_tokens": 62,
+          "prompt_tokens": 63,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 4213.0,
+            "decode_tokens_per_sec": 14.7,
+            "effective_prompt_tokens": 63,
+            "prefill_ms": 4542.6,
+            "prefilled_tokens": 63
+          },
+          "total_tokens": 125
+        },
+        "done": true,
+        "payload_events": 59,
+        "wall_seconds": 8.760705319000408
+      },
+      {
+        "model": "ds41-fast-1bit",
+        "phase": "stream_tool",
+        "content": "I'll check the status of project Atlas.\n\n",
+        "reasoning": "",
+        "tool_calls": {
+          "0": {
+            "id": "call_8a34c066a773ae423df7404b",
+            "type": "function",
+            "function": {
+              "name": "lookup_status",
+              "arguments": "{\"project\":\"Atlas\"}"
+            }
+          }
+        },
+        "usage": {
+          "accept_rate": 0.96875,
+          "completion_tokens": 48,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "prompt_tokens": 359,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 2237.6,
+            "decode_tokens_per_sec": 21.5,
+            "effective_prompt_tokens": 359,
+            "prefill_ms": 4410.9,
+            "prefilled_tokens": 359
+          },
+          "total_tokens": 407
+        },
+        "done": true,
+        "payload_events": 2,
+        "wall_seconds": 6.65840371104423
+      },
+      {
+        "model": "ds41-fast-1bit",
+        "phase": "tool_continuation",
+        "content": "Project **Atlas** is currently **ready**, with **3 open tasks**.",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.5,
+          "completion_tokens": 17,
+          "prompt_tokens": 351,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 1126.5,
+            "decode_tokens_per_sec": 15.1,
+            "effective_prompt_tokens": 351,
+            "prefill_ms": 4919.1,
+            "prefilled_tokens": 351
+          },
+          "total_tokens": 368
+        },
+        "done": true,
+        "payload_events": 9,
+        "wall_seconds": 6.054842850076966
+      },
+      {
+        "model": "ds41-fast-2bit",
+        "phase": "stream_text",
+        "content": "42",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.0,
+          "completion_tokens": 2,
+          "prompt_tokens": 15,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 136.4,
+            "decode_tokens_per_sec": 14.7,
+            "effective_prompt_tokens": 15,
+            "prefill_ms": 1144.0,
+            "prefilled_tokens": 15
+          },
+          "total_tokens": 17
+        },
+        "done": true,
+        "payload_events": 1,
+        "wall_seconds": 1.2856269320473075
+      },
+      {
+        "model": "ds41-fast-2bit",
+        "phase": "stream_reasoning",
+        "content": "\\[\n\\frac{3}{10}\n\\]",
+        "reasoning": "We need answer. Need be careful. Probability both red = C(3,2)/C(5,2)=3/10. Or sequential 3/5*2/4=6/20=3/10. Need final concise.",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.75,
+          "completion_tokens": 62,
+          "prompt_tokens": 63,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 4169.5,
+            "decode_tokens_per_sec": 14.9,
+            "effective_prompt_tokens": 63,
+            "prefill_ms": 4529.4,
+            "prefilled_tokens": 63
+          },
+          "total_tokens": 125
+        },
+        "done": true,
+        "payload_events": 59,
+        "wall_seconds": 8.704522400978021
+      },
+      {
+        "model": "ds41-fast-2bit",
+        "phase": "stream_tool",
+        "content": "I'll check the status of project Atlas.\n\n",
+        "reasoning": "",
+        "tool_calls": {
+          "0": {
+            "id": "call_509daaaf3c77965a7dd05957",
+            "type": "function",
+            "function": {
+              "name": "lookup_status",
+              "arguments": "{\"project\":\"Atlas\"}"
+            }
+          }
+        },
+        "usage": {
+          "accept_rate": 0.96875,
+          "completion_tokens": 48,
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "prompt_tokens": 359,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 2245.7,
+            "decode_tokens_per_sec": 21.4,
+            "effective_prompt_tokens": 359,
+            "prefill_ms": 4306.5,
+            "prefilled_tokens": 359
+          },
+          "total_tokens": 407
+        },
+        "done": true,
+        "payload_events": 2,
+        "wall_seconds": 6.562342653982341
+      },
+      {
+        "model": "ds41-fast-2bit",
+        "phase": "tool_continuation",
+        "content": "Project **Atlas** is currently **ready**, with **3 open tasks**.",
+        "reasoning": "",
+        "tool_calls": {},
+        "usage": {
+          "accept_rate": 0.5,
+          "completion_tokens": 17,
+          "prompt_tokens": 351,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "spec_decode_ran": true,
+          "timings": {
+            "agent_turn_cache_hit": false,
+            "cache_hit": false,
+            "cached_prefix_tokens": 0,
+            "decode_ms": 1130.1,
+            "decode_tokens_per_sec": 15.0,
+            "effective_prompt_tokens": 351,
+            "prefill_ms": 4810.8,
+            "prefilled_tokens": 351
+          },
+          "total_tokens": 368
+        },
+        "done": true,
+        "payload_events": 9,
+        "wall_seconds": 5.95000935299322
+      }
+    ],
+    "completed": 1794618691.2769275
+  },
+  "discovery": {
+    "data": [
+      {
+        "context_length": 460800,
+        "created": 1700000000,
+        "id": "ds41",
+        "max_context_length": 460800,
+        "object": "model",
+        "owned_by": "luce"
+      },
+      {
+        "context_length": 460800,
+        "created": 1700000000,
+        "id": "ds41-fast-1bit",
+        "max_context_length": 460800,
+        "object": "model",
+        "owned_by": "luce"
+      },
+      {
+        "context_length": 460800,
+        "created": 1700000000,
+        "id": "ds41-fast-2bit",
+        "max_context_length": 460800,
+        "object": "model",
+        "owned_by": "luce"
+      }
+    ],
+    "object": "list"
+  },
+  "final_live_metrics": {
+    "backend": {
+      "baseline": {
+        "demand_loaded_bytes": 0,
+        "demand_loaded_groups": 0,
+        "demand_wait_count": 0,
+        "demand_wait_ns": 0,
+        "missing_groups": 0,
+        "ready": true,
+        "reason_code": 0,
+        "reclaimed_bytes": 0,
+        "reloaded_bytes": 0,
+        "total_groups": 7680
+      },
+      "cohort_mxfp8_hilo": {
+        "allocation_union_complete": false,
+        "effective_admission": false,
+        "model_quality": "native_baseline",
+        "payload_receipts": 122,
+        "policy": "native_only",
+        "roles": "q_b,output_b,shared_down,whole_engram",
+        "rows": 12
+      },
+      "expert_churn": {
+        "attempts": 0,
+        "demotions": 0,
+        "enabled": false,
+        "retirement_enqueued_bytes": 0,
+        "seed": 0,
+        "upgrade_requests": 0
+      },
+      "expert_quality": {
+        "current_candidate_nmse": 0.0,
+        "current_incumbent_nmse": 0.0,
+        "expert": 357,
+        "layer": 7,
+        "older_candidate_nmse": 0.0,
+        "older_incumbent_nmse": 0.0,
+        "outcome": "waiting_older_validation",
+        "scope": "local_weighted_ffn_only",
+        "sequence": 96
+      },
+      "fast_experts": {
+        "cached": 67,
+        "cached_bytes": 463241216,
+        "deferrals": 25,
+        "dropped": 0,
+        "evicted": 0,
+        "failures": 0,
+        "hints": 13799,
+        "prepared": 67,
+        "published": 67,
+        "queued": 0,
+        "ready": 0,
+        "scope": "sampled_fast1_demand"
+      },
+      "indexer": {
+        "process_direct_paged_launches": 2624
+      },
+      "maintenance": {
+        "foreground": 0,
+        "idle_cancelled": 2720,
+        "idle_dwell_resets": 176,
+        "idle_errors": 0,
+        "idle_evaluated": 96,
+        "poisoned": false,
+        "sample_duplicate_dropped": 0,
+        "sample_focus_dropped": 3643,
+        "sample_focus_replaced": 21,
+        "sample_records_processed": 618,
+        "sample_request_cap_dropped": 17,
+        "sample_request_transitions": 7,
+        "sample_train_request_transitions": 6,
+        "sample_validation_request_transitions": 1,
+        "sampler_failed": false,
+        "sampler_present": true,
+        "samples_dropped": 522,
+        "samples_offered": 618,
+        "severe_cancel": false,
+        "stopping": false
+      },
+      "memory": {
+        "available_bytes": 19700658176,
+        "blocks_admitted_maintenance": false,
+        "cgroup_headroom_bytes": 18446744073709551615,
+        "effective_headroom_bytes": 19700658176,
+        "full_avg10": 0.0,
+        "future_mtp_reserved_bytes": 0,
+        "host_reserved_bytes": 8589934592,
+        "maintenance_paused": false,
+        "optional_headroom_bytes": 0,
+        "pause_promotions": true,
+        "process_swap_bytes": 0,
+        "reason": "moderate",
+        "reclaim_bytes": 0,
+        "required_unallocated_bytes": 20059774976,
+        "reserve_only": true,
+        "sample_additional_reserve_bytes": 11469840384,
+        "sample_age_ms": 562,
+        "sample_valid": true,
+        "severe": false,
+        "some_avg10": 0.0,
+        "workspace_bound": true,
+        "workspace_capacity_bytes": 14163947520,
+        "workspace_physical_bytes": 2694107136,
+        "workspace_unallocated_bytes": 11469840384
+      },
+      "owner": {
+        "baseline_reclaim_grant": {
+          "optional_booked": 0,
+          "optional_physical": 0,
+          "reclaimed_before": 0,
+          "requested_bytes": 0,
+          "sequence": 0
+        },
+        "capacity_deferrals": 8,
+        "compact_published": 0,
+        "hot_bytes": 1422073856,
+        "hot_versions": 51,
+        "load_failures": 0,
+        "loaded_bytes": 1598054400,
+        "native_replacement": {
+          "cancellations": 0,
+          "demotions": 0,
+          "intents": 0,
+          "loads": 0,
+          "publications": 0,
+          "refunds": 0
+        },
+        "optional_physical_bytes": 1422073856,
+        "published": 85,
+        "reclaimed_bytes": 639221760,
+        "route_observations": {
+          "native": 59637,
+          "scope": "committed_journal_snapshot",
+          "total": 967429,
+          "window_native": 69,
+          "window_total": 1920
+        },
+        "steps": 5321
+      },
+      "owner_snapshot_valid": true,
+      "sequence_quality": {
+        "confirmed_updates": 0,
+        "enabled": false,
+        "pending_update_id": 0,
+        "reference_baseline_ready": true,
+        "retained_previous_bytes": 0,
+        "rolled_back_updates": 0,
+        "scope": "recorded_short_sequence_sentinel"
+      },
+      "vision": {
+        "enabled": true,
+        "idle_timeout_seconds": 60,
+        "loads": 0,
+        "on_demand": true,
+        "resident_weight_bytes": 0,
+        "retained_backend_workspace_bytes": 79691776,
+        "unloads": 0,
+        "workspace_reserved_bytes": 3221225472
+      }
+    },
+    "disk_prefix_cache": {
+      "backpressure_skips": 0,
+      "backpressure_waits": 0,
+      "enabled": true,
+      "load_deferred": 0,
+      "load_failures": 0,
+      "loads": 2,
+      "pending_bytes": 0,
+      "pending_files": 0,
+      "ttl_hours": 24.0,
+      "write_bytes": 383977266,
+      "write_cancelled": 0,
+      "write_failures": 0,
+      "writes": 14
+    },
+    "memory": {
+      "cache": {
+        "capacity_tokens": 460800,
+        "draft_feature_bytes": 0,
+        "host_state_bytes": 0,
+        "kv_bytes": 73400320,
+        "live_tokens": null,
+        "location": "device",
+        "other_bytes": 0,
+        "recurrent_bytes": 98304
+      },
+      "process": {
+        "peak_rss_bytes": 13349068800,
+        "rss_bytes": 12979294208
+      },
+      "reports_published": 25,
+      "snapshots": {
+        "count": 0,
+        "device_bytes": 0,
+        "host_bytes": 0,
+        "slots": []
+      }
+    },
+    "pending_jobs": false,
+    "readiness": {
+      "ready": true,
+      "state": "ready"
+    },
+    "server": {
+      "active_requests": 0,
+      "current": null,
+      "offloaded_kv_bytes": 0,
+      "parked_requests": 0,
+      "perf_history": [
+        {
+          "accept_rate": 0.9200000166893005,
+          "cache_hit": false,
+          "completion_tokens": 111,
+          "decode_tok_s": 20.331536518956945,
+          "pflash": false,
+          "prefill_tok_s": 280.17221553584204,
+          "prompt_tokens": 4069,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8433734774589539,
+          "cache_hit": false,
+          "completion_tokens": 113,
+          "decode_tok_s": 20.404463394749747,
+          "pflash": false,
+          "prefill_tok_s": 277.1978596036404,
+          "prompt_tokens": 4069,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8333333134651184,
+          "cache_hit": false,
+          "completion_tokens": 113,
+          "decode_tok_s": 19.94233030683899,
+          "pflash": false,
+          "prefill_tok_s": 277.14975496482475,
+          "prompt_tokens": 4069,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8125,
+          "cache_hit": true,
+          "completion_tokens": 22,
+          "decode_tok_s": 18.50365463243527,
+          "pflash": false,
+          "prefill_tok_s": 12.87382894514762,
+          "prompt_tokens": 4205,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8125,
+          "cache_hit": true,
+          "completion_tokens": 22,
+          "decode_tok_s": 19.15950832019763,
+          "pflash": false,
+          "prefill_tok_s": 12.84542832762093,
+          "prompt_tokens": 4207,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 1.0,
+          "cache_hit": true,
+          "completion_tokens": 22,
+          "decode_tok_s": 22.04136436726712,
+          "pflash": false,
+          "prefill_tok_s": 12.625071490741963,
+          "prompt_tokens": 4207,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8333333134651184,
+          "cache_hit": true,
+          "completion_tokens": 43,
+          "decode_tok_s": 6.481549559524503,
+          "pflash": false,
+          "prefill_tok_s": 3.7898117733347823,
+          "prompt_tokens": 4206,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8333333134651184,
+          "cache_hit": true,
+          "completion_tokens": 43,
+          "decode_tok_s": 6.471260609717551,
+          "pflash": false,
+          "prefill_tok_s": 19.846181481647253,
+          "prompt_tokens": 4204,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.8333333134651184,
+          "cache_hit": true,
+          "completion_tokens": 43,
+          "decode_tok_s": 6.467755098258269,
+          "pflash": false,
+          "prefill_tok_s": 20.123925213855706,
+          "prompt_tokens": 4206,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 2,
+          "decode_tok_s": 14.178439704536913,
+          "pflash": false,
+          "prefill_tok_s": 12.224062130102935,
+          "prompt_tokens": 15,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.5,
+          "cache_hit": false,
+          "completion_tokens": 66,
+          "decode_tok_s": 13.892317592973844,
+          "pflash": false,
+          "prefill_tok_s": 14.042430620846108,
+          "prompt_tokens": 63,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.96875,
+          "cache_hit": false,
+          "completion_tokens": 48,
+          "decode_tok_s": 20.531063064269805,
+          "pflash": false,
+          "prefill_tok_s": 82.763640705523,
+          "prompt_tokens": 359,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.5,
+          "cache_hit": false,
+          "completion_tokens": 17,
+          "decode_tok_s": 14.96632217438659,
+          "pflash": false,
+          "prefill_tok_s": 72.56578919161993,
+          "prompt_tokens": 351,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 2,
+          "decode_tok_s": 14.030469381075166,
+          "pflash": false,
+          "prefill_tok_s": 12.989602191484444,
+          "prompt_tokens": 15,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.75,
+          "cache_hit": false,
+          "completion_tokens": 62,
+          "decode_tok_s": 14.716476313496099,
+          "pflash": false,
+          "prefill_tok_s": 13.868722024302865,
+          "prompt_tokens": 63,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.96875,
+          "cache_hit": false,
+          "completion_tokens": 48,
+          "decode_tok_s": 21.451382253869596,
+          "pflash": false,
+          "prefill_tok_s": 81.3891572455154,
+          "prompt_tokens": 359,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.5,
+          "cache_hit": false,
+          "completion_tokens": 17,
+          "decode_tok_s": 15.091209682304239,
+          "pflash": false,
+          "prefill_tok_s": 71.3538158333627,
+          "prompt_tokens": 351,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.0,
+          "cache_hit": false,
+          "completion_tokens": 2,
+          "decode_tok_s": 14.664124533141933,
+          "pflash": false,
+          "prefill_tok_s": 13.11185549270915,
+          "prompt_tokens": 15,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.75,
+          "cache_hit": false,
+          "completion_tokens": 62,
+          "decode_tok_s": 14.869927720034687,
+          "pflash": false,
+          "prefill_tok_s": 13.909019204484178,
+          "prompt_tokens": 63,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.96875,
+          "cache_hit": false,
+          "completion_tokens": 48,
+          "decode_tok_s": 21.37439960630707,
+          "pflash": false,
+          "prefill_tok_s": 83.36167645813259,
+          "prompt_tokens": 359,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.5,
+          "cache_hit": false,
+          "completion_tokens": 17,
+          "decode_tok_s": 15.04350817952175,
+          "pflash": false,
+          "prefill_tok_s": 72.96075944802128,
+          "prompt_tokens": 351,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.9135802388191223,
+          "cache_hit": false,
+          "completion_tokens": 116,
+          "decode_tok_s": 20.538032856681934,
+          "pflash": false,
+          "prefill_tok_s": 271.18323332737685,
+          "prompt_tokens": 4072,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 1.0,
+          "cache_hit": true,
+          "completion_tokens": 22,
+          "decode_tok_s": 21.88702878769061,
+          "pflash": false,
+          "prefill_tok_s": 12.859603542280674,
+          "prompt_tokens": 4213,
+          "spec_decode": true
+        },
+        {
+          "accept_rate": 0.7272727489471436,
+          "cache_hit": true,
+          "completion_tokens": 42,
+          "decode_tok_s": 18.012599084836193,
+          "pflash": false,
+          "prefill_tok_s": 13.208718876882838,
+          "prompt_tokens": 4212,
+          "spec_decode": true
+        }
+      ],
+      "phase": "idle",
+      "total_requests": 24
+    }
+  }
+}

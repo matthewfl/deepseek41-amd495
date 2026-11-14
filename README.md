@@ -79,10 +79,10 @@ with explicit execution-path and prefill-latency regression gates. The
 expert copies during a continued coding session and fails on any expert disk wait;
 the qualified ten-minute run completed 914 demotions at 22.64–23.41 decode TPS.
 
-Full and compact request policies are being qualified in one shared server.
-See [fast serving profiles](docs/fast-serving.md) for `ds41-fast-1bit` and
-`ds41-fast-2bit`, their approximate expert formats, fallback behavior and current
-qualification limits.
+One server also exposes `ds41-fast-1bit` and `ds41-fast-2bit` with compact expert
+preferences and separate cache/evidence policies. [Usage](docs/fast-serving.md)
+and [qualification results](docs/fast-serving-results.md) explain their formats
+and limits. The current 4K tests show no material speedup over `ds41`.
 
 ## How it works
 

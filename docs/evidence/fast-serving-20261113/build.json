@@ -1,0 +1,8 @@
+{
+  "head": "4ec80e782bfdc8d804f466d385ba5fcf40483bc0",
+  "binary": "/home/llm-server/ds41-adaptive-runtime/build/server/ds41-server",
+  "sha256": "8595378253de9b4d9ba62991004339ed05730b4354ab1f07bd9b91668c720757",
+  "service": "ds41-server",
+  "pid": 1384874,
+  "qualification_session": 41679
+}
