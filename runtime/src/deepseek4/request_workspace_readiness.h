@@ -3,6 +3,24 @@
 #include "common/concurrency/seq_engine.h"
 
 namespace luce::common {
+// Collect execution and control candidates independently. Stopping at the first
+// fitting quantum hides blocked growth whenever fitting peers remain runnable.
+struct Ds41BulkWorkspaceSelection {
+    int ready_slot = -1;
+    int growth_slot = -1;
+    Ds41WorkspaceDemand growth;
+    void consider(int slot, const Ds41WorkspaceDemand &demand, bool ready) {
+        if (ready) {
+            if (ready_slot < 0) ready_slot = slot;
+        } else if (growth_slot < 0 || demand.history < growth.history) {
+            growth_slot = slot;
+            growth = demand;
+        }
+    }
+    bool service_growth(bool peers_ready, bool due) const {
+        return growth_slot >= 0 && (due || (ready_slot < 0 && !peers_ready));
+    }
+};
 // The outer plan remains the protocol contract. Only ready rows may mutate
 // KV, sampling state or graph owners; excluded rows receive deferred outputs.
 struct Ds41WorkspaceSelection {

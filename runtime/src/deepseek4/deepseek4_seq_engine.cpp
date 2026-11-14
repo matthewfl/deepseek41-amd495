@@ -1060,7 +1060,10 @@ void DeepSeek4SeqEngine::report_workspace_wait(StepResult &result) const {
 
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!adaptive_stager_)throw std::logic_error("adaptive bulk stager is not configured");
-    if(advance_adaptive_cohort())return;
+    if(adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active()) {
+        advance_adaptive_cohort();
+        return;
+    }
     PendingImage*pending=nullptr;
     if(adaptive_stager_slot_>=0)pending=pending_image(adaptive_stager_slot_);
     if(!pending){
@@ -1080,29 +1083,38 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             demand.include(uint32_t(endpoint_for(candidate)+1), bool(candidate.staged.images));
             return demand;
         };
-        PendingImage *blocked=nullptr;
-        // Round-robin among fitting quanta. An unfittable first candidate
-        // cannot prevent another request's canonical prefix from advancing.
-        for (int offset=1; offset<=slots_.slot_count() && !pending; ++offset) {
+        Ds41BulkWorkspaceSelection selected;
+        // Keep round-robin execution order, but inspect every candidate for
+        // control work even after finding a fitting quantum.
+        for (int offset=1; offset<=slots_.slot_count(); ++offset) {
             const int slot=(adaptive_prefill_last_slot_+offset)%slots_.slot_count();
-            for(auto &candidate:pending_images_) {
+            for(const auto &candidate:pending_images_) {
                 if(candidate.slot!=slot || !candidate.adaptive_bulk || !candidate.staged.error.empty() ||
                         candidate.staged.done>=candidate.staged.prefix)continue;
                 const auto demand=demand_for(candidate);
-                if(workspace_execution_ready(demand)) { pending=&candidate; break; }
-                if(!blocked || demand.history<demand_for(*blocked).history)blocked=&candidate;
+                selected.consider(slot,demand,workspace_execution_ready(demand));
             }
         }
-        if(!pending) {
-            // A due control turn may temporarily quiesce peers. Other turns
-            // preserve the committed workspace and keep those peers moving.
-            const bool peers_ready=decoding || gathered_work_ready_ || has_ready_decoder();
-            if(!blocked || (peers_ready && !workspace_growth_service_due_))return;
-            const auto demand=demand_for(*blocked);
-            if(prepare_step_workspace(demand,true,blocked->slot)!=WorkspaceReadiness::ready ||
-                    !workspace_execution_ready(demand))return;
-            pending=blocked;
+        // This branch owns no stager/cohort or retired payload. Give blocked
+        // growth its bounded control opportunity before starting another peer.
+        // Proof/capacity waits can still execute the committed fitting quantum;
+        // physical transitions must revalidate it after the control attempt.
+        const bool peers_ready=decoding || gathered_work_ready_ || has_ready_decoder();
+        if(selected.service_growth(peers_ready,workspace_growth_service_due_)) {
+            if(prepare_step_workspace(selected.growth,true,selected.growth_slot)==WorkspaceReadiness::ready &&
+                    workspace_execution_ready(selected.growth))
+                pending=pending_image(selected.growth_slot);
         }
+        if(!pending && selected.ready_slot>=0) {
+            auto *ready=pending_image(selected.ready_slot);
+            if(ready && workspace_execution_ready(demand_for(*ready))) {
+                // New cohort ownership follows the same control opportunity
+                // as a new serial quantum. Active cohorts drained above.
+                if(advance_adaptive_cohort())return;
+                pending=ready;
+            }
+        }
+        if(!pending)return;
         const int endpoint=endpoint_for(*pending);
         std::string error;
         const auto capture = paged_target_capture_plan();

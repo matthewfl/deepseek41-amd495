@@ -635,6 +635,47 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
     std::puts("PASS ready peers and bounded growth control beside blocked rows; committed profile resumes GPU work; capacity waits preserve KV and RNG");
 }
 
+void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
+        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
+    Domain domain(backend,adaptive,gpu,0,true,3,16);
+    Access::service_quantum(*domain.engine,64);
+    auto &long_request=domain.add(0,false,false,100,449);
+    int turns=0;
+    while(long_request.prompt_rows<256 || Access::bulk_round_live(*domain.engine)) {
+        domain.advance(false,false);
+        assert(++turns<200);
+    }
+    assert(long_request.prompt_rows==256);
+    auto &peer_a=domain.add(1,false,false,100,257);
+    auto &peer_b=domain.add(2,false,false,100,257);
+    Access::force_workspace_shortfall(backend,true,adaptive.provider,256);
+    const auto controls=Access::workspace_control_attempts(*domain.engine);
+    // A due opportunity must discover the blocked quantum even when a
+    // fitting bulk peer appears first in round-robin order.
+    Access::make_workspace_control_due(*domain.engine);
+    while(Access::workspace_control_attempts(*domain.engine)==controls) {
+        domain.advance(false,false);
+        assert(++turns<240);
+        assert(peer_a.prefilling && peer_b.prefilling);
+    }
+    assert(long_request.prompt_rows==256);
+    for(int i=0;i<20 && peer_a.prompt_rows+peer_b.prompt_rows==0;++i)
+        domain.advance(false,false);
+    assert(peer_a.prompt_rows+peer_b.prompt_rows>0);
+    assert(long_request.prompt_rows==256);
+    // Capacity waits preserve peers; publishing a sufficient committed
+    // profile then resumes the blocked request through the production path.
+    Access::publish_committed_workspace_history(backend,512);
+    for(int i=0;i<80 && long_request.prompt_rows==256;++i)
+        domain.advance(false,false);
+    assert(long_request.prompt_rows>256);
+    for(auto &request:domain.requests)if(request->active) {
+        domain.engine->retire(request->slot);request->active=false;
+    }
+    Access::clear_committed_workspace_history(backend);
+    std::puts("PASS blocked bulk growth receives due control beside fitting bulk peers; capacity waits retain peer progress and committed profile resumes long prompt");
+}
+
 void check_workspace_owner_cancellation(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
                                         ggml_backend_t gpu) {
     Domain domain(backend,adaptive,gpu,0,true,3,12);
@@ -1056,6 +1097,7 @@ int main() {
                 for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
                 check_request_workspace_isolation(backend,adaptive,gpu);
                 check_workspace_owner_cancellation(backend,adaptive,gpu);
+                check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu);
             }
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);

@@ -69,6 +69,27 @@ int main() {
         const auto again=select(false);
         assert(again.ready.decode[0].slot==1 && again.growth.history==150000);
     }
+    // A fitting candidate may precede a blocked quantum in round-robin
+    // order. Repeated fitting work must not hide the bounded control turn.
+    for (int blocked_slot : {0,2}) {
+        for (unsigned turn=0; turn<=8; ++turn) {
+            Ds41BulkWorkspaceSelection bulk;
+            for (int slot=0; slot<3; ++slot) {
+                Ds41WorkspaceDemand d;
+                d.include(slot==blocked_slot ? 2048 : 256,false);
+                bulk.consider(slot,d,slot!=blocked_slot);
+            }
+            assert(bulk.ready_slot==(blocked_slot==0 ? 1 : 0));
+            assert(bulk.growth_slot==blocked_slot && bulk.growth.history==2048);
+            assert(bulk.service_growth(false,turn==8)==(turn==8));
+            assert(bulk.service_growth(true,turn==8)==(turn==8));
+        }
+    }
+    Ds41BulkWorkspaceSelection only_blocked;
+    Ds41WorkspaceDemand blocked_demand; blocked_demand.include(2048,false);
+    only_blocked.consider(2,blocked_demand,false);
+    assert(only_blocked.service_growth(false,false));
+    assert(!only_blocked.service_growth(true,false));
     std::mt19937 rng(20261113);
     for (int i=0;i<10000;++i) {
         uint32_t maximum=128+rng()%460673;
