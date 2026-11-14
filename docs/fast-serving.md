@@ -40,7 +40,10 @@ Fast1 offers bounded samples of routed expert IDs to the background worker.
 It prepares IQ1 from authenticated native FP4 checkpoint sources using the
 existing quantizer, independently of full-model promotion and calibration
 journals. Missing IQ1 versions use resident IQ2 immediately. Source reads,
-encoding and payload destruction stay off the inference owner thread.
+encoding and payload destruction stay off the inference owner thread. The IQ1
+codec is initialized during model startup, before memory admission and HTTP
+readiness: its first lookup-table build holds GGML's global context lock and
+must not happen behind a live inference request.
 
 Linux pressure controls the shared optional cache. IQ1 preparation accounts for
 source, output and scratch. A cold optional native overlay can be retired to

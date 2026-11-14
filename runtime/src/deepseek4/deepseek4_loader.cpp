@@ -2847,6 +2847,11 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         const char * value=std::getenv(key);return value && std::strcmp(value,"1")==0;
     };
     if (adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN")) {
+        // IQ1's initial lookup-table construction holds GGML's process-global
+        // context initialization lock. Complete it before memory admission and
+        // HTTP readiness, so the first Fast1 request cannot stall other graphs.
+        ggml_quantize_init(GGML_TYPE_IQ1_S);
+        std::fprintf(stderr,"[ds41-fast] IQ1 codec ready before serving admission\n");
         // A requested startup draft competes with compact baseline coverage now,
         // before either is allocated. AR has no permanent unloaded MTP promise.
         uint64_t &mtp_reserve = startup_mtp_bytes;

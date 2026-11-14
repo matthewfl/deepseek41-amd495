@@ -65,8 +65,9 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
     };
     struct LoadFence {std::atomic<bool> &flag;~LoadFence(){flag.store(false);}} fence{fast_loading_};
     try {
-        // Warm process-global CPU lookup tables before claiming the physical
-        // load fence. Main inference/MTP admission never waits for codec setup.
+        // Production initializes the codec before HTTP readiness. Keep this
+        // idempotent call for standalone registry users and test fixtures.
+        // No physical load fence is held during first-time codec construction.
         const size_t minimum_peak=fast_preparation_bytes();
         if(hot_cap_.load()<minimum_peak)throw CapacityDeferred("IQ1 source and scratch cannot fit the current cap");
         ggml_quantize_init(GGML_TYPE_IQ1_S);
