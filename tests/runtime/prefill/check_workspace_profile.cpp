@@ -10,13 +10,13 @@ int main() {
     input.opaque_reserved = size_t(1) << 30;
     auto result = qualify_workspace_profile(input);
     assert(result.no_receipt_profile && result.coverage == 48);
-    input.vision_requested = true;
+    input.vision_owners_live = true;
     assert(!qualify_workspace_profile(input).coverage);
     input.admitted_vision_workspace = DS41_VISION_WORKSPACE_BYTES;
     assert(qualify_workspace_profile(input).coverage == 48);
     input.admitted_vision_workspace -= 1;
     assert(!qualify_workspace_profile(input).coverage);
-    input.vision_requested = false;
+    input.vision_owners_live = false;
     auto pool = PinnedOwnerPool::create();
     OptionalWorkspaceLoans sessions(pool, 1u << 20, 0, 1u << 20,
                                     OptionalWorkspaceLoans::Category::AdmittedPersistentSessions);

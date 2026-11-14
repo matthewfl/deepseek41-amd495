@@ -1385,6 +1385,27 @@ bool DeepSeek4Backend::cluster_agree_prefill_chunk() {
     return true;
 }
 
+bool DeepSeek4Backend::vision_owners_live() const noexcept {
+    return bool(vision_) || vision_load_inflight_ || vision_resident_bytes_.load()!=0;
+}
+void DeepSeek4Backend::populate_vision_workspace_profile(QualifiedWorkspaceProfileInput &input) const {
+    input.vision_owners_live=vision_owners_live();
+    input.admitted_vision_workspace=w_.admitted_vision_workspace_bytes;
+}
+void DeepSeek4Backend::update_workspace_qualification(MandatoryWorkspaceBank &bank,
+        const QualifiedWorkspaceProfile &profile) const {
+    constexpr uint32_t scoped=MandatoryWorkspaceBank::ReceiptLoans|MandatoryWorkspaceBank::OpaquePlatform;
+    const auto previous=bank.snapshot().coverage;
+    const auto next=(previous&~scoped)|(previous&profile.coverage&scoped);
+    if(previous!=next)
+        std::fprintf(stderr,"[ds41-workspace-coverage] previous=%u next=%u qualified=%u reason=%s "
+            "vision_live=%d vision_loading=%d vision_resident=%llu vision_allowance=%llu\n",
+            previous,next,profile.coverage,profile.reason,int(vision_owners_live()),int(vision_load_inflight_),
+            (unsigned long long)vision_resident_bytes_.load(),
+            (unsigned long long)w_.admitted_vision_workspace_bytes);
+    bank.set_coverage(next);
+}
+
 QualifiedWorkspaceProfile DeepSeek4Backend::qualified_workspace_profile()const {
     static_assert(MandatoryWorkspaceBank::ReceiptLoans==16u&&MandatoryWorkspaceBank::OpaquePlatform==32u,"profile coverage ABI");
     if(!mandatory_workspace_provider_||!w_.adaptive_runtime)return {};
@@ -1395,8 +1416,7 @@ QualifiedWorkspaceProfile DeepSeek4Backend::qualified_workspace_profile()const {
     input.monolithic_local=!moe_hybrid_&&!expert_backend_&&!cluster_&&!cfg_.cluster.enabled()&&
         (cfg_.mmproj_path.empty() || lazy_vision_) && !vision_backend_ &&
         (cfg_.mmproj_gpu < 0 || cfg_.mmproj_gpu == cfg_.device.gpu);
-    input.vision_requested = !cfg_.mmproj_path.empty() || image_capable_;
-    input.admitted_vision_workspace = w_.admitted_vision_workspace_bytes;
+    populate_vision_workspace_profile(input);
     input.mtp_requested=spec_requested_;
     input.admitted_paged_mtp_workspace=cfg_.paged_attention ? w_.admitted_paged_mtp_workspace : 0;
     input.mtp_live=spec_enabled_||bool(spec_drafter_)||spec_backend_||spec_drafter_parked_||draft_swap_.host;
@@ -1414,12 +1434,9 @@ uint32_t DeepSeek4Backend::qualified_workspace_profile_bits() const {
 std::shared_ptr<MandatoryWorkspaceBank> DeepSeek4Backend::mandatory_workspace_bank() const {
     if(!mandatory_workspace_provider_)return {};
     auto bank=mandatory_workspace_provider_->bank();
-    const uint32_t scoped=qualified_workspace_profile_bits();
-    // Do not silently retain these qualifications after a control-state
-    // change. Engine owns setting audited Stager/Decode bits separately.
-    const uint32_t profile_bits=MandatoryWorkspaceBank::ReceiptLoans|MandatoryWorkspaceBank::OpaquePlatform;
-    const uint32_t coverage=bank->snapshot().coverage;
-    bank->set_coverage((coverage&~profile_bits)|(coverage&scoped&profile_bits));
+    // Scoped bits can only be removed here; the executor must explicitly
+    // re-audit a profile before restoring them. Log the first failed reason.
+    update_workspace_qualification(*bank,qualified_workspace_profile());
     return bank;
 }
 
@@ -1603,7 +1620,7 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::workspace_profile_
         OperatingWorkspaceProfile profile,bool images) const {
     // A dormant encoder owns no bank tickets. Its next image must explicitly
     // readmit the complete encoder profile before any allocation can occur.
-    if(!images && !vision_resident_bytes_.load() && profile.execution.vision_workspace_bytes) {
+    if(!images && !vision_owners_live() && profile.execution.vision_workspace_bytes) {
         const auto bytes=profile.execution.vision_workspace_bytes;
         if(bytes>profile.capacity || bytes>profile.execution.execution_floor)
             throw std::logic_error("invalid phase vision workspace proof");
@@ -1790,7 +1807,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         workspace_growth_active_=false;
         workspace_growth_row_ceiling_=0;workspace_growth_history_ceiling_=0;
     }
-    const bool phase_rebalance_needed=!image_block && !vision_resident_bytes_.load() &&
+    const bool phase_rebalance_needed=!image_block && !vision_owners_live() &&
         w_.admitted_vision_workspace_bytes>0;
     const int preferred_rows = ds41_workspace_preferred_rows(warm_workspace_rows_,
         w_.admitted_prefill_max_rows, cfg_.chunk, true, image_block);
@@ -1950,7 +1967,7 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     }
     if (w_.admitted_history_ceiling == warm_workspace_history_ &&
             w_.admitted_prefill_max_rows == rows &&
-            (vision_resident_bytes_.load() || !w_.admitted_vision_workspace_bytes)) return false;
+            (vision_owners_live() || !w_.admitted_vision_workspace_bytes)) return false;
     auto profile = workspace_profile_for_phase(size_operating_workspace(warm_workspace_history_, rows),false);
     auto bank = mandatory_workspace_bank();
     ggml_backend_synchronize(backend_);
@@ -2583,12 +2600,23 @@ bool DeepSeek4Backend::init_single_gpu_vision() {
 // Called only by the serialized inference owner. Encoded rows are request-owned,
 // so residency is needed during encoding, not for the lifetime of image KV.
 bool DeepSeek4Backend::ensure_vision_loaded(std::string & error) {
+    // A bound adaptive encoder allocates through the mandatory bank. External
+    // reservation cannot substitute for an absent image-phase bank proof.
+    if(mandatory_workspace_bound_ &&
+            (cfg_.mmproj_gpu<0 || cfg_.mmproj_gpu==cfg_.device.gpu) &&
+            w_.admitted_vision_workspace_bytes<DS41_VISION_WORKSPACE_BYTES) {
+        error="vision encoder requires a complete admitted image workspace before loading";
+        return false;
+    }
     if (vision_) {
         vision_last_used_ = std::chrono::steady_clock::now();
         return true;
     }
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     auto registry = w_.adaptive_runtime;
+    struct LoadingScope {bool &flag;~LoadingScope(){flag=false;}};
+    vision_load_inflight_=true;
+    LoadingScope loading{vision_load_inflight_};
     bool transition = false;
     try {
         cancel_sequence_quality(); // Owner-held private leases cannot drain themselves.

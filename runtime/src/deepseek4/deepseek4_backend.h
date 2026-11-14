@@ -199,6 +199,9 @@ private:
     bool mandatory_no_receipt_profile_ = false;
     bool mandatory_profile_gfx1151_ = false;
     QualifiedWorkspaceProfile qualified_workspace_profile() const;
+    bool vision_owners_live() const noexcept;
+    void populate_vision_workspace_profile(QualifiedWorkspaceProfileInput &) const;
+    void update_workspace_qualification(MandatoryWorkspaceBank &, const QualifiedWorkspaceProfile &) const;
     uint32_t qualified_workspace_profile_bits() const;
     bool readmit_materialized_workspace();
     bool configure_mandatory_workspace();
@@ -277,6 +280,7 @@ private:
     bool                   cache_has_images_ = false;
     std::unique_ptr<vision::VisionRuntime> vision_;
     bool lazy_vision_ = false;
+    bool vision_load_inflight_ = false; // Serialized encoder owner; cleared on every load outcome.
     std::chrono::steady_clock::time_point vision_last_used_{};
     std::atomic<uint64_t> vision_backend_workspace_bytes_{0};
     std::atomic<uint64_t> vision_loads_{0}, vision_unloads_{0}, vision_resident_bytes_{0};

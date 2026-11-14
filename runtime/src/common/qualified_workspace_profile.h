@@ -8,7 +8,8 @@ namespace luce::common {
 // Permanent separately admitted session/MTP weights are not workspace receipts.
 struct QualifiedWorkspaceProfileInput {
     bool native_hip_bound = false, adaptive_ds41 = false, monolithic_local = false;
-    bool vision_requested = false;
+    // Encoder allocations or an in-flight load, never model capability alone.
+    bool vision_owners_live = false;
     size_t admitted_vision_workspace = 0;
     bool mtp_requested = false, mtp_live = false, pflash_live = false;
     size_t admitted_paged_mtp_workspace = 0;
@@ -24,7 +25,7 @@ inline QualifiedWorkspaceProfile
 qualify_workspace_profile(const QualifiedWorkspaceProfileInput &i) noexcept {
     if (!i.native_hip_bound || !i.adaptive_ds41 || !i.monolithic_local)
         return {0, "requires bound native HIP adaptive DS4.1 monolithic local model", false};
-    if (i.vision_requested && i.admitted_vision_workspace < DS41_VISION_WORKSPACE_BYTES)
+    if (i.vision_owners_live && i.admitted_vision_workspace < DS41_VISION_WORKSPACE_BYTES)
         return {0, "image owners require a complete admitted encoder workspace", false};
     if (i.pflash_live)
         return {0, "PFlash scratch transfer is not qualified", false};

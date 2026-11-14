@@ -15,6 +15,52 @@ struct PagedEngineFixtureAccess {
         p.execution.complete=true;p.execution.execution_floor=capacity;
         p.execution.vision_workspace_bytes=vision;return p;
     }
+    static void check_phase_qualification() {
+        constexpr uint64_t GiB=uint64_t(1)<<30;
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;config.mmproj_path="configured-vision-artifact";
+        Backend b(config);b.image_capable_=true;
+        using Bank=luce::common::MandatoryWorkspaceBank;
+        auto pool=luce::common::PinnedOwnerPool::create(1u<<20);
+        auto bank=Bank::create_pinned(pool,4*GiB);bank->set_coverage(Bank::Required);
+        // Seed unrelated hardware/model facts explicitly: this is an owner-
+        // lifecycle test, not a claim of full platform qualification without
+        // a GPU, Engram tables or the native expert registry. Vision facts and
+        // coverage publication come from the real production backend methods.
+        luce::common::QualifiedWorkspaceProfileInput facts;
+        facts.native_hip_bound=facts.adaptive_ds41=facts.monolithic_local=true;
+        facts.opaque_reserved=GiB;
+        for(uint32_t history:{8192u,16384u,32768u}) {
+            b.w_.admitted_history_ceiling=history;
+            b.w_.admitted_vision_workspace_bytes=history==8192?3*GiB:0;
+            b.populate_vision_workspace_profile(facts);
+            assert(!facts.vision_owners_live);
+            const auto qualified=luce::common::qualify_workspace_profile(facts);
+            assert(qualified.coverage==48);
+            b.update_workspace_qualification(*bank,qualified);
+            assert(bank->snapshot().coverage==Bank::Required);
+        }
+        // Actual resident and in-flight encoder owners still require their
+        // complete image-phase allowance; capability alone never requires it.
+        b.vision_resident_bytes_=1;b.populate_vision_workspace_profile(facts);
+        assert(facts.vision_owners_live);
+        b.update_workspace_qualification(*bank,luce::common::qualify_workspace_profile(facts));
+        assert(bank->snapshot().coverage==(Bank::Required&~48u));
+        b.vision_resident_bytes_=0;b.vision_load_inflight_=true;
+        b.populate_vision_workspace_profile(facts);
+        assert(!luce::common::qualify_workspace_profile(facts).coverage);
+        b.w_.admitted_vision_workspace_bytes=3*GiB;b.populate_vision_workspace_profile(facts);
+        assert(luce::common::qualify_workspace_profile(facts).coverage==48);
+        bank->set_coverage(Bank::Required); // Explicit independent executor re-audit.
+        b.update_workspace_qualification(*bank,luce::common::qualify_workspace_profile(facts));
+        assert(bank->snapshot().coverage==Bank::Required);
+        b.vision_load_inflight_=false;b.w_.admitted_vision_workspace_bytes=0;
+        b.mandatory_workspace_bound_=true;
+        std::string error;
+        assert(!b.ensure_vision_loaded(error));
+        assert(error.find("complete admitted image workspace")!=std::string::npos);
+        assert(!b.vision_load_inflight_ && !b.vision_ && b.vision_loads_==0);
+        b.mandatory_workspace_bound_=false;
+    }
     static void check() {
         constexpr uint64_t GiB=uint64_t(1)<<30;
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;
@@ -146,5 +192,6 @@ struct PagedEngineFixtureAccess {
 }
 int main() {
     ds41_fixture::PagedEngineFixtureAccess::check();
+    ds41_fixture::PagedEngineFixtureAccess::check_phase_qualification();
     std::cout<<"PASS asynchronous proof mailbox, cached covering profiles, phase vision and failed proof lifecycle\n";
 }
