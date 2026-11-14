@@ -689,7 +689,11 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
         domain.advance(false,false);
         assert(++turns<240);
         assert(peer_a.prefilling && peer_b.prefilling);
+        // Prefilling also covers the final gathered token: checking that flag
+        // alone lets the old scheduler serve every fitting bulk quantum first.
+        assert(peer_a.prompt_rows<256 && peer_b.prompt_rows<256);
     }
+    assert(Access::workspace_growth_owner(*domain.engine)==long_request.slot);
     assert(long_request.prompt_rows==256);
     for(int i=0;i<20 && peer_a.prompt_rows+peer_b.prompt_rows==0;++i)
         domain.advance(false,false);
