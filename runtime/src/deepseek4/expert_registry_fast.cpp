@@ -218,6 +218,23 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
     const size_t priority_bytes=pending_reserved_+compact_capacity_.bytes;
     const size_t priority_need=priority_bytes>room?priority_bytes-room:size_t(0);
     const bool priority=!fast_work_allowed_locked() || reclaim || priority_need || pressure_.severe;
+    // READY payloads already own physical bytes. Publish before considering
+    // more preparation credit, or those bytes look like pending retirement
+    // and capacity retries can permanently prevent their publication.
+    if(!priority) {
+        for(int published=0;published<2 && !fast_ready_.empty();++published) {
+            auto &ready=fast_ready_.front();
+            if(!publish_fast_version(ready.key,ready.version))break;
+            fast_outstanding_.erase(ready.key);fast_ready_.pop_front();
+        }
+    }
+    // A worker retry may be delayed while retirement credit already arrived.
+    // Recompute the live deficit so repeated owner ticks cannot keep evicting
+    // overlays against the original, now-stale capacity request.
+    if(!priority && fast_capacity_need_) {
+        const auto peak=fast_preparation_bytes();
+        fast_capacity_need_=peak>room?peak-room:0;
+    }
     const size_t fast_need=fast_capacity_need_;
     size_t wanted=std::max({reclaim,priority_need,fast_need});
     if(pressure_.severe)wanted=SIZE_MAX;
@@ -233,8 +250,8 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
         fast_requests_.clear();
       }
         // New compact demand should grow its working set rather than churn
-        // its sole prepared expert while stale native overlays occupy room. Retire one cold overlay at a time, keeping resident
-        // IQ2 available. Wait for leases/retirement before selecting another.
+        // its sole prepared expert while stale native overlays occupy room.
+        // Retire one cold overlay at a time, keeping resident IQ2 available. Wait for leases/retirement before selecting another.
         const size_t physical=budget_.stats()[0];
         if(!priority && fast_need) {
             if(!pending_demotions_.empty() || !outstanding_.empty() || pending_reserved_ ||
@@ -268,11 +285,6 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
         // retirement alone does not mean physical payload credit was refunded.
         if(priority)fast_capacity_need_=0;
         wake_.notify_one();return retired;
-    }
-    for(int published=0;published<2 && !fast_ready_.empty();++published) {
-        auto &ready=fast_ready_.front();
-        if(!publish_fast_version(ready.key,ready.version))break;
-        fast_outstanding_.erase(ready.key);fast_ready_.pop_front();
     }
     wake_.notify_one();
     return retired;

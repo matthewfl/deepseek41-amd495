@@ -178,17 +178,22 @@ int main() {
             assert(registry.candidate_budget().physical_bytes()<=footprint);
             assert(codec(2,0)==16 && codec(2,1)==16);return codec(1,1)==1;});
         assert(codec(0,0)==16 && codec(0,1)==16);
+        assert(codec(0,2)==4 && codec(0,3)==4); // no extra victims after refund
         assert(registry.stats().published==published && registry.stats().loaded_bytes==loaded);
         assert(registry.fast_stats().published==1 && registry.fast_stats().failures==0);
-        for(int expert:{0,2}) {
-            assert(registry.request_fast_expert(0,expert));
-            await([&]{
-                sample=luce::common::LinuxPressureProbe{}.sample();
-                registry.notify_pressure(reserve_only,&sample);tick();
-                assert(registry.candidate_budget().physical_bytes()<=footprint);
-                return codec(1,expert)==1;
-            });
-        }
+        const auto deferred_before=registry.fast_stats().deferrals;
+        assert(registry.request_fast_expert(0,0));
+        assert(registry.request_fast_expert(0,2));
+        // Do not tick the owner until one READY payload and a later capacity
+        // retry coexist. Publication must break this dependency cycle.
+        await([&]{return registry.fast_stats().ready &&
+            registry.fast_stats().deferrals>deferred_before;});
+        await([&]{
+            sample=luce::common::LinuxPressureProbe{}.sample();
+            registry.notify_pressure(reserve_only,&sample);tick();
+            assert(registry.candidate_budget().physical_bytes()<=footprint);
+            return codec(1,0)==1 && codec(1,2)==1;
+        });
         assert(registry.fast_stats().cached==3 && registry.fast_stats().evicted==0);
         assert(codec(1,0)==1 && codec(1,1)==1 && codec(1,2)==1);
         registry.shutdown_maintenance();

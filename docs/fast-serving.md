@@ -98,7 +98,12 @@ No growth beyond that footprint is permitted during reserve-only replacement; ac
 pressure still cancels work. A follow-up cache regression retains three IQ1
 experts together rather than repeatedly evicting the sole prepared version
 while cold optional native overlays remain. It checks the physical ceiling
-throughout replacement. The earlier fallback-only runs are not IQ1 measurements.
+throughout replacement. Queued-request tests additionally force a READY version
+and a subsequent preparation deficit to coexist. Ready publication precedes new
+capacity work, and each owner tick recomputes the deficit from actual physical
+credit. This prevents publication starvation and unnecessary native eviction.
+The worker and native profile engine regressions pass together in 11.49 seconds.
+The earlier fallback-only runs are not IQ1 measurements.
 
 [Implementation history](research/fast-serving-implementation-history.md)
 records intermediate checkpoints and detailed test receipts.
