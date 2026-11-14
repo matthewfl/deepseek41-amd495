@@ -80,6 +80,13 @@ the head of the line. The reader and its staging snapshot remain attached to
 their original request until admission, cancellation or shutdown; trying another
 request must not cancel or replace those owners.
 
+Queued requests keep a stable admission identity across retries. A successful
+admission transfers ownership to the slot and its generation; withdrawal,
+cancellation, rerouting or shutdown explicitly cancels any pre-slot transaction.
+The identity counter advances when a request first attempts admission, rather
+than only when admission succeeds. Otherwise two interleaved requests can alias
+one resource owner, and retrying can silently change that owner.
+
 The scheduler receives a distinct wait reason only when no selected work can
 execute. It backs off according to the resource involved and remains responsive
 to new work and shutdown. Diagnostics name the reason, required history and
@@ -123,6 +130,8 @@ Small deterministic tests must exercise the production readiness decisions:
   phase-specific profile; no precision reduction or arbitrary guard reduction.
 * Image readiness after text releases its dormant encoder reservation.
 * Cancellation and teardown during sizing; no stale results or leaked owners.
+* Stable identities for interleaved busy admissions, and explicit withdrawal of
+  pending ownership without cancelling an independent admitted request.
 * Prefill progress and fairness accounting when work is deferred.
 * Disk prefix branching, restart, eviction, corrupt/missing blocks, interrupted
   writes and orphan collection; restoring a child after deleting its ancestor.
