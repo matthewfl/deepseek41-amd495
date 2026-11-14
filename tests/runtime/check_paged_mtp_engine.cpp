@@ -636,7 +636,8 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
 }
 
 void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
-        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu, bool cohort_probe = false) {
+        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu, bool cohort_probe = false,
+        bool failure_probe = false) {
     Domain domain(backend,adaptive,gpu,0,true,3,16);
     Access::service_quantum(*domain.engine,64);
     auto &long_request=domain.add(0,false,false,100,449);
@@ -656,11 +657,33 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
     auto control_bank=MandatoryWorkspaceBank::create_pinned(metadata,size_t(2)<<20);
     auto control_provider=std::make_shared<MandatoryWorkspaceCudaProvider>(
         control_bank,size_t(1)<<20,metadata);
-    Access::force_workspace_shortfall(backend,true,control_provider,256);
+    Access::force_workspace_shortfall(backend,true,failure_probe ? adaptive.provider : control_provider,256);
     const auto controls=Access::workspace_control_attempts(*domain.engine);
     // A due opportunity must discover the blocked quantum even when a
     // fitting bulk peer appears first in round-robin order.
     Access::make_workspace_control_due(*domain.engine);
+    if(failure_probe) {
+        // Deliberately use the same bank: this tiny target cannot retain the
+        // full-model scoped receipt after control qualification. The ordinary
+        // mandatory guard therefore fails fitting bulk admission in this turn.
+        SeqEngine::StepPlan plan;
+        for(auto &request:domain.requests)plan.prefills.push_back({request->slot,1});
+        assert(domain.engine->reserve_decode(plan));
+        const auto result=domain.engine->step(plan);
+        assert(result.ok());
+        assert(Access::workspace_control_attempts(*domain.engine)>controls);
+        assert(std::any_of(result.prefills.begin(),result.prefills.end(),[](const auto &output) {
+            return output.status==SeqEngine::PrefillOutput::Status::failed && output.tokens_advanced==0;
+        }));
+        assert(result.resource_wait==SeqEngine::ResourceWait::none);
+        assert(validate_step_result(plan,result,domain.stream_count).empty());
+        for(auto &request:domain.requests)if(request->active) {
+            domain.engine->retire(request->slot);request->active=false;
+        }
+        Access::force_workspace_shortfall(backend,false);
+        std::puts("PASS fitting bulk admission failure after growth wait emits a consumable failure without resource wait");
+        return;
+    }
     if(cohort_probe) {
         auto &weights=Access::weights(backend);
         weights.admitted_prefill_cohort_members=4;
@@ -1142,6 +1165,7 @@ int main() {
                 check_workspace_owner_cancellation(backend,adaptive,gpu);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu,true);
+                check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu,false,true);
             }
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
