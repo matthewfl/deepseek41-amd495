@@ -3,8 +3,8 @@
 // iteration-level loop over a backend's SeqEngine decode slots.
 //
 // Split from http_server.cpp: this TU owns non-blocking admission (one
-// prefill chunk per engine step, fused with the live decode batch), FIFO
-// pool-full deferrals, per-slot streaming through ClientSendBuffer, and
+// prefill chunk per engine step, fused with the live decode batch), fair
+// resource-specific admission retries, per-slot streaming through ClientSendBuffer, and
 // retirement. SSE emission, terminal errors, and HTTP response
 // formatting are shared with the classic worker so both paths emit
 // matching wire formats.
@@ -28,6 +28,7 @@
 #include <mutex>
 #include <optional>
 #include <thread>
+#include <unordered_map>
 
 namespace luce::common {
 
@@ -79,12 +80,12 @@ struct SchedSlot {
 
 // Outcome of one admission attempt. The three cases differ in who owns the
 // job afterwards: Admitted hands it to a slot, Deferred hands it back to the
-// caller to retry at the head of the line, Retired means the job is already
+// caller for a fair retry, Retired means the job is already
 // answered and holds nothing.
 enum class AdmissionDisposition {
     Admitted,  // job owns an engine slot and its first token is on the wire
-    Deferred,  // engine had no room; caller keeps the job and retries it first
-    Loading,   // its disk snapshot is being read; retried first, without backoff
+    Deferred,  // engine had no room; caller keeps the job for a fair retry
+    Loading,   // its disk snapshot is being read; retried while independent work proceeds
     Retired,   // job finished or failed during admission; no slot was taken
 };
 
@@ -121,6 +122,18 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     }
     std::vector<SchedSlot> slots((size_t)n_slots);
     uint64_t next_request_id = 1;
+    // Identity belongs to the queued request, not to an admission attempt.
+    // Busy jobs can be interleaved with successful independent admissions.
+    std::unordered_map<ServerJob *, uint64_t> pending_admission_ids;
+    auto cancel_pending_admission = [&](ServerJob *job) {
+        auto it = pending_admission_ids.find(job);
+        if (it == pending_admission_ids.end()) return;
+        const uint64_t id = it->second;
+        pending_admission_ids.erase(it);
+        run_worker_task("cancel pending admission", [&] {
+            engine.cancel_pending_admission(id);
+        });
+    };
     uint64_t next_admission_order = 0;
     // Blocked admissions keep their place among other retries, but cannot
     // prevent unrelated requests from using available execution resources.
@@ -234,7 +247,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         broadcast_status();
     };
 
-    auto finish_job = [this](ServerJob * job) {
+    auto finish_job = [&](ServerJob * job) {
+        cancel_pending_admission(job);
         stop_job_stream(job);
         {
             std::lock_guard<std::mutex> lk(job->mu);
@@ -815,14 +829,21 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         // advances one chunk per engine step alongside live decode.
         const PrefixStorePlan requested_plan = prefix_plan;
         SeqEngine::AdmitResult ar;
+        auto identity = pending_admission_ids.find(job);
+        if (identity == pending_admission_ids.end())
+            identity = pending_admission_ids.emplace(job, next_request_id++).first;
+        const uint64_t request_id = identity->second;
         if (!run_worker_task("sequence admission", [&] {
-            ar = engine.admit_request(next_request_id,req.prompt_tokens,req.sampler,
+            ar = engine.admit_request(request_id,req.prompt_tokens,req.sampler,
                 req.serving_profile,req.images,prefix_supported ? &requested_plan : nullptr);
             })) {
             prepared_capture.cancel();
             fail_job_exception(job);
             return AdmissionDisposition::Retired;
         }
+
+        if (ar.status == SeqEngine::AdmitResult::Status::admitted)
+            pending_admission_ids.erase(job); // slot retirement owns it now
 
         std::string prefix_protocol_error;
         const PrefixStoreAdmission & prefix = ar.prefix_store;
@@ -952,7 +973,6 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             finish_job(job);
             return AdmissionDisposition::Retired;
         }
-        next_request_id++;
         if (prefix.restored.valid() && restore_policy_slot >= 0) {
             prefix_cache_.record_inline_hit(
                 restore_policy_slot, prefix.restored.tokens,
@@ -1230,6 +1250,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 continue;
             }
             if (pflash_wants(job)) {
+                cancel_pending_admission(job);
                 if (job->parallel_started_at ==
                         std::chrono::steady_clock::time_point{}) {
                     job->parallel_started_at = std::chrono::steady_clock::now();

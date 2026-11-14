@@ -255,6 +255,11 @@ public:
         return admit(request_id,prompt,sampler);
     }
 
+    // Withdraw a queued request that has not acquired a slot. Engines with
+    // pre-slot resource transactions release only this request's ownership.
+    // Successful admission transfers that ownership to ordinary slot retirement.
+    virtual void cancel_pending_admission(uint64_t) {}
+
     // Optional completion checkpoints. The engine validates delivered IDs
     // against its consumed history; an emitted pending token is not consumed.
     virtual int completion_prefix_tokens(int, const std::vector<int32_t> &) const { return 0; }
