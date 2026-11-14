@@ -74,6 +74,23 @@ struct PagedEngineFixtureAccess {
             b.operating_profiles_.clear();
         }
     }
+    // Publish a completed metadata proof without changing the live bank.
+    // The production owner must still run and commit the control transition.
+    static void publish_fitting_workspace_profiles(luce::common::DeepSeek4Backend &b,
+                                                   uint32_t admitted_history) {
+        assert(!b.workspace_growth_active_ && b.mandatory_workspace_provider_);
+        b.w_.admitted_history_ceiling=admitted_history;
+        b.warm_workspace_history_=admitted_history;
+        const auto capacity=b.mandatory_workspace_provider_->bank()->snapshot().capacity;
+        for(auto &profile:b.operating_profiles_) {
+            profile.capacity=capacity;
+            profile.execution.execution_floor=b.w_.admitted_execution_floor;
+            profile.execution.vision_workspace_bytes=b.w_.admitted_vision_workspace_bytes;
+        }
+    }
+    static uint32_t workspace_history(const luce::common::DeepSeek4Backend &b) {
+        return b.w_.admitted_history_ceiling;
+    }
     static bool phase_prefill_live(const luce::common::DeepSeek4SeqEngine &engine) {
         return engine.phase_prefill_active_;
     }

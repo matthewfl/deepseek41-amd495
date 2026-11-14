@@ -730,7 +730,8 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images_profile(uint64_t request
         if (!workspace_execution_ready(encoder)) {
             // Encoding materializes vision owners before the bulk stager.
             // Give existing fitting decoders their committed workspace first.
-            if (has_ready_decoder() || prepare_step_workspace(encoder) != WorkspaceReadiness::ready) {
+            if (!workspace_control_boundary() || has_ready_decoder() ||
+                    prepare_step_workspace(encoder) != WorkspaceReadiness::ready) {
                 refused.status = AdmitResult::Status::busy;
                 return refused;
             }
@@ -958,8 +959,16 @@ bool DeepSeek4SeqEngine::has_ready_decoder() const {
     return false;
 }
 
+bool DeepSeek4SeqEngine::workspace_control_boundary() const {
+    return !adaptive_stager_ || (adaptive_stager_slot_<0 &&
+        !adaptive_stager_->waiting_for_retired_payloads() &&
+        (!adaptive_prefill_cohort_ || !adaptive_prefill_cohort_->active()));
+}
+
 WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand,
                                                               bool recover_rows) {
+    workspace_service_turns_ = 0;
+    workspace_growth_service_due_ = false;
     const auto readiness = b_.ensure_workspace_history(demand.history,demand.images,recover_rows);
     workspace_wait_ = readiness;
     workspace_wait_history_ = demand.history;
@@ -1016,9 +1025,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             }
         }
         if(!pending) {
-            // A physical growth transition retires gathered graph owners.
-            // Keep serving fitting decoders before acquiring that transition.
-            if(!blocked || decoding || gathered_work_ready_ || has_ready_decoder())return;
+            // A due control turn may temporarily quiesce peers. Other turns
+            // preserve the committed workspace and keep those peers moving.
+            const bool peers_ready=decoding || gathered_work_ready_ || has_ready_decoder();
+            if(!blocked || (peers_ready && !workspace_growth_service_due_))return;
             const auto demand=demand_for(*blocked);
             if(prepare_step_workspace(demand,true)!=WorkspaceReadiness::ready ||
                     !workspace_execution_ready(demand))return;
@@ -1234,6 +1244,13 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         for (auto &output : result.prefills)
             output.tokens_advanced += staged_advanced[size_t(output.slot)];
         result.prefill_service_us = prefill_service_us_;
+        const bool executed = prefill_service_us_ ||
+            std::any_of(result.decode.begin(),result.decode.end(),[](const auto &out) { return !out.deferred && !out.failed; }) ||
+            std::any_of(result.prefills.begin(),result.prefills.end(),[](const auto &out) { return out.tokens_advanced>0; });
+        if (executed) {
+            workspace_service_turns_ = std::min(8u,workspace_service_turns_+1);
+            if (workspace_service_turns_ >= 8) workspace_growth_service_due_ = true;
+        }
         return std::move(result);
     };
 
@@ -1286,9 +1303,13 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
                 [&](const Ds41WorkspaceDemand &demand) { return workspace_execution_ready(demand); });
         };
         auto selected = select();
-        // Do not retire a fitting cohort's graph owners to grow a different
-        // request. Drain ready work before beginning a physical transition.
-        if (selected.ready.decode.empty() && selected.ready.prefills.empty() && selected.needs_growth) {
+        // Most turns serve fitting rows. A bounded control turn also services
+        // blocked growth, so a long generation cannot starve another request.
+        // Reselect after admission: physical transitions exclude all execution;
+        // metadata sizing and capacity waits retain the committed profile.
+        if (selected.needs_growth && workspace_control_boundary() &&
+                (workspace_growth_service_due_ ||
+                 (selected.ready.decode.empty() && selected.ready.prefills.empty()))) {
             prepare_step_workspace(selected.growth);
             report_workspace_wait(result);
             selected = select();
@@ -1303,7 +1324,21 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         }
         plan = std::move(selected.ready);
         remaining_inputs = plan.decode;
-        if (plan.decode.empty() && plan.prefills.empty()) return finish();
+        if (plan.decode.empty() && plan.prefills.empty()) {
+            const bool active_background=adaptive_stager_slot_>=0 ||
+                (adaptive_prefill_cohort_ && adaptive_prefill_cohort_->active());
+            if (!active_background) {
+                if (!workspace_control_boundary()) {
+                    workspace_wait_=WorkspaceReadiness::owner_draining;
+                    workspace_wait_history_=selected.growth.history;
+                    report_workspace_wait(result);
+                }
+                return finish();
+            }
+            // A stager already owns a bounded quantum. Continue that owner
+            // even when the scheduler currently selects only blocked decoders.
+            result.awaiting_owned_work=true;
+        }
         result.resource_wait = ResourceWait::none;
         result.required_history = 0;
     }
@@ -1366,6 +1401,12 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
             // scheduler after every bounded asynchronous prefill slice.
             advance_staged(false,true);
             report_workspace_wait(result);
+            if (has_ready_decoder()) {
+                // A metadata/capacity control poll yielded to runnable peers.
+                // Return immediately to their decode turn, without backoff.
+                result.resource_wait=ResourceWait::none;
+                result.required_history=0;
+            }
             result.awaiting_owned_work=result.awaiting_owned_work || prefix_reclaim_requested_;
             phase_decode_due_=!inputs.empty();
             for(const auto &input:plan.decode) {
@@ -1405,6 +1446,25 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         bool idle = inputs.empty();
         for (const PrefillSlice & slice : plan.prefills) idle = idle && pending_image(slice.slot);
         advance_staged(!inputs.empty(), idle);
+        // Bulk admission can consume its control turn here outside the normal
+        // phase-handoff profile. Never use rows selected before a transition
+        // retired their owners; their pending tokens and KV remain untouched.
+        if (adaptive_paged_ &&
+                (!std::all_of(plan.decode.begin(),plan.decode.end(),[&](const auto &input) {
+                    return workspace_execution_ready(decode_workspace_demand(input));
+                }) || !std::all_of(plan.prefills.begin(),plan.prefills.end(),[&](const auto &slice) {
+                    return workspace_execution_ready(prefill_workspace_demand(slice));
+                }))) {
+            report_workspace_wait(result);
+            for (const auto &input : plan.decode) {
+                DecodeOutput output;output.slot=input.slot;output.deferred=true;
+                result.decode.push_back(std::move(output));
+            }
+            for (const auto &slice : plan.prefills) {
+                PrefillOutput output;output.slot=slice.slot;result.prefills.push_back(std::move(output));
+            }
+            return finish();
+        }
     }
 
     // One bounded burst per selected slot, then the ordinary AR/prefill cohort
@@ -1727,16 +1787,20 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
 
 bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {
     std::fill(reserve_growth_.begin(), reserve_growth_.end(), 0);
+    std::vector<uint8_t> seen(size_t(slots_.slot_count()),0);
     const bool joint=cohort_mtp_eligible(plan.decode);
     const int maximum_speculative_width=cohort_mtp_configured()?(joint?3:1):5;
     for (const auto & input : plan.decode) {
         if (input.slot < 0 || input.slot >= slots_.slot_count() ||
-            input.max_new_tokens < 1 || reserve_growth_[(size_t)input.slot] ||
+            input.max_new_tokens < 1 || seen[(size_t)input.slot] ||
             slots_.slot(input.slot).cur_pos >= slots_.max_context()) return false;
+        seen[(size_t)input.slot]=1;
+        if (adaptive_paged_ && !workspace_execution_ready(decode_workspace_demand(input))) continue;
         reserve_growth_[(size_t)input.slot] = mtp_configured() && input.allow_speculation && !slot_has_images_.at(size_t(input.slot))
             ? std::min({maximum_speculative_width, input.max_new_tokens, slots_.max_context() - slots_.slot(input.slot).cur_pos}) : 1;
     }
-    if(slots_.reserve_decode(reserve_growth_))return true;
+    if(adaptive_paged_ ? slots_.reserve_selected_decode(reserve_growth_) :
+                        slots_.reserve_decode(reserve_growth_))return true;
     if(!prefix_store_.empty())prefix_reclaim_requested_=true;
     return false;
 }

@@ -37,7 +37,7 @@ struct Request {
     int label, slot;
     uint64_t id, hash, generation;
     std::vector<int32_t> prompt;
-    int pending = -1, prefilled = 0, decode_steps = 0, limit = 7;
+    int pending = -1, prefilled = 0, prompt_rows = 0, decode_steps = 0, limit = 7;
     bool active = true, prefilling = true, sampled = false;
     Outcome outcome;
     ServingProfile profile=ServingProfile::full;
@@ -116,6 +116,9 @@ struct Domain {
         if (restore) prefix.restore = checkpoint;
         if (capture) prefix.capture = {101, checkpoint};
         const auto admitted = engine->admit_request(request->id,request->prompt,sampler,profile,{},&prefix);
+        if(admitted.status != SeqEngine::AdmitResult::Status::admitted)
+            std::fprintf(stderr,"ADMISSION ERROR label=%d prompt=%zu status=%d error=%s\n",
+                label,request->prompt.size(),int(admitted.status),admitted.error.c_str());
         assert(admitted.status == SeqEngine::AdmitResult::Status::admitted);
         assert(Access::serving_profile(*engine,admitted.slot)==profile);
         if (restore) assert(admitted.prefix_store.restored == checkpoint);
@@ -234,6 +237,7 @@ struct Domain {
                 std::fprintf(stderr, "PREFILL ERROR %s\n", output.error.c_str());
             assert(output.status != SeqEngine::PrefillOutput::Status::failed);
             ++request.prefilled;
+            request.prompt_rows += output.tokens_advanced;
             if (output.prefix_store.status == PrefixStoreEvent::Status::saved) checkpoint_saved = true;
             if (output.status == SeqEngine::PrefillOutput::Status::completed) {
                 request.prefilling = false;
@@ -580,7 +584,7 @@ Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & ad
 }
 void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
                                        ggml_backend_t gpu) {
-    Domain domain(backend,adaptive,gpu,7,true,4,16);
+    Domain domain(backend,adaptive,gpu,0,true,4,16);
     auto &blocked_decoder=domain.add(0,false,false,100,385);
     auto &ready_decoder=domain.add(1,false,false,100,129);
     int turns=0;
@@ -609,12 +613,24 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
         assert(domain.last_resource_wait==SeqEngine::ResourceWait::memory_capacity);
     }
     assert(ready_decoder.outcome.tokens.size()==before);
+    // A proof completes while a smaller decoder is runnable again. Growth
+    // must receive a bounded control turn rather than waiting for generation
+    // completion; the original bank remains owned until that commit.
+    Access::publish_fitting_workspace_profiles(backend,256);
+    const auto peer_before=ready_decoder.outcome.tokens.size();
+    for(int turn=0;turn<60 && (blocked_decoder.outcome.tokens.size()==blocked_tokens ||
+                              blocked_prompt.prompt_rows==0);++turn)
+        domain.advance(false,false);
+    assert(Access::workspace_history(backend)>=449);
+    assert(blocked_decoder.outcome.tokens.size()>blocked_tokens);
+    assert(blocked_prompt.prompt_rows>0);
+    assert(ready_decoder.outcome.tokens.size()>peer_before);
     Access::force_workspace_shortfall(backend,false);
     for(auto &request:domain.requests) if(request->active) {
         domain.engine->retire(request->slot);
         request->active=false;
     }
-    std::puts("PASS ready decoder and short prompt advance beside workspace-blocked rows; capacity waits preserve KV and RNG");
+    std::puts("PASS ready peers advance beside blocked rows; bounded growth commits a completed proof; capacity waits preserve KV and RNG");
 }
 
 void check_prefill_fairness(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,

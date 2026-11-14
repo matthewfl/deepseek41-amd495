@@ -189,11 +189,16 @@ public:
     Ds41WorkspaceDemand prefill_workspace_demand(const PrefillSlice &) const;
     bool workspace_execution_ready(const Ds41WorkspaceDemand &) const;
     bool has_ready_decoder() const;
+    bool workspace_control_boundary() const;
     void report_workspace_wait(StepResult &) const;
     WorkspaceReadiness workspace_wait_ = WorkspaceReadiness::ready;
     uint32_t workspace_wait_history_ = 0;
     uint64_t prefill_service_us_ = 0;
     bool gathered_work_ready_ = false;
+    // Count executed turns, never metadata polls. A growth control turn may
+    // preempt fitting work only after this bounded service interval.
+    unsigned workspace_service_turns_ = 0;
+    bool workspace_growth_service_due_ = false;
     bool advance_adaptive_cohort();
     bool publish_adaptive_prefix(PendingImage &, AdaptivePrefillStager &, bool, std::string &);
     bool adaptive_bulk_prefill_ = false;
