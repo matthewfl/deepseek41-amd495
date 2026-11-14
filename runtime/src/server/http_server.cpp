@@ -4988,6 +4988,9 @@ json build_non_streaming_response(
         int generation_cap, const GenTimings & timings,
         const CompletionTokenCounts & counts, SseEmitter & emitter,
         const Tokenizer * tokenizer = nullptr) {
+    if (emitter.error()) {
+        return build_error_response(req.format, *emitter.error(), req.response_id);
+    }
     switch (req.format) {
     case ApiFormat::OPENAI_CHAT:
         return build_openai_completion_response(
@@ -10257,11 +10260,13 @@ void HttpServer::send_nonstream_response(
         req, result, n_gen_cap, gen_timings, counts, emitter, &tokenizer_);
 
     const std::string body = response.dump() + "\n";
+    const int status = emitter.error()
+        ? response_error_http_status(*emitter.error()) : 200;
     if (send_buffer) {
         send_buffer->append(
-            format_http_response(200, "application/json", body));
+            format_http_response(status, "application/json", body));
     } else {
-        send_response(fd, 200, "application/json", body);
+        send_response(fd, status, "application/json", body);
     }
 }
 
@@ -10566,7 +10571,7 @@ void HttpServer::process_job_impl(ServerJob * job) {
             "%.1fs %.1f tok/s finish=%s restore=%s slot=%d prefix_len=%d "
             "prefill=%.3fs decode=%.3fs(%.1ftok/s) error=%s detail=%s\n",
             req.response_id.c_str(),
-            result.ok() ? "true" : "false",
+            (result.ok() && !emitter.error()) ? "true" : "false",
             req.prompt_tokens.size(),
             effective_prompt.size(),
             out_tokens,
@@ -10690,7 +10695,8 @@ void HttpServer::process_job_impl(ServerJob * job) {
         sock_set_block(fd);
         const std::string payload = response.dump() + "\n";
         job->response_state = ServerJob::ResponseState::Complete;
-        send_response(fd, 200, "application/json", payload);
+        send_response(fd, emitter.error() ? response_error_http_status(*emitter.error()) : 200,
+                      "application/json", payload);
     }
     if (req.stream) job->response_state = ServerJob::ResponseState::Complete;
 

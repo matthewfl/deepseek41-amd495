@@ -786,7 +786,6 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
                                                  int generation_cap,
                                                  bool ended_on_eos) {
     if (terminal_) return {};
-    terminal_ = true;
     std::vector<std::string> out;
 
     // A tail still pending at end-of-stream is a genuinely truncated
@@ -992,6 +991,19 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
                 request_id_.c_str(), (int)format_, tool_buffer_.size(),
                 escaped.c_str());
 
+            // A model EOS inside an unclosed call is a generation failure,
+            // not a successful response with its requested action discarded.
+            // Token-cap truncation retains the protocol's incomplete outcome.
+            if (!completion_is_truncated(fr, completion_tokens, generation_cap,
+                                         ended_on_eos, stop_hit_)) {
+                auto failure = emit_error(ResponseError::internal(
+                    "invalid_tool_call",
+                    "The model generated an incomplete or invalid tool call; "
+                    "no tool was executed. Retry the request."));
+                out.insert(out.end(), failure.begin(), failure.end());
+                return out;
+            }
+
             if (tool_from_reasoning_) {
                 size_t think_close = find_top_level_think_close(tool_buffer_, tools_);
                 if (think_close != std::string::npos) {
@@ -1013,6 +1025,7 @@ std::vector<std::string> SseEmitter::emit_finish(int completion_tokens,
         fr = "length";
     }
     finish_reason_ = fr;
+    terminal_ = true;
 
     // Format-specific final events
     switch (format_) {
@@ -1183,6 +1196,7 @@ std::vector<std::string> SseEmitter::emit_error(
     if (terminal_) return {};
     terminal_ = true;
     finish_reason_ = "error";
+    error_ = error;
 
     switch (format_) {
     case ApiFormat::OPENAI_CHAT:

@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -114,6 +115,7 @@ public:
 
     // Get the finish_reason for non-streaming responses.
     std::string finish_reason() const;
+    const std::optional<ResponseError> & error() const { return error_; }
 
     // Check if a stop sequence was hit (signals caller to stop generation).
     bool stop_hit() const { return stop_hit_; }
@@ -226,6 +228,7 @@ private:
     int64_t      created_at_;
     std::string  finish_reason_ = "stop";
     bool         terminal_ = false;
+    std::optional<ResponseError> error_;
 
     // Responses API IDs
     std::string  msg_item_id_;

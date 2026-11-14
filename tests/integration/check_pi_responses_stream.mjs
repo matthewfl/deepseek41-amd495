@@ -15,9 +15,17 @@ const output = {role: 'assistant', content: [], stopReason: 'stop', usage: {
     cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0}
 }};
 const observed = [];
-await processResponsesStream(source(), output, {push: event => observed.push(structuredClone(event))}, {
+const consume = () => processResponsesStream(source(), output, {push: event => observed.push(structuredClone(event))}, {
     id: 'ds41', provider: 'local-ds41', cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
 });
+if (expectedStop === 'invalid_tool_call') {
+    await assert.rejects(consume(), /invalid_tool_call/);
+    assert.equal(output.rawStopReason, 'failed');
+    assert(!output.content.some(block => block.type === 'toolCall'));
+    console.log('PASS Pi rejects malformed tool response; no partial tool execution');
+    process.exit(0);
+}
+await consume();
 assert(observed.some(event => event.type === 'thinking_delta' && event.delta === 'consider carefully'));
 assert(observed.some(event => event.type === 'thinking_end' && event.content === 'consider carefully'));
 assert(output.content.some(block => block.type === 'text' && block.text === 'answer'));

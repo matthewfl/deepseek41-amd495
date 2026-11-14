@@ -542,7 +542,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             "[server] chat DONE %s ok=%s in=%zu out=%d %.1fs %.1f tok/s "
             "finish=%s slot=%d prefill=%.3fs decode=%.3fs(%.1ftok/s) parallel\n",
             req.response_id.c_str(),
-            s.error ? "false" : "true",
+            (s.error || s.emitter->error()) ? "false" : "true",
             req.prompt_tokens.size(), out_tokens, elapsed_s,
             elapsed_s > 0.0 ? out_tokens / elapsed_s : 0.0,
             s.client_disconnected ? "client_disconnect"

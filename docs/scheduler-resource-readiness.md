@@ -237,3 +237,33 @@ Tests are necessary but do not complete interactive qualification. Restart the
 normal server and user-provided pi script after integration. Completion requires
 the script to exit naturally with its review file and goal-completion evidence;
 only then send the requested completion notification.
+
+
+## Qualification also covers protocol completion
+
+The tenth Pi run progressed beyond the earlier 295K growth failure. It grew
+workspace through 303,104 history entries with two decoders active, and the
+main request continued generating. It did not complete the assigned review:
+request `resp_0000000000000072` produced an unclosed DSML `write` call and the
+server suppressed its arguments, then emitted a successful completion with no
+tool call. The review file was absent. The request generated 9,531 tokens,
+below its 16,384-token limit; the server logged `finish=stop`. This evidence
+does not establish why the model failed to finish the DSML envelope.
+
+A malformed buffered tool response now has an explicit `invalid_tool_call`
+failure, rather than a successful empty completion. No partial file write is
+executed. Token-cap truncation keeps the existing incomplete/length outcome.
+The terminal error is shared with non-streaming response serialization and
+HTTP status selection; completion logs also mark this outcome unsuccessful.
+This improves failure reporting, not the model's probability of producing
+well-formed tool syntax.
+
+The CPU regression reproduced the old successful terminal on an incomplete
+DSML write. The fixed test covers a complete write larger than 32KB, an
+unclosed call ending at EOS, all three tool-capable streaming API formats,
+and the existing token-cap cases. A generated failure fixture was also fed
+to the installed Pi 1.5.2 Responses adapter: it raised `invalid_tool_call`
+and exposed no executable partial tool call. Both CPU tests passed in 0.17s.
+Raw evidence is in `state/qualification/pi-agent-loop/attempt-10-*` and
+`tool-terminal-*`. Pi was stopped after identifying the fault; this attempt
+is not a natural completion and does not qualify the overall goal.

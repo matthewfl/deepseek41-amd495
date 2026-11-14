@@ -32,6 +32,16 @@ SseEmitter emitter(const std::vector<std::string> &stops = {}, bool thinking = f
 }
 }
 int main(int argc, char **argv) {
+    if (argc == 2 && std::string(argv[1]) == "--responses-invalid-tool-fixture") {
+        const json tools = json::array({{{"type", "function"}, {"function", {{"name", "write"}}}}});
+        SseEmitter stream(ApiFormat::RESPONSES, "bad-write", "ds41", 8, tools, nullptr, {}, true);
+        auto write = [](const auto &frames) { for (const auto &frame : frames) std::cout << frame; };
+        write(stream.emit_start());
+        write(stream.emit_token("consider carefully</think>"));
+        write(stream.emit_token("<｜DSML｜ calls><｜DSML｜ invoke name=\"write\"><｜DSML｜ parameter name=\"content\" string=\"true\">partial"));
+        write(stream.emit_finish(10, nullptr, 20, true));
+        return 0;
+    }
     // A model-free stream fixture for testing real client parsers as well as
     // the assertions below. No live requests or GPU are required.
     if (argc == 2 && (std::string(argv[1]) == "--responses-fixture" ||
@@ -47,6 +57,51 @@ int main(int argc, char **argv) {
         return 0;
     }
 
+    // Pi's long review write ended with an unclosed DSML argument. An EOS
+    // does not make malformed tool syntax a successful empty response.
+    for (bool complete : {true, false}) {
+        const json tools = json::array({{{"type", "function"}, {"function", {
+            {"name", "write"}, {"parameters", {{"type", "object"}, {"properties", {
+                {"path", {{"type", "string"}}}, {"content", {{"type", "string"}}}
+            }}}}
+        }}}});
+        SseEmitter stream(ApiFormat::RESPONSES, "dsml-write", "ds41", 8,
+                          tools, nullptr, {}, false);
+        stream.emit_start();
+        stream.emit_token("<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"write\">\n"
+            "<｜DSML｜ parameter name=\"path\" string=\"true\">/tmp/review.md</｜DSML｜ parameter>\n"
+            "<｜DSML｜ parameter name=\"content\" string=\"true\">");
+        for (int i = 0; i < 900; ++i) stream.emit_token("review evidence and source locations\n");
+        if (complete) stream.emit_token("</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls>");
+        int terminals = 0;
+        for (const auto &frame : stream.emit_finish(9531, nullptr, 16384, true)) {
+            const auto start = frame.find("data: ");
+            if (start == std::string::npos) continue;
+            const auto event = json::parse(frame.substr(start + 6));
+            const auto type = event.value("type", "");
+            if (type == "response.completed" || type == "response.failed") {
+                ++terminals;
+                assert(type == (complete ? "response.completed" : "response.failed"));
+                if (!complete) assert(event.at("response").at("error").at("code") == "invalid_tool_call");
+            }
+        }
+        assert(terminals == 1);
+        assert(stream.finish_reason() == (complete ? "tool_calls" : "error"));
+        assert(stream.emit_finish(9531).empty());
+    }
+    for (const auto format : {ApiFormat::OPENAI_CHAT, ApiFormat::ANTHROPIC}) {
+        const json tools = json::array({{{"type", "function"}, {"function", {{"name", "write"}}}}});
+        SseEmitter stream(format, "invalid-tool", "ds41", 8, tools, nullptr, {}, false);
+        stream.emit_start();
+        stream.emit_token("<｜DSML｜ calls><｜DSML｜ invoke name=\"write\"><｜DSML｜ parameter name=\"content\" string=\"true\">partial");
+        const auto frames = stream.emit_finish(10, nullptr, 20, true);
+        assert(stream.error() && stream.error()->code == "invalid_tool_call");
+        assert(stream.finish_reason() == "error");
+        std::string all; for (const auto &frame : frames) all += frame;
+        assert(all.find("error") != std::string::npos);
+        assert(all.find("partial") == std::string::npos);
+        assert(stream.emit_finish(10).empty());
+    }
     // Real Pi failure: the executor reports length, but Responses formerly
     // always sent response.completed. A client must see incomplete + reason.
     for (bool thinking : {false, true}) {
