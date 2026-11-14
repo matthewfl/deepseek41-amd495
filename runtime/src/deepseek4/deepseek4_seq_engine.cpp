@@ -1,4 +1,5 @@
 #include "adaptive_prefill_policy.h"
+#include "request_workspace_readiness.h"
 #include "paged_target_feature_storage.h"
 #include "deepseek4_seq_engine.h"
 
@@ -723,6 +724,18 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images_profile(uint64_t request
         refused.error="image prompt needs whole image blocks followed by a text token";
         return refused;
     }
+    if (adaptive_paged_) {
+        Ds41WorkspaceDemand encoder;
+        encoder.images = true;
+        if (!workspace_execution_ready(encoder)) {
+            // Encoding materializes vision owners before the bulk stager.
+            // Give existing fitting decoders their committed workspace first.
+            if (has_ready_decoder() || prepare_step_workspace(encoder) != WorkspaceReadiness::ready) {
+                refused.status = AdmitResult::Status::busy;
+                return refused;
+            }
+        }
+    }
     // Claim the slot before encoding: a busy pool defers the request and
     // retries it, and encoding first would rerun the encoder on every retry.
     AdmitResult result = admit_slot(request_id, prompt, sampler,nullptr,nullptr,profile);
@@ -787,6 +800,12 @@ constexpr int kHybridStagedRowsWithDecode = 1024;
 constexpr int kHybridStagedRowsWithoutDecode = 2048;
 }  // namespace
 
+const DeepSeek4SeqEngine::PendingImage * DeepSeek4SeqEngine::pending_image(int slot) const {
+    for (const auto &pending : pending_images_)
+        if (pending.slot == slot) return &pending;
+    return nullptr;
+}
+
 void DeepSeek4SeqEngine::advance_pending_images(bool decoding, bool idle) {
     if(adaptive_bulk_prefill_){advance_adaptive_bulk(decoding);return;}
     if (b_.staged_text_uses_chunks()) {
@@ -817,6 +836,8 @@ void DeepSeek4SeqEngine::advance_pending_images(bool decoding, bool idle) {
                              std::chrono::duration<double, std::milli>(
                                  std::chrono::steady_clock::now() - t0).count());
             }
+            prefill_service_us_ += uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now()-t0).count());
             break;
         }
     }
@@ -857,8 +878,11 @@ void DeepSeek4SeqEngine::advance_pending_images(bool decoding, bool idle) {
         // decode after each slice instead of waiting for the whole pass.
         StagedPass & staged = *staged_pass_;
         std::string error;
+        const auto service_start=std::chrono::steady_clock::now();
         const bool ok = staged.pass.run_layers(
             decoding ? DS4_STAGED_PREFILL_LAYERS_PER_STEP : b_.w_.n_layer, error);
+        prefill_service_us_ += uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now()-service_start).count());
         ++staged.slices;
         if (!ok || staged.pass.done()) {
             int rows = 0;
@@ -900,29 +924,60 @@ DeepSeek4PagedTargetCapturePlan DeepSeek4SeqEngine::paged_target_capture_plan() 
         throw std::invalid_argument("draft feature window exceeds retained target SWA");
     return {b_.spec_drafter_->capture_layer_ids, size_t(window)};
 }
-Ds41WorkspaceDemand DeepSeek4SeqEngine::workspace_demand() const {
+Ds41WorkspaceDemand DeepSeek4SeqEngine::decode_workspace_demand(const StepInput &input) const {
     Ds41WorkspaceDemand demand;
-    for (int slot=0; slot<slots_.slot_count(); ++slot) {
-        if (!slots_.is_active(slot)) continue;
-        demand.include(uint32_t(std::min<int64_t>(int64_t(slots_.slot(slot).cur_pos)+16,
-                                                 b_.cfg_.max_ctx)), false);
-    }
-    for (const auto &pending : pending_images_) {
-        if (!slots_.is_active(pending.slot) || !pending.staged.error.empty()) continue;
-        demand.include(uint32_t(pending.staged.prefix+1),
-                       bool(pending.staged.images) && !pending.staged.finished());
+    demand.include(uint32_t(std::min<int64_t>(int64_t(slots_.slot(input.slot).cur_pos)+16,
+                                             b_.cfg_.max_ctx)), false);
+    return demand;
+}
+
+Ds41WorkspaceDemand DeepSeek4SeqEngine::prefill_workspace_demand(const PrefillSlice &slice) const {
+    Ds41WorkspaceDemand demand;
+    // An unfinished stager does not enter the gathered graph. Its next quantum
+    // is admitted separately, after selecting that request.
+    const auto *pending = pending_image(slice.slot);
+    if (pending) {
+        if (pending->staged.error.empty() && pending->staged.done >= pending->staged.prefix &&
+                !pending->staged.staging)
+            demand.include(uint32_t(pending->staged.prefix+1), false);
+    } else {
+        demand.include(uint32_t(std::min<int64_t>(
+            int64_t(slots_.slot(slice.slot).cur_pos)+slice.max_tokens, b_.cfg_.max_ctx)), false);
     }
     return demand;
 }
 
-bool DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand, bool recover_rows) {
-    bool reclaim_prefix=false;
-    if (b_.ensure_workspace_history(demand.history,demand.images,recover_rows,&reclaim_prefix)) return true;
-    // Optional checkpoints live under scheduler policy, outside the expert
-    // registry's reclaimable owners. A successful decode reservation does
-    // not imply that growing the execution workspace can materialize.
-    prefix_reclaim_requested_=prefix_reclaim_requested_ || reclaim_prefix;
+bool DeepSeek4SeqEngine::workspace_execution_ready(const Ds41WorkspaceDemand &demand) const {
+    return b_.workspace_execution_ready(demand.history, demand.images);
+}
+
+bool DeepSeek4SeqEngine::has_ready_decoder() const {
+    for (int slot=0; slot<slots_.slot_count(); ++slot)
+        if (slots_.slot(slot).decoding() && workspace_execution_ready(decode_workspace_demand({slot})))
+            return true;
     return false;
+}
+
+WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand,
+                                                              bool recover_rows) {
+    const auto readiness = b_.ensure_workspace_history(demand.history,demand.images,recover_rows);
+    workspace_wait_ = readiness;
+    workspace_wait_history_ = demand.history;
+    // Only physical capacity pressure can be helped by scheduler cache policy.
+    prefix_reclaim_requested_ = prefix_reclaim_requested_ ||
+        readiness == WorkspaceReadiness::memory_pressure || readiness == WorkspaceReadiness::profile_exhausted;
+    return readiness;
+}
+
+void DeepSeek4SeqEngine::report_workspace_wait(StepResult &result) const {
+    result.required_history = workspace_wait_history_;
+    switch (workspace_wait_) {
+        case WorkspaceReadiness::ready: result.required_history = 0; break;
+        case WorkspaceReadiness::proof_pending: result.resource_wait = ResourceWait::workspace_sizing; break;
+        case WorkspaceReadiness::owner_draining: result.resource_wait = ResourceWait::owner_release; break;
+        case WorkspaceReadiness::memory_pressure:
+        case WorkspaceReadiness::profile_exhausted: result.resource_wait = ResourceWait::memory_capacity; break;
+    }
 }
 
 void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
@@ -933,17 +988,43 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(!pending){
         if(adaptive_stager_slot_>=0)adaptive_stager_->reset();
         adaptive_stager_slot_=-1;
-        // Round-robin complete canonical prefix quanta; a huge background
-        // prompt must not own the only stager until its entire prefill ends.
+        if(adaptive_stager_->waiting_for_retired_payloads())return;
+        const size_t waiting=std::count_if(pending_images_.begin(),pending_images_.end(),[](const auto &p) {
+            return p.adaptive_bulk && p.staged.error.empty() && p.staged.done<p.staged.prefix;
+        });
+        const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
+        auto endpoint_for = [&](const PendingImage &candidate) {
+            return candidate.staged.images ? candidate.staged.prefix :
+                ds41_prefill_quantum_endpoint(candidate.resume_tokens,candidate.staged.prefix,quantum);
+        };
+        auto demand_for = [&](const PendingImage &candidate) {
+            Ds41WorkspaceDemand demand;
+            demand.include(uint32_t(endpoint_for(candidate)+1), bool(candidate.staged.images));
+            return demand;
+        };
+        PendingImage *blocked=nullptr;
+        // Round-robin among fitting quanta. An unfittable first candidate
+        // cannot prevent another request's canonical prefix from advancing.
         for (int offset=1; offset<=slots_.slot_count() && !pending; ++offset) {
             const int slot=(adaptive_prefill_last_slot_+offset)%slots_.slot_count();
-            for(auto&candidate:pending_images_)if(candidate.slot==slot && candidate.adaptive_bulk&&candidate.staged.error.empty()&&
-                candidate.staged.done<candidate.staged.prefix){pending=&candidate;break;}
+            for(auto &candidate:pending_images_) {
+                if(candidate.slot!=slot || !candidate.adaptive_bulk || !candidate.staged.error.empty() ||
+                        candidate.staged.done>=candidate.staged.prefix)continue;
+                const auto demand=demand_for(candidate);
+                if(workspace_execution_ready(demand)) { pending=&candidate; break; }
+                if(!blocked || demand.history<demand_for(*blocked).history)blocked=&candidate;
+            }
         }
-        if(!pending)return;
-        if(adaptive_stager_->waiting_for_retired_payloads())return;
-        const auto demand = workspace_demand();
-        if (!prepare_step_workspace(demand,true)) return;
+        if(!pending) {
+            // A physical growth transition retires gathered graph owners.
+            // Keep serving fitting decoders before acquiring that transition.
+            if(!blocked || decoding || gathered_work_ready_ || has_ready_decoder())return;
+            const auto demand=demand_for(*blocked);
+            if(prepare_step_workspace(demand,true)!=WorkspaceReadiness::ready ||
+                    !workspace_execution_ready(demand))return;
+            pending=blocked;
+        }
+        const int endpoint=endpoint_for(*pending);
         std::string error;
         const auto capture = paged_target_capture_plan();
         if (!capture.layer_ids.empty()) {
@@ -961,12 +1042,6 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             image_input.ready=[this,handle](size_t pos,size_t count,std::string &e){return b_.image_chunk_ready(handle,pos,count,e);};
             image_input.embed=[this,handle](size_t pos,size_t count,float *out,std::string &e){return b_.embed_image_chunk(handle,pos,count,out,e);};
         }
-        const size_t waiting=std::count_if(pending_images_.begin(),pending_images_.end(),[](const auto &p) {
-            return p.adaptive_bulk && p.staged.error.empty() && p.staged.done<p.staged.prefix;
-        });
-        const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
-        const int endpoint=pending->staged.images?pending->staged.prefix:
-            ds41_prefill_quantum_endpoint(pending->resume_tokens,pending->staged.prefix,quantum);
         const auto requested_checkpoint=slots_.slot(pending->slot).pending_capture;
         const int checkpoint=requested_checkpoint.valid() &&
             requested_checkpoint.checkpoint.tokens>pending->resume_tokens &&
@@ -987,7 +1062,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         adaptive_stager_slot_=pending->slot;
     }
     std::string error;
+    const auto service_start=std::chrono::steady_clock::now();
     const auto progress=adaptive_stager_->step(decoding,error);
+    prefill_service_us_ += uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now()-service_start).count());
     if(progress==AdaptivePrefillStager::Progress::Yielded)return;
     if(progress==AdaptivePrefillStager::Progress::Checkpoint||progress==AdaptivePrefillStager::Progress::Complete){
         const bool checkpoint=progress==AdaptivePrefillStager::Progress::Checkpoint;
@@ -1072,7 +1150,10 @@ bool DeepSeek4SeqEngine::advance_adaptive_cohort() {
     const size_t member_count=cohort.member_count();
     std::array<AdaptivePrefillCohortRequest,4> evaluated_requests{};
     for(size_t i=0;i<member_count;++i)evaluated_requests[i]=cohort.request(i);
+    const auto service_start=std::chrono::steady_clock::now();
     const auto progress=cohort.step(error);
+    prefill_service_us_ += uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now()-service_start).count());
     if(progress==AdaptivePrefillStager::Progress::Yielded)return true;
     for(size_t i=0;i<member_count;++i) {
         // Failure may already have retired the cohort and cleared its requests.
@@ -1121,7 +1202,12 @@ void DeepSeek4SeqEngine::enter_prefill_phase() {
     std::fprintf(stderr,"[ds41-phase-handoff] phase=prefill gathered_runtime_retired=1\n");
 }
 
-SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
+SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
+    StepPlan plan = planned;
+    workspace_wait_ = WorkspaceReadiness::ready;
+    workspace_wait_history_ = 0;
+    prefill_service_us_ = 0;
+    gathered_work_ready_ = false;
     // The execution owner is between requests/graph slices. Encoded rows are
     // request-owned, so retiring the idle encoder cannot invalidate a stager.
     b_.maintain_vision_residency();
@@ -1134,6 +1220,22 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     std::vector<StepInput> remaining_inputs = plan.decode;
     const std::vector<StepInput> & inputs = remaining_inputs;
     const int n_slots = slots_.slot_count();
+    std::vector<int> staged_advanced(size_t(n_slots), 0);
+    auto advance_staged = [&](bool decoding, bool idle) {
+        std::vector<int> before(size_t(n_slots), -1);
+        for (const auto &pending : pending_images_) before[size_t(pending.slot)] = pending.staged.done;
+        advance_pending_images(decoding,idle);
+        for (const auto &pending : pending_images_) {
+            const int old = before[size_t(pending.slot)];
+            if (old >= 0) staged_advanced[size_t(pending.slot)] += std::max(0,pending.staged.done-old);
+        }
+    };
+    auto finish = [&]() {
+        for (auto &output : result.prefills)
+            output.tokens_advanced += staged_advanced[size_t(output.slot)];
+        result.prefill_service_us = prefill_service_us_;
+        return std::move(result);
+    };
 
     auto fail_step = [&](const std::string & error) {
         result.decode.clear();
@@ -1174,16 +1276,53 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         }
         prefill_seen[(size_t)slice.slot] = 1;
     }
-    if (inputs.empty() && plan.prefills.empty()) return result;
+    if (inputs.empty() && plan.prefills.empty()) return finish();
+
+    if (adaptive_paged_) {
+        auto select = [&] {
+            return ds41_select_workspace_rows(planned,
+                [&](const StepInput &input) { return decode_workspace_demand(input); },
+                [&](const PrefillSlice &slice) { return prefill_workspace_demand(slice); },
+                [&](const Ds41WorkspaceDemand &demand) { return workspace_execution_ready(demand); });
+        };
+        auto selected = select();
+        // Do not retire a fitting cohort's graph owners to grow a different
+        // request. Drain ready work before beginning a physical transition.
+        if (selected.ready.decode.empty() && selected.ready.prefills.empty() && selected.needs_growth) {
+            prepare_step_workspace(selected.growth);
+            report_workspace_wait(result);
+            selected = select();
+        }
+        for (const auto &input : selected.deferred.decode) {
+            DecodeOutput output; output.slot=input.slot; output.deferred=true;
+            result.decode.push_back(std::move(output));
+        }
+        for (const auto &slice : selected.deferred.prefills) {
+            PrefillOutput output; output.slot=slice.slot;
+            result.prefills.push_back(std::move(output));
+        }
+        plan = std::move(selected.ready);
+        remaining_inputs = plan.decode;
+        if (plan.decode.empty() && plan.prefills.empty()) return finish();
+        result.resource_wait = ResourceWait::none;
+        result.required_history = 0;
+    }
+
+    gathered_work_ready_ = !inputs.empty() ||
+        std::any_of(plan.prefills.begin(),plan.prefills.end(),[&](const PrefillSlice &slice) {
+            const auto *pending=pending_image(slice.slot);
+            return !pending || (pending->staged.error.empty() && pending->staged.done>=pending->staged.prefix &&
+                                !pending->staged.staging);
+        });
 
     if(adaptive_paged_) {
         const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
-        const uint64_t required=std::min<uint64_t>(paged_block_limit_,used+2*slots_.slot_count());
+        const uint64_t required=std::min<uint64_t>(paged_block_limit_,used+2*(plan.decode.size()+plan.prefills.size()));
         if(!ensure_paged_capacity(required)) {
             result.awaiting_owned_work=true;
             for(const auto &input:plan.decode){DecodeOutput out;out.slot=input.slot;out.deferred=true;result.decode.push_back(std::move(out));}
             for(const auto &slice:plan.prefills){PrefillOutput out;out.slot=slice.slot;result.prefills.push_back(std::move(out));}
-            return result;
+            return finish();
         }
     }
 
@@ -1225,7 +1364,8 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             // Pending tokens, RNG, target feature tails and canonical paged
             // state of decoders are untouched. Cancellation still reaches the
             // scheduler after every bounded asynchronous prefill slice.
-            advance_pending_images(false,true);
+            advance_staged(false,true);
+            report_workspace_wait(result);
             result.awaiting_owned_work=result.awaiting_owned_work || prefix_reclaim_requested_;
             phase_decode_due_=!inputs.empty();
             for(const auto &input:plan.decode) {
@@ -1238,12 +1378,14 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
                     fail_prefill(slice.slot,result.prefills,pending->staged.error);
                 } else {
                     PrefillOutput output;output.slot=slice.slot;
-                    output.prefix_store=std::move(prefix_events_.at(size_t(slice.slot)));
-                    prefix_events_[size_t(slice.slot)]={};
+                    if (result.resource_wait == ResourceWait::none) {
+                        output.prefix_store=std::move(prefix_events_.at(size_t(slice.slot)));
+                        prefix_events_[size_t(slice.slot)]={};
+                    }
                     result.prefills.push_back(std::move(output));
                 }
             }
-            return result;
+            return finish();
         }
         if(!bulk_pending)phase_decode_due_=false;
         if(phase_prefill_active_ && !decode_only_quantum) {
@@ -1258,43 +1400,22 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         }
     }
 
-    if (adaptive_paged_) {
-        uint32_t required = 128;
-        for (const auto &input : inputs)
-            required = std::max(required, uint32_t(std::min(slots_.slot(input.slot).cur_pos + 16,
-                                                           b_.cfg_.max_ctx)));
-        for (const auto &slice : plan.prefills) {
-            if (pending_image(slice.slot)) continue;
-            required = std::max(required, uint32_t(std::min(slots_.slot(slice.slot).cur_pos + slice.max_tokens,
-                                                           b_.cfg_.max_ctx)));
-        }
-        auto demand = workspace_demand();
-        demand.include(required, false);
-        if (!prepare_step_workspace(demand)) {
-            result.awaiting_owned_work = true;
-            for (const auto &input : inputs) {
-                DecodeOutput output; output.slot = input.slot; output.deferred = true;
-                result.decode.push_back(std::move(output));
-            }
-            for (const auto &slice : plan.prefills) {
-                PrefillOutput output; output.slot = slice.slot;
-                result.prefills.push_back(std::move(output));
-            }
-            return result;
-        }
-    }
 
     if (!pending_images_.empty() && !decode_only_quantum) {
         bool idle = inputs.empty();
         for (const PrefillSlice & slice : plan.prefills) idle = idle && pending_image(slice.slot);
-        advance_pending_images(!inputs.empty(), idle);
+        advance_staged(!inputs.empty(), idle);
     }
 
     // One bounded burst per selected slot, then the ordinary AR/prefill cohort
     // advances. No session drains a whole generation inside this iteration.
     if (cohort_mtp_configured()) {
         if (cohort_mtp_eligible(plan.decode)) {
-            try { result.decode=step_mtp_cohort(plan.decode); }
+            try {
+                auto outputs = step_mtp_cohort(plan.decode);
+                result.decode.insert(result.decode.end(), std::make_move_iterator(outputs.begin()),
+                                     std::make_move_iterator(outputs.end()));
+            }
             catch (const std::exception &error) { return fail_step(error.what()); }
             remaining_inputs.clear();
         } else {
@@ -1367,6 +1488,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         int slot = -1;
         int lane = -1;
         bool commit = false;
+        int rows = 0;
     };
     std::vector<PrefillLane> prefill_lanes;
     prefill_lanes.reserve(plan.prefills.size());
@@ -1430,10 +1552,10 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             lane_slots.push_back(slice.slot);
         }
         prefill_lanes.push_back(
-            {slice.slot, (int) lane_tokens.size() - 1, commit});
+            {slice.slot, (int) lane_tokens.size() - 1, commit, n_rows});
     }
 
-    if (lane_tokens.empty()) return result;
+    if (lane_tokens.empty()) return finish();
     if (lane_tokens.size() > (size_t) DEEPSEEK4_MAX_GATHERED_ROWS) {
         return fail_step("DeepSeek4 gathered step exceeds sixteen rows");
     }
@@ -1503,6 +1625,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             b_.backend_, b_.w_.adaptive_runtime->owner_metadata_pool(), lane_tokens.size(),
             feature_plan.layer_ids.size() * size_t(b_.w_.n_embd));
     }
+    const auto gathered_start = Clock::now();
     if (!deepseek4_paged_gathered_step(
             b_.backend_, b_.cfg_.device.gpu, b_.w_, b_.paged_cache_, embedding_data,
             lane_tokens.data(), lane_positions.data(), lane_slots.data(),
@@ -1515,6 +1638,10 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
             captured.rows * captured.columns)) {
         return fail_step("DeepSeek4 gathered paged graph failed");
     }
+
+    if (!prefill_lanes.empty())
+        prefill_service_us_ += uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+            Clock::now()-gathered_start).count());
 
     if (captured.owner) {
         for (size_t lane = 0; lane < lane_tokens.size(); ++lane) {
@@ -1556,6 +1683,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
     for (const PrefillLane & prefill : prefill_lanes) {
         PrefillOutput out;
         out.slot = prefill.slot;
+        out.tokens_advanced = prefill.rows;
         if (prefill.commit) {
             out.status = PrefillOutput::Status::completed;
             out.token = sample_lane(prefill.slot, prefill.lane);
@@ -1594,7 +1722,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & plan) {
         }
 #endif
     }
-    return result;
+    return finish();
 }
 
 bool DeepSeek4SeqEngine::reserve_decode(const StepPlan & plan) {

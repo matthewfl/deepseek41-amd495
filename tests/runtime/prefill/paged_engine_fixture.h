@@ -52,18 +52,20 @@ struct PagedEngineFixtureAccess {
         return engine.prefix_reclaim_requested_;
     }
     static void force_workspace_shortfall(luce::common::DeepSeek4Backend &b,bool enabled,
-            std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> provider = {}) {
+            std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> provider = {}, uint32_t admitted_history = 128) {
         assert(!b.workspace_growth_active_);
         if(enabled) {
             assert(b.w_.admitted_history_ceiling==0 && b.operating_profiles_.empty());
             assert(!b.mandatory_workspace_provider_ && provider);
             b.mandatory_workspace_provider_=std::move(provider);
-            b.w_.admitted_history_ceiling=128;
-            b.warm_workspace_history_=128;
+            b.w_.admitted_history_ceiling=admitted_history;
+            b.warm_workspace_history_=admitted_history;
             b.warm_workspace_rows_=b.w_.admitted_prefill_max_rows;
             // A cached, deliberately unadmittable proof. No huge allocation
             // or official checkpoint is needed to exercise actual admission.
-            b.operating_profiles_.push_back({512,b.w_.admitted_prefill_max_rows,{},size_t(1)<<60});
+            for (uint32_t history : {128u,256u,512u})
+                for (int rows : {b.w_.admitted_prefill_max_rows,512,256,128})
+                    b.operating_profiles_.push_back({history,rows,{},size_t(1)<<60});
         } else {
             b.mandatory_workspace_provider_->bank()->set_coverage(luce::common::MandatoryWorkspaceBank::Required);
             b.mandatory_workspace_provider_.reset();

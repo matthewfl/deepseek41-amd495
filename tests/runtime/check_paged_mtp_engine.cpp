@@ -71,6 +71,7 @@ struct Domain {
     bool exercise_wide_verify = false;
     uint32_t verified_widths = 0;
     bool audit_cohort_stats = false;
+    SeqEngine::ResourceWait last_resource_wait = SeqEngine::ResourceWait::none;
     size_t sampled_verify_rows = 0, greedy_verify_rows = 0, mixed_rounds = 0;
     Domain(DeepSeek4Backend & b, ds41_fixture::AdaptiveFixture & a, ggml_backend_t g, int top_k = 0, bool use_bulk = false, int stream_count = 2,int physical_blocks=8)
         : backend(b), weights(Access::weights(b)), cache(Access::cache(b)), adaptive(a), gpu(g),
@@ -214,6 +215,7 @@ struct Domain {
         }
         const auto before = journal();
         auto result = engine->step(plan);
+        last_resource_wait = result.resource_wait;
         if (!result.ok()) std::fprintf(stderr, "ENGINE ERROR %s\n", result.error.c_str());
         assert(result.ok());
         if(weights.admitted_cohort_phase_handoff && Access::phase_prefill_live(*engine))
@@ -245,7 +247,9 @@ struct Domain {
             assert(!output.failed);
             if(output.deferred) {
                 assert(weights.admitted_cohort_phase_handoff &&
-                    (Access::phase_prefill_live(*engine) ||
+                    (result.resource_wait != SeqEngine::ResourceWait::none ||
+                     std::any_of(result.decode.begin(),result.decode.end(),[](const auto &out){return !out.deferred;}) ||
+                     Access::phase_prefill_live(*engine) ||
                      Access::workspace_reclaim_pending(*engine) ||
                      (!Access::bulk_round_live(*engine) && adaptive.bank->snapshot().stager_generation)));
                 assert(output.token<0 && output.committed_tokens.empty() && !output.spec_accepted && !output.spec_proposed);
@@ -574,6 +578,45 @@ Outcome reference(DeepSeek4Backend & backend, ds41_fixture::AdaptiveFixture & ad
     domain.retire(request);
     return request.outcome;
 }
+void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
+                                       ggml_backend_t gpu) {
+    Domain domain(backend,adaptive,gpu,7,true,4,16);
+    auto &blocked_decoder=domain.add(0,false,false,100,385);
+    auto &ready_decoder=domain.add(1,false,false,100,129);
+    int turns=0;
+    while(blocked_decoder.prefilling || ready_decoder.prefilling) {
+        domain.advance(false,false);
+        assert(++turns<500);
+    }
+    auto &blocked_prompt=domain.add(2,false,false,100,449);
+    auto &short_prompt=domain.add(3,false,false,100,33);
+    const auto blocked_tokens=blocked_decoder.outcome.tokens.size();
+    const auto ready_tokens=ready_decoder.outcome.tokens.size();
+    Access::force_workspace_shortfall(backend,true,adaptive.provider,256);
+    for(int turn=0;turn<80 && (short_prompt.prefilling || ready_decoder.outcome.tokens.size()==ready_tokens);++turn)
+        domain.advance(false,false);
+    assert(blocked_decoder.outcome.tokens.size()==blocked_tokens);
+    assert(ready_decoder.outcome.tokens.size()>ready_tokens);
+    assert(blocked_prompt.prefilling && !short_prompt.prefilling);
+    // Domain checks every deferred row's canonical KV, target features and RNG.
+    Access::force_workspace_shortfall(backend,false);
+    domain.engine->retire(short_prompt.slot);
+    short_prompt.active=false;
+    Access::force_workspace_shortfall(backend,true,adaptive.provider,128);
+    const auto before=ready_decoder.outcome.tokens.size();
+    for(int turn=0;turn<3;++turn) {
+        domain.advance(false,false);
+        assert(domain.last_resource_wait==SeqEngine::ResourceWait::memory_capacity);
+    }
+    assert(ready_decoder.outcome.tokens.size()==before);
+    Access::force_workspace_shortfall(backend,false);
+    for(auto &request:domain.requests) if(request->active) {
+        domain.engine->retire(request->slot);
+        request->active=false;
+    }
+    std::puts("PASS ready decoder and short prompt advance beside workspace-blocked rows; capacity waits preserve KV and RNG");
+}
+
 void check_prefill_fairness(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
                             ggml_backend_t gpu, int short_prompt) {
     const auto gold=reference(backend,adaptive,gpu,0,7,0,true);
@@ -962,7 +1005,10 @@ int main() {
             if ((lifecycle_only||selected=="cache-pressure") && reject) break;
             Access::install_draft(backend, gpu, reject);
             adaptive.attach(Access::draft(backend));
-            if(selected=="phase" && !reject)for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
+            if(selected=="phase" && !reject) {
+                for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
+                check_request_workspace_isolation(backend,adaptive,gpu);
+            }
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
             else if (selected == "cohort-sampling") check_sampled_cohort(backend,adaptive,gpu);

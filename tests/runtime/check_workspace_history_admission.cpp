@@ -1,4 +1,5 @@
 #include "deepseek4/adaptive_prefill_policy.h"
+#include "deepseek4/request_workspace_readiness.h"
 #include <cassert>
 #include <cstdio>
 #include <random>
@@ -29,8 +30,8 @@ int main() {
     assert(ds41_workspace_retry_history(133738,262144,128,2000)==139264);
     assert(ds41_workspace_retry_history(133738,139264,128,2000)==0);
     assert(ds41_workspace_retry_history(262144,262144,128,2000)==0);
-    // All calls into a shared workspace transition must carry the complete
-    // live demand, not the current scheduler slice's shorter decoder alone.
+    // A selected cohort uses its complete demand; waiting requests are
+    // partitioned separately below and never raise this cohort's requirement.
     Ds41WorkspaceDemand demand;
     demand.include(132781, false);
     demand.include(42378, false);
@@ -43,6 +44,31 @@ int main() {
     demand = {};
     demand.include(42378,false);
     assert(demand.history==42378 && !demand.images);
+    SeqEngine::StepPlan planned;
+    planned.decode = {{0,7},{1,9}};
+    planned.prefills = {{2,1},{3,1}};
+    const uint32_t histories[] = {150000,69000,150000,32};
+    auto demand_for = [&](int slot) { Ds41WorkspaceDemand d; d.include(histories[slot],false); return d; };
+    auto select = [&](bool transition_active) {
+        return ds41_select_workspace_rows(planned,
+            [&](const auto &input) { return demand_for(input.slot); },
+            [&](const auto &slice) { return demand_for(slice.slot); },
+            [&](const auto &d) { return !transition_active && d.history<=131072; });
+    };
+    const auto ready=select(false);
+    assert(ready.ready.decode.size()==1 && ready.ready.decode[0].slot==1);
+    assert(ready.ready.prefills.size()==1 && ready.ready.prefills[0].slot==3);
+    assert(ready.deferred.decode.size()==1 && ready.deferred.decode[0].slot==0);
+    assert(ready.deferred.prefills.size()==1 && ready.deferred.prefills[0].slot==2);
+    assert(ready.needs_growth && ready.growth.history==150000);
+    assert(planned.decode[0].token==7 && planned.decode[1].token==9);
+    const auto draining=select(true);
+    assert(draining.ready.decode.empty() && draining.ready.prefills.empty());
+    assert(draining.growth.history==128); // One smallest operation, never global demand.
+    for(int poll=0;poll<100;++poll) {
+        const auto again=select(false);
+        assert(again.ready.decode[0].slot==1 && again.growth.history==150000);
+    }
     std::mt19937 rng(20261113);
     for (int i=0;i<10000;++i) {
         uint32_t maximum=128+rng()%460673;

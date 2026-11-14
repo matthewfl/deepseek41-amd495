@@ -53,9 +53,6 @@ public:
                        int max_ctx, uint32_t table_stride);
     ~DeepSeek4SeqEngine() override;
 
-    // Rebuilt from all live slots: one caller cannot lower shared admission
-    // demand, while cancellation naturally removes the retired request.
-    Ds41WorkspaceDemand workspace_demand() const;
     bool has_active_requests() const;
     int slot_count() const override { return slots_.slot_count(); }
     int max_context() const override { return slots_.max_context(); }
@@ -184,9 +181,19 @@ public:
     std::unique_ptr<StagedPass> staged_pass_;
     bool staging_in_flight(int slot) const;
     PendingImage * pending_image(int slot);
+    const PendingImage * pending_image(int slot) const;
     void advance_pending_images(bool decoding, bool idle);
     void advance_adaptive_bulk(bool decoding);
-    bool prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false);
+    WorkspaceReadiness prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false);
+    Ds41WorkspaceDemand decode_workspace_demand(const StepInput &) const;
+    Ds41WorkspaceDemand prefill_workspace_demand(const PrefillSlice &) const;
+    bool workspace_execution_ready(const Ds41WorkspaceDemand &) const;
+    bool has_ready_decoder() const;
+    void report_workspace_wait(StepResult &) const;
+    WorkspaceReadiness workspace_wait_ = WorkspaceReadiness::ready;
+    uint32_t workspace_wait_history_ = 0;
+    uint64_t prefill_service_us_ = 0;
+    bool gathered_work_ready_ = false;
     bool advance_adaptive_cohort();
     bool publish_adaptive_prefix(PendingImage &, AdaptivePrefillStager &, bool, std::string &);
     bool adaptive_bulk_prefill_ = false;
