@@ -14,6 +14,8 @@
 #include <filesystem>
 #include <ifaddrs.h>
 #include <fstream>
+#include <future>
+#include <condition_variable>
 #include <map>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -255,6 +257,72 @@ struct DiskRetryFixture final : CompletionFixture {
         return CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
     }
 };
+// A real disk reader held at its host-allocation boundary. Only the reader
+// waits on this barrier; the scheduler and unrelated HTTP requests stay free.
+struct FairDiskBackend final : ModelBackend {
+    SeqEngine *engine=nullptr;
+    OwnedSnapshot staged;
+    int stage_slot=-1;
+    std::mutex gate_mutex;
+    std::condition_variable gate;
+    bool release_reader=false;
+    std::atomic<bool> block_reader{false},reader_entered{false};
+    std::atomic<int> reader_allocations{0},adoptions{0},frees{0};
+    SeqEngine *seq_engine() override {return engine;}
+    GenerateResult generate_impl(const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    GenerateResult restore_and_generate_impl(int,const GenerateRequest &,const DaemonIO &) override {std::abort();}
+    bool handle_compress(const std::string &,const DaemonIO &) override {return false;}
+    void print_ready_banner() const override {}
+    bool park(ParkTarget) override {return true;}
+    bool unpark(ParkTarget) override {return true;}
+    bool is_target_parked() const override {return false;}
+    bool snapshot_save(int) override {return false;}
+    ggml_backend_buffer_t allocate_snapshot_host_buffer(ggml_context *ctx) override {
+        ++reader_allocations;
+        if(block_reader.load()) {
+            std::unique_lock<std::mutex> lock(gate_mutex);
+            reader_entered.store(true);gate.notify_all();
+            gate.wait(lock,[&]{return release_reader;});
+        }
+        return ModelBackend::allocate_snapshot_host_buffer(ctx);
+    }
+    void unblock_reader() {
+        std::lock_guard<std::mutex> lock(gate_mutex);release_reader=true;gate.notify_all();
+    }
+    void snapshot_free(int slot) override {
+        if(slot==stage_slot) {staged={};stage_slot=-1;++frees;}
+    }
+    bool snapshot_used(int slot) const override {return slot==stage_slot&&!staged.empty();}
+    int snapshot_cur_pos(int slot) const override {return snapshot_used(slot)?staged.cur_pos():0;}
+    bool snapshot_adopt(int slot,ggml_context *ctx,ggml_backend_buffer_t buf,int pos,int32_t last) override {
+        assert(staged.empty());staged=OwnedSnapshot(ctx,buf,pos,last);stage_slot=slot;++adoptions;return true;
+    }
+    void free_drafter() override {}
+    void shutdown() override {}
+};
+struct FairDiskFixture final : CompletionFixture {
+    FairDiskBackend &backend;
+    std::atomic<bool> hold_disk_admission{true};
+    std::atomic<int> busy_attempts{0},cold_admissions{0};
+    explicit FairDiskFixture(FairDiskBackend &b):backend(b) {}
+    bool prefix_store_in_backend_snapshots() const override {return true;}
+    AdmitResult admit_with_prefix(uint64_t id,const std::vector<int32_t>&prompt,
+            const SamplerCfg &sampler,const PrefixStorePlan &plan) override {
+        const bool disk_prompt=prompt.size()>=3 && prompt[0]==0&&prompt[1]==1&&prompt[2]==2;
+        if(disk_prompt) {
+            assert(plan.restore.valid()&&plan.restore.tokens==3);
+            assert(backend.snapshot_used(int(plan.restore.id)-1));
+            if(hold_disk_admission.load()) {
+                ++busy_attempts;AdmitResult result;result.status=AdmitResult::Status::busy;return result;
+            }
+            payloads[plan.restore.id]={0,1,2};
+        }
+        auto result=CompletionFixture::admit_with_prefix(id,prompt,sampler,plan);
+        if(!disk_prompt && result.status==AdmitResult::Status::admitted)++cold_admissions;
+        return result;
+    }
+};
+
 // Emulate native paged transport: no readable SnapshotRef and no classic
 // snapshot-slot completion shortcut. Numerical inference alone is replaced.
 struct NativeTransportFixture final : ModelBackend, CompletionFixture {
@@ -519,6 +587,93 @@ void disk_capacity_retry_http(Tokenizer &tokenizer) {
         server.request_stop();listener.join();
     }
     std::filesystem::remove_all(directory);
+}
+
+void disk_admission_fairness_http(Tokenizer &tokenizer) {
+    auto wire=[](const std::string &prompt) {
+        json body{{"model","fixture"},{"messages",json::array({{{"role","user"},{"content",prompt}}})},
+                  {"max_tokens",1},{"temperature",0},{"stream",false}};
+        const auto text=body.dump();
+        return "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: "+std::to_string(text.size())+"\r\n\r\n"+text;
+    };
+    auto await=[](const auto &predicate) {
+        const auto deadline=std::chrono::steady_clock::now()+2s;
+        while(!predicate() && std::chrono::steady_clock::now()<deadline)std::this_thread::sleep_for(1ms);
+        assert(predicate());
+    };
+    // Natural completion, cancellation after adoption, shutdown during read.
+    for(int scenario=0;scenario<3;++scenario) {
+        char directory[]="/tmp/ds41-disk-fairness-XXXXXX";assert(mkdtemp(directory));
+        auto backend=std::make_unique<FairDiskBackend>();auto *observer=backend.get();
+        FairDiskFixture fixture(*observer);observer->engine=&fixture;
+        {
+            DiskCacheConfig config;config.cache_dir=directory;config.min_tokens=1;
+            config.budget_bytes=1u<<20;config.free_space_reserve_bytes=0;
+            DiskPrefixCache cache(config,*observer);assert(cache.init());
+            auto *ctx=ggml_init({16384,nullptr,true});assert(ctx);
+            auto *tensor=ggml_new_tensor_1d(ctx,GGML_TYPE_F32,4);ggml_set_name(tensor,"fixture.kv");
+            auto *buf=ggml_backend_alloc_ctx_tensors_from_buft(ctx,ggml_backend_cpu_buffer_type());assert(buf);
+            const float data[]{1,2,3,4};ggml_backend_tensor_set(tensor,data,0,sizeof(data));
+            assert(cache.save_async(OwnedSnapshot(ctx,buf,3,2),{0,1,2}));cache.drain();
+        }
+        observer->reader_allocations=0;observer->block_reader=true;
+        {
+            luce::engine::LuceEngine engine(std::move(backend));
+            ServerConfig config;config.host="127.0.0.1";config.port=unused_port();config.model_name="fixture";
+            config.max_ctx=1024;config.prefix_cache_cap=4;config.concurrent_prefix_cache=true;
+            config.chat_template_src="{{ messages[0]['content'] }}";
+            config.disk_cache_dir=directory;config.disk_cache_min_tokens=1;
+            config.disk_cache_policy.mode=DiskPrefixCacheMode::Full;
+            HttpServer server(engine,tokenizer,config);
+            std::thread listener([&]{assert(server.run()==0);});
+            await([&]{const int fd=connect_to(config.port);if(fd<0)return false;close(fd);return true;});
+            std::future<std::string> disk_response;
+            int cancelled_fd=-1;
+            if(scenario==1) {
+                cancelled_fd=connect_to(config.port);assert(cancelled_fd>=0);
+                const auto text=wire("abca");
+                assert(send(cancelled_fd,text.data(),text.size(),MSG_NOSIGNAL)==ssize_t(text.size()));
+                shutdown(cancelled_fd,SHUT_WR);
+            } else disk_response=std::async(std::launch::async,[&]{return request(config.port,wire("abca"));});
+            {
+                std::unique_lock<std::mutex> lock(observer->gate_mutex);
+                assert(observer->gate.wait_for(lock,2s,[&]{return observer->reader_entered.load();}));
+            }
+            auto cold=std::async(std::launch::async,[&]{return request(config.port,wire("bcbc"));});
+            // This deadline is an ordering assertion, not a sleep to let a
+            // racing request get lucky: A's reader is still held by the gate.
+            assert(cold.wait_for(2s)==std::future_status::ready);
+            contains(cold.get(),"200 OK");assert(fixture.cold_admissions==1);
+            assert(observer->reader_allocations==1 && observer->adoptions==0);
+            if(scenario==2) {
+                server.request_stop();observer->unblock_reader();listener.join();
+                assert(disk_response.wait_for(2s)==std::future_status::ready);
+                contains(disk_response.get(),"503 Service Unavailable");
+                assert(observer->adoptions==0 && observer->frees==0);
+            } else {
+                observer->unblock_reader();
+                await([&]{return fixture.busy_attempts.load()>0;});
+                assert(observer->adoptions==1 && observer->frees==0);
+                // Another cold request must not discard A's already adopted
+                // checkpoint, and cannot trigger a second NVMe read for A.
+                contains(request(config.port,wire("ccbc")),"200 OK");
+                assert(observer->adoptions==1 && observer->frees==0 && observer->reader_allocations==1);
+                if(scenario==1) {
+                    linger reset{1,0};setsockopt(cancelled_fd,SOL_SOCKET,SO_LINGER,&reset,sizeof(reset));
+                    close(cancelled_fd);await([&]{return observer->frees.load()==1;});
+                    assert(fixture.restores==0);
+                } else {
+                    fixture.hold_disk_admission=false;
+                    assert(disk_response.wait_for(2s)==std::future_status::ready);
+                    contains(disk_response.get(),"200 OK");assert(fixture.restores==1);
+                    assert(observer->frees==1 && observer->reader_allocations==1);
+                }
+                server.request_stop();listener.join();
+            }
+        }
+        std::filesystem::remove_all(directory);
+    }
+    puts("PASS unrelated admission bypasses blocked disk reader; busy checkpoint survives, cancellation/shutdown settle ownership");
 }
 
 void workspace_step_reclaim_http(Tokenizer &tokenizer) {
@@ -883,6 +1038,7 @@ int main() {
     assert(tokenizer.load_from_gguf(vocabulary));
     responses_truncation_http(tokenizer);
     disk_capacity_retry_http(tokenizer);
+    disk_admission_fairness_http(tokenizer);
     workspace_step_reclaim_http(tokenizer);
     native_completion_disk_roundtrip(tokenizer);
     idle_ram_ttl_http(tokenizer);
