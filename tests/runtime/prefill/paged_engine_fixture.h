@@ -36,6 +36,19 @@ struct PagedEngineFixtureAccess {
             [&engine] { engine.enter_prefill_phase(); });
         engine.adaptive_bulk_prefill_ = true;
     }
+    // Stop at the real cohort ownership callback, before numerical allocation.
+    // This isolates engine arbitration order from cohort execution qualification.
+    static void probe_cohort_admission(luce::common::DeepSeek4SeqEngine &engine,
+            luce::common::DeepSeek4Backend &b,
+            const std::shared_ptr<luce::common::MandatoryWorkspaceCudaProvider> &provider,
+            std::function<void()> probe) {
+        auto metadata=b.w_.adaptive_runtime->owner_metadata_pool();
+        engine.adaptive_prefill_cohort_=luce::common::pinned_shared_owner<luce::common::AdaptivePrefillCohortCoordinator>(
+            metadata,metadata,provider->bank(),b.backend_,b.cfg_.device.gpu,b.w_,std::move(probe));
+    }
+    static void advance_bulk(luce::common::DeepSeek4SeqEngine &engine) {
+        engine.advance_adaptive_bulk(false);
+    }
     static auto feature_capture_plan(luce::common::DeepSeek4SeqEngine &engine){return engine.paged_target_capture_plan();}
     static size_t prefix_count(const luce::common::DeepSeek4SeqEngine &engine){return engine.prefix_store_.size();}
     static const void *cohort_scratch_identity(const luce::common::DeepSeek4SeqEngine &engine) {

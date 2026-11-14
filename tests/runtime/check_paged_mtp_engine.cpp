@@ -636,7 +636,7 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
 }
 
 void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
-        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
+        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu, bool cohort_probe = false) {
     Domain domain(backend,adaptive,gpu,0,true,3,16);
     Access::service_quantum(*domain.engine,64);
     auto &long_request=domain.add(0,false,false,100,449);
@@ -661,6 +661,30 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
     // A due opportunity must discover the blocked quantum even when a
     // fitting bulk peer appears first in round-robin order.
     Access::make_workspace_control_due(*domain.engine);
+    if(cohort_probe) {
+        auto &weights=Access::weights(backend);
+        weights.admitted_prefill_cohort_members=4;
+        weights.admitted_prefill_cohort_history=131072;
+        weights.admitted_prefill_cohort_member_rows=512;
+        bool observed=false;
+        Access::probe_cohort_admission(*domain.engine,backend,adaptive.provider,[&] {
+            assert(Access::workspace_control_attempts(*domain.engine)>controls);
+            observed=true;
+            throw std::runtime_error("cohort arbitration probe complete");
+        });
+        for(int i=0;i<40 && !observed;++i)Access::advance_bulk(*domain.engine);
+        assert(observed && long_request.prompt_rows==256);
+        assert(domain.sequence(peer_a).kv_seq_len==0 && domain.sequence(peer_b).kv_seq_len==0);
+        for(auto &request:domain.requests)if(request->active) {
+            domain.engine->retire(request->slot);request->active=false;
+        }
+        weights.admitted_prefill_cohort_members=0;
+        weights.admitted_prefill_cohort_history=0;
+        weights.admitted_prefill_cohort_member_rows=0;
+        Access::force_workspace_shortfall(backend,false);
+        std::puts("PASS due growth control precedes real fresh cohort ownership callback without changing fitting peer KV");
+        return;
+    }
     while(Access::workspace_control_attempts(*domain.engine)==controls) {
         domain.advance(false,false);
         assert(++turns<240);
@@ -1106,6 +1130,7 @@ int main() {
                 check_request_workspace_isolation(backend,adaptive,gpu);
                 check_workspace_owner_cancellation(backend,adaptive,gpu);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu);
+                check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu,true);
             }
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);
