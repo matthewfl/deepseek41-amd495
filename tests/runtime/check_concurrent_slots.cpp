@@ -97,6 +97,7 @@ int main() {
         assert(validate_step_result(plan,result,2).empty());
         result.decode[1].deferred=true;result.decode[1].token=-1;
         assert(!validate_step_result(plan,result,2).empty());
+        result.awaiting_owned_work=true;
         result.error="failed";result.decode.clear();
         assert(!validate_step_result(plan,result,2).empty());
     }

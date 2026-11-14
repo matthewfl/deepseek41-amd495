@@ -68,6 +68,8 @@ struct ConcurrentFixture final : SeqEngine {
             auto appended=slots.append_prefill(row.slot,std::min(row.max_tokens,remaining));
             assert(appended.ok);
             PrefillOutput output;output.slot=row.slot;
+            output.tokens_advanced=std::min(row.max_tokens,remaining);
+            result.prefill_service_us+=1;
             if(slots.slot(row.slot).cur_pos==slots.slot(row.slot).prompt_len) {
                 slots.commit_prefill(row.slot);output.status=PrefillOutput::Status::completed;output.token=0;
             }
@@ -156,11 +158,14 @@ struct CompletionFixture : SeqEngine {
             auto &current = state[row.slot];
             int end = std::min(int(current.prompt.size()), current.position + row.max_tokens);
             if (current.pending.valid()) end = std::min(end, current.pending.checkpoint.tokens);
-            prefilled_rows += end - current.position;
+            const int advanced=end-current.position;
+            prefilled_rows += advanced;
             current.position = end;
             current.consumed.assign(current.prompt.begin(), current.prompt.begin() + end);
             PrefillOutput output;
             output.slot = row.slot;
+            output.tokens_advanced=advanced;
+            result.prefill_service_us+=1;
             if (current.pending.valid() && end == current.pending.checkpoint.tokens) {
                 output.prefix_store = save(row.slot, current.pending);
                 current.pending = {};
@@ -275,7 +280,9 @@ struct NativeTransportFixture final : ModelBackend, CompletionFixture {
             }
             if(payloads.size()>=step_before_reclaim) {
                 reclaim_pending=true;
-                StepResult waiting;waiting.awaiting_owned_work=true;
+                StepResult waiting;
+                waiting.resource_wait=ResourceWait::memory_capacity;
+                waiting.required_history=150268;
                 for(const auto &row:plan.prefills){PrefillOutput out;out.slot=row.slot;waiting.prefills.push_back(out);}
                 for(const auto &row:plan.decode){DecodeOutput out;out.slot=row.slot;out.deferred=true;waiting.decode.push_back(out);}
                 return waiting;
