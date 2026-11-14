@@ -64,6 +64,16 @@ The selected request determines its resource requirement. A pending long prompt
 cannot raise the workspace requirement of a short prefill or a ready decoder.
 Bulk staging uses its actual producer requirement; where staging still needs a
 full-prefix layout, that requirement belongs only to that staging candidate.
+Ready work must not starve workspace growth either: the controller gives blocked
+growth bounded service opportunities between execution quanta, then reevaluates
+the committed profile before executing any rows.
+
+Admission also separates requests waiting on resources from the incoming
+queue. A bounded round gives due retries an opportunity, then admits other
+requests into free slots. A pending disk read or image admission does not own
+the head of the line. The reader and its staging snapshot remain attached to
+their original request until admission, cancellation or shutdown; trying another
+request must not cancel or replace those owners.
 
 The scheduler receives a distinct wait reason only when no selected work can
 execute. It backs off according to the resource involved and remains responsive
