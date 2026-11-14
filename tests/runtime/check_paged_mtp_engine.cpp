@@ -648,7 +648,15 @@ void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
     assert(long_request.prompt_rows==256);
     auto &peer_a=domain.add(1,false,false,100,257);
     auto &peer_b=domain.add(2,false,false,100,257);
-    Access::force_workspace_shortfall(backend,true,adaptive.provider,256);
+    // Control admission is a separate component here: the tiny target cannot
+    // qualify the full-model platform receipt. Its control-only bank never
+    // admits physical growth, while GPU allocations retain the independently
+    // audited fixture bank. Full-bank publication is tested by backend tests.
+    const auto metadata=adaptive.registry->owner_metadata_pool();
+    auto control_bank=MandatoryWorkspaceBank::create_pinned(metadata,size_t(2)<<20);
+    auto control_provider=std::make_shared<MandatoryWorkspaceCudaProvider>(
+        control_bank,size_t(1)<<20,metadata);
+    Access::force_workspace_shortfall(backend,true,control_provider,256);
     const auto controls=Access::workspace_control_attempts(*domain.engine);
     // A due opportunity must discover the blocked quantum even when a
     // fitting bulk peer appears first in round-robin order.
