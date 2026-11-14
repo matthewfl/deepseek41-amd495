@@ -27,6 +27,7 @@ def main():
     parser.add_argument('--timeout', type=float, default=600)
     parser.add_argument('--archive-records', type=int, default=0, help='append deterministic records for a longer prefill comparison')
     parser.add_argument('--max-tokens', type=int, default=256)
+    parser.add_argument('--models', nargs='+', choices=MODELS, default=MODELS)
     parser.add_argument('--run-id', default='', help='document identifier shared by all aliases; use a new ID for fresh-prefill measurements')
     parser.add_argument('--require-fresh', action='store_true', help='fail if an initial summary restores a prefix')
     args = parser.parse_args()
@@ -34,7 +35,7 @@ def main():
         parser.error('archive-records must be 0..4096 and max-tokens 1..2048')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     result = {'url': args.url, 'started': time.time(), 'archive_records': args.archive_records,
-              'max_tokens': args.max_tokens, 'run_id': args.run_id, 'requests': []}
+              'max_tokens': args.max_tokens, 'run_id': args.run_id, 'models': args.models, 'requests': []}
 
     def api(path, body=None):
         data = None if body is None else json.dumps(body).encode()
@@ -91,13 +92,13 @@ def main():
         result['input_characters'] = len(source)
         initial = [{'role': 'user', 'content': source}]
         summaries = {}
-        for model in MODELS:
+        for model in args.models:
             record = run(model, initial, 'summary')
             result['requests'].append(record)
             summaries[model] = record['content']
             save()
             print(model, 'summary', record['wall_seconds'], record['factual_checks'], flush=True)
-        for model in MODELS:
+        for model in args.models:
             messages = initial + [{'role': 'assistant', 'content': summaries[model]},
                                   {'role': 'user', 'content': 'What was the unspent budget, and on which days was the library closed? Answer in one sentence.'}]
             result['requests'].append(run(model, messages, 'continuation'))
@@ -105,7 +106,7 @@ def main():
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = [executor.submit(run, model, initial + [{'role': 'assistant', 'content': summaries[model]},
                        {'role': 'user', 'content': 'Give a two-sentence handover note for the staff review. Mention the review date and remaining budget.'}],
-                       'concurrent_continuation') for model in MODELS]
+                       'concurrent_continuation') for model in args.models]
             for future in futures:
                 result['requests'].append(future.result())
                 save()

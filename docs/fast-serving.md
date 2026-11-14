@@ -2,8 +2,8 @@
 
 One server exposes `ds41`, `ds41-fast-1bit` and `ds41-fast-2bit`. They share model
 weights, attention, Engram access, memory admission and the expert worker. This
-feature is undergoing real-model qualification on `feature/fast-serving`; the
-normal user service has not yet been switched to the feature build.
+feature is undergoing final real-model qualification on `feature/fast-serving`.
+The normal user service now uses the updated build; boot autostart remains off.
 
 ## Selecting a profile
 
@@ -64,8 +64,8 @@ full-model load/publication counters.
 The first real HTTP smoke suite passed summary fact checks for all three
 aliases, continuations and concurrent requests. It exposed a capacity bug:
 Fast1 published no IQ1 experts and remained on IQ2 fallback. Those results are
-not evidence of IQ1 speed or quality. The capacity and reserve-only replacement corrections pass their GPU
-regressions. Real requests have published IQ1 versions and all three aliases
+not evidence of IQ1 speed or quality. The capacity and reserve-only replacement
+corrections pass their GPU regressions. Real requests have published IQ1 versions and all three aliases
 passed streamed text, visible reasoning, automatic tool calls and tool
 continuations. Fresh-prefill and warmed-IQ1 performance qualification remains
 in progress; no IQ1 speedup is claimed yet.
@@ -73,8 +73,9 @@ in progress; no IQ1 speedup is claimed yet.
 The qualification driver is `tools/qualify_fast_profiles.py`. For example:
 
 ```sh
-python3 tools/qualify_fast_profiles.py --url http://127.0.0.1:8143 \
-  --archive-records 256 --output state/qualification/fast-serving/long-summary.json
+python3 tools/qualify_fast_profiles.py --url http://127.0.0.1:8142 \
+  --archive-records 256 --run-id NEW_DOCUMENT_ID --require-fresh \
+  --output state/qualification/fast-serving/long-summary.json
 ```
 
 It records responses, factual checks, timings and before/after runtime metrics.
@@ -83,8 +84,8 @@ A successful response alone does not prove IQ1 execution. Tiny smoke prompts
 are functional tests, not sustained prefill measurements. Summary facts are a
 limited quality screen rather than a general model evaluation.
 
-Remaining work is real IQ1 serving/quality/speed qualification, streaming and
-tool/thinking checks, then promotion to the normal service build. The protocol
+Remaining work is final fresh-prefill, warmed-IQ1 and protocol qualification
+on the normal service endpoint. The protocol
 screen uses automatic tool selection, matching existing coding clients. Forced
 schema/tool constraints remain unsupported by adaptive bulk admission; this is
 an existing full-model limitation as well.
@@ -92,8 +93,8 @@ an existing full-model limitation as well.
 Real longer-document testing exposed two further issues: fast counters could
 lag in the HTTP owner snapshot, and reserve-only pressure paused IQ1 preparation
 even when it could replace optional native payloads within the episode's entry
-footprint. The corrections pass real IQ1 publication and the protocol suite. No growth
-beyond that footprint is permitted during reserve-only replacement; actual host
+footprint. The corrections pass real IQ1 publication and the protocol suite.
+No growth beyond that footprint is permitted during reserve-only replacement; actual host
 pressure still cancels work. A follow-up cache regression retains three IQ1
 experts together rather than repeatedly evicting the sole prepared version
 while cold optional native overlays remain. It checks the physical ceiling
