@@ -272,3 +272,27 @@ The small GPU fixture separately exercises the real workspace admission failure
 and checks that its reclaim signal is consumable once, without advancing the
 blocked decoder; normal execution then resumes against its reference.
 The interactive qualification is still pending a naturally completed pi run.
+
+## Growing-context scheduling refactor (November 14)
+
+The next interactive attempt exposed a broader lifecycle issue at approximately
+150K context: there were no optional prefix snapshots left to reclaim, and the
+owner kept retrying an infeasible memory promise. Treating this as another
+checkpoint-reclamation case would not fix it. The new resource contract is
+explained in [Scheduling inference as context grows](scheduler-resource-readiness.md).
+It separates metadata sizing, owner release, capacity waiting and actual
+inference, and scopes demand to selected work rather than every queued prompt.
+
+Focused CPU readiness, history-admission, slot-state and HTTP tests pass
+(4.77 seconds for the four-test group). The added HTTP identity regression fails
+on the previous scheduler because two interleaved requests reuse an admission
+ID; the corrected scheduler passes, including pending-request cancellation and
+shutdown (4.86 seconds for the full HTTP suite). Bulk and profile GPU fixtures
+pass; the expanded phase-transition fixture is still under investigation.
+These are functional regression results, **not a new throughput measurement**
+and not yet a completed interactive qualification.
+
+Disk checkpoint persistence now uses a token radix index and shared immutable
+payload blocks instead of independent full snapshots. The four disk/HTTP/cache
+regressions pass in 4.73 seconds. See [Disk prefix cache](disk-prefix-cache.md)
+for ownership, publication, recovery and physical-budget accounting.
