@@ -18,7 +18,7 @@ bool AdaptiveMixedRegistry::request_fast_expert(int layer,int expert) {
     if(auto found=fast_versions_.find(key);found!=fast_versions_.end()) {
         found->second.last_use=++fast_clock_;++found->second.count;return true;
     }
-    if(paused_ || !hot_cap_.load() || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
+    if(!fast_work_allowed_locked() || !hot_cap_.load() || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
     if(auto retry=fast_retry_until_.find(key);retry!=fast_retry_until_.end() &&
        retry->second>std::chrono::steady_clock::now())return false;
     try {
@@ -55,13 +55,13 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         std::lock_guard<std::mutex> lock(mutex_);
         // Full-model loads and physical retirement have priority. One worker
         // also bounds concurrent source/encoder scratch ownership.
-        if(stopping_ || paused_ || !requests_.empty() || !releases_.empty() ||
+        if(stopping_ || !fast_work_allowed_locked() || !requests_.empty() || !releases_.empty() ||
            !fast_work_due_locked())return false;
         key=fast_requests_.front();fast_requests_.pop_front();
     }
     auto alive=[this] {
         std::lock_guard<std::mutex> lock(mutex_);
-        return !stopping_ && !paused_ && !mtp_transition_.load() && requests_.empty();
+        return !stopping_ && fast_work_allowed_locked() && !mtp_transition_.load() && requests_.empty();
     };
     struct LoadFence {std::atomic<bool> &flag;~LoadFence(){flag.store(false);}} fence{fast_loading_};
     try {
@@ -83,7 +83,15 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         const uint64_t room=available>reserve?available-reserve:0;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            const auto limit=common::native_payload_limit(paused_||mtp_transition_.load(),stopping_,hot_cap_.load(),budget_.stats()[0],room);
+            // A reserve-only pause permits replacement inside its immutable
+            // entry footprint, after actual victims have physically retired.
+            // It does not turn unused workspace promises into growth credit.
+            const bool replacement=paused_ && fast_work_allowed_locked() && pressure_sample_valid_ &&
+                std::chrono::steady_clock::now()-pressure_sample_at_<std::chrono::seconds(2) &&
+                common::native_replacement_sample_allowed(sample,pressure_sample_,host_reserve);
+            const auto limit=replacement
+                ? std::optional<uint64_t>(std::min<uint64_t>(hot_cap_.load(),reserve_only_replacement_.ceiling()))
+                : common::native_payload_limit(paused_||mtp_transition_.load(),stopping_,hot_cap_.load(),budget_.stats()[0],room);
             if(!limit)throw CapacityDeferred("IQ1 preparation paused");
             budget_.set_limit(size_t(*limit));
             const auto stats=budget_.stats();
@@ -124,7 +132,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         // Destroy source/scratch outside the policy mutex, on this worker.
         scratch.reset();source.reset();
         std::lock_guard<std::mutex> lock(mutex_);
-        if(stopping_ || paused_ || !requests_.empty()) {
+        if(stopping_ || !fast_work_allowed_locked() || !requests_.empty()) {
             releases_.push_back(std::move(version.storage));fast_outstanding_.erase(key);++fast_counters_.deferrals;
         } else {
             fast_ready_.emplace_back();fast_ready_.back().key=key;
@@ -139,7 +147,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         try {fast_retry_until_[key]=std::chrono::steady_clock::now()+
             (deferred?std::chrono::milliseconds(250):std::chrono::milliseconds(5000));}
         catch(const std::bad_alloc &){++fast_counters_.dropped;}
-        if(deferred && fast_capacity_need_ && !paused_ && !stopping_ && fast_requests_.size()<32) {
+        if(deferred && fast_capacity_need_ && fast_work_allowed_locked() && !stopping_ && fast_requests_.size()<32) {
             try {fast_outstanding_.insert(key);fast_requests_.push_front(key);}
             catch(const std::bad_alloc &){fast_outstanding_.erase(key);++fast_counters_.dropped;}
         }
@@ -209,7 +217,7 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
     const size_t room=budget[0]<budget[1]?budget[1]-budget[0]:0;
     const size_t priority_bytes=pending_reserved_+compact_capacity_.bytes;
     const size_t priority_need=priority_bytes>room?priority_bytes-room:size_t(0);
-    const bool priority=paused_ || reclaim || priority_need || pressure_.severe;
+    const bool priority=!fast_work_allowed_locked() || reclaim || priority_need || pressure_.severe;
     const size_t fast_need=fast_capacity_need_;
     size_t wanted=std::max({reclaim,priority_need,fast_need});
     if(pressure_.severe)wanted=SIZE_MAX;

@@ -49,6 +49,7 @@ int main() {
         const auto queued=std::chrono::steady_clock::now();assert(registry.request_fast_expert(0,0));
         assert(std::chrono::steady_clock::now()-queued<std::chrono::milliseconds(50));
         assert(!registry.request_fast_expert(0,0));
+        assert(registry.maintenance_snapshot().owner.fast.hints==registry.fast_stats().hints);
         await([&]{return entered.load();});assert(source_thread!=std::this_thread::get_id());
         const auto inference=std::chrono::steady_clock::now();for(int i=0;i<10;++i)tick();
         assert(std::chrono::steady_clock::now()-inference<std::chrono::seconds(1));
@@ -139,8 +140,7 @@ int main() {
     // resident IQ2 fallback stays immediately usable.
     {
         auto owner=std::make_shared<Registry>(D,H,E,
-            Storage::charged_size(source_sizes)+packed_charge+
-            Storage::charged_size(std::array<size_t,1>{part}),
+            2*Storage::charged_size(source_sizes),
             [&](int,int,Budget &budget) {
                 return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
                     std::memset(out,p<3?0x21:121,bytes);
@@ -159,11 +159,24 @@ int main() {
         tick();
         registry.request_upgrade(0,0);
         await([&]{tick();return codec(0,0)==4;});
+        registry.request_upgrade(0,1);
+        await([&]{tick();return codec(0,1)==4;});
+        auto reserve_only=luce::common::LinuxPressureDecision{};
+        reserve_only.pause_promotions=true;reserve_only.reserve_only=true;
+        reserve_only.reason=luce::common::PressureReason::moderate;
+        reserve_only.optional_headroom=0;
+        auto sample=luce::common::LinuxPressureProbe{}.sample();
+        registry.notify_pressure(reserve_only,&sample);tick();
+        const auto footprint=registry.candidate_budget().physical_bytes();
         const auto published=registry.stats().published;
         const auto loaded=registry.stats().loaded_bytes;
         assert(registry.fast_stats().cached==0);
         assert(registry.request_fast_expert(0,1));
-        await([&]{tick();assert(codec(2,0)==16 && codec(2,1)==16);return codec(1,1)==1;});
+        await([&]{
+            sample=luce::common::LinuxPressureProbe{}.sample();
+            registry.notify_pressure(reserve_only,&sample);tick();
+            assert(registry.candidate_budget().physical_bytes()<=footprint);
+            assert(codec(2,0)==16 && codec(2,1)==16);return codec(1,1)==1;});
         assert(codec(0,0)==16 && codec(0,1)==16);
         assert(registry.stats().published==published && registry.stats().loaded_bytes==loaded);
         assert(registry.fast_stats().published==1 && registry.fast_stats().failures==0);

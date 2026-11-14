@@ -78,7 +78,7 @@ def main():
                                'required': ['project'], 'additionalProperties': False}}}]
             messages = [{'role': 'user', 'content': 'Use lookup_status to check project Atlas.'}]
             tool = run(model, 'stream_tool', messages, tools=tools,
-                       tool_choice={'type': 'function', 'function': {'name': 'lookup_status'}})
+                       tool_choice='auto')
             calls = list(tool['tool_calls'].values())
             assert len(calls) == 1 and calls[0]['id'], tool
             assert calls[0]['function']['name'] == 'lookup_status', tool

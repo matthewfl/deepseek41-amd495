@@ -14,6 +14,13 @@ AdaptiveMixedRegistry::MaintenanceSnapshot AdaptiveMixedRegistry::maintenance_sn
     {
         std::lock_guard<std::mutex> lock(mutex_);
         bank = mandatory_workspace_bank_;
+        // Fast-only traffic deliberately leaves full observation cadence alone.
+        // Its worker counters must not depend on a later full-model stats tick.
+        result.owner.fast=fast_counters_;
+        result.owner.fast.queued=fast_requests_.size();
+        result.owner.fast.ready=fast_ready_.size();
+        result.owner.fast.cached=fast_versions_.size();
+        result.owner.fast.cached_bytes=fast_cached_bytes_;
         result.memory_sample = pressure_sample_;
         result.memory_sample_valid = pressure_sample_valid_;
         result.memory_decision = pressure_;

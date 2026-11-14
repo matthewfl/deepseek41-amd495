@@ -81,7 +81,17 @@ are functional tests, not sustained prefill measurements. Summary facts are a
 limited quality screen rather than a general model evaluation.
 
 Remaining work is real IQ1 serving/quality/speed qualification, streaming and
-tool/thinking checks, then promotion to the normal service build.
+tool/thinking checks, then promotion to the normal service build. The protocol
+screen uses automatic tool selection, matching existing coding clients. Forced
+schema/tool constraints remain unsupported by adaptive bulk admission; this is
+an existing full-model limitation as well.
+
+Real longer-document testing exposed two further issues: fast counters could
+lag in the HTTP owner snapshot, and reserve-only pressure paused IQ1 preparation
+even when it could replace optional native payloads within the episode's entry
+footprint. Corrections are being qualified. No growth beyond that footprint is
+permitted during reserve-only replacement; actual host pressure still cancels
+work. The earlier fallback-only runs are not IQ1 measurements.
 
 [Implementation history](research/fast-serving-implementation-history.md)
 records intermediate checkpoints and detailed test receipts.

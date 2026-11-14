@@ -350,8 +350,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     FastStats fast_counters_;
     uint64_t fast_clock_=0;
     size_t fast_cached_bytes_=0,fast_capacity_need_=0;
+    bool fast_work_allowed_locked() const {
+        return !paused_ || (reserve_only_replacement_.active() && compact_replacement_allowed_locked());
+    }
     bool fast_work_due_locked() const {
-        if(paused_ || fast_requests_.empty() || fast_ready_.size()>=2)return false;
+        if(!fast_work_allowed_locked() || fast_requests_.empty() || fast_ready_.size()>=2)return false;
         const auto retry=fast_retry_until_.find(fast_requests_.front());
         return retry==fast_retry_until_.end() || retry->second<=std::chrono::steady_clock::now();
     }
