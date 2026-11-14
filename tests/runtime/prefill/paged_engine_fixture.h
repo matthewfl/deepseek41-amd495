@@ -46,6 +46,13 @@ struct PagedEngineFixtureAccess {
         engine.adaptive_prefill_cohort_=luce::common::pinned_shared_owner<luce::common::AdaptivePrefillCohortCoordinator>(
             metadata,metadata,provider->bank(),b.backend_,b.cfg_.device.gpu,b.w_,std::move(probe));
     }
+    // Scheduling-only fixture: no numerical execution consumes this state.
+    static void seed_blocked_decoder(luce::common::DeepSeek4SeqEngine &engine,int slot,int position) {
+        engine.pending_images_.erase(std::remove_if(engine.pending_images_.begin(),engine.pending_images_.end(),
+            [slot](const auto &p){return p.slot==slot;}),engine.pending_images_.end());
+        engine.slots_.slot(slot).phase=luce::common::SeqSlotPhase::decode;
+        engine.slots_.slot(slot).cur_pos=position;
+    }
     static void advance_bulk(luce::common::DeepSeek4SeqEngine &engine) {
         engine.advance_adaptive_bulk(false);
     }

@@ -635,6 +635,36 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
     std::puts("PASS ready peers and bounded growth control beside blocked rows; committed profile resumes GPU work; capacity waits preserve KV and RNG");
 }
 
+// Decode growth must remain visible at the same admission boundary as bulk
+// growth, including when owner retirement becomes observable after step selection.
+void check_decoder_growth_before_bulk_admission(DeepSeek4Backend &backend,
+        ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu) {
+    Domain domain(backend,adaptive,gpu,0,true,3,16);
+    auto &decoder=domain.add(0,false,false,100,129);
+    Access::seed_blocked_decoder(*domain.engine,decoder.slot,129);
+    auto &peer=domain.add(1,false,false,100,65);
+    auto metadata=adaptive.registry->owner_metadata_pool();
+    auto bank=MandatoryWorkspaceBank::create_pinned(metadata,size_t(2)<<20);
+    auto provider=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,size_t(1)<<20,metadata);
+    Access::force_workspace_shortfall(backend,true,provider,128);
+    Access::make_workspace_control_due(*domain.engine);
+    const auto controls=Access::workspace_control_attempts(*domain.engine);
+    // Invoke the production final admission boundary directly: an earlier
+    // outer-plan check cannot substitute for this check after owner retirement.
+    for(int i=0;i<40 && Access::workspace_control_attempts(*domain.engine)==controls;++i) {
+        Access::advance_bulk(*domain.engine);
+        if(Access::workspace_control_attempts(*domain.engine)==controls)
+            assert(!Access::bulk_round_live(*domain.engine));
+    }
+    assert(Access::workspace_control_attempts(*domain.engine)>controls);
+    assert(Access::workspace_growth_owner(*domain.engine)==decoder.slot);
+    for(auto &request:domain.requests)if(request->active) {
+        domain.engine->retire(request->slot);request->active=false;
+    }
+    Access::force_workspace_shortfall(backend,false);
+    std::puts("PASS due decoder growth is arbitrated before fresh bulk ownership");
+}
+
 void check_bulk_growth_beside_fitting_prefills(DeepSeek4Backend &backend,
         ds41_fixture::AdaptiveFixture &adaptive, ggml_backend_t gpu, bool cohort_probe = false,
         bool failure_probe = false) {
@@ -1166,6 +1196,7 @@ int main() {
                 for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
                 check_request_workspace_isolation(backend,adaptive,gpu);
                 check_workspace_owner_cancellation(backend,adaptive,gpu);
+                check_decoder_growth_before_bulk_admission(backend,adaptive,gpu);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu,true);
                 check_bulk_growth_beside_fitting_prefills(backend,adaptive,gpu,false,true);

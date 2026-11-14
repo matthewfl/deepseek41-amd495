@@ -73,6 +73,37 @@ history resumes the long request. Live qualification remains separate from
 these small scheduling tests; a new pi run must finish naturally before the
 interactive goal can be declared complete.
 
+## A boundary must arbitrate all operation kinds
+
+Attempt 9 exposed a second form of the same ownership problem. A decoder at
+position 294,897 required 294,913 history slots because its decode demand reserves
+16 positions. The committed profile covered 294,912. Repeated debugger samples
+showed this decoder unchanged while a fitting decoder advanced and an auxiliary
+bulk prefill acquired another quantum. Growth service was due; the control-attempt
+counter remained at 613.
+
+The outer step could observe retiring stager owners and defer control. Later in
+the same scheduling lifecycle, bulk admission could observe those owners gone,
+but its candidate scan contained only bulk requests. It could therefore consume
+the newly available boundary without seeing the blocked decoder. A pending
+allocation proof need not set the backend's physical transaction fields, so
+those fields being zero did not make the decoder runnable.
+
+Both entry points now call `service_workspace_control`: one candidate collection
+covers live decoders, planned gathered prefills, and pending bulk quanta. The same
+due-control rule applies before fresh execution ownership, regardless of which
+executor observes retirement. After control, execution eligibility is rechecked
+against the committed profile. Existing owners still drain before physical
+changes; ordinary proof/capacity waits still allow fitting peers to progress.
+
+A scheduling-only production-boundary regression seeds a blocked decoder and a
+fitting bulk request without executing a model forward. The old engine starts a
+bulk round before the due control attempt and fails the assertion; the refactor
+passes. The phase, bulk and serving-profile GPU suites passed in 10.21 seconds.
+This narrows duplicated engine arbitration; it does not yet implement every part
+of the broader refactor assessment, including per-operation wait telemetry and
+profile-epoch leases. Interactive qualification remains required.
+
 ## Execution and preparation have separate states
 
 The HTTP scheduler retains responsibility for requests, streaming, cancellation,

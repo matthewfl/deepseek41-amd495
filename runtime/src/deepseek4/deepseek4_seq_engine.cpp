@@ -989,6 +989,36 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
         (!adaptive_prefill_cohort_ || !adaptive_prefill_cohort_->active()));
 }
 
+// Common arbitration at every fresh execution-ownership boundary. Candidate
+// discovery must not depend on which executor happens to observe retirement.
+void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
+    if(!workspace_control_boundary())return;
+    Ds41BulkWorkspaceSelection candidates;
+    int bulk_owner=-1;
+    auto consider=[&](int slot,const Ds41WorkspaceDemand &demand,bool bulk) {
+        const int previous=candidates.growth_slot;
+        candidates.consider(slot,demand,workspace_execution_ready(demand));
+        if(candidates.growth_slot!=previous)bulk_owner=bulk?slot:-1;
+    };
+    for(int slot=0;slot<slots_.slot_count();++slot)
+        if(slots_.slot(slot).decoding())consider(slot,decode_workspace_demand({slot}),false);
+    if(plan)for(const auto &slice:plan->prefills)
+        consider(slice.slot,prefill_workspace_demand(slice),false);
+    const size_t waiting=std::count_if(pending_images_.begin(),pending_images_.end(),[](const auto &p) {
+        return p.adaptive_bulk && p.staged.error.empty() && p.staged.done<p.staged.prefix;
+    });
+    const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
+    for(const auto &pending:pending_images_) {
+        if(!pending.adaptive_bulk || !pending.staged.error.empty() || pending.staged.done>=pending.staged.prefix)continue;
+        const int endpoint=pending.staged.images?pending.staged.prefix:
+            ds41_prefill_quantum_endpoint(pending.resume_tokens,pending.staged.prefix,quantum);
+        Ds41WorkspaceDemand demand;demand.include(uint32_t(endpoint+1),bool(pending.staged.images));
+        consider(pending.slot,demand,true);
+    }
+    if(candidates.service_growth(peers_ready,workspace_growth_service_due_))
+        prepare_step_workspace(candidates.growth,bulk_owner==candidates.growth_slot,candidates.growth_slot);
+}
+
 void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {
     // Admitted requests have a slot/generation owner and retire through that
     // lifecycle. An unrelated queued request cannot cancel their transaction.
@@ -1100,11 +1130,11 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         // Proof/capacity waits can still execute the committed fitting quantum;
         // physical transitions must revalidate it after the control attempt.
         const bool peers_ready=decoding || gathered_work_ready_ || has_ready_decoder();
-        if(selected.service_growth(peers_ready,workspace_growth_service_due_)) {
-            if(prepare_step_workspace(selected.growth,true,selected.growth_slot)==WorkspaceReadiness::ready &&
-                    workspace_execution_ready(selected.growth))
-                pending=pending_image(selected.growth_slot);
-        }
+        service_workspace_control(nullptr,peers_ready);
+        // Control may have published a different profile. The serial/cohort
+        // executor gets no authority from eligibility before that transition.
+        if(selected.growth_slot>=0 && workspace_execution_ready(selected.growth))
+            pending=pending_image(selected.growth_slot);
         if(!pending && selected.ready_slot>=0) {
             auto *ready=pending_image(selected.ready_slot);
             if(ready && workspace_execution_ready(demand_for(*ready))) {
@@ -1405,13 +1435,10 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         // blocked growth, so a long generation cannot starve another request.
         // Reselect after admission: physical transitions exclude all execution;
         // metadata sizing and capacity waits retain the committed profile.
-        if (selected.needs_growth && workspace_control_boundary() &&
-                (workspace_growth_service_due_ ||
-                 (selected.ready.decode.empty() && selected.ready.prefills.empty()))) {
-            prepare_step_workspace(selected.growth,false,selected.growth_slot);
-            report_workspace_wait(result);
-            selected = select();
-        }
+        service_workspace_control(&planned,
+            !selected.ready.decode.empty() || !selected.ready.prefills.empty());
+        report_workspace_wait(result);
+        selected = select();
         for (const auto &input : selected.deferred.decode) {
             DecodeOutput output; output.slot=input.slot; output.deferred=true;
             result.decode.push_back(std::move(output));
