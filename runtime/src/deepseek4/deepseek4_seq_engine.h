@@ -184,7 +184,9 @@ public:
     const PendingImage * pending_image(int slot) const;
     void advance_pending_images(bool decoding, bool idle);
     void advance_adaptive_bulk(bool decoding);
-    WorkspaceReadiness prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false);
+    WorkspaceReadiness prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false,
+                                               int producer_slot = -1, uint64_t producer_request = 0);
+    WorkspaceReadiness service_workspace_abort();
     Ds41WorkspaceDemand decode_workspace_demand(const StepInput &) const;
     Ds41WorkspaceDemand prefill_workspace_demand(const PrefillSlice &) const;
     bool workspace_execution_ready(const Ds41WorkspaceDemand &) const;
@@ -199,6 +201,11 @@ public:
     // preempt fitting work only after this bounded service interval.
     unsigned workspace_service_turns_ = 0;
     bool workspace_growth_service_due_ = false;
+    uint64_t workspace_control_attempts_ = 0;
+    int workspace_growth_owner_slot_ = -1;
+    uint64_t workspace_growth_owner_generation_ = 0;
+    uint64_t workspace_growth_owner_request_ = 0;
+    bool workspace_abort_pending_ = false;
     bool advance_adaptive_cohort();
     bool publish_adaptive_prefix(PendingImage &, AdaptivePrefillStager &, bool, std::string &);
     bool adaptive_bulk_prefill_ = false;

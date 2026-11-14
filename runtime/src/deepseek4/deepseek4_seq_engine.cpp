@@ -626,6 +626,16 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         uint64_t request_id, const std::vector<int32_t> & prompt,
         const SamplerCfg & sampler,const PagedKvPrefix *prefix,PagedKvPrefixCopy *copy,ServingProfile profile) {
     using AdmitStatus = AdmitResult::Status;
+    if (adaptive_paged_) {
+        if (workspace_growth_owner_slot_<0 && workspace_growth_owner_request_ &&
+                workspace_growth_owner_request_!=request_id)
+            workspace_abort_pending_=true;
+        if (service_workspace_abort()!=WorkspaceReadiness::ready) {
+            AdmitResult refused;refused.status=AdmitStatus::busy;
+            refused.error="cancelled workspace growth is releasing owners";
+            return refused;
+        }
+    }
     // Initial admitted bulk profile proves GPU argmax only. Temperature alone
     // is insufficient: penalties/constraints also allocate host sampler work.
     if(adaptive_bulk_prefill_&&sampler.needs_logit_processing()) {
@@ -729,9 +739,21 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_images_profile(uint64_t request
         encoder.images = true;
         if (!workspace_execution_ready(encoder)) {
             // Encoding materializes vision owners before the bulk stager.
-            // Give existing fitting decoders their committed workspace first.
-            if (!workspace_control_boundary() || has_ready_decoder() ||
-                    prepare_step_workspace(encoder) != WorkspaceReadiness::ready) {
+            // Bounded control turns keep a queued image from starving behind
+            // a long decoder, while ordinary turns preserve its workspace.
+            if (!workspace_control_boundary() ||
+                    (has_ready_decoder() && !workspace_growth_service_due_)) {
+                refused.status = AdmitResult::Status::busy;
+                return refused;
+            }
+            if (prepare_step_workspace(encoder,false,-1,request_id)!=WorkspaceReadiness::ready) {
+                // A queued image has no slot retirement callback. Do not leave
+                // its physical transaction retained across a busy admission:
+                // queue cancellation must never hold existing decoders hostage.
+                if (b_.workspace_growth_pending()) {
+                    workspace_abort_pending_=true;
+                    service_workspace_abort();
+                }
                 refused.status = AdmitResult::Status::busy;
                 return refused;
             }
@@ -965,14 +987,53 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
         (!adaptive_prefill_cohort_ || !adaptive_prefill_cohort_->active()));
 }
 
+WorkspaceReadiness DeepSeek4SeqEngine::service_workspace_abort() {
+    if (!workspace_abort_pending_) return WorkspaceReadiness::ready;
+    // Metadata-only jobs own no execution resources and may finish into the
+    // immutable proof cache. Physical transactions abort only at a canonical
+    // boundary, after the retiring producer's stager and stream owners leave.
+    const auto readiness = b_.workspace_growth_pending() && !workspace_control_boundary()
+        ? WorkspaceReadiness::owner_draining : b_.abort_workspace_growth();
+    workspace_wait_=readiness;
+    if (readiness==WorkspaceReadiness::ready) {
+        workspace_abort_pending_=false;
+        workspace_growth_owner_slot_=-1;
+        workspace_growth_owner_generation_=0;
+        workspace_growth_owner_request_=0;
+        workspace_wait_history_=0;
+        workspace_service_turns_=0;
+        workspace_growth_service_due_=false;
+    }
+    return readiness;
+}
+
 WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand,
-                                                              bool recover_rows) {
+        bool recover_rows, int producer_slot, uint64_t producer_request) {
+    if (workspace_growth_owner_slot_>=0 &&
+            (!slots_.is_active(workspace_growth_owner_slot_) ||
+             adaptive_slot_generation_[size_t(workspace_growth_owner_slot_)]!=workspace_growth_owner_generation_))
+        workspace_abort_pending_=true;
+    if (producer_request && workspace_growth_owner_slot_<0 && workspace_growth_owner_request_ &&
+            producer_request!=workspace_growth_owner_request_)
+        workspace_abort_pending_=true;
+    if (service_workspace_abort()!=WorkspaceReadiness::ready) return workspace_wait_;
+    if (!b_.workspace_growth_pending()) {
+        workspace_growth_owner_slot_=producer_slot;
+        workspace_growth_owner_generation_=producer_slot>=0
+            ? adaptive_slot_generation_[size_t(producer_slot)] : 0;
+        workspace_growth_owner_request_=producer_request;
+    }
     workspace_service_turns_ = 0;
     workspace_growth_service_due_ = false;
+    ++workspace_control_attempts_;
     const auto readiness = b_.ensure_workspace_history(demand.history,demand.images,recover_rows);
     workspace_wait_ = readiness;
     workspace_wait_history_ = demand.history;
-    // Only physical capacity pressure can be helped by scheduler cache policy.
+    if (readiness==WorkspaceReadiness::ready && !b_.workspace_growth_pending()) {
+        workspace_growth_owner_slot_=-1;
+        workspace_growth_owner_generation_=0;
+        workspace_growth_owner_request_=0;
+    }
     prefix_reclaim_requested_ = prefix_reclaim_requested_ ||
         readiness == WorkspaceReadiness::memory_pressure || readiness == WorkspaceReadiness::profile_exhausted;
     return readiness;
@@ -1030,7 +1091,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             const bool peers_ready=decoding || gathered_work_ready_ || has_ready_decoder();
             if(!blocked || (peers_ready && !workspace_growth_service_due_))return;
             const auto demand=demand_for(*blocked);
-            if(prepare_step_workspace(demand,true)!=WorkspaceReadiness::ready ||
+            if(prepare_step_workspace(demand,true,blocked->slot)!=WorkspaceReadiness::ready ||
                     !workspace_execution_ready(demand))return;
             pending=blocked;
         }
@@ -1296,6 +1357,10 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
     if (inputs.empty() && plan.prefills.empty()) return finish();
 
     if (adaptive_paged_) {
+        if (workspace_abort_pending_) {
+            service_workspace_abort();
+            report_workspace_wait(result);
+        }
         auto select = [&] {
             return ds41_select_workspace_rows(planned,
                 [&](const StepInput &input) { return decode_workspace_demand(input); },
@@ -1310,7 +1375,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
         if (selected.needs_growth && workspace_control_boundary() &&
                 (workspace_growth_service_due_ ||
                  (selected.ready.decode.empty() && selected.ready.prefills.empty()))) {
-            prepare_step_workspace(selected.growth);
+            prepare_step_workspace(selected.growth,false,selected.growth_slot);
             report_workspace_wait(result);
             selected = select();
         }
@@ -1863,6 +1928,9 @@ bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
 }
 
 void DeepSeek4SeqEngine::retire(int slot) {
+    const bool cancelled_growth_owner=adaptive_paged_ && slot==workspace_growth_owner_slot_ &&
+        slot>=0 && size_t(slot)<adaptive_slot_generation_.size() &&
+        adaptive_slot_generation_[size_t(slot)]==workspace_growth_owner_generation_;
     if (slot >= 0 && size_t(slot) < mtp_slots_.size()) mtp_slots_[size_t(slot)].reset();
     if (slot >= 0 && size_t(slot) < target_features_.size()) {
         if (target_features_[size_t(slot)].owner)
@@ -1893,10 +1961,19 @@ void DeepSeek4SeqEngine::retire(int slot) {
                           pending_images_.end());
     if (slot >= 0 && size_t(slot) < slot_has_images_.size()) slot_has_images_[size_t(slot)] = 0;
     offload_.discard(slot);
-    if (!slots_.is_active(slot)) {release_adaptive_activity_if_idle();return;}
+    if (!slots_.is_active(slot)) {
+        if (cancelled_growth_owner) {workspace_abort_pending_=true;service_workspace_abort();}
+        release_adaptive_activity_if_idle();return;
+    }
     slots_.retire(slot);
     reset_deepseek4_paged_slot(b_.paged_cache_, (uint32_t)slot);
     std::fill_n(host_tables_.data() + (size_t)slot * stride_, stride_, -1);
+    bool any_active=false;
+    for (int i=0;i<slots_.slot_count();++i) any_active=any_active || slots_.is_active(i);
+    if (adaptive_paged_ && (cancelled_growth_owner || !any_active)) {
+        workspace_abort_pending_=true;
+        service_workspace_abort();
+    }
     release_adaptive_activity_if_idle();
 }
 

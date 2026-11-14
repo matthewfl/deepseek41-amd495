@@ -60,7 +60,7 @@ int main() {
     assert(ready.ready.prefills.size()==1 && ready.ready.prefills[0].slot==3);
     assert(ready.deferred.decode.size()==1 && ready.deferred.decode[0].slot==0);
     assert(ready.deferred.prefills.size()==1 && ready.deferred.prefills[0].slot==2);
-    assert(ready.needs_growth && ready.growth.history==150000);
+    assert(ready.needs_growth && ready.growth.history==150000 && ready.growth_slot==0);
     assert(planned.decode[0].token==7 && planned.decode[1].token==9);
     const auto draining=select(true);
     assert(draining.ready.decode.empty() && draining.ready.prefills.empty());

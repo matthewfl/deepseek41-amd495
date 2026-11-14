@@ -593,15 +593,17 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
         assert(++turns<500);
     }
     auto &blocked_prompt=domain.add(2,false,false,100,449);
-    auto &short_prompt=domain.add(3,false,false,100,33);
+    auto &short_prompt=domain.add(3,false,false,100,4);
     const auto blocked_tokens=blocked_decoder.outcome.tokens.size();
     const auto ready_tokens=ready_decoder.outcome.tokens.size();
+    const auto controls_before=Access::workspace_control_attempts(*domain.engine);
     Access::force_workspace_shortfall(backend,true,adaptive.provider,256);
     for(int turn=0;turn<80 && (short_prompt.prefilling || ready_decoder.outcome.tokens.size()==ready_tokens);++turn)
         domain.advance(false,false);
     assert(blocked_decoder.outcome.tokens.size()==blocked_tokens);
     assert(ready_decoder.outcome.tokens.size()>ready_tokens);
     assert(blocked_prompt.prefilling && !short_prompt.prefilling);
+    assert(Access::workspace_control_attempts(*domain.engine)>controls_before);
     // Domain checks every deferred row's canonical KV, target features and RNG.
     Access::force_workspace_shortfall(backend,false);
     domain.engine->retire(short_prompt.slot);
@@ -613,10 +615,10 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
         assert(domain.last_resource_wait==SeqEngine::ResourceWait::memory_capacity);
     }
     assert(ready_decoder.outcome.tokens.size()==before);
-    // A proof completes while a smaller decoder is runnable again. Growth
-    // must receive a bounded control turn rather than waiting for generation
-    // completion; the original bank remains owned until that commit.
-    Access::publish_fitting_workspace_profiles(backend,256);
+    // A newly committed profile makes the blocked rows ready. Full-model
+    // admission/abort transactions have separate backend state tests; this
+    // component fixture resumes real GPU execution after profile publication.
+    Access::publish_committed_workspace_history(backend,512);
     const auto peer_before=ready_decoder.outcome.tokens.size();
     for(int turn=0;turn<60 && (blocked_decoder.outcome.tokens.size()==blocked_tokens ||
                               blocked_prompt.prompt_rows==0);++turn)
@@ -625,12 +627,41 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
     assert(blocked_decoder.outcome.tokens.size()>blocked_tokens);
     assert(blocked_prompt.prompt_rows>0);
     assert(ready_decoder.outcome.tokens.size()>peer_before);
-    Access::force_workspace_shortfall(backend,false);
     for(auto &request:domain.requests) if(request->active) {
         domain.engine->retire(request->slot);
         request->active=false;
     }
-    std::puts("PASS ready peers advance beside blocked rows; bounded growth commits a completed proof; capacity waits preserve KV and RNG");
+    Access::clear_committed_workspace_history(backend);
+    std::puts("PASS ready peers and bounded growth control beside blocked rows; committed profile resumes GPU work; capacity waits preserve KV and RNG");
+}
+
+void check_workspace_owner_cancellation(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
+                                        ggml_backend_t gpu) {
+    Domain domain(backend,adaptive,gpu,0,true,3,16);
+    auto &decoder=domain.add(0,false,false,100,129);
+    int turns=0;
+    while(decoder.prefilling) {domain.advance(false,false);assert(++turns<300);}
+    auto &cancelled=domain.add(1,false,false,100,449);
+    Access::force_workspace_shortfall(backend,true,adaptive.provider,256);
+    Access::make_workspace_control_due(*domain.engine);
+    domain.advance(false,false);
+    assert(Access::workspace_growth_owner(*domain.engine)==cancelled.slot);
+    const auto peer_before=decoder.outcome.tokens.size();
+    const int reused_slot=cancelled.slot;
+    domain.engine->retire(cancelled.slot);
+    cancelled.active=false;
+    assert(Access::workspace_growth_owner(*domain.engine)==-1);
+    assert(!Access::workspace_abort_pending(*domain.engine));
+    Access::force_workspace_shortfall(backend,false);
+    auto &short_request=domain.add(2,false,false,100,4);
+    assert(short_request.slot==reused_slot); // New generation must not inherit cancellation.
+    for(int turn=0;turn<30 && (short_request.prefilling || decoder.outcome.tokens.size()==peer_before);++turn)
+        domain.advance(false,false);
+    assert(!short_request.prefilling && decoder.outcome.tokens.size()>peer_before);
+    for(auto &request:domain.requests) if(request->active) {
+        domain.engine->retire(request->slot);request->active=false;
+    }
+    std::puts("PASS cancelling workspace producer releases growth ownership; reused slot and independent decoder advance");
 }
 
 void check_prefill_fairness(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
@@ -1024,6 +1055,7 @@ int main() {
             if(selected=="phase" && !reject) {
                 for(int short_prompt:{33,129})check_prefill_fairness(backend,adaptive,gpu,short_prompt);
                 check_request_workspace_isolation(backend,adaptive,gpu);
+                check_workspace_owner_cancellation(backend,adaptive,gpu);
             }
             if(selected=="profiles")check_serving_profiles(backend,adaptive,gpu);
             else if (selected == "cache-pressure")check_cache_pressure_restore(backend,adaptive,gpu);

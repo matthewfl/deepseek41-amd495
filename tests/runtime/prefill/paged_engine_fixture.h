@@ -74,19 +74,32 @@ struct PagedEngineFixtureAccess {
             b.operating_profiles_.clear();
         }
     }
-    // Publish a completed metadata proof without changing the live bank.
-    // The production owner must still run and commit the control transition.
-    static void publish_fitting_workspace_profiles(luce::common::DeepSeek4Backend &b,
-                                                   uint32_t admitted_history) {
-        assert(!b.workspace_growth_active_ && b.mandatory_workspace_provider_);
-        b.w_.admitted_history_ceiling=admitted_history;
-        b.warm_workspace_history_=admitted_history;
-        const auto capacity=b.mandatory_workspace_provider_->bank()->snapshot().capacity;
-        for(auto &profile:b.operating_profiles_) {
-            profile.capacity=capacity;
-            profile.execution.execution_floor=b.w_.admitted_execution_floor;
-            profile.execution.vision_workspace_bytes=b.w_.admitted_vision_workspace_bytes;
-        }
+    // Publish the committed profile directly. The tiny component fixture
+    // cannot qualify full-model physical admission; backend state tests cover
+    // that transaction separately, while these tests exercise actual rows.
+    static void publish_committed_workspace_history(luce::common::DeepSeek4Backend &b,
+                                                     uint32_t history) {
+        force_workspace_shortfall(b,false);
+        b.w_.admitted_history_ceiling=history;
+        b.warm_workspace_history_=history;
+        b.warm_workspace_rows_=b.w_.admitted_prefill_max_rows;
+    }
+    static void clear_committed_workspace_history(luce::common::DeepSeek4Backend &b) {
+        assert(!b.mandatory_workspace_provider_ && !b.workspace_growth_active_);
+        b.w_.admitted_history_ceiling=0;
+        b.warm_workspace_history_=0;b.warm_workspace_rows_=0;
+    }
+    static uint64_t workspace_control_attempts(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.workspace_control_attempts_;
+    }
+    static void make_workspace_control_due(luce::common::DeepSeek4SeqEngine &engine) {
+        engine.workspace_growth_service_due_=true;
+    }
+    static int workspace_growth_owner(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.workspace_growth_owner_slot_;
+    }
+    static bool workspace_abort_pending(const luce::common::DeepSeek4SeqEngine &engine) {
+        return engine.workspace_abort_pending_;
     }
     static uint32_t workspace_history(const luce::common::DeepSeek4Backend &b) {
         return b.w_.admitted_history_ceiling;
