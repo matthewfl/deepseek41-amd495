@@ -844,7 +844,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void begin_optional_owner_control_transition(uint64_t bytes);
     void prepare_optional_materialization();
     bool prepare_workspace_materialization();
-    uint64_t workspace_growth_headroom() const { return baseline_growth_->physical_headroom(); }
+    auto workspace_growth_room() const { return baseline_growth_->physical_room(); }
+    uint64_t workspace_growth_headroom() const { return workspace_growth_room().headroom; }
     size_t optional_physical_bytes() const { return budget_.physical_bytes(); }
     void finish_optional_owner_control_transition();
     void begin_mtp_reserve_transition();

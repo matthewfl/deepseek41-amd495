@@ -35,6 +35,8 @@
 #include <condition_variable>
 #include <chrono>
 #include <deque>
+#include <future>
+#include "adaptive_prefill_policy.h"
 #include <memory>
 #include <mutex>
 #include <random>
@@ -208,7 +210,11 @@ private:
         uint64_t capacity = 0;
     };
     std::vector<OperatingWorkspaceProfile> operating_profiles_;
+    OperatingWorkspaceProfile workspace_profile_for_phase(OperatingWorkspaceProfile, bool images) const;
     OperatingWorkspaceProfile growing_workspace_;
+    std::future<std::vector<OperatingWorkspaceProfile>> workspace_proof_job_;
+    std::vector<std::pair<uint32_t,int>> workspace_failed_proofs_;
+    bool request_workspace_profiles(const std::vector<uint32_t> &, const std::vector<int> &);
     uint64_t workspace_fixed_bytes_ = 0;
     uint32_t warm_workspace_history_ = 0;
     int warm_workspace_rows_ = 0;
@@ -218,8 +224,9 @@ private:
     std::chrono::steady_clock::time_point workspace_growth_started_{};
     OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows,
         StartupExecutionSizingCache *sizing = nullptr);
-    bool ensure_workspace_history(uint32_t required, bool image_block = false,
-                                  bool recover_prefill_rows = false, bool *reclaim_prefix = nullptr);
+    WorkspaceReadiness ensure_workspace_history(uint32_t required, bool image_block = false,
+                                                bool recover_prefill_rows = false);
+    bool workspace_execution_ready(uint32_t required, bool image_block = false) const;
     bool shrink_idle_workspace();
 
     void configure_sequence_quality();

@@ -4,6 +4,18 @@
 #include <random>
 using namespace luce::common;
 int main() {
+    // 150K reproduction: the old bank is already 129MB over physical room.
+    // Saturating that deficit to zero incorrectly admits unchanged profiles.
+    constexpr uint64_t MiB=uint64_t(1)<<20;
+    assert(!ds41_workspace_profile_fits(14000*MiB,14000*MiB,0,129*MiB,18*MiB));
+    assert(!ds41_workspace_profile_fits(14050*MiB,14000*MiB,0,129*MiB,18*MiB));
+    assert(ds41_workspace_profile_fits(11000*MiB,14000*MiB,0,129*MiB,18*MiB));
+    assert(ds41_workspace_profile_fits(14050*MiB,14000*MiB,100*MiB,0,0));
+    assert(!ds41_workspace_profile_fits(14050*MiB,14000*MiB,0,0,18*MiB));
+    assert(!ds41_workspace_profile_fits(0,0,0,UINT64_MAX,0));
+    // Exhausted profiles are distinct from a pending proof/retirement: the
+    // scheduler can keep another committed-profile request runnable.
+    assert(WorkspaceReadiness::profile_exhausted!=WorkspaceReadiness::memory_pressure);
     // Pi stalled here: geometric growth asks for 262144 although the
     // request needs only 133738. A valid smaller profile must be considered.
     auto candidates = ds41_workspace_history_candidates(133738, 131072, 460800);

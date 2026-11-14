@@ -45,17 +45,19 @@ struct BaselineGrowthAdmission {
     return snapshot.capacity > snapshot.physical ? snapshot.capacity - snapshot.physical : 0;
   }
 
-  uint64_t physical_headroom() const noexcept {
+  struct PhysicalRoom { uint64_t headroom = 0, deficit = 0; };
+  PhysicalRoom physical_room() const noexcept {
     try {
       const auto before = unallocated_workspace();
       const auto sample = LinuxPressureProbe{}.sample();
       const uint64_t available = std::min(sample.available, sample.cgroup_headroom);
       const uint64_t reserve = (8ull << 30) + future_reserve() +
                                std::max(before, unallocated_workspace());
-      return available > reserve ? available - reserve : 0;
+      return available >= reserve ? PhysicalRoom{available-reserve,0} : PhysicalRoom{0,reserve-available};
     } catch (...) {
-      return 0; // Missing telemetry freezes new allocation.
+      return {0, UINT64_MAX}; // Missing telemetry freezes new allocation.
     }
   }
+  uint64_t physical_headroom() const noexcept { return physical_room().headroom; }
 };
 } // namespace luce::common

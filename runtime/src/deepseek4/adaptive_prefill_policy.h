@@ -46,6 +46,22 @@ inline int ds41_prefill_quantum_endpoint(int restored, int prefix, int quantum) 
     if (remaining - rows < 6) rows -= 6 - (remaining - rows);
     return restored + rows;
 }
+enum class WorkspaceReadiness { ready, proof_pending, owner_draining, memory_pressure, profile_exhausted };
+
+// Include an existing physical deficit: saturated headroom alone loses it.
+inline bool ds41_workspace_profile_fits(uint64_t capacity, uint64_t current,
+        uint64_t headroom, uint64_t deficit, uint64_t optional) {
+    if (deficit > optional) { deficit -= optional; optional = 0; }
+    else { optional -= deficit; deficit = 0; }
+    if (capacity <= current) {
+        const auto saving = current-capacity;
+        return deficit <= saving || deficit-saving <= headroom;
+    }
+    if (deficit) return false;
+    const auto growth = capacity-current;
+    return growth <= headroom || growth-headroom <= optional;
+}
+
 struct Ds41WorkspaceDemand {
     uint32_t history = 128;
     bool images = false;
