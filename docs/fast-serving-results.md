@@ -316,3 +316,21 @@ explicitly seeding unrelated hardware facts; it does not claim to qualify an
 entire model without a GPU. Profile publication was also consolidated across
 growth, cancellation and idle shrink so cohort allocation authority cannot be
 retained from an older proof. A further interactive run is required.
+
+
+The seventh attempt passed the repaired workspace transitions: thirteen requests
+completed successfully through 86K context, including a 128K-history profile
+using a smaller 512-row class. It then exposed a disk-cache retention bug rather
+than a workspace stall. A 96,463-token request shared 86,428 tokens with the
+previous completion, but the usable 86,427-token prompt checkpoint had been
+pruned in favor of that completion. Only an 8,326-token checkpoint remained
+usable, forcing approximately 88K tokens of avoidable prefill.
+
+A read-only GDB capture of the active token vector and comparison against disk
+manifest keys established that mismatch; evidence is in
+`state/qualification/pi-agent-loop/attempt-7-prefix-comparison.json`. The exact
+checkpoint lengths now form a small disk-only regression. Calling the former
+production pruning policy reproduces the failure. Removing eager ancestor
+pruning preserves the correct restore after restart, with shared block bytes
+still charged once and TTL/budget eviction still bounding storage. The pi run
+was terminated after diagnosis and requires a fresh attempt.
