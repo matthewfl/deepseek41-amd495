@@ -472,16 +472,16 @@ void AdaptiveMixedRegistry::prepare_optional_materialization() {
     throw std::runtime_error("optional model physical admission timed out after bounded payload retirement");
 }
 
-bool AdaptiveMixedRegistry::prepare_workspace_materialization() {
+AdaptiveMixedRegistry::WorkspaceMaterialization AdaptiveMixedRegistry::prepare_workspace_materialization() {
     if (!optional_owner_transition_ || !mtp_transition_quiescent() || owner_freeze_ ||
         mtp_owner_control_tid_.load() != long(syscall(SYS_gettid)))
-        return false;
+        return WorkspaceMaterialization::owner_draining;
     collect();
     const auto sample = common::LinuxPressureProbe{}.sample();
     const auto deficit = mtp_materialization_deficit(
         std::min(sample.available, sample.cgroup_headroom), future_resource_reserve(),
         unallocated_execution_reserve(), host_reserve);
-    if (!deficit) return true;
+    if (!deficit) return WorkspaceMaterialization::ready;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         cancel_pending_upgrades_locked();
@@ -504,7 +504,11 @@ bool AdaptiveMixedRegistry::prepare_workspace_materialization() {
             ? layer.preferred[victim.expert] : layer.baseline[victim.expert], true);
     }
     wake_.notify_one();
-    return false;
+    // This transaction already retired graph/quality leases and cancelled
+    // loaders. A demoted or queued optional payload is an internal owner
+    // drain; only an exhausted optional roster waits on host/cache pressure.
+    return found || budget_.physical_bytes()!=0 ? WorkspaceMaterialization::owner_draining :
+        WorkspaceMaterialization::memory_pressure;
 }
 
 void AdaptiveMixedRegistry::finish_optional_owner_control_transition() {

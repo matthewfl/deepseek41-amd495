@@ -1,5 +1,6 @@
 // CPU-only owner/proof-mailbox regression: no checkpoint, backend or GPU work.
 #include "deepseek4/deepseek4_backend.h"
+#include "common/mandatory_workspace_cuda_provider.h"
 #include <cassert>
 #include <future>
 #include <iostream>
@@ -69,6 +70,40 @@ struct PagedEngineFixtureAccess {
         assert(demand.history==150000 && demand.images);
         b.workspace_growth_required_=0;b.workspace_growth_images_=false;
         assert(!b.workspace_transition_demand(128,false).images);
+        // Cancellation after a physical bank shrink must publish the smaller
+        // proven row class, not the still-stale original committed metadata.
+        using Bank=luce::common::MandatoryWorkspaceBank;
+        auto pool=luce::common::PinnedOwnerPool::create(1u<<20);
+        auto bank=Bank::create_pinned(pool,10*GiB);
+        b.mandatory_workspace_provider_=std::make_shared<luce::common::MandatoryWorkspaceCudaProvider>(bank,4096,pool);
+        b.operating_profiles_.clear();
+        b.operating_profiles_.push_back(proof(131072,512,10*GiB));
+        b.operating_profiles_.push_back(proof(155648,128,8*GiB));
+        b.w_.admitted_history_ceiling=131072;b.w_.admitted_prefill_max_rows=512;
+        b.w_.admitted_workspace_capacity=10*GiB;
+        b.workspace_growth_required_=150000;
+        assert(b.workspace_growth_pending());
+        assert(bank->resize_after_admission(8*GiB));
+        assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::ready);
+        assert(!b.workspace_growth_pending());
+        assert(b.w_.admitted_history_ceiling==155648 && b.w_.admitted_prefill_max_rows==128);
+        assert(b.w_.admitted_workspace_capacity==8*GiB && b.w_.admitted_execution_floor==8*GiB);
+        // An unchanged bank can preserve its original committed profile,
+        // but never while a canonical stager still owns bank children.
+        bank->set_coverage(Bank::Required);
+        auto stager=bank->try_begin_stager();assert(stager);
+        b.workspace_growth_required_=450000;
+        assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::owner_draining);
+        assert(b.workspace_growth_pending());stager.reset();
+        assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::ready);
+        assert(b.w_.admitted_history_ceiling==155648 && b.w_.admitted_prefill_max_rows==128);
+        // Never falsely clear ownership if no authenticated fallback fits.
+        b.workspace_growth_required_=450000;
+        assert(bank->resize_after_admission(7*GiB));
+        assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::profile_exhausted);
+        assert(b.workspace_growth_pending());
+        b.workspace_growth_required_=0;b.w_.admitted_history_ceiling=0;
+        b.mandatory_workspace_provider_.reset();
         // Nonadaptive fixtures remain runnable, even without admittedhistory.
         assert(b.workspace_execution_ready(450000));
     }

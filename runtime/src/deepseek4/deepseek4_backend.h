@@ -233,6 +233,8 @@ private:
     WorkspaceReadiness ensure_workspace_history(uint32_t required, bool image_block = false,
                                                 bool recover_prefill_rows = false);
     bool workspace_execution_ready(uint32_t required, bool image_block = false) const;
+    WorkspaceReadiness abort_workspace_growth();
+    bool workspace_growth_pending() const noexcept { return workspace_growth_active_ || workspace_growth_required_!=0; }
     bool shrink_idle_workspace();
 
     void configure_sequence_quality();

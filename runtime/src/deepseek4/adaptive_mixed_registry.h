@@ -843,7 +843,11 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // Optional reservations are independent of draft residency/accounting.
     void begin_optional_owner_control_transition(uint64_t bytes);
     void prepare_optional_materialization();
-    bool prepare_workspace_materialization();
+    enum class WorkspaceMaterialization { ready, owner_draining, memory_pressure };
+    WorkspaceMaterialization prepare_workspace_materialization();
+    bool execution_owner_thread() const noexcept {
+        return owner_==std::thread::id{} || owner_==std::this_thread::get_id();
+    }
     auto workspace_growth_room() const { return baseline_growth_->physical_room(); }
     uint64_t workspace_growth_headroom() const { return workspace_growth_room().headroom; }
     size_t optional_physical_bytes() const { return budget_.physical_bytes(); }
