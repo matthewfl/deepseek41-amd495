@@ -90,6 +90,13 @@ int main() {
         assert(!validate_step_result(plan,result,2).empty());
         result.awaiting_owned_work=true;
         assert(validate_step_result(plan,result,2).empty());
+        result.awaiting_owned_work=false;
+        plan.decode.push_back({1,8,true,3});
+        SeqEngine::DecodeOutput peer;peer.slot=1;peer.token=9;
+        result.decode.push_back(peer);
+        assert(validate_step_result(plan,result,2).empty());
+        result.decode[1].deferred=true;result.decode[1].token=-1;
+        assert(!validate_step_result(plan,result,2).empty());
         result.error="failed";result.decode.clear();
         assert(!validate_step_result(plan,result,2).empty());
     }

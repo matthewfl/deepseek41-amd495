@@ -502,8 +502,10 @@ inline std::string validate_step_result(
                 !output.committed_tokens.empty() || output.spec_accepted || output.spec_proposed)
                 return "deferred decode carries mutation payload";
             if (plan.prefills.empty() && !result.awaiting_owned_work &&
-                result.resource_wait == SeqEngine::ResourceWait::none)
-                return "deferred decode requires prefill or owned background work";
+                result.resource_wait == SeqEngine::ResourceWait::none &&
+                std::none_of(result.decode.begin(),result.decode.end(),
+                    [](const auto &peer){return !peer.deferred;}))
+                return "deferred decode requires runnable peer or a resource wait";
         } else if (output.failed) {
             if (output.token >= 0 || !output.committed_tokens.empty() ||
                 output.error.empty() || output.spec_accepted || output.spec_proposed)
