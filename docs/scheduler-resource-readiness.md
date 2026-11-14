@@ -76,7 +76,9 @@ the committed profile before executing any rows.
 Admission also separates requests waiting on resources from the incoming
 queue. A bounded round gives due retries an opportunity, then admits other
 requests into free slots. A pending disk read or image admission does not own
-the head of the line. The reader and its staging snapshot remain attached to
+the head of the line. A queued pre-slot physical transition retains an admission opportunity; another
+request cannot fill the last free slot and prevent that owner from retrying.
+The reader and its staging snapshot remain attached to
 their original request until admission, cancellation or shutdown; trying another
 request must not cancel or replace those owners.
 

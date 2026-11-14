@@ -287,8 +287,11 @@ Focused CPU readiness, history-admission, slot-state and HTTP tests pass
 (4.77 seconds for the four-test group). The added HTTP identity regression fails
 on the previous scheduler because two interleaved requests reuse an admission
 ID; the corrected scheduler passes, including pending-request cancellation and
-shutdown (4.86 seconds for the full HTTP suite). Bulk and profile GPU fixtures
-pass; the expanded phase-transition fixture is still under investigation.
+shutdown (4.86 seconds for the full HTTP suite). The final integrated run passes all seven CPU cache/control/HTTP checks
+(5.09 seconds) and all three GPU bulk/phase/profile checks (9.80 seconds).
+The phase fixture includes ready peers beside blocked growth and cancellation
+followed by slot reuse. Its initial failure was an invalid synthetic block
+count, corrected within the production geometry guard.
 These are functional regression results, **not a new throughput measurement**
 and not yet a completed interactive qualification.
 

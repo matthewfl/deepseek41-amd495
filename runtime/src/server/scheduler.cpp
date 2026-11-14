@@ -141,8 +141,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
 
     // Disk session cache. Checkpoints that leave RAM (a capture replacing
     // its reservation's victim) are written by the disk writer thread; a
-    // prompt whose deepest state is on disk waits at the head of the line
-    // while a reader thread loads it, so live streams keep decoding. Only
+    // prompt whose deepest state is on disk waits in the admission retry queue
+    // while a reader thread loads it; independent work can proceed. Only
     // engines with an explicit backend disk transport take part. Native
     // paged transport does not disable engine-owned completion captures.
     const bool disk_enabled = !disk_cache_.disabled() &&
