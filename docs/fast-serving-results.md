@@ -299,3 +299,20 @@ Disk checkpoint persistence now uses a token radix index and shared immutable
 payload blocks instead of independent full snapshots. The four disk/HTTP/cache
 regressions pass in 4.73 seconds. See [Disk prefix cache](disk-prefix-cache.md)
 for ownership, publication, recovery and physical-budget accounting.
+
+The sixth pi attempt completed three requests with decode rates of
+20.66, 21.40 and 20.77 tokens/s. Two subsequent 26K/28K prompts advanced in
+bounded quanta, then failed immediately after the 16K-to-32K workspace growth
+with `mandatory workspace allocation coverage incomplete`. Pi was terminated
+and the server stopped; this was not a successful qualification.
+
+The phase qualification producer still treated configured image capability as
+live encoder ownership. After the text profile released the dormant allowance,
+the next bank query cleared its scoped coverage. Qualification now uses actual
+encoder residency/loading, with a pre-allocation image-reservation guard and
+coverage-transition diagnostics. The CPU regression exercises the real backend
+vision-fact producer and bank update over consecutive history changes, while
+explicitly seeding unrelated hardware facts; it does not claim to qualify an
+entire model without a GPU. Profile publication was also consolidated across
+growth, cancellation and idle shrink so cohort allocation authority cannot be
+retained from an older proof. A further interactive run is required.

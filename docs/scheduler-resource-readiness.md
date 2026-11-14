@@ -104,6 +104,31 @@ absent. Image preparation must readmit the image-inclusive workspace before
 loading or allocating the encoder. This changes neither numerical precision nor
 the host memory guard.
 
+## A committed profile describes actual owners
+
+Configuration describes capabilities; it does not establish a live allocation.
+In particular, configuring an image projector must not imply that its encoder
+is loaded throughout text serving. Encoder loading, residency and unloading
+share one ownership predicate with workspace qualification. A bound encoder
+must have the complete image allowance before its first allocation; a dormant
+encoder does not disqualify a text profile that deliberately released it.
+
+The first real run of the refactor exposed this distinction at 16K-to-32K
+growth: the text profile released the dormant allowance, but the next bank
+query still qualified configured image capability as a live encoder. That
+cleared the scoped coverage bits and rejected subsequent staging. The guard
+was correct for its input; the capability-based producer was wrong. Regression
+coverage therefore needs the actual producer and consecutive bank queries,
+not only a pure policy test given manually selected inputs.
+
+Growth, idle shrink and cancellation must publish the same complete set of
+profile metadata. History, row limits, execution floor, vision allowance and
+cohort geometry/allocation authority belong to one proven profile. Retaining
+cohort fields from an older profile after publishing a new capacity would make
+the executor's authority differ from its physical reservation. Profile
+validation precedes publication; an invalid proof must leave the committed
+state unchanged.
+
 ## Disk checkpoints share payloads
 
 The old disk format stores complete, independent snapshots. Asynchronous writes
