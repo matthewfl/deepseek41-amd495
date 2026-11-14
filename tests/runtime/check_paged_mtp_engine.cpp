@@ -637,7 +637,7 @@ void check_request_workspace_isolation(DeepSeek4Backend &backend, ds41_fixture::
 
 void check_workspace_owner_cancellation(DeepSeek4Backend &backend, ds41_fixture::AdaptiveFixture &adaptive,
                                         ggml_backend_t gpu) {
-    Domain domain(backend,adaptive,gpu,0,true,3,16);
+    Domain domain(backend,adaptive,gpu,0,true,3,12);
     auto &decoder=domain.add(0,false,false,100,129);
     int turns=0;
     while(decoder.prefilling) {domain.advance(false,false);assert(++turns<300);}
