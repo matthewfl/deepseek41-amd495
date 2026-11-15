@@ -86,6 +86,8 @@ def main():
         if stable>=2:break
     else:raise RuntimeError('counter tail did not become stable on an idle server')
     save('final-metrics.json',metrics);save('final-usage.json',usage)
+    if metrics['server']['total_requests']-initial['server']['total_requests'] != 1:
+        raise RuntimeError('counter interval includes another request or a server restart')
     recorder.observe(usage);precision=recorder.report();save('precision.json',precision)
     if precision['excluded_entry_intervals'] or precision['excluded_snapshot_intervals']:
         raise RuntimeError('expert counter interval reset')
