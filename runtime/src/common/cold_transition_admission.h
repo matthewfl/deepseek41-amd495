@@ -12,6 +12,9 @@ inline uint64_t cold_transition_add(uint64_t a,uint64_t b) {
 // become resident. Anticipate a borrow before it can expose canonical credit.
 inline uint64_t cold_output_refill_reserve(uint64_t output,size_t free,bool borrowing=false) {
     if(!output || output>UINT64_MAX/2)throw std::invalid_argument("invalid cold output extent");
+    // The retire worker may trim surplus slots concurrently. Never base a
+    // new loan on more than the two positions guaranteed to remain free.
+    free=std::min<size_t>(2,free);
     if(borrowing) {
         if(!free)throw std::logic_error("cold output borrow without a free slot");
         --free;

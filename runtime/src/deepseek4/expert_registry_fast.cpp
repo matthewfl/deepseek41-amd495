@@ -211,8 +211,8 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         }
         quantization::checkpoint(alive);
         if(transition_pool) {
-            const auto catalog=std::atomic_load(&baseline_catalog_);
-            transition_pool->credit_reclaimed(catalog->poll_status().replacement_reclaimed_bytes);
+            std::unique_lock<std::mutex> funding(transition_funding_mutex_);
+            observe_transition_reclaim_credit();
             if(!transition_pool->free_outputs()) {
                 // Borrowing prepaid storage can ignore another promise's room
                 // deficit. A refill allocates: first reject fresh severe/events.
@@ -224,8 +224,11 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
                         std::chrono::steady_clock::now()-pressure_sample_at_<std::chrono::seconds(2) &&
                         common::native_replacement_sample_allowed(refill_sample,pressure_sample_,host_reserve);
                 }
-                if(!transition_pool->replenish_consumed_outputs(refill_allowed))
-                    throw CapacityDeferred("IQ1 transition outputs awaiting actual canonical reclaim or healthy sample");
+                (void)transition_pool->replenish_consumed_outputs(refill_allowed);
+                // Bounded earmarked credit may fund just one output. Use that
+                // actual slot; never require a second unprotected allocation.
+                if(!transition_pool->free_outputs())
+                    throw CapacityDeferred("IQ1 transition outputs awaiting actual reclaim or healthy sample");
             }
             refresh_transition_pool_reserve();
         }
@@ -246,7 +249,13 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         std::pmr::monotonic_buffer_resource arena(const_cast<void*>(scratch->projection(0)),scratch_sizes[0],
                                                  std::pmr::null_memory_resource());
         const auto encode_started=std::chrono::steady_clock::now();
-        if(transition_pool)refresh_transition_pool_reserve(true);
+        std::unique_lock<std::mutex> output_funding(transition_funding_mutex_,std::defer_lock);
+        if(transition_pool) {
+            output_funding.lock();
+            // Never grant old releases against the higher post-borrow need.
+            observe_transition_reclaim_credit();
+            refresh_transition_pool_reserve(true);
+        }
         auto packed=Storage::allocate_and_fill(scoped_budget,sizes,[&](size_t p,void *dest,size_t bytes) {
             std::vector<float> importance(projections[p].cols,1.f);
             {
@@ -256,6 +265,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             }
             arena.release();
         });
+        if(output_funding.owns_lock())output_funding.unlock();
         const auto encode_finished=std::chrono::steady_clock::now();
         quantization::checkpoint(alive);
         Version version;version.format=1;version.storage=std::move(packed);
@@ -281,7 +291,10 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             fast_ready_.back().version=std::move(version);fast_retry_until_.erase(key);++fast_counters_.prepared;
         }
     } catch(const std::exception &error) {
-        if(transition_pool)refresh_transition_pool_reserve();
+        if(transition_pool) {
+            std::lock_guard<std::mutex> funding(transition_funding_mutex_);
+            refresh_transition_pool_reserve();
+        }
         std::lock_guard<std::mutex> lock(mutex_);
         fast_outstanding_.erase(key);
         const bool deferred=dynamic_cast<const CapacityDeferred*>(&error) ||

@@ -372,6 +372,12 @@ void AdaptiveMixedRegistry::configure_cold_transition_reservation(uint64_t bytes
         baseline_growth_->future_transition.store(0);
         refresh_cold_transition_admission_locked(true);
     }
+    std::weak_ptr<AdaptiveMixedRegistry> weak=shared_from_this();
+    budget_.set_before_allocation([weak]() -> common::PinnedExpertBudget::AllocationAdmission {
+        auto self=weak.lock();
+        if(!self)throw CapacityDeferred("expert registry unavailable during allocation");
+        return self->begin_ordinary_allocation();
+    });
     publish_future_resource_reserve();
 }
 
@@ -518,6 +524,38 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     if (auto loans = std::atomic_load(&mtp_decode_workspace_))
         loans->set_reserve_transition(true);
     wake_maintenance();
+}
+
+void AdaptiveMixedRegistry::observe_transition_reclaim_credit() {
+    if(!cold_transition_pool_)return;
+    const auto catalog=std::atomic_load(&baseline_catalog_);
+    cold_transition_pool_->credit_reclaimed(catalog?catalog->poll_status().replacement_reclaimed_bytes:0,
+        budget_.successfully_freed_bytes());
+}
+
+common::PinnedExpertBudget::AllocationAdmission AdaptiveMixedRegistry::begin_ordinary_allocation() {
+    struct Guard {
+        std::shared_ptr<AdaptiveMixedRegistry> registry;
+        std::unique_lock<std::mutex> funding;
+        explicit Guard(std::shared_ptr<AdaptiveMixedRegistry> value)
+            :registry(std::move(value)),funding(registry->transition_funding_mutex_) {}
+    };
+    auto guard=std::make_shared<Guard>(shared_from_this());
+    // Observe at the OLD slot state, before any ordinary caller can spend
+    // freshly released canonical/native storage. Excess history is discarded.
+    observe_transition_reclaim_credit();
+    const auto workspace_before=unallocated_execution_reserve();
+    const auto sample=common::LinuxPressureProbe{}.sample();
+    const auto workspace_after=unallocated_execution_reserve();
+    const auto available=std::min(sample.available,sample.cgroup_headroom);
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(stopping_ || common::blocks_admitted_maintenance(pressure_))
+        throw CapacityDeferred("ordinary expert allocation cancelled by current pressure");
+    const auto reserve=host_reserve+future_resource_reserve()+std::max(workspace_before,workspace_after);
+    const auto room=available>reserve?available-reserve:0;
+    const auto physical=budget_.physical_bytes();
+    const auto cap=physical+std::min<uint64_t>(room,UINT64_MAX-physical);
+    return {guard,cap}; // Held through actual ordinary Storage materialization.
 }
 
 void AdaptiveMixedRegistry::refresh_transition_pool_reserve(bool borrowing_output) {

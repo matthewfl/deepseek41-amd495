@@ -39,8 +39,13 @@ struct PinnedExpertTiming {
     }
 };
 class PinnedExpertBudget {
+public:
+    struct AllocationAdmission {std::shared_ptr<void> guard;uint64_t max_used=UINT64_MAX;};
+private:
     struct State : ExpertPayloadAccounting {
         std::mutex mutex;
+        uint64_t successfully_freed=0;
+        std::function<AllocationAdmission()> before_allocation;
         explicit State(size_t bytes) : ExpertPayloadAccounting(bytes) {}
     };
     std::shared_ptr<State> state_;
@@ -57,6 +62,12 @@ class PinnedExpertBudget {
     PinnedExpertBudget with_transition_pool(std::shared_ptr<PinnedTransitionPool> pool) const {
         if(!pool)throw std::invalid_argument("null transition pool");
         auto result=*this;result.transition_pool_=std::move(pool);result.transition_allocation_=0;return result;
+    }
+    void set_before_allocation(std::function<AllocationAdmission()> observer) {
+        std::lock_guard<std::mutex> lock(state_->mutex);state_->before_allocation=std::move(observer);
+    }
+    uint64_t successfully_freed_bytes()const {
+        std::lock_guard<std::mutex> lock(state_->mutex);return state_->successfully_freed;
     }
     void set_limit(size_t bytes) {
         std::lock_guard<std::mutex> lock(state_->mutex);
@@ -133,6 +144,7 @@ class PinnedExpertStorage {
         if (budget_ && physically_retired) {
             std::lock_guard<std::mutex> lock(budget_->mutex);
             budget_->retired(bytes_, physical_charged_);
+            if(physical_charged_)budget_->successfully_freed+=std::min<uint64_t>(bytes_,UINT64_MAX-budget_->successfully_freed);
             if (retirement_fence_) retirement_fence_->store(true, std::memory_order_release);
         }
     }
@@ -161,6 +173,14 @@ class PinnedExpertStorage {
     static std::shared_ptr<PinnedExpertStorage>
     allocate_and_fill(PinnedExpertBudget &budget, const std::array<size_t, N> &sizes, Fill &&fill) {
         static_assert(N >= 1 && N <= 16, "bounded expert storage components");
+        // Declare admission before result: on failure the physical allocation
+        // and its receipt retire while the funding guard is still held.
+        PinnedExpertBudget::AllocationAdmission admission;
+        if(!budget.transition_pool_) {
+            std::function<PinnedExpertBudget::AllocationAdmission()> observer;
+            {std::lock_guard<std::mutex> lock(budget.state_->mutex);observer=budget.state_->before_allocation;}
+            if(observer)admission=observer();
+        }
         auto result = std::shared_ptr<PinnedExpertStorage>(new PinnedExpertStorage);
         result->offsets_.resize(N);
         result->sizes_.resize(N);
@@ -189,7 +209,8 @@ class PinnedExpertStorage {
         }
         {
             std::lock_guard<std::mutex> lock(budget.state_->mutex);
-            if (!budget.state_->reserve(charged))
+            if (budget.state_->used>admission.max_used || charged>admission.max_used-budget.state_->used ||
+                !budget.state_->reserve(charged))
                 throw PinnedExpertBudget::CapacityDeferred("per-expert pinned budget exhausted");
             result->budget_ = budget.state_;
             result->bytes_ = charged;

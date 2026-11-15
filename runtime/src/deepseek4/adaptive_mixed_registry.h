@@ -177,6 +177,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::mutex future_reserve_publish_mutex_;
     void publish_future_resource_reserve();
     void refresh_transition_pool_reserve(bool borrowing_output=false);
+    std::mutex transition_funding_mutex_;
+    void observe_transition_reclaim_credit();
+    common::PinnedExpertBudget::AllocationAdmission begin_ordinary_allocation();
     bool optional_owner_transition_ = false; // serialized execution owner only
     uint64_t future_resource_reserve() const noexcept {
         return baseline_growth_->future_reserve();
