@@ -148,11 +148,14 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_profiling_requires_explicit_launcher_opt_in(self):
         config = self.load('[model]\ncheckpoint="weights"\n')
-        inherited = {"LUCE_DS4_ROCTX": "1", "GGML_FAKE_FLAG": "1", "LD_PRELOAD": "/profiler.so"}
+        inherited = {"LUCE_DS4_ROCTX": "1", "GGML_FAKE_FLAG": "1", "LD_PRELOAD": "/profiler.so",
+                     "LD_LIBRARY_PATH": "/explicit-profiler/lib"}
         self.assertNotIn("LUCE_DS4_ROCTX", config.environment(inherited))
         traced = config.environment(inherited, profile=True)
         self.assertEqual(traced["LUCE_DS4_ROCTX"], "1")
         self.assertEqual(traced["LD_PRELOAD"], "/profiler.so")
+        self.assertEqual(traced["LD_LIBRARY_PATH"], "/explicit-profiler/lib")
+        self.assertNotIn("LD_LIBRARY_PATH", config.environment(inherited))
         self.assertNotIn("GGML_FAKE_FLAG", traced)
 
     def test_incomplete_bootstrap_does_not_silently_select_an_old_checkpoint(self):

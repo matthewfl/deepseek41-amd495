@@ -188,6 +188,10 @@ class ServerConfig:
         if profile:
             # Opt in after sanitization; shell leftovers must not enable tracing.
             env["LUCE_DS4_ROCTX"] = "1"
+            # An explicitly requested external SDK may live outside /opt/rocm.
+            # Normal serving still strips inherited library search overrides.
+            if inherited.get("LD_LIBRARY_PATH"):
+                env["LD_LIBRARY_PATH"] = inherited["LD_LIBRARY_PATH"]
         if self.mtp:
             # The device carve cannot hold a second 7.4GiB weight buffer.
             # Use the existing single pinned, GPU-visible copy; never its
