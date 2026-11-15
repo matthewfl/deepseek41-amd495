@@ -17,6 +17,12 @@ struct BaselineGrowthAdmission {
   std::atomic<uint64_t> future_mtp{0};
   // On-demand model owners (currently vision), charged before allocation.
   std::atomic<uint64_t> future_optional{0};
+  static constexpr uint64_t workspace_forecast_max_bytes=16ull<<30;
+  // Each promise is bounded even when one complete proof needs several
+  // admitted bank expansions. These tranches authorize no execution geometry.
+  static uint64_t workspace_forecast_tranche_capacity(uint64_t current,uint64_t target) noexcept {
+    return target<=current ? current : current+std::min(target-current,workspace_forecast_max_bytes);
+  }
   // Request-owned future workspace, independent of draft and cold-pool overlap.
   std::atomic<uint64_t> future_workspace{0};
   // Permanently admitted overlap room for one whole-group cold migration.

@@ -13114,7 +13114,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     const int cap = request.maximum_chunk_rows;
     const int history = request.history_ceiling ? request.history_ceiling : request.max_context;
     if ((cap != 128 && cap != 256 && cap != 512 && cap != 1024 &&
-            cap != 2048 && cap != 3072 && cap != 4096 &&
+            cap != 2048 && cap != 3072 && cap != 4096 && cap != 8192 &&
             !(cap == 1280 && request.images)) || request.max_context < cap ||
         request.max_context < 128 || request.max_context > 524288 ||
         history < cap || history > request.max_context || request.checkpoint || request.decoders_present ||

@@ -610,7 +610,7 @@ void AdaptiveMixedRegistry::publish_future_resource_reserve() {
 }
 
 bool AdaptiveMixedRegistry::reserve_workspace_forecast(uint64_t bytes) {
-    if (!execution_owner_thread() || bytes > (16ull << 30))
+    if (!execution_owner_thread() || bytes > common::BaselineGrowthAdmission::workspace_forecast_max_bytes)
         throw std::logic_error("invalid workspace forecast owner or extent");
     if (bytes && (!baseline_ready() || severe_request_cancel()))
         return reserve_workspace_forecast(0);

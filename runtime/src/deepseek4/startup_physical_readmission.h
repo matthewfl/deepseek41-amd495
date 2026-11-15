@@ -29,7 +29,7 @@ inline bool startup_physical_workspace_fits(uint64_t available, uint64_t fixed_w
     }
     return true;
 }
-// Ordered 4096, 3072, 2048. If full coverage fits no tier, the smallest
+// Ordered largest to smallest. If full coverage fits no tier, the smallest
 // execution owner leaves the most physical capacity for partial residency.
 inline size_t select_startup_execution_tier(uint64_t available,
         uint64_t fixed_workspace, const std::array<uint64_t, 3> &floors,

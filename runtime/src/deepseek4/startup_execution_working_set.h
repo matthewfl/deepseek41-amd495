@@ -101,5 +101,5 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
 StartupExecutionTiers size_startup_execution_tiers(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t,
-    uint32_t history_ceiling = 0);
+    uint32_t history_ceiling = 0, int requested_prefill_rows = 4096);
 } // namespace luce::common

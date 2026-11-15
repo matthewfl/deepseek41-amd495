@@ -2979,7 +2979,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
                 execution_tiers = size_startup_execution_tiers(*target, *draft, buft,
-                    std::min(paged_workspace.max_ctx, uint32_t(8192)));
+                    std::min(paged_workspace.max_ctx, uint32_t(8192)), plan.ds41_requested_prefill_rows);
                 const auto &execution = execution_tiers.front();
                 if (!execution.complete)
                     throw std::runtime_error("normal execution sizing incomplete: " + execution.reason);

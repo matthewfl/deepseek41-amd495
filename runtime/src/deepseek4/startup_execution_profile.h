@@ -10,13 +10,17 @@ inline bool typed_startup_execution_profile(uint32_t slots, uint32_t context) {
 // Image models retain the full context but can select a smaller execution
 // floor before displacing baseline payload under host-memory pressure.
 inline std::array<int,3> startup_execution_tier_rows(uint32_t slots, bool images,
-                                                   uint32_t context = 524288) {
+                                                   uint32_t context = 524288, int requested_rows = 4096) {
     (void)slots;
-    std::array<int,3> rows{4096, 3072, images ? 1280 : 2048};
+    // Only an explicit existing chunk=8192 request expands the startup union.
+    // Defaults and unsupported larger chunk values retain historical tiers.
+    std::array<int,3> rows=requested_rows==8192
+        ? std::array<int,3>{8192,4096,images ? 1280 : 2048}
+        : std::array<int,3>{4096,3072,images ? 1280 : 2048};
     for (int &row : rows) {
         if (uint32_t(row) <= context) continue;
         row = 128;
-        for (int candidate : {4096, 3072, 2048, 1280, 512, 256, 128}) {
+        for (int candidate : {8192,4096, 3072, 2048, 1280, 512, 256, 128}) {
             if (candidate == 1280 && !images) continue;
             if (uint32_t(candidate) <= context) { row = candidate; break; }
         }

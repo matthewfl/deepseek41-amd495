@@ -242,6 +242,28 @@ static void workspace_forecast_ledger() {
   using namespace luce::common;
   BaselineGrowthAdmission ledger;
   ledger.future_mtp=11;ledger.future_optional=13;ledger.future_transition=17;
+  const uint64_t limit=BaselineGrowthAdmission::workspace_forecast_max_bytes;
+  const auto tranche=BaselineGrowthAdmission::workspace_forecast_tranche_capacity;
+  assert(tranche(100,99)==100 && tranche(100,100)==100);
+  assert(tranche(100,101)==101 && tranche(100,100+limit)==100+limit);
+  const uint64_t final=100+2*limit+7;
+  uint64_t capacity=100;
+  auto tranche_pool=PinnedOwnerPool::create(1u<<20);
+  auto tranche_bank=MandatoryWorkspaceBank::create_pinned(tranche_pool,capacity);
+  for(int part=0;part<3;++part) {
+    const auto next=tranche(capacity,final);
+    ledger.future_workspace=next-capacity;
+    assert(ledger.future_workspace<=limit);
+    assert(!ledger.workspace_forecast_funded(capacity,next,1));
+    assert(tranche_bank->snapshot().capacity==capacity);
+    assert(ledger.workspace_forecast_funded(capacity,next,0));
+    assert(tranche_bank->resize_after_admission(next,ledger.future_workspace));
+    if(part<2)assert(next<final); // No complete shape fits an unfinished tranche.
+    capacity=tranche_bank->snapshot().capacity;ledger.future_workspace=0;
+  }
+  assert(capacity==final);
+  assert(tranche(UINT64_MAX-3,UINT64_MAX)==UINT64_MAX);
+  assert(tranche(0,UINT64_MAX)==limit);
   ledger.future_workspace=200;
   assert(ledger.future_reserve()==241);
   assert(ledger.workspace_forecast_reclaim(500,200)==200);

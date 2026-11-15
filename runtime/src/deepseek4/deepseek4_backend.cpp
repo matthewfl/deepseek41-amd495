@@ -1506,7 +1506,7 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                 tiers.fill(execution);
             } else {
                 tiers = size_startup_execution_tiers(*target, *draft,
-                    ggml_backend_get_default_buffer_type(backend_), w_.admitted_history_ceiling);
+                    ggml_backend_get_default_buffer_type(backend_), w_.admitted_history_ceiling, cfg_.chunk);
             }
         }
         // All sizing descriptors and arenas are gone before authorization.
@@ -1769,16 +1769,16 @@ void DeepSeek4Backend::forecast_prefill_workspace(uint32_t full_history,bool ima
     if (!bank) return;
     const auto current=bank->snapshot().capacity;
     if (target->capacity<=current) {(void)registry->reserve_workspace_forecast(0);return;}
-    const auto delta=target->capacity-current;
-    if (delta>(16ull<<30)) {(void)registry->reserve_workspace_forecast(0);return;}
+    const auto next=BaselineGrowthAdmission::workspace_forecast_tranche_capacity(current,target->capacity);
+    const auto delta=next-current;
     if (!registry->reserve_workspace_forecast(delta)) return;
-    if (!registry->commit_workspace_forecast(target->capacity)) return;
+    if (!registry->commit_workspace_forecast(next)) return;
     // Only the admission budget changes. Normal funded-row publication still
     // drains its existing owner lifecycle before changing executable geometry.
-    w_.admitted_workspace_capacity=target->capacity;
+    w_.admitted_workspace_capacity=next;
     w_.admitted_execution_floor+=delta;
-    std::fprintf(stderr,"[ds41-workspace-forecast] history=%u rows=%d old=%zu capacity=%zu committed=1\n",
-        target->history,target->rows,current,target->capacity);
+    std::fprintf(stderr,"[ds41-workspace-forecast] history=%u rows=%d old=%zu capacity=%llu proof_capacity=%zu complete=%d committed=1\n",
+        target->history,target->rows,current,(unsigned long long)next,target->capacity,int(next==target->capacity));
 }
 
 bool DeepSeek4Backend::discover_prefill_workspace_rows(uint32_t required,bool images) {

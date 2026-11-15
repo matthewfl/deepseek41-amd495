@@ -71,7 +71,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillOwnerRequest &);
 
-// Finite chronological cold-prefill families for chunk ceilings 2048/3072/4096
+// Finite chronological cold-prefill families for chunk ceilings 2048/3072/4096/8192
 // and the two-slot image 1280 fallback;
 // separate from a concrete schedule. This is not the complete execution bank (active requests, MTP,
 // paged KV and shared HC owners remain separately admitted).

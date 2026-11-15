@@ -38,7 +38,7 @@ int main(int argc, char **argv) {
         auto target=PreparedModelDescriptors::load(argv[1],argv[2],request);
         auto *buft=ggml_backend_cuda_buffer_type(0);
         if (draft) {
-            const int rows=integer(argv[4],128,4096);
+            const int rows=integer(argv[4],128,8192);
             const auto history=uint32_t(integer(argv[7],rows,request.max_context));
             // Use exactly the server's target/draft/attention/capture union,
             // rather than a partial prefill-only scratch estimate.
@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
         }
         DeepSeek4PrefillOwnerRequest prefill;
         prefill.images=request.images;prefill.max_context=request.max_context;
-        prefill.maximum_chunk_rows=integer(argv[4],128,4096);
+        prefill.maximum_chunk_rows=integer(argv[4],128,8192);
         prefill.backend_capabilities=request.backend_capabilities;
         if(argc>=8)prefill.history_ceiling=integer(argv[7],prefill.maximum_chunk_rows,request.max_context);
         auto p=deepseek4_size_prefill_owner_envelope(target->weights(),buft,prefill);

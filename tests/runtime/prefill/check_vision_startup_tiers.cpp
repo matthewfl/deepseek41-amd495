@@ -10,6 +10,15 @@ int main() {
     assert(startup_execution_tier_rows(2,true)==image);
     assert(startup_execution_tier_rows(4,true)==image);
     assert(startup_execution_tier_rows(4,false)==original);
+    const std::array<int,3> large_text{8192,4096,2048},large_image{8192,4096,1280};
+    assert(startup_execution_tier_rows(2,false,131072,8192)==large_text);
+    assert(startup_execution_tier_rows(2,true,131072,8192)==large_image);
+    assert(startup_execution_tier_rows(2,false,131072,4096)==original);
+    assert(startup_execution_tier_rows(2,false,131072,2048)==original);
+    for(unsigned context:{128u,512u,1280u,2048u,4096u,8192u,131072u})
+        for(bool images:{false,true})
+            for(int rows:startup_execution_tier_rows(2,images,context,8192))
+                assert(rows>=128 && unsigned(rows)<=context);
     for(int prefix:{1280,1281,1285,1286,2570,65536}) {
         const luce::vision::TokenSpan span{100,100,1124,1124}; // Maximum 1024-row image.
         const luce::vision::ImageSpanView spans{&span,1};

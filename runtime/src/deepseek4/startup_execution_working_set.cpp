@@ -1,5 +1,6 @@
 #include "prefill_phase_arena_policy.h"
 #include "startup_execution_profile.h"
+#include "startup_physical_readmission.h"
 #include "startup_execution_working_set.h"
 #include "prepared_model_descriptors.h"
 #include "prepared_dspark_descriptors.h"
@@ -55,9 +56,9 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
         request.max_context = int(target.cache().plan.max_ctx);
-        // Select among the existing qualified topology families; each tier
+        // Select among producer-sized topology families; each tier
         // retains its complete producer-derived ownership allowance.
-        if (maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048 &&
+        if (maximum_prefill_rows != 8192 && maximum_prefill_rows != 4096 && maximum_prefill_rows != 3072 && maximum_prefill_rows != 2048 &&
             !(maximum_prefill_rows == 1280 && request.images) &&
             !(maximum_prefill_rows == 512 || maximum_prefill_rows == 256 || maximum_prefill_rows == 128))
             throw std::invalid_argument("unsupported startup prefill topology tier");
@@ -67,6 +68,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
         const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
+        // Verifier topology depends on history/capture ownership, not prefill
+        // rows. Each row class still sizes its own uncached prefill envelope.
         const auto verifier_key = std::make_pair(history_ceiling, preserve_concurrent_captures);
         PagedVerifierWorkingSet verifier;
         if (cache && cache->verifiers.count(verifier_key))
@@ -202,12 +205,12 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
         const auto &w=target.weights();const auto &facts=target.verification_inputs();
         rows=luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
             !w.layers.empty() && w.layers[0].ffn_gate_bias_vl,
-            std::min(target.cache().plan.max_ctx,uint32_t(std::max(rows,128)))).front();
+            std::min(target.cache().plan.max_ctx,uint32_t(std::max(rows,128))),rows).front();
         if(!buft||!facts.backend_capabilities||!facts.backend_capabilities->hip_backend||
             !luce::deepseek4::typed_startup_execution_profile(target.cache().plan.slots,target.cache().plan.max_ctx)||
             w.n_layer!=40||w.n_embd!=5120||w.n_hc!=4||w.head_dim!=512||w.n_expert!=384||
             w.n_vocab!=129280||!w.shared_index_topk||!w.engram.present()||!facts.capture_layers.empty()||
-            (rows!=128&&rows!=256&&rows!=512&&rows!=1280&&rows!=2048&&rows!=3072&&rows!=4096))
+            (rows!=128&&rows!=256&&rows!=512&&rows!=1280&&rows!=2048&&rows!=3072&&rows!=4096&&rows!=8192))
             throw std::invalid_argument("unsupported complete AR execution profile");
         // Both startup and physical readmission use the same native build policy.
         // The physical stager additionally enforces GPU HC/device-only ownership.
@@ -383,16 +386,27 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 }
 StartupExecutionTiers size_startup_execution_tiers(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
-        ggml_backend_buffer_type_t buft, uint32_t history_ceiling) {
+        ggml_backend_buffer_type_t buft, uint32_t history_ceiling, int requested_prefill_rows) {
     StartupExecutionTiers tiers;
     const auto &w = target.weights();
     const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
-        !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx);
+        !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx, requested_prefill_rows);
     StartupExecutionSizingCache sizing{target, draft, buft, {}, {}};
     for (size_t i = 0; i < tiers.size(); ++i) {
         tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling, &sizing);
         if (!tiers[i].complete)
             throw std::runtime_error("startup execution tier sizing incomplete: " + tiers[i].reason);
+    }
+    if (requested_prefill_rows==8192) {
+        uint64_t pool=0;
+        for (const auto &tier:tiers) pool=std::max(pool,tier.kernel_pool_bytes);
+        // Physical fallback may reduce arenas, but must not discard the kernel
+        // union needed by a later independently funded 8192-row operating proof.
+        for (auto &tier:tiers) {
+            tier.execution_floor=luce::deepseek4::startup_execution_floor_with_pool(
+                tier.execution_floor,tier.kernel_pool_bytes,pool);
+            tier.kernel_pool_bytes=pool;
+        }
     }
     return tiers;
 }
