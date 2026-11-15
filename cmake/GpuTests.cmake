@@ -188,6 +188,11 @@ add_test(NAME ds41-gpu-prefill-metadata-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-prefill-metadata-sizing>")
 set_tests_properties(ds41-gpu-prefill-metadata-sizing PROPERTIES LABELS gpu TIMEOUT 90
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PREFILL_SIZING_HIP=1")
+# Header-only topology regression: neither model weights nor GPU kernels.
+add_test(NAME ds41-gpu-prefill-vision-text-envelope COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-prefill-metadata-sizing>")
+set_tests_properties(ds41-gpu-prefill-vision-text-envelope PROPERTIES LABELS gpu TIMEOUT 30
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_PREFILL_SIZING_HIP=1;DS41_PREFILL_ENVELOPE_TOPOLOGY_ONLY=1")
 add_dependencies(ds41-gpu-tests ds41-dspark-head-sizing)
 add_test(NAME ds41-gpu-dspark-head-sizing COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-dspark-head-sizing>")

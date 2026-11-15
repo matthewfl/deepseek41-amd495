@@ -7,6 +7,27 @@
 #include <cstdio>
 using namespace luce::common;
 
+// A vision-capable server must also admit text-only topology. Text can
+// select the large two-pass attention workspace that image masking disables.
+static void check_vision_envelope_text_scratch(ggml_backend_t backend) {
+    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,2);
+    w.n_indexer_top_k=512;w.shared_comp_cache=true;
+    w.layers[0].ffn_gate_bias_vl=ggml_new_tensor_1d(w.ctx,GGML_TYPE_F32,w.n_expert);
+    w.layers[1]=w.layers[0];
+    DeepSeek4PrefillOwnerRequest request;
+    request.images=true;request.max_context=8192;request.history_ceiling=8192;
+    request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+    for(int cap:{2048,4096}) {
+        request.maximum_chunk_rows=cap;
+        const auto envelope=deepseek4_size_prefill_owner_envelope(w,ggml_backend_get_default_buffer_type(backend),request);
+        // Production's text two-pass payload alone is 503840768 bytes at
+        // 2048 rows, before page charge and visibility/selection buffers.
+        assert(envelope.kernel_scratch.transient_charge>=503840768);
+        std::printf("PASS vision/text prefill scratch union cap=%d transient=%zu\n",cap,envelope.kernel_scratch.transient_charge);
+    }
+    ggml_free(w.ctx);w.ctx=nullptr;
+}
+
 static void check_case(ggml_backend_t backend, int ratio, int position, int tokens,
                        bool engram, bool physical_oracle) {
     auto *buffer_type = ggml_backend_get_default_buffer_type(backend);
@@ -217,6 +238,10 @@ int main() {
     auto *backend = hip ? ggml_backend_cuda_init(0) : ggml_backend_cpu_init();
     if (!backend && hip) return 77;
     assert(backend);
+    if(std::getenv("DS41_PREFILL_ENVELOPE_TOPOLOGY_ONLY")) {
+        assert(hip);check_vision_envelope_text_scratch(backend);
+        ggml_backend_free(backend);return 0;
+    }
     for (int ratio : {1, 2, 128}) {
         check_case(backend, ratio, 0, 6, false, true);
         check_case(backend, ratio, 127, 129, true, true);

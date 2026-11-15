@@ -13160,7 +13160,11 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
     // query width: tensor dimensions are products/sums, compressor ceil/floor
     // counts and monotone padding. Both parity endpoints cover ratio 1/2;
     // thresholds change retention/HC/F16-transport topology, not just sizes.
-    for (int rows : {7, 8, 62, 63, 127, 128, cap - 1, cap}) {
+    // Two-pass attention has nonmonotone topology at exactly 1024/2048
+    // rows. A larger batch ceiling also admits those internal chunks.
+    std::set<int> row_classes{7,8,62,63,127,128,cap-1,cap};
+    for (int rows : {1024,2048}) if (rows<=cap) row_classes.insert(rows);
+    for (int rows : row_classes) {
         std::set<int> positions{0, 1, history, history + 1};
         // Indexer identity/score and candidate-block branches depend on both
         // query start and end. Include either side, including mixed prefixes.
@@ -13183,75 +13187,81 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
             for (int prior : {0, 128}) {
                 if (prior > position) continue;
                 for (int layer = 0; layer < w.n_layer; ++layer) {
-                    for (auto &cache_layer : owner.cache.layers) {
-                        cache_layer.n_comp = 0;
-                        cache_layer.n_index_comp = 0;
-                    }
-                    auto &cache_layer = owner.cache.layers[size_t(layer)];
-                    cache_layer.swa_floor = position - prior;
-                    ds4_advance_comp_counters(w, owner.cache, layer, position);
-                    DeepSeek4PrefillSizingInputs inputs;
-                    inputs.backend_capabilities = request.backend_capabilities;
-                    inputs.adaptive = true;
-                    inputs.profiled_experts=request.profiled_experts;
-                    inputs.hash_routing_loaded = layer < w.n_hash_layer &&
-                        w.layers[size_t(layer)].ffn_gate_tid2eid;
-                    inputs.selection_columns = request.maximum_chunk_rows;
-                    inputs.selection_first = request.maximum_chunk_rows - rows;
-                    inputs.images = request.images;
-                    const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
-                        layer, position, rows, buft, inputs);
-                    result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
-                    result.attention_arena_bytes = std::max(result.attention_arena_bytes, phase.attention.arena_bytes);
-                    result.ordinary_ffn_arena_bytes = std::max(result.ordinary_ffn_arena_bytes, phase.ffn.arena_bytes);
-                    result.ordinary_ffn_bytes = std::max(result.ordinary_ffn_bytes, phase.ffn.all_temporaries_bytes);
-                    result.engram_only_bytes = std::max(result.engram_only_bytes, phase.engram.all_temporaries_bytes);
-                    result.shared_attention_ffn_bytes = std::max(
-                        result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
-                    metadata = std::max(metadata, pinned(phase.attention.metadata_bytes));
-                    result.member_serial_attention_metadata = std::max(
-                        result.member_serial_attention_metadata, pinned(phase.attention.metadata_bytes));
-                    if (phase.ffn_retained_per_layer) {
-                        retained[size_t(layer)] = std::max(retained[size_t(layer)],
-                            phase.ffn.all_temporaries_bytes);
-                        retained_metadata[size_t(layer)] = std::max(retained_metadata[size_t(layer)],
-                            pinned(phase.ffn.metadata_bytes));
-                    } else {
-                        result.shared_attention_ffn_bytes = std::max(
-                            result.shared_attention_ffn_bytes, phase.ffn.all_temporaries_bytes);
-                        metadata = std::max(metadata, pinned(phase.ffn.metadata_bytes));
-                    }
-                    result.hc_pre_bytes = std::max(result.hc_pre_bytes, phase.hc_pre.all_temporaries_bytes);
-                    result.hc_post_bytes = std::max(result.hc_post_bytes, phase.hc_post.all_temporaries_bytes);
-                    if (phase.engram_share_arena)
-                        result.shared_attention_ffn_bytes = std::max(
-                            result.shared_attention_ffn_bytes, phase.engram.all_temporaries_bytes);
-                    else
-                        result.engram_apply_bytes = std::max(result.engram_apply_bytes,
-                            phase.engram.all_temporaries_bytes);
-                    pre_metadata = std::max(pre_metadata, pinned(phase.hc_pre.metadata_bytes));
-                    post_metadata = std::max(post_metadata, pinned(phase.hc_post.metadata_bytes));
-                    engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
-                    attention_host = std::max(attention_host, std::max(phase.attention.host_input_bytes,phase.ffn.host_input_bytes));
-                    for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
-                                          &phase.hc_post, &phase.engram}) {
-                        auto &scratch = result.kernel_scratch;
-                        scratch.transient_charge = std::max(scratch.transient_charge,
-                            p->kernel_scratch.transient_charge);
-                        scratch.largest_request = std::max(scratch.largest_request,
-                            p->kernel_scratch.largest_request);
-                        // Qualified Q8 memos are cleared before each graph;
-                        // retain their largest invocation alongside the largest
-                        // transient. Persistent MMB caches remain unsupported
-                        // in the backend query and therefore fail completeness.
-                        scratch.retained_charge = std::max(scratch.retained_charge,
-                            p->kernel_scratch.retained_charge);
-                        if (!p->kernel_scratch.complete) {
-                            scratch.complete = false;
-                            if (scratch.reason.empty()) scratch.reason = p->kernel_scratch.reason;
+                    // Capability is not a request: image masking disables
+                    // text-only attention paths, including two-pass scratch.
+                    // A vision-capable proof must cover both graph families.
+                    for (bool images : {false,true}) {
+                        if (images && !request.images) continue;
+                        for (auto &cache_layer : owner.cache.layers) {
+                            cache_layer.n_comp = 0;
+                            cache_layer.n_index_comp = 0;
                         }
+                        auto &cache_layer = owner.cache.layers[size_t(layer)];
+                        cache_layer.swa_floor = position - prior;
+                        ds4_advance_comp_counters(w, owner.cache, layer, position);
+                        DeepSeek4PrefillSizingInputs inputs;
+                        inputs.backend_capabilities = request.backend_capabilities;
+                        inputs.adaptive = true;
+                        inputs.profiled_experts=request.profiled_experts;
+                        inputs.hash_routing_loaded = layer < w.n_hash_layer &&
+                            w.layers[size_t(layer)].ffn_gate_tid2eid;
+                        inputs.selection_columns = request.maximum_chunk_rows;
+                        inputs.selection_first = request.maximum_chunk_rows - rows;
+                        inputs.images = images;
+                        const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
+                            layer, position, rows, buft, inputs);
+                        result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
+                        result.attention_arena_bytes = std::max(result.attention_arena_bytes, phase.attention.arena_bytes);
+                        result.ordinary_ffn_arena_bytes = std::max(result.ordinary_ffn_arena_bytes, phase.ffn.arena_bytes);
+                        result.ordinary_ffn_bytes = std::max(result.ordinary_ffn_bytes, phase.ffn.all_temporaries_bytes);
+                        result.engram_only_bytes = std::max(result.engram_only_bytes, phase.engram.all_temporaries_bytes);
+                        result.shared_attention_ffn_bytes = std::max(
+                            result.shared_attention_ffn_bytes, phase.attention.all_temporaries_bytes);
+                        metadata = std::max(metadata, pinned(phase.attention.metadata_bytes));
+                        result.member_serial_attention_metadata = std::max(
+                            result.member_serial_attention_metadata, pinned(phase.attention.metadata_bytes));
+                        if (phase.ffn_retained_per_layer) {
+                            retained[size_t(layer)] = std::max(retained[size_t(layer)],
+                                phase.ffn.all_temporaries_bytes);
+                            retained_metadata[size_t(layer)] = std::max(retained_metadata[size_t(layer)],
+                                pinned(phase.ffn.metadata_bytes));
+                        } else {
+                            result.shared_attention_ffn_bytes = std::max(
+                                result.shared_attention_ffn_bytes, phase.ffn.all_temporaries_bytes);
+                            metadata = std::max(metadata, pinned(phase.ffn.metadata_bytes));
+                        }
+                        result.hc_pre_bytes = std::max(result.hc_pre_bytes, phase.hc_pre.all_temporaries_bytes);
+                        result.hc_post_bytes = std::max(result.hc_post_bytes, phase.hc_post.all_temporaries_bytes);
+                        if (phase.engram_share_arena)
+                            result.shared_attention_ffn_bytes = std::max(
+                                result.shared_attention_ffn_bytes, phase.engram.all_temporaries_bytes);
+                        else
+                            result.engram_apply_bytes = std::max(result.engram_apply_bytes,
+                                phase.engram.all_temporaries_bytes);
+                        pre_metadata = std::max(pre_metadata, pinned(phase.hc_pre.metadata_bytes));
+                        post_metadata = std::max(post_metadata, pinned(phase.hc_post.metadata_bytes));
+                        engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
+                        attention_host = std::max(attention_host, std::max(phase.attention.host_input_bytes,phase.ffn.host_input_bytes));
+                        for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
+                                              &phase.hc_post, &phase.engram}) {
+                            auto &scratch = result.kernel_scratch;
+                            scratch.transient_charge = std::max(scratch.transient_charge,
+                                p->kernel_scratch.transient_charge);
+                            scratch.largest_request = std::max(scratch.largest_request,
+                                p->kernel_scratch.largest_request);
+                            // Qualified Q8 memos are cleared before each graph;
+                            // retain their largest invocation alongside the largest
+                            // transient. Persistent MMB caches remain unsupported
+                            // in the backend query and therefore fail completeness.
+                            scratch.retained_charge = std::max(scratch.retained_charge,
+                                p->kernel_scratch.retained_charge);
+                            if (!p->kernel_scratch.complete) {
+                                scratch.complete = false;
+                                if (scratch.reason.empty()) scratch.reason = p->kernel_scratch.reason;
+                            }
+                        }
+                        ++result.topology_cases;
                     }
-                    ++result.topology_cases;
                 }
             }
         }
