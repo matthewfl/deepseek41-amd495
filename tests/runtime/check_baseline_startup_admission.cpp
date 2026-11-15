@@ -238,7 +238,49 @@ static void cold_transition_reservation() {
   accounting.finish_owner_reservation(true,false);assert(accounting.future_reserve()==46);
   accounting.finish_owner_reservation(false,false);assert(accounting.future_reserve()==quota);
 }
+static void workspace_forecast_ledger() {
+  using namespace luce::common;
+  BaselineGrowthAdmission ledger;
+  ledger.future_mtp=11;ledger.future_optional=13;ledger.future_transition=17;
+  ledger.future_workspace=200;
+  assert(ledger.future_reserve()==241);
+  assert(ledger.workspace_forecast_reclaim(500,200)==200);
+  assert(ledger.workspace_forecast_reclaim(100,200)==100);
+  assert(ledger.workspace_forecast_reclaim(500,UINT64_MAX)==0);
+  assert(ledger.workspace_forecast_reclaim(500,0)==0);
+  // Pending demotions and retained graph owners leave the same physical
+  // deficit: neither logical queue progress nor repeated polls can fund it.
+  for(int poll=0;poll<100;++poll)
+    assert(!ledger.workspace_forecast_funded(1000,1200,200));
+  assert(!ledger.workspace_forecast_funded(1000,1200,1));
+  assert(ledger.workspace_forecast_funded(1000,1200,0));
+  assert(!ledger.workspace_forecast_funded(1000,1201,0));
+  assert(!ledger.workspace_forecast_funded(1000,999,0));
+  // A superseded request cannot spend its previous target's reservation.
+  ledger.future_workspace=300;
+  assert(!ledger.workspace_forecast_funded(1000,1200,0));
+  assert(ledger.workspace_forecast_funded(1000,1300,0));
+  auto pool=PinnedOwnerPool::create(1u<<20);
+  auto bank=MandatoryWorkspaceBank::create_pinned(pool,1000);
+  ledger.bind_bank(bank);
+  // Transfer increases the bank before clearing the independent promise.
+  // Thus the aggregate reservation never drops below the funded target.
+  assert(bank->resize_after_admission(1300,300));
+  assert(bank->snapshot().capacity+ledger.future_reserve()>=1341);
+  ledger.future_workspace=0;
+  assert(bank->snapshot().capacity+ledger.future_reserve()==1341);
+  ledger.future_workspace=23;
+  ledger.finish_owner_reservation(true,false);
+  assert(ledger.future_workspace==23 && ledger.future_mtp==11 && ledger.future_transition==17);
+  ledger.future_workspace=0;
+  // Forecast cancellation changes no bank geometry and grants no fake credit.
+  ledger.future_workspace=400;ledger.future_workspace=0;
+  assert(bank->snapshot().capacity==1300 && ledger.future_reserve()==28);
+  ledger.future_workspace=UINT64_MAX;
+  assert(ledger.future_reserve()==UINT64_MAX);
+}
 int main() {
+  workspace_forecast_ledger();
   cold_transition_reservation();
   independent_accounting_lifetime();
   mtp_materialization_handoff();

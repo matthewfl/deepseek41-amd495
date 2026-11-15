@@ -5,6 +5,15 @@
 #include <random>
 using namespace luce::common;
 int main() {
+    Ds41WorkspaceForecastOwner owner;
+    assert(owner.select(2,10));
+    assert(!owner.select(2,10)); // Repeated metadata polls retain one promise.
+    assert(owner.matches(2,10));
+    assert(owner.select(2,11)); // Same slot is a new request generation.
+    assert(!owner.matches(2,10) && owner.matches(2,11));
+    assert(owner.select(-1,0)); // No pending full prompt cancels the promise.
+    assert(!owner.matches(-1,0) && !owner.matches(2,11));
+
     // 150K reproduction: the old bank is already 129MB over physical room.
     // Saturating that deficit to zero incorrectly admits unchanged profiles.
     constexpr uint64_t MiB=uint64_t(1)<<20;

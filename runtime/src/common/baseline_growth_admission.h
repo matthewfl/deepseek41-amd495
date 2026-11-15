@@ -17,6 +17,8 @@ struct BaselineGrowthAdmission {
   std::atomic<uint64_t> future_mtp{0};
   // On-demand model owners (currently vision), charged before allocation.
   std::atomic<uint64_t> future_optional{0};
+  // Request-owned future workspace, independent of draft and cold-pool overlap.
+  std::atomic<uint64_t> future_workspace{0};
   // Permanently admitted overlap room for one whole-group cold migration.
   // Ordinary growth cannot borrow it, even while no encoder is running.
   std::atomic<uint64_t> future_transition{0};
@@ -26,7 +28,8 @@ struct BaselineGrowthAdmission {
 
   uint64_t future_reserve() const noexcept {
     const auto add=[](uint64_t a,uint64_t b){return b>UINT64_MAX-a?UINT64_MAX:a+b;};
-    return add(add(future_mtp.load(),future_optional.load()),future_transition.load());
+    return add(add(future_mtp.load(),future_optional.load()),
+               add(future_transition.load(),future_workspace.load()));
   }
   // Called only after the corresponding owner has drained allocation/free.
   // Optional owners never consume or cancel the independent draft promise.
@@ -61,6 +64,15 @@ struct BaselineGrowthAdmission {
     } catch (...) {
       return {0, UINT64_MAX}; // Missing telemetry freezes new allocation.
     }
+  }
+  uint64_t workspace_forecast_reclaim(uint64_t owned,uint64_t deficit) const noexcept {
+    // Missing telemetry freezes new admission; it never orders mass eviction.
+    return future_workspace.load() && deficit!=UINT64_MAX ? std::min(owned,deficit) : 0;
+  }
+  // A forecast is a promise, not physical credit. Callers obtain deficit
+  // from a fresh sample including that promise and all current bank owners.
+  bool workspace_forecast_funded(uint64_t current,uint64_t target,uint64_t deficit) const noexcept {
+    return target>=current && target-current==future_workspace.load() && deficit==0;
   }
   uint64_t physical_headroom() const noexcept { return physical_room().headroom; }
 };

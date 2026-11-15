@@ -153,7 +153,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         common::LinuxPressureDecision memory_decision{};
         bool memory_sample_valid=false,workspace_bound=false,maintenance_paused=true;
         uint64_t memory_sample_age_ms=0,workspace_capacity=0,workspace_physical=0,
-                 workspace_unallocated=16ull<<30,future_mtp_reserved=0,host_reserved=8ull<<30;
+                 workspace_unallocated=16ull<<30,future_mtp_reserved=0,host_reserved=8ull<<30,
+                 future_workspace_reserved=0,future_resource_reserved=0;
     };
 
   private:
@@ -909,6 +910,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     // never allocate/free MTP until all maintenance/foreground leases drain.
     // Vision and draft allocation share the same drained GPU-owner gate.
     // Optional reservations are independent of draft residency/accounting.
+    // Nonblocking execution-owner forecast: no MTP freeze or payload allocation.
+    bool reserve_workspace_forecast(uint64_t bytes);
+    bool commit_workspace_forecast(uint64_t target_capacity);
     void begin_optional_owner_control_transition(uint64_t bytes);
     void prepare_optional_materialization();
     enum class WorkspaceMaterialization { ready, owner_draining, memory_pressure };

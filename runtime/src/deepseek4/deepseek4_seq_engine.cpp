@@ -993,6 +993,20 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
 // discovery must not depend on which executor happens to observe retirement.
 void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
     if(!workspace_control_boundary())return;
+    // One request-owned forecast, not the union/max-context of all slots.
+    // Full prompt length is known even though execution admits short quanta.
+    const PendingImage *forecast=nullptr;
+    for (const auto &pending:pending_images_)
+        if (pending.adaptive_bulk && pending.staged.error.empty() &&
+                pending.staged.done<pending.staged.prefix && !pending.staged.images) {
+            forecast=&pending;break;
+        }
+    const int next_slot=forecast?forecast->slot:-1;
+    const uint64_t next_generation=next_slot>=0?adaptive_slot_generation_[size_t(next_slot)]:0;
+    if (workspace_forecast_owner_.select(next_slot,next_generation))
+        b_.forecast_prefill_workspace(0,false);
+    b_.forecast_prefill_workspace(forecast ? uint32_t(std::min<int64_t>(
+        int64_t(forecast->staged.prefix)+1,b_.cfg_.max_ctx)) : 0,false);
     Ds41BulkWorkspaceSelection candidates;
     auto consider=[&](int slot,const Ds41WorkspaceDemand &demand,bool bulk) {
         candidates.consider(slot,demand,workspace_execution_ready(demand),bulk);
@@ -1989,6 +2003,11 @@ bool DeepSeek4SeqEngine::evict_kv(int slot, int32_t pending_token,
 }
 
 void DeepSeek4SeqEngine::retire(int slot) {
+    if (slot>=0 && size_t(slot)<adaptive_slot_generation_.size() &&
+            workspace_forecast_owner_.matches(slot,adaptive_slot_generation_[size_t(slot)])) {
+        b_.forecast_prefill_workspace(0,false);
+        workspace_forecast_owner_.select(-1,0);
+    }
     const bool cancelled_growth_owner=adaptive_paged_ && slot==workspace_growth_owner_slot_ &&
         slot>=0 && size_t(slot)<adaptive_slot_generation_.size() &&
         adaptive_slot_generation_[size_t(slot)]==workspace_growth_owner_generation_;

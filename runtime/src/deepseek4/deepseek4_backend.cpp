@@ -1745,6 +1745,42 @@ bool DeepSeek4Backend::workspace_execution_ready(uint32_t required,bool images) 
         (!w_.adaptive_runtime || !w_.adaptive_runtime->severe_request_cancel());
 }
 
+void DeepSeek4Backend::forecast_prefill_workspace(uint32_t full_history,bool images) {
+    auto registry=w_.adaptive_runtime;
+    if (!registry) return;
+    if (!full_history || !w_.admitted_history_ceiling || images ||
+            workspace_growth_pending() || idle_cache_under_memory_pressure()) {
+        (void)registry->reserve_workspace_forecast(0);
+        return;
+    }
+    const int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ :
+        w_.admitted_prefill_max_rows,w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
+    const uint32_t history=std::max(full_history,w_.admitted_history_ceiling);
+    (void)request_workspace_profiles({history},{preferred});
+    std::optional<OperatingWorkspaceProfile> target;
+    for (const auto &proof:operating_profiles_) {
+        if (!proof.execution.complete || proof.history<history || proof.rows!=preferred ||
+                proof.execution.kernel_pool_bytes!=w_.admitted_kernel_pool_bytes) continue;
+        auto candidate=workspace_profile_for_phase(proof,false);
+        if (!target || candidate.capacity<target->capacity) target=std::move(candidate);
+    }
+    if (!target) return; // Metadata owns no admission; current rows keep running.
+    const auto bank=mandatory_workspace_bank();
+    if (!bank) return;
+    const auto current=bank->snapshot().capacity;
+    if (target->capacity<=current) {(void)registry->reserve_workspace_forecast(0);return;}
+    const auto delta=target->capacity-current;
+    if (delta>(16ull<<30)) {(void)registry->reserve_workspace_forecast(0);return;}
+    if (!registry->reserve_workspace_forecast(delta)) return;
+    if (!registry->commit_workspace_forecast(target->capacity)) return;
+    // Only the admission budget changes. Normal funded-row publication still
+    // drains its existing owner lifecycle before changing executable geometry.
+    w_.admitted_workspace_capacity=target->capacity;
+    w_.admitted_execution_floor+=delta;
+    std::fprintf(stderr,"[ds41-workspace-forecast] history=%u rows=%d old=%zu capacity=%zu committed=1\n",
+        target->history,target->rows,current,target->capacity);
+}
+
 bool DeepSeek4Backend::discover_prefill_workspace_rows(uint32_t required,bool images) {
     // Metadata discovery never enters an owner transition or changes current
     // execution readiness. Ready bulk must be able to discover larger rows
@@ -1877,6 +1913,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         warm_workspace_rows_ = w_.admitted_prefill_max_rows;
     }
     auto registry = w_.adaptive_runtime;
+    if (!registry->reserve_workspace_forecast(0)) return WorkspaceReadiness::owner_draining;
     if(workspace_growth_required_) {
         workspace_growth_required_=std::max(workspace_growth_required_,required);
         workspace_growth_images_=workspace_growth_images_ || image_block;
@@ -6588,9 +6625,11 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"workspace_physical_bytes", snapshot.workspace_physical},
         {"workspace_unallocated_bytes", snapshot.workspace_unallocated},
         {"future_mtp_reserved_bytes", snapshot.future_mtp_reserved},
+        {"future_workspace_reserved_bytes", snapshot.future_workspace_reserved},
+        {"future_resource_reserved_bytes", snapshot.future_resource_reserved},
         {"host_reserved_bytes", snapshot.host_reserved},
         {"required_unallocated_bytes",
-         snapshot.host_reserved + snapshot.future_mtp_reserved + snapshot.workspace_unallocated},
+         snapshot.host_reserved + snapshot.future_resource_reserved + snapshot.workspace_unallocated},
         {"sample_additional_reserve_bytes", memory.additional_reserve},
         {"maintenance_paused", snapshot.maintenance_paused},
         {"pause_promotions", pressure.pause_promotions},

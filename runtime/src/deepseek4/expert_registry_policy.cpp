@@ -328,6 +328,16 @@ void AdaptiveMixedRegistry::consume_pressure() {
                       metadata_failed_.load(std::memory_order_relaxed);
         }
     }
+    // The same reserve-only pressure machinery prepares single-copy IQ1
+    // replacements for a future prompt. Intent and GPU-held retirement are
+    // deducted below, but never authorize bank growth: commit samples actual
+    // physical room again. Do not create a parallel victim/encoder policy.
+    if (baseline_growth_->future_workspace.load()) {
+        const auto forecast_reclaim=baseline_growth_->workspace_forecast_reclaim(
+            budget_.stats()[0],baseline_growth_->physical_room().deficit);
+        allowance.reclaim=std::max<uint64_t>(allowance.reclaim,forecast_reclaim);
+        pending=pending || forecast_reclaim!=0;
+    }
     const size_t fast_reclaim=maintain_fast_experts(pending?allowance.reclaim:0);
     allowance.reclaim-=std::min<size_t>(allowance.reclaim,fast_reclaim);
     if (!pending)

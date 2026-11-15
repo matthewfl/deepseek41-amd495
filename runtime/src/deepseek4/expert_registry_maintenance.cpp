@@ -30,6 +30,8 @@ AdaptiveMixedRegistry::MaintenanceSnapshot AdaptiveMixedRegistry::maintenance_sn
                              std::chrono::steady_clock::now() - pressure_sample_at_)
                              .count());
         result.future_mtp_reserved = future_mtp_bytes_.load();
+        result.future_workspace_reserved = baseline_growth_->future_workspace.load();
+        result.future_resource_reserved = future_resource_reserve();
     }
     result.maintenance_paused = maintenance_state_->pressure.load();
     if (bank) {

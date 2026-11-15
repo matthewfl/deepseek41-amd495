@@ -533,6 +533,9 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     if (!resident_mtp_bytes_.load() && !optional_owner_transition_)
         future_mtp_bytes_.store(mtp_reserve);
     ++mtp_epoch_;
+    // Required vision/draft ownership outranks an optional future prompt.
+    if (baseline_growth_->future_workspace.exchange(0))
+        publish_future_resource_reserve();
     maintenance_state_->pressure.store(true);
     ++maintenance_state_->generation;
     {
@@ -604,6 +607,56 @@ void AdaptiveMixedRegistry::publish_future_resource_reserve() {
                               std::atomic_load(&mtp_decode_workspace_)})
         if (loans)
             loans->set_fixed_unallocated_reserve(host_reserve + future);
+}
+
+bool AdaptiveMixedRegistry::reserve_workspace_forecast(uint64_t bytes) {
+    if (!execution_owner_thread() || bytes > (16ull << 30))
+        throw std::logic_error("invalid workspace forecast owner or extent");
+    if (bytes && (!baseline_ready() || severe_request_cancel()))
+        return reserve_workspace_forecast(0);
+    // Cancellation releases only a promise and must never wait behind disk IO.
+    if (!bytes) {
+        std::lock_guard<std::mutex> transition(mtp_transition_mutex_);
+        if (baseline_growth_->future_workspace.exchange(0)) {
+            ++mtp_epoch_; // Reject monitor samples from before cancellation.
+            publish_future_resource_reserve();
+        }
+        return true;
+    }
+    if (baseline_growth_->future_workspace.load()==bytes) return true;
+    // Ordinary allocation holds this guard through allocation/free. Never wait
+    // for disk preparation on the inference owner merely to publish a hint.
+    std::unique_lock<std::mutex> transition(mtp_transition_mutex_,std::try_to_lock);
+    if (!transition.owns_lock() || mtp_transition_.load()) return false;
+    std::unique_lock<std::mutex> funding(transition_funding_mutex_,std::try_to_lock);
+    if (!funding.owns_lock()) return false;
+    baseline_growth_->future_workspace.store(bytes);
+    ++mtp_epoch_;
+    publish_future_resource_reserve();
+    return true;
+}
+
+bool AdaptiveMixedRegistry::commit_workspace_forecast(uint64_t target_capacity) {
+    if (!execution_owner_thread() || !baseline_ready() || severe_request_cancel()) return false;
+    std::unique_lock<std::mutex> transition(mtp_transition_mutex_,std::try_to_lock);
+    if (!transition.owns_lock() || mtp_transition_.load()) return false;
+    std::unique_lock<std::mutex> funding(transition_funding_mutex_,std::try_to_lock);
+    if (!funding.owns_lock()) return false;
+    const auto promised=baseline_growth_->future_workspace.load();
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank;
+    {std::lock_guard<std::mutex> lock(baseline_growth_->bank_mutex);bank=baseline_growth_->bank;}
+    if (!bank) return false;
+    const auto current=bank->snapshot().capacity;
+    if (!baseline_growth_->workspace_forecast_funded(current,target_capacity,
+            baseline_growth_->physical_room().deficit)) return false;
+    // Transfer the promise conservatively: increase bank reservation first,
+    // then remove its duplicate future charge. No gap lets native growth spend
+    // the same physical headroom. This allocates no payload or KV.
+    if (!bank->resize_after_admission(target_capacity,promised)) return false;
+    baseline_growth_->future_workspace.store(0);
+    ++mtp_epoch_; // A monitor cannot publish the conservative double-charge window.
+    publish_future_resource_reserve();
+    return true;
 }
 
 void AdaptiveMixedRegistry::begin_optional_owner_control_transition(uint64_t bytes) {

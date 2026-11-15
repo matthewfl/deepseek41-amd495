@@ -240,6 +240,7 @@ private:
                                                 bool recover_prefill_rows = false, bool existing_bank_only = false);
     bool workspace_execution_ready(uint32_t required, bool image_block = false) const;
     bool discover_prefill_workspace_rows(uint32_t required, bool images);
+    void forecast_prefill_workspace(uint32_t full_history, bool images);
     std::optional<OperatingWorkspaceProfile> cached_prefill_workspace_row_upgrade(
         uint32_t required, uint64_t capacity) const;
     WorkspaceReadiness abort_workspace_growth();

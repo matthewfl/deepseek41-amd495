@@ -3,6 +3,19 @@
 #include "common/concurrency/seq_engine.h"
 
 namespace luce::common {
+// Slot generations prevent an asynchronous sizing result from retaining a
+// reservation for a different request that subsequently reused the same slot.
+struct Ds41WorkspaceForecastOwner {
+    int slot=-1;
+    uint64_t generation=0;
+    bool select(int next,uint64_t epoch) noexcept {
+        const bool changed=slot!=next || generation!=epoch;
+        slot=next;generation=epoch;return changed;
+    }
+    bool matches(int candidate,uint64_t epoch) const noexcept {
+        return slot>=0 && slot==candidate && generation==epoch;
+    }
+};
 // Collect execution and control candidates independently. Stopping at the first
 // fitting quantum hides blocked growth whenever fitting peers remain runnable.
 struct Ds41BulkWorkspaceSelection {

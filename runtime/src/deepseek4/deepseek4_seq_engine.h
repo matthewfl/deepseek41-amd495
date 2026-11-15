@@ -1,4 +1,5 @@
 #pragma once
+#include "request_workspace_readiness.h"
 
 #include "common/concurrency/seq_engine.h"
 #include "common/concurrency/paged_kv_offload.h"
@@ -205,6 +206,7 @@ public:
     unsigned workspace_service_turns_ = 0;
     bool workspace_growth_service_due_ = false;
     uint64_t workspace_control_attempts_ = 0;
+    Ds41WorkspaceForecastOwner workspace_forecast_owner_;
     int workspace_growth_owner_slot_ = -1;
     uint64_t workspace_growth_owner_generation_ = 0;
     uint64_t workspace_growth_owner_request_ = 0;
