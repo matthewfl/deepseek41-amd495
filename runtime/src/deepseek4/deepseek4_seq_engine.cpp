@@ -989,10 +989,9 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
         (!adaptive_prefill_cohort_ || !adaptive_prefill_cohort_->active()));
 }
 
-// Common arbitration at every fresh execution-ownership boundary. Candidate
-// discovery must not depend on which executor happens to observe retirement.
-void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
-    if(!workspace_control_boundary())return;
+// Re-read request/generation ownership on each call: control can finish or
+// cancel an owner transaction, so no pending_images_ pointer crosses it.
+void DeepSeek4SeqEngine::refresh_workspace_forecast() {
     // One request-owned forecast, not the union/max-context of all slots.
     // Full prompt length is known even though execution admits short quanta.
     const PendingImage *forecast=nullptr;
@@ -1007,6 +1006,13 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
         b_.forecast_prefill_workspace(0,false);
     b_.forecast_prefill_workspace(forecast ? uint32_t(std::min<int64_t>(
         int64_t(forecast->staged.prefix)+1,b_.cfg_.max_ctx)) : 0,false);
+}
+
+// Common arbitration at every fresh execution-ownership boundary. Candidate
+// discovery must not depend on which executor happens to observe retirement.
+void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
+    if(!workspace_control_boundary())return;
+    refresh_workspace_forecast();
     Ds41BulkWorkspaceSelection candidates;
     auto consider=[&](int slot,const Ds41WorkspaceDemand &demand,bool bulk) {
         candidates.consider(slot,demand,workspace_execution_ready(demand),bulk);
@@ -1032,6 +1038,10 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
         prepare_step_workspace(candidates.growth,candidates.growth_bulk,candidates.growth_slot);
     else if(candidates.service_upgrade(peers_ready,workspace_growth_service_due_))
         prepare_step_workspace(candidates.upgrade,true,candidates.upgrade_slot,0,true);
+    // Required admission deliberately clears an optional forecast. If its
+    // transition completed here, re-establish the still-owned promise before
+    // the next ready quantum runs. In-flight transitions remain higher priority.
+    refresh_workspace_forecast();
 }
 
 void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {

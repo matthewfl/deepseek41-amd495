@@ -195,6 +195,7 @@ public:
     bool workspace_execution_ready(const Ds41WorkspaceDemand &) const;
     bool has_ready_decoder() const;
     bool workspace_control_boundary() const;
+    void refresh_workspace_forecast();
     void service_workspace_control(const StepPlan *plan, bool peers_ready);
     void report_workspace_wait(StepResult &) const;
     WorkspaceReadiness workspace_wait_ = WorkspaceReadiness::ready;

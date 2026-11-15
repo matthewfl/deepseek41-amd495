@@ -1,4 +1,5 @@
 #include "deepseek4/deepseek4_backend.h"
+#include "deepseek4/deepseek4_seq_engine.h"
 #include "deepseek4/adaptive_mixed_registry.h"
 #include "common/mandatory_workspace_cuda_provider.h"
 #include "ggml-cuda.h"
@@ -13,6 +14,48 @@ struct PagedEngineFixtureAccess {
         p.execution.complete=true;p.execution.execution_floor=capacity;
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
+    }
+    static void check_forecast_after_mandatory_control() {
+        using namespace luce::common;
+        DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        // Construct the real scheduler before attaching the fake-numerics
+        // registry: this test needs no gathered transport or model geometry.
+        PagedKvPool kv(16,1,1);
+        DeepSeek4SeqEngine engine(b,kv,131072,1024);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,PinnedExpertBudget &) -> std::shared_ptr<PinnedExpertStorage> {
+                throw std::runtime_error("forecast ordering must not load an expert");
+            },0,false,false);
+        b.w_.adaptive_runtime=registry;
+        const auto sample=LinuxPressureProbe{}.sample();
+        const uint64_t available=std::min(sample.available,sample.cgroup_headroom);
+        assert(available>(9ull<<30));
+        const uint64_t capacity=available-(9ull<<30); // Existing bank is funded.
+        auto pool=PinnedOwnerPool::create(1u<<20);
+        auto bank=MandatoryWorkspaceBank::create_pinned(pool,capacity);
+        b.mandatory_workspace_provider_=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,4096,pool);
+        registry->bind_mandatory_workspace(bank);
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=1280;
+        b.w_.admitted_history_ceiling=8192;b.w_.admitted_prefill_max_rows=1280;
+        b.w_.admitted_workspace_capacity=capacity;b.w_.admitted_execution_floor=capacity;
+        b.operating_profiles_={proof(16384,2048,capacity),proof(16385,2048,capacity+(16ull<<30))};
+        engine.adaptive_slot_generation_[0]=7;
+        DeepSeek4SeqEngine::PendingImage pending;
+        pending.slot=0;pending.adaptive_bulk=true;pending.staged.prefix=16384;
+        engine.pending_images_.push_back(std::move(pending));
+        assert(!b.workspace_execution_ready(8193));
+        engine.service_workspace_control(nullptr,false); // Real mandatory ensure clears forecast.
+        assert(b.workspace_execution_ready(8193));
+        assert(b.w_.admitted_history_ceiling==16384 && !b.workspace_growth_pending());
+        assert(bank->snapshot().capacity==capacity); // Future promise is not geometry/credit.
+        assert(registry->maintenance_snapshot().future_workspace_reserved==(16ull<<30));
+        // Completion and slot reuse are re-read on refresh, not retained via a
+        // pointer captured before the control call.
+        engine.pending_images_.clear();
+        engine.service_workspace_control(nullptr,false);
+        assert(registry->maintenance_snapshot().future_workspace_reserved==0);
+        assert(engine.workspace_forecast_owner_.slot==-1);
     }
     static void check_workspace_forecast(bool funded) {
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
@@ -138,6 +181,7 @@ struct PagedEngineFixtureAccess {
  };
 }
 int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check_forecast_after_mandatory_control();
     ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(true);
     ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(false);
     ds41_fixture::PagedEngineFixtureAccess::check_optional_row_lifecycle();
