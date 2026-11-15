@@ -1,5 +1,6 @@
 #pragma once
 #include "expert_churn_test_policy.h"
+#include "pressure_demotion_policy.h"
 #include "../common/serving_profile.h"
 // Interface and owned state for the mixed-precision expert registry.
 // The inference owner selects ready versions; source I/O and preparation run on
@@ -110,6 +111,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         // backing is counted once, separately, by transition_pool.
         size_t native_resident_bytes = 0, resident_owned_bytes = 0;
         common::PinnedTransitionPool::Stats transition_pool{};
+        size_t pressure_demotions = 0;
     };
 
     // Nonblocking demand hint. No source access, allocation of expert payloads
@@ -401,6 +403,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     size_t maintain_fast_experts(size_t reclaim=0);
     bool publish_fast_version(const Key &,Version,bool evict=false);
     std::pmr::set<Key> outstanding_, pending_demotions_, retry_pending_;
+    std::pmr::map<Key,uint64_t> pressure_demotions_;
+    std::pmr::vector<PendingPressureRetirement> pressure_retirements_;
+    void cancel_recovered_pressure_demotions_locked();
+    void cancel_pressure_demotion_locked(const Key &);
     std::pmr::map<Key, std::chrono::steady_clock::time_point> retry_until_;
     std::pmr::map<Key, unsigned> retry_attempts_;
     std::pmr::map<Key, double> wanted_;
@@ -549,6 +555,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
           fast_retry_until_(owner_pool_->resource()),
           fast_versions_(owner_pool_->resource()),cold_demotions_(owner_pool_->resource()),outstanding_(owner_pool_->resource()),
           pending_demotions_(owner_pool_->resource()), retry_pending_(owner_pool_->resource()),
+          pressure_demotions_(owner_pool_->resource()),pressure_retirements_(owner_pool_->resource()),
           retry_until_(owner_pool_->resource()), retry_attempts_(owner_pool_->resource()),
           wanted_(owner_pool_->resource()), retired_(owner_pool_->resource()) {
         if (startup.bytes) mtp_reserve=startup.bytes;
@@ -969,6 +976,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             throw std::logic_error("demotion requires owner boundary");
         if (layers_.find(layer) == layers_.end() || expert < 0 || expert >= experts_)
             throw std::invalid_argument("demotion expert out of range");
+        pressure_demotions_.erase({layer,expert}); // Explicit intent survives pressure recovery.
         pending_demotions_.insert({layer, expert});
     }
     void request_upgrade(int layer, int expert) {

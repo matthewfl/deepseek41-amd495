@@ -122,8 +122,10 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
             frequency = score;
         }
     }
-    if (weakest.layer >= 0)
+    if (weakest.layer >= 0) {
+        pressure_demotions_.erase(weakest);
         pending_demotions_.insert(weakest);
+    }
 }
 
 // Serialized opt-in replacement, never growth. All physical retirement and
@@ -267,6 +269,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
             const auto weakest = promotion_score(victim);
             if (candidate.second <= weakest * 1.2)
                 break;
+            pressure_demotions_.erase(victim);
             pending_demotions_.insert(victim);
             ++victim_index;
             break; // one replacement intent; wait for actual retirement/refund
@@ -279,6 +282,30 @@ void AdaptiveMixedRegistry::schedule_wanted() {
         wanted_.erase(candidate.first);
         wake_.notify_one();
     }
+}
+
+void AdaptiveMixedRegistry::cancel_pressure_demotion_locked(const Key &key) {
+    pending_demotions_.erase(key);
+    cold_demotions_.erase(key); // Running work fails its expected-version gate.
+    const auto before=fast_requests_.size();
+    fast_requests_.erase(std::remove(fast_requests_.begin(),fast_requests_.end(),key),fast_requests_.end());
+    bool removed=before!=fast_requests_.size();
+    fast_retry_until_.erase(key);
+    for(auto it=fast_ready_.begin();it!=fast_ready_.end();) {
+        if(it->key==key && it->expected_version!=UINT64_MAX) {
+            releases_.push_back(std::move(it->version.storage));it=fast_ready_.erase(it);removed=true;
+        } else ++it;
+    }
+    // An in-flight worker retains its outstanding marker until cancellation
+    // retires, so a new hint cannot race that worker's final key cleanup.
+    if(removed)fast_outstanding_.erase(key);
+}
+
+void AdaptiveMixedRegistry::cancel_recovered_pressure_demotions_locked() {
+    cancel_recovered_pressure_demotions(pressure_demotions_,[&](const Key &key) {
+        return key.layer==cold_pair_key_.layer &&
+            (key.expert==cold_pair_key_.expert || key.expert==cold_pair_key_.expert+1);
+    },[&](const Key &key) {cancel_pressure_demotion_locked(key);});
 }
 
 void AdaptiveMixedRegistry::consume_pressure() {
@@ -310,8 +337,28 @@ void AdaptiveMixedRegistry::consume_pressure() {
     if (!pending)
         return;
     wake_.notify_one();
-    if (!allowance.reclaim)
+    const auto retiring=pending_pressure_retirement_bytes(pressure_retirements_);
+    if (!allowance.reclaim) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        cancel_recovered_pressure_demotions_locked();
         return;
+    }
+    const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
+    const auto low=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    uint64_t queued=0;
+    for(const auto &key:pending_demotions_) {
+        const auto &layer=*layers_.at(key.layer);const auto &active=layer.active[key.expert];
+        if(!active.storage || active.format==1)continue;
+        if(auto pressure=pressure_demotions_.find(key);pressure!=pressure_demotions_.end() &&
+            pressure->second!=layer.versions[key.expert])continue;
+        if(auto cold=cold_demotions_.find(key);cold!=cold_demotions_.end() &&
+            cold->second!=layer.versions[key.expert])continue;
+        const auto old=active.storage->charged_bytes();
+        queued=pressure_reclaim_add(queued,old>low?old-low:0);
+    }
+    allowance.reclaim=pressure_reclaim_gap(allowance.reclaim,queued,
+        retiring);
+    if(!allowance.reclaim)return;
     struct Candidate {
         Key key;
         double frequency;
@@ -331,8 +378,7 @@ void AdaptiveMixedRegistry::consume_pressure() {
     for (const auto &candidate : candidates) {
         const auto &active = layers_.at(candidate.key.layer)->active[candidate.key.expert];
         if (pending_demotions_.insert(candidate.key).second) {
-            const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
-            const auto low=Storage::charged_size(std::array<size_t,3>{part,part,part});
+            pressure_demotions_[candidate.key]=layers_.at(candidate.key.layer)->versions[candidate.key.expert];
             const auto old=active.storage->charged_bytes();
             selected += old>low?old-low:0; // Intent only; credit follows physical retirement.
         }
@@ -366,6 +412,7 @@ void AdaptiveMixedRegistry::inject_test_expert_churn() {
     }
     const auto &active=layers_.at(selected.layer)->active[selected.expert];
     const size_t bytes=active.storage->charged_bytes();
+    pressure_demotions_.erase(selected);
     if(lower_tier(selected)) {
         ++test_churn_.demotions;
         test_churn_.retired_bytes += bytes;
@@ -381,12 +428,24 @@ void AdaptiveMixedRegistry::apply_demotions() {
     if(cold_pair_key_.layer>=0)for(int offset=0;offset<2;++offset) {
         const Key key{cold_pair_key_.layer,cold_pair_key_.expert+offset};
         const auto pending=pending_demotions_.find(key);
-        if(pending!=pending_demotions_.end() && lower_tier(key))pending_demotions_.erase(pending);
+        const auto pressure=pressure_demotions_.find(key);
+        const bool stale=pressure!=pressure_demotions_.end() &&
+            pressure->second!=layers_.at(key.layer)->versions[key.expert];
+        if(pending!=pending_demotions_.end() && !stale && lower_tier(key)) {
+            pressure_demotions_.erase(key);pending_demotions_.erase(pending);
+        }
     }
     for (auto it = pending_demotions_.begin(); it != pending_demotions_.end();) {
-        if(lower_tier(*it))
-            it=pending_demotions_.erase(it);
-        else ++it;
+        const auto pressure=pressure_demotions_.find(*it);
+        const bool stale=pressure!=pressure_demotions_.end() &&
+            pressure->second!=layers_.at(it->layer)->versions[it->expert];
+        if(stale) {
+            const auto key=*it++;
+            std::lock_guard<std::mutex> lock(mutex_);
+            cancel_pressure_demotion_locked(key);pressure_demotions_.erase(key);
+        } else if(lower_tier(*it)) {
+            pressure_demotions_.erase(*it);it=pending_demotions_.erase(it);
+        } else ++it;
     }
 }
 

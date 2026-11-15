@@ -54,6 +54,7 @@ ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
 ds41_cpu_test(ds41-paged-step-alias tests/runtime/check_paged_step_alias.cpp)
 ds41_cpu_test(ds41-expert-churn-policy tests/runtime/check_expert_churn_policy.cpp)
 ds41_cpu_test(ds41-cold-pair-queue tests/runtime/check_cold_pair_queue.cpp)
+ds41_cpu_test(ds41-pressure-demotion-policy tests/runtime/check_pressure_demotion_policy.cpp)
 ds41_cpu_test(ds41-numeric-upload-layout tests/runtime/check_numeric_upload_layout.cpp)
 
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)

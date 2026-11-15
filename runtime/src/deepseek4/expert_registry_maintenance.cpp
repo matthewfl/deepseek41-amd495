@@ -317,6 +317,7 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
     result.native_replacement = native_replacement_.stats();
     result.test_churn = test_churn_;
     result.fast=fast_counters_;
+    result.pressure_demotions=pressure_demotions_.size();
     result.fast.queued=fast_requests_.size();result.fast.ready=fast_ready_.size();
     result.fast.cached=fast_versions_.size();result.fast.cached_bytes=fast_cached_bytes_;
     {

@@ -60,6 +60,68 @@ static int full_geometry_preparation() {
     return 0;
 }
 
+// Actual owner/worker routing for repeated pressure, recovery provenance and
+// physical retirement. One encoded expert; no numerical GPU graph/model file.
+static void pressure_backlog_regression() {
+    constexpr int D=5120,H=2304,E=8;
+    const std::array<size_t,6> sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
+    const auto native=Storage::charged_size(sizes);
+    const auto part=size_t(D)*H/256*sizeof(block_iq1_s);
+    const auto low=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    const auto net=native-low;
+    const auto peak=native+low+Storage::charged_size(std::array<size_t,1>{part+
+        luce::deepseek4::quantization::iq1_row_scratch_bytes(D)});
+    hipStream_t stream;ok(hipStreamCreate(&stream));
+    void *table=nullptr,*formats=nullptr,*baseline=nullptr;
+    ok(hipMalloc(&table,6*E*8));ok(hipMalloc(&formats,E));ok(hipMalloc(&baseline,1));
+    std::vector<uintptr_t> pointers(6*E);
+    for(int p=0;p<3;++p)for(int e=0;e<E;++e)pointers[p*E+e]=uintptr_t(baseline);
+    ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));ok(hipMemset(formats,16,E));
+    std::array<std::weak_ptr<Storage>,E> initial;std::atomic<bool> record_initial=true;
+    auto owner=std::make_shared<Registry>(D,H,E,E*native+3*peak,[&](int,int expert,Budget &budget) {
+        auto value=Storage::allocate_and_fill(budget,sizes,[](size_t p,void *out,size_t bytes) {
+            std::memset(out,p<3?0x21:121,bytes);
+        });
+        if(record_initial.load())initial[expert]=value;
+        return value;
+    },0,false,true);
+    owner->bind_layer(0,table,formats,pointers);
+    auto tick=[&]{owner->before_graph(stream);owner->after_graph(stream);ok(hipStreamSynchronize(stream));};
+    auto codec=[&](int expert){uint8_t value;ok(hipMemcpy(&value,static_cast<uint8_t*>(formats)+expert,1,hipMemcpyDeviceToHost));return value;};
+    tick();
+    for(int expert=0;expert<E;++expert) {owner->request_upgrade(0,expert);await([&]{tick();return codec(expert)==4;});}
+    record_initial=false;
+    auto old_proof=initial[0].lock();assert(old_proof);
+    luce::common::LinuxPressureDecision pressure;pressure.reason=luce::common::PressureReason::moderate;
+    pressure.pause_promotions=true;pressure.reserve_only=false;
+    pressure.optional_headroom=0; // PSI-only pressure prescribes the policy's64MiB target.
+    auto sample=luce::common::LinuxPressureProbe{}.sample();
+    owner->notify_pressure(pressure,&sample);tick();
+    const size_t target=64u<<20,first=(target+net-1)/net;
+    assert(first<E && owner->stats().pressure_demotions==first);
+    for(int poll=0;poll<100;++poll) {owner->notify_pressure(pressure,&sample);tick();assert(owner->stats().pressure_demotions==first);}
+    owner->request_demotion(0,0); // Overlapping explicit work survives recovery.
+    auto recovery=luce::common::LinuxPressureDecision{};recovery.pause_promotions=false;
+    recovery.reason=luce::common::PressureReason::quiet;recovery.optional_headroom=3*peak;
+    owner->notify_pressure(recovery,&sample);tick();
+    assert(owner->stats().pressure_demotions==0);
+    await([&]{tick();return codec(0)==1;});
+    for(int expert=1;expert<E;++expert)assert(codec(expert)==4);
+    assert(owner->candidate_budget().physical_bytes()>=E*native+low); // old proof still owns native0
+    // Once publication removes the logical pending key, its not-yet-freed
+    // physical receipt still pays part of the next identical pressure target.
+    owner->notify_pressure(pressure,&sample);tick();
+    const size_t with_receipt=(target-net+net-1)/net;
+    assert(owner->stats().pressure_demotions==with_receipt && with_receipt<first);
+    for(int poll=0;poll<100;++poll) {owner->notify_pressure(pressure,&sample);tick();assert(owner->stats().pressure_demotions==with_receipt);}
+    owner->notify_pressure(recovery,&sample);tick();
+    for(int expert=1;expert<E;++expert)assert(codec(expert)==4);
+    old_proof.reset();
+    await([&]{tick();return owner->candidate_budget().physical_bytes()==(E-1)*native+low;});
+    assert(owner->fast_stats().queued==0 && owner->fast_stats().ready==0);
+    owner.reset();ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+}
+
 int main() {
     if(std::getenv("DS41_FAST_WORKER_FULL_GEOMETRY"))return full_geometry_preparation();
     constexpr int D=256,H=256,E=4;
@@ -272,5 +334,6 @@ int main() {
         assert(owner->fast_stats().ready==0 && !owner->ready_fast_expert_owner(0,0));
     }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
-    std::puts("PASS asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
+    pressure_backlog_regression();
+    std::puts("PASS repeated-pressure/recovery/retirement and asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
 }

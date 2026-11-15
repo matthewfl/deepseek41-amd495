@@ -70,7 +70,17 @@ bool AdaptiveMixedRegistry::lower_tier(const Key &key) {
         request_fast_expert(key.layer,key.expert);
         return false;
     }
+    const auto previous=layer.active[key.expert].storage;
+    const auto old_bytes=previous?previous->charged_bytes():0;
+    const auto expected=old_bytes>ready.storage->charged_bytes()?old_bytes-ready.storage->charged_bytes():0;
+    std::shared_ptr<const std::atomic<bool>> retirement;
+    if(expected && previous && !previous->transition_pool_backed()) {
+        retirement=previous->observe_physical_retirement(common::pinned_shared_owner<std::atomic<bool>>(owner_pool_,false));
+        if(pressure_retirements_.size()==pressure_retirements_.capacity())
+            pressure_retirements_.reserve(std::max<size_t>(16,2*pressure_retirements_.capacity()));
+    }
     if(!install(key,ready,true))return false;
+    if(retirement)pressure_retirements_.push_back({std::move(retirement),expected});
     {
         std::lock_guard<std::mutex> lock(mutex_);
         // Transfer the existing allocation into active residency; a cache map
@@ -464,6 +474,7 @@ size_t AdaptiveMixedRegistry::maintain_fast_experts(size_t reclaim) {
                 }
             }
             if(victim.layer>=0) {
+                pressure_demotions_.erase(victim);
                 pending_demotions_.insert(victim);
                 wake_.notify_one();return 0;
             }

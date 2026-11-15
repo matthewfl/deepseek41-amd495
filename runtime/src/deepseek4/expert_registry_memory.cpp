@@ -651,6 +651,7 @@ void AdaptiveMixedRegistry::prepare_optional_materialization() {
             if (active.storage && active.format != 1) { candidate = true; break; }
         }
         if (candidate) {
+            pressure_demotions_.erase(key); // Required materialization, not optional pressure work.
             if (lower_tier(key)) {
                 check(hipStreamSynchronize(stream_));
                 collect(); // Queue Storage, never unregister pinned payload here.
@@ -701,7 +702,7 @@ AdaptiveMixedRegistry::WorkspaceMaterialization AdaptiveMixedRegistry::prepare_w
             found = true; victim = key; frequency = layer.usage[key.expert].frequency;
         }
     }
-    if (found) (void)lower_tier(victim);
+    if (found) {pressure_demotions_.erase(victim);(void)lower_tier(victim);}
     wake_.notify_one();
     bool retiring = !retired_.empty();
     if (auto catalog = std::atomic_load(&baseline_catalog_)) {

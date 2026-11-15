@@ -6581,6 +6581,7 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
             {"loaded_bytes", owner.loaded_bytes},
             {"reclaimed_bytes", owner.reclaimed_bytes},
             {"load_failures", owner.load_failures},
+            {"pressure_demotions", owner.pressure_demotions},
             {"capacity_deferrals", owner.capacity_deferrals}};
     }
 #endif
