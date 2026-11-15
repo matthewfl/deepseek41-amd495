@@ -29,10 +29,7 @@ struct DraftOwner {
 };
 struct GraphOwner {
     DsparkDraftCache graph;
-    ~GraphOwner() {
-        if (graph.alloc) ggml_gallocr_free(graph.alloc);
-        if (graph.ctx) ggml_free(graph.ctx);
-    }
+    // DsparkDraftCache owns allocator/context teardown through release().
 };
 }
 int main() {
