@@ -5,6 +5,11 @@
 #include <iostream>
 int main() {
     using namespace luce::deepseek4;
+    assert(startup_kernel_pool_history_ceiling(8192,8192,460800)==460800);
+    assert(startup_kernel_pool_history_ceiling(4096,8192,460800)==8192);
+    assert(startup_kernel_pool_history_ceiling(2048,8192,460800)==8192);
+    assert(startup_kernel_pool_history_ceiling(8192,0,460800)==0);
+    assert(startup_kernel_pool_history_ceiling(8192,460800,460800)==460800);
     const std::array<int,3> original{4096,3072,2048},image{4096,3072,1280};
     assert(startup_execution_tier_rows(2,false)==original);
     assert(startup_execution_tier_rows(2,true)==image);

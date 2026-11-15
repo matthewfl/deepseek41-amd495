@@ -7,6 +7,12 @@ namespace luce::deepseek4 {
 inline bool typed_startup_execution_profile(uint32_t slots, uint32_t context) {
     return slots >= 1 && slots <= 4 && context >= 128 && context <= 524288;
 }
+// An opt-in wide row class needs the kernel union through configured history,
+// independently of the warm cache/arena horizon. Zero already denotes full.
+inline uint32_t startup_kernel_pool_history_ceiling(int requested_rows,uint32_t warm,
+                                                   uint32_t configured) noexcept {
+    return requested_rows==8192 && warm && warm<configured ? configured : warm;
+}
 // Image models retain the full context but can select a smaller execution
 // floor before displacing baseline payload under host-memory pressure.
 inline std::array<int,3> startup_execution_tier_rows(uint32_t slots, bool images,

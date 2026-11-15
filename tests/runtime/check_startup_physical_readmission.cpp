@@ -12,6 +12,15 @@ int main() {
     assert(startup_execution_floor_with_pool(narrow_floor,wide_pool,narrow_pool)==narrow_floor);
     assert(!startup_physical_workspace_fits(narrow_floor,0,retained,0,0));
     assert(startup_physical_workspace_fits(retained,0,retained,0,0));
+    // A wide row class is not a history envelope: measured8K startup scratch
+    // was30,941,184B short of its128K proof. Charge only that pool delta, not
+    // the long-history cache or arenas, before physical tier admission.
+    constexpr uint64_t warm_floor=20ull<<30,warm_pool=674160640,long_pool=705101824;
+    const auto history_floor=startup_execution_floor_with_pool(warm_floor,warm_pool,long_pool);
+    assert(history_floor==warm_floor+30941184);
+    assert(!startup_physical_workspace_fits(warm_floor,0,history_floor,0,0));
+    assert(startup_physical_workspace_fits(history_floor,0,history_floor,0,0));
+    assert(startup_execution_floor_with_pool(history_floor,long_pool,long_pool)==history_floor);
     bool invalid=false,overflow=false;
     try { (void)startup_execution_floor_with_pool(1,2,3); }
     catch (const std::invalid_argument &) { invalid=true; }

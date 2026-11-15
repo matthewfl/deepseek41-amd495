@@ -400,8 +400,25 @@ StartupExecutionTiers size_startup_execution_tiers(
     if (requested_prefill_rows==8192) {
         uint64_t pool=0;
         for (const auto &tier:tiers) pool=std::max(pool,tier.kernel_pool_bytes);
-        // Physical fallback may reduce arenas, but must not discard the kernel
-        // union needed by a later independently funded 8192-row operating proof.
+        const auto kernel_history=luce::deepseek4::startup_kernel_pool_history_ceiling(
+            requested_prefill_rows,history_ceiling,target.cache().plan.max_ctx);
+        if (kernel_history!=history_ceiling) {
+            // The prefill producer enumerates query classes, text/image and
+            // indexer-threshold histories; verifier adds early/late/max-history
+            // and exact/mapped unions. This is not one selected endpoint graph.
+            // This producer creates tensor/graph metadata only. Retain ONLY its
+            // scalar kernel pool: full-history KV, prefill arenas and verifier
+            // owners are not admitted or allocated by this independent union.
+            const auto envelope=size_startup_execution_working_set(target,draft,buft,
+                rows.front(),false,kernel_history,&sizing);
+            if (!envelope.complete)
+                throw std::runtime_error("startup kernel history envelope incomplete: "+envelope.reason);
+            pool=std::max(pool,envelope.kernel_pool_bytes);
+            std::fprintf(stderr,"[ds41-kernel-history-envelope] warm_history=%u history=%u rows=%d pool=%llu\n",
+                history_ceiling,kernel_history,rows.front(),(unsigned long long)pool);
+        }
+        // Physical fallback may reduce arenas/history, but must not discard the
+        // complete kernel union needed by a later funded operating proof.
         for (auto &tier:tiers) {
             tier.execution_floor=luce::deepseek4::startup_execution_floor_with_pool(
                 tier.execution_floor,tier.kernel_pool_bytes,pool);
