@@ -274,3 +274,35 @@ experiment still requires full 128K text/vision/draft workspace sizing and
 physical admission, followed by actual serving throughput and committed FP4
 selection measurement. Additional workspace can reduce native expert coverage;
 the joint >500 TPS and >50% FP4 gate remains unmet.
+
+
+### Optional 8192-row memory proof and deployment
+
+Commit `6b31eee3` enables 8192-row topology only when the existing chunk setting
+explicitly requests it. Startup fallback retains the largest proved kernel-pool
+allowance, and forecast funding proceeds in bounded 16-GiB tranches; a partial
+budget expansion does not publish executable geometry. Defaults are unchanged.
+Four freshly rebuilt CPU suites pass (0.34 seconds), the full server/probe builds,
+and the isolated implementation passed sanitizer and production syntax checks.
+
+Full metadata-only target/draft/image sizing at 131072 history now succeeds:
+
+| Rows | Execution floor (GB, decimal) | Kernel pool (GB) |
+|---|---:|---:|
+| 2048 | 16.112 | 0.542 |
+| 4096 | 25.847 | 0.542 |
+| 8192 | 46.588 | 0.705 |
+
+These floors include the dormant 3.221-GB vision allowance and exclude fixed
+bank owners. Text phase may omit that dormant allowance under the existing
+explicit readmission policy. Neither the complete proof nor a logical budget
+alone establishes physical fit alongside expert payloads. Artifacts:
+`text-image-proof-131072-{4096,8192}-validated*`.
+
+The rebuilt server was launched as PID1772004 using the temporary qualification
+configuration `local-8192.toml` and the existing systemd profiling drop-in.
+`config/local.toml` remains unchanged at 2048. The recency and forecast corrections
+are now included in the launched binary. A bounded fresh 8K/16K diagnostic matrix
+is scheduled after readiness; startup fallback and later funded geometry must
+be checked in the journal. No larger-row serving speedup or >50% FP4 result is
+yet established. No completion notification has been sent.
