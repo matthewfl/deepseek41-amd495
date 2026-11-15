@@ -2,9 +2,9 @@
 
 A Linux inference server for **DeepSeek-V4.1-Flash-1017 on AMD gfx1151**, built for a 192 GB unified-memory machine. One repository owns checkpoint preparation, HIP execution, HTTP serving, expert residency and background refinement.
 
-Compact experts provide baseline coverage. Spare admitted memory holds better expert versions, with Linux pressure controlling residency and safe request boundaries controlling publication.
+The ordinary `ds41` profile keeps one ready resident version per expert: less-used experts can use IQ1_S, while frequently selected experts receive native checkpoint FP4. Replacements prepare asynchronously, publish at execution boundaries, and release the previous payload after GPU readers finish. Linux memory pressure controls the available residency budget. [Adaptive-tier qualification and limits](docs/adaptive-expert-tier-results.md) records the current work; full Pi qualification is in progress.
 
-| Qualified four-sequence 64K suite | Result |
+| Earlier four-sequence 64K qualification | Result |
 | --- | ---: |
 | Pooled sustained decode | **17.0245 tokens/s** |
 | Pooled full prefill | **506.338 tokens/s** |
@@ -31,9 +31,7 @@ The BF16 encoder loads on demand and unloads after 60 idle seconds. Typical
 at about 13 tokens/s. Image requests use autoregressive decoding.
 [Image usage, results and limits](docs/vision.md).
 
-The text throughput results above predate image support and used `model.vision = false`.
-Enabling images reserves additional workspace and can change the selected prefill tier;
-those historical text rates are not a benchmark of the image-enabled default.
+The text throughput results above predate image support and the ordinary profile’s adaptive IQ1/FP4 residency. They used `model.vision = false`. Images reserve additional workspace and can change the selected prefill tier; these historical rates have not been requalified for the current default.
 
 ## Quick start
 
@@ -87,7 +85,7 @@ and limits. The current 4K tests show no material speedup over `ds41`.
 ## How it works
 
 - **Server-owned preparation:** validates checkpoint ranges and tokenizer metadata, builds IQ2_XXS gate/up and Q2_K down compact experts, and preserves supported native nonexpert values and scales.
-- **Bounded residency:** explicit owners and ledgers account for weights, workspace, pinned metadata and retained state. Engram remains disk-backed with asynchronous reads.
+- **Adaptive residency:** pinned expert versions follow observed routing and Linux memory pressure. Ready IQ1/native-FP4 replacements preserve coverage without permanent fallback copies; old graph readers retain their own leases. Explicit ledgers account for weights, workspace, metadata and retained state. Engram remains disk-backed with asynchronous reads.
 - **Paged speculation:** native DSpark proposals, exact history indexing and strict target verification preserve rollback-safe KV and learning journals.
 - **Less repeated work:** shared maps, block-wise traversal, split-KV attention, fused routing, static norm mirrors and independent vocabulary scan batching.
 - **Admitted HIP replay:** bounded executable caches retain resident weight proofs while supporting dynamic expert-table updates.
