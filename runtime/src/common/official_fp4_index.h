@@ -1,4 +1,4 @@
-// Imported unchanged from ds41-adaptive-runtime commit5a2bd6c (native/ds41_official_fp4_index.h).
+// Originally imported from ds41-adaptive-runtime commit5a2bd6c (native/ds41_official_fp4_index.h).
 #pragma once
 // Catalog/range contract follows this project's ExpertStore. SHA256 below
 // adapted from Lucebox server/src/common/gguf_inspect.cpp, Apache-2.0.
@@ -6,6 +6,8 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <cstdio>
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
@@ -145,6 +147,28 @@ inline uint64_t number(const nlohmann::json&j,const char*name) {
  if(!v.is_number_integer()||(!v.is_number_unsigned()&&v.get<int64_t>()<0))throw std::runtime_error("negative/noninteger index field");
  return v.get<uint64_t>();
 }
+struct ConsumedPages { uint64_t offset=0,bytes=0; };
+// Only complete pages strictly contained in the payload may be discarded.
+// Authentication headers and adjacent expert boundary pages stay untouched.
+inline ConsumedPages consumed_pages(uint64_t offset,uint64_t bytes,uint64_t page) {
+ if(!page||bytes>UINT64_MAX-offset)return {};
+ const auto padding=(page-offset%page)%page;
+ if(padding>=bytes)return {};
+ const auto begin=offset+padding,end=offset+bytes-(offset+bytes)%page;
+ return end>begin?ConsumedPages{begin,end-begin}:ConsumedPages{};
+}
+inline void cache_advice(int fd,uint64_t offset,uint64_t bytes,int advice,const char *name) noexcept {
+ if(offset>uint64_t(INT64_MAX)||bytes>uint64_t(INT64_MAX)-offset)return;
+ const int error=::posix_fadvise(fd,off_t(offset),off_t(bytes),advice);
+ if(error) {
+  // Hints do not participate in source identity, allocation credit or safety.
+  // Unsupported filesystems must not turn a usable source into a load failure.
+  static std::atomic<unsigned> reported{0};
+  auto count=reported.load(std::memory_order_relaxed);
+  while(count<4&&!reported.compare_exchange_weak(count,count+1,std::memory_order_relaxed)){}
+  if(count<4)std::fprintf(stderr,"[ds41-official-cache] advice=%s ignored error=%d\n",name,error);
+ }
+}
 inline void pread_exact(int fd,void*dst,size_t size,uint64_t offset) {
  if(offset>uint64_t(INT64_MAX)||size>uint64_t(INT64_MAX)-offset)throw std::runtime_error("source offset overflow");
  auto*p=static_cast<uint8_t*>(dst);
@@ -168,6 +192,8 @@ public:
   if(!r.bytes||r.bytes>(32ull<<20)||r.data_start>r.offset||r.offset>r.file_bytes||r.bytes>r.file_bytes-r.offset)throw std::runtime_error("invalid expert range bounds");
   fd_=::open(r.path.c_str(),O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
   if(fd_<0)throw std::runtime_error("open official expert shard failed");
+  detail::cache_advice(fd_,0,0,POSIX_FADV_RANDOM,"random");
+  detail::cache_advice(fd_,r.offset,r.bytes,POSIX_FADV_NOREUSE,"noreuse");
   try {
    check();uint64_t length=0;detail::pread_exact(fd_,&length,8,0);
    if(length<2||length>(64ull<<20)||length+8!=r.data_start)throw std::runtime_error("source header length changed");
@@ -194,7 +220,13 @@ public:
   if(!hash)throw std::invalid_argument("official source hash function required");
   if(!destination||capacity!=r_.bytes)throw std::runtime_error("exact admitted destination size required");
   check();detail::pread_exact(fd_,destination,r_.bytes,r_.offset);check();
-  return hash(destination,r_.bytes);
+  auto digest=hash(destination,r_.bytes);check();
+  const long page=::sysconf(_SC_PAGESIZE);
+  if(page>0) {
+   const auto consumed=detail::consumed_pages(r_.offset,r_.bytes,uint64_t(page));
+   if(consumed.bytes)detail::cache_advice(fd_,consumed.offset,consumed.bytes,POSIX_FADV_DONTNEED,"dontneed");
+  }
+  return digest;
  }
 };
 
