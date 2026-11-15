@@ -165,6 +165,11 @@ add_test(NAME rollback-qualification COMMAND ${Python3_EXECUTABLE} -m unittest d
 set_tests_properties(rollback-qualification PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 30)
 
+add_test(NAME prefill-precision-qualification-client COMMAND ${Python3_EXECUTABLE} -m unittest discover
+    -s tests -p test_qualify_prefill_precision.py -v)
+set_tests_properties(prefill-precision-qualification-client PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
+
 add_test(NAME http-benchmark COMMAND ${Python3_EXECUTABLE} -m unittest discover
     -s tests -p test_benchmark.py -v)
 set_tests_properties(http-benchmark PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" LABELS cpu TIMEOUT 20)
