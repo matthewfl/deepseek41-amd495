@@ -156,3 +156,10 @@ The follow-on warm observer had exited on a JSON decode error while the short-ma
 
 
 The shared trace analyzer now recognizes the source names of grouped compact GU/down and native FP4 projections as expert FFN. Previously these fell into `unknown`; activation conversion and routing are not silently included as GEMMs. Eight CPU analyzer tests pass. Reanalysis of the historical cold trace attributes 5.038 seconds to expert projection kernels and 1.406 seconds to attention out of 9.773 seconds of GPU kernel union. The artifact `cold-profile-source-families.json` preserves unknown time explicitly (2.636 seconds, including unclassified library kernels). This is source-name attribution in an old cold trace, not a new warm measurement or a dependency-derived critical path. It prepares consistent classification of the pending warm profile.
+
+
+### Focused expert traffic probe preparation
+
+`DS41_BULK_INDEPENDENT_PAYLOADS=1` adds an opt-in mode to `ds41-gpu-bulk-ffn`. Every expert receives its own device allocations containing the same differential-reference values; the default eight-payload aliased correctness fixture remains available. In bank mode the independent-address probe also removes the two artificially hot routes, retaining uniform synthetic routes. It prints the additional allocated bytes. This gives a deliberately uniform traffic case, not a claim to reproduce observed coding routes. Full-shape runs use arguments `5120 2304 ROWS`; compare identical routing at 1280, 2048 and 4096 rows.
+
+The fixture builds successfully. A small-shape GPU differential case is registered as `ds41-gpu-bulk-independent-payloads`, but execution is pending the next planned exclusive GPU session; the live warm server was not restarted to run it. This preparation changes no production kernel or serving behavior and establishes no speedup.

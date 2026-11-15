@@ -18,6 +18,7 @@
 #include <vector>
 
 int main(int argc,char **argv) {
+    const bool independent_payloads=std::getenv("DS41_BULK_INDEPENDENT_PAYLOADS")!=nullptr;
     const bool segment_test=std::getenv("DS41_BULK_SEGMENT_TEST")!=nullptr;
     const bool bank_test=segment_test||std::getenv("DS41_BULK_PROFILE_TEST")!=nullptr;
     const bool iq1_test=bank_test||std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
@@ -78,7 +79,7 @@ int main(int argc,char **argv) {
         selected[token*r+route]=(token+route)%e;
         weights[token*r+route]=route==5?0.f:.2f;
     }
-    if(bank_test)for(int token=0;token<t;++token) {
+    if(bank_test&&!independent_payloads)for(int token=0;token<t;++token) {
         selected[token*r+3]=e-2;
         selected[token*r+4]=e-1; // bank2 ID1151 must survive the >1024 scan
     }
@@ -131,6 +132,30 @@ int main(int argc,char **argv) {
         ggml_backend_tensor_set(reference_rows,&row,0,sizeof(row));
         ggml_backend_tensor_set(reference_journal,zero.data(),0,zero.size()*8);
     }
+    // Optional traffic probe: preserve the differential oracle's values, but
+    // give every expert independent addresses. The ordinary small fixture keeps
+    // aliases; do not interpret its timing as full-layer weight traffic.
+    size_t replicated_bytes=0;
+    if(independent_payloads) {
+        auto replicate=[&](std::vector<uint64_t>& payload,int codec) {
+            for(int expert=payload_experts;expert<e;++expert)for(int slot=0;slot<6;++slot) {
+                if(!payload[slot*e+expert])continue;
+                const int cols=slot%3==2?h:d,rows=slot%3==2?d:h;
+                const size_t bytes=codec==4?size_t(rows)*cols/(slot<3?2:32):
+                    size_t(rows)*ggml_row_size(codec==1?GGML_TYPE_IQ1_S:
+                        slot==2?GGML_TYPE_Q2_K:GGML_TYPE_IQ2_XXS,cols);
+                void *copy=nullptr;
+                assert(hipMalloc(&copy,bytes)==hipSuccess);
+                assert(hipMemcpy(copy,reinterpret_cast<const void*>(payload[slot*e+expert]),
+                    bytes,hipMemcpyDeviceToDevice)==hipSuccess);
+                allocations.push_back(copy);payload[slot*e+expert]=uint64_t(reinterpret_cast<uintptr_t>(copy));
+                replicated_bytes+=bytes;
+            }
+        };
+        replicate(native,4);replicate(compact,16);
+        if(iq1_test)replicate(iq1,1);
+    }
+    std::cout<<"independent_payloads="<<independent_payloads<<" replicated_bytes="<<replicated_bytes<<std::endl;
     ggml_backend_tensor_set(x,inputs.data(),0,inputs.size()*4);
     ggml_backend_tensor_set(shared,shared_values.data(),0,shared_values.size()*4);
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);

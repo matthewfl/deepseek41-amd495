@@ -240,6 +240,12 @@ add_test(NAME ds41-gpu-bulk-profile-banks COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
 set_tests_properties(ds41-gpu-bulk-profile-banks PROPERTIES LABELS gpu TIMEOUT 600
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_PROFILE_TEST=1")
+# Small-shape differential coverage of independent expert addresses. Full-shape
+# traffic probes pass 5120 2304 ROWS explicitly; these are not CI timing gates.
+add_test(NAME ds41-gpu-bulk-independent-payloads COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
+set_tests_properties(ds41-gpu-bulk-independent-payloads PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_PROFILE_TEST=1;DS41_BULK_INDEPENDENT_PAYLOADS=1")
 add_test(NAME ds41-gpu-bulk-profile-tail COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>")
 set_tests_properties(ds41-gpu-bulk-profile-tail PROPERTIES LABELS gpu TIMEOUT 600
