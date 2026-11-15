@@ -55,6 +55,8 @@ unfunded logical promise: existing inference readiness stays true, future
 history does not become executable merely because it was forecast, repeated
 polls do not accumulate reservations, cancellation removes only the future
 promise, and an already committed bank remains admitted. Its loader throws if
-called on the owner. The fixture compiles; GPU execution is pending the next
-exclusive test session so the current warm server need not restart. Neither
-this change nor the recency fix has been deployed to that process.
+called on the owner. The fixture passed in the subsequent exclusive GPU session under GDB with
+normal exit (qualification artifact `forecast-lifecycle-gpu.log`). This proves
+the covered backend transitions, not serving throughput or pooled preparation
+performance. The warm server was stopped for these tests; the forecast and
+recency fixes have not yet been deployed to serving.

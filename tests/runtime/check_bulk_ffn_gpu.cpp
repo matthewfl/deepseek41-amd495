@@ -9,11 +9,14 @@
 #include "ggml-cuda/ds41-sample-layout.h"
 #include <hip/hip_runtime.h>
 #include <cassert>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
 #include <iostream>
+#include <fstream>
+#include <numeric>
 #include <random>
 #include <vector>
 
@@ -28,6 +31,24 @@ int main(int argc,char **argv) {
     const int t=argc>3?std::atoi(argv[3]):std::getenv("DS41_BULK_TAIL_TEST")?7:128;
     const int e=bank_test?384:8;
     constexpr int r=6;
+    const char *replay_path=std::getenv("DS41_BULK_REPLAY_COUNTS");
+    std::vector<int> replay_formats;
+    std::vector<uint64_t> replay_cumulative;
+    if(replay_path) {
+        assert(bank_test&&independent_payloads);
+        std::ifstream input(replay_path);assert(input);
+        uint64_t sum=0;
+        for(int expert=0;expert<e;++expert) {
+            int id,format;uint64_t count;
+            assert(bool(input>>id>>format>>count)&&id==expert);
+            assert(format==1||format==4||format==16);
+            assert(count<=UINT64_MAX-sum);sum+=count;
+            replay_formats.push_back(format);replay_cumulative.push_back(sum);
+        }
+        std::string extra;assert(!(input>>extra)&&sum);
+        assert(std::gcd(uint64_t(7919),uint64_t(r)*std::max(t,8192))==1);
+    }
+
     const int payload_experts=8;
     const int reference_tokens=d==256?t:16;
     assert(d>0&&h>0&&t>=reference_tokens);
@@ -66,9 +87,27 @@ int main(int argc,char **argv) {
     ggml_build_forward_expand(graph,bulk);
     auto reference=ggml_new_graph_custom(ctx,128,false);
     ggml_build_forward_expand(reference,one);
+    ggml_tensor *replay_x=nullptr,*replay_ids=nullptr,*replay_routing=nullptr,*replay_shared=nullptr,*replay_bulk=nullptr;
+    ggml_cgraph *replay_graph=nullptr;
+    if(replay_path) {
+        assert(!segment_test);
+        replay_x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,reference_tokens);
+        replay_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,reference_tokens);
+        replay_routing=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,r,reference_tokens);
+        replay_shared=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,reference_tokens);
+        replay_bulk=ggml_ds41_bulk_profiled_ffn(ctx,replay_x,replay_ids,replay_routing,ptr,format,
+            replay_shared,h,10.f,e,0);
+        replay_bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=GGML_DS41_BULK_ALLOW_IQ1;
+        replay_graph=ggml_new_graph_custom(ctx,128,false);
+        ggml_build_forward_expand(replay_graph,replay_bulk);
+    }
     auto buffer=ggml_backend_alloc_ctx_tensors(ctx,backend);
     assert(buffer);
-    std::mt19937 random(495);
+    std::mt19937 random(495),replay_weight_random(495);
+    // Preserve the old 2048-row weight stream at every replay size. Inputs
+    // use their own common prefix, so batch scaling does not change weights.
+    if(replay_path)replay_weight_random.discard(size_t(d)*2048);
+    auto &payload_random=replay_path?replay_weight_random:random;
     std::vector<void*> allocations;
     std::vector<uint64_t> table(e*6);
     std::vector<float> inputs(d*t),shared_values(d*t),weights(r*t);
@@ -78,6 +117,15 @@ int main(int argc,char **argv) {
     for(int token=0;token<t;++token) for(int route=0;route<r;++route) {
         selected[token*r+route]=(token+route)%e;
         weights[token*r+route]=route==5?0.f:.2f;
+    }
+    if(replay_path)for(size_t i=0;i<selected.size();++i) {
+        // Stratified marginals, permuted across tokens. This reproduces counts,
+        // not real token co-occurrence or model values; the reference uses the
+        // same routes. All six routes contribute in the traffic probe.
+        const uint64_t master_routes=uint64_t(r)*std::max(t,8192);
+        const uint64_t position=((i*7919)%master_routes)*replay_cumulative.back()/master_routes;
+        selected[i]=int(std::upper_bound(replay_cumulative.begin(),replay_cumulative.end(),position)-replay_cumulative.begin());
+        weights[i]=1.f/r;
     }
     if(bank_test&&!independent_payloads)for(int token=0;token<t;++token) {
         selected[token*r+3]=e-2;
@@ -94,12 +142,12 @@ int main(int argc,char **argv) {
     std::vector<uint64_t> native(e*6),compact(e*6);
     for(int expert=0;expert<payload_experts;++expert) for(int slot=0;slot<3;++slot) {
         std::vector<unsigned char> fp4(d*h/2),scales(d*h/32,121);
-        for(auto &v:fp4) v=static_cast<unsigned char>(random());
+        for(auto &v:fp4) v=static_cast<unsigned char>(payload_random());
         native[slot*e+expert]=upload(fp4);
         native[(slot+3)*e+expert]=upload(scales);
         auto type=slot==2?GGML_TYPE_Q2_K:GGML_TYPE_IQ2_XXS;
         std::vector<unsigned char> quant(ggml_row_size(type,d)*h);
-        for(auto &v:quant) v=static_cast<unsigned char>(random());
+        for(auto &v:quant) v=static_cast<unsigned char>(payload_random());
         auto scale=ggml_fp32_to_fp16(.002f);
         auto block=ggml_type_size(type);
         for(size_t at=0;at<quant.size();at+=block) {
@@ -121,7 +169,7 @@ int main(int argc,char **argv) {
         for(int expert=0;expert<payload_experts;++expert)for(int slot=0;slot<3;++slot) {
             const int cols=slot==2?h:d, rows=slot==2?d:h;
             std::vector<float> values(size_t(rows)*cols),importance(cols,1.f);
-            for(auto &value:values)value=distribution(random);
+            for(auto &value:values)value=distribution(payload_random);
             std::vector<unsigned char> packed(size_t(rows)*ggml_row_size(GGML_TYPE_IQ1_S,cols));
             assert(ggml_quantize_chunk(GGML_TYPE_IQ1_S,values.data(),packed.data(),0,rows,cols,importance.data())==packed.size());
             iq1[slot*e+expert]=upload(packed);
@@ -160,7 +208,8 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(shared,shared_values.data(),0,shared_values.size()*4);
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
-    const auto profile_format=[](int profile,int expert) {
+    const auto profile_format=[&](int profile,int expert) {
+        if(replay_path&&profile==0)return replay_formats[expert];
         // FULL active residency mixes all three formats. Requested low tiers
         // may still alias native FP4 while their specific payload is pending.
         return profile==0 ? (expert%3==0?1:expert%3==1?16:4) :
@@ -169,7 +218,7 @@ int main(int argc,char **argv) {
     const auto payload_for=[&](int format)->const std::vector<uint64_t>& {
         return format==1?iq1:format==4?native:compact;
     };
-    for(int scenario=0;scenario<(!bank_test&&iq1_test?4:3);++scenario) {
+    for(int scenario=0;scenario<(replay_path?1:!bank_test&&iq1_test?4:3);++scenario) {
       std::vector<float> first_compact_result;
       const auto expert_policies=bank_test?std::vector<int>{GGML_DS41_BULK_ALLOW_IQ1}:!iq1_test?std::vector<int>{0}:scenario==3?std::vector<int>{1}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
@@ -260,6 +309,22 @@ int main(int argc,char **argv) {
             assert(ggml_backend_graph_compute(backend,reference)==GGML_STATUS_SUCCESS);
             ggml_backend_tensor_get(one,expected.data()+token*d,0,d*4);
         }
+        double cross_policy_error=0,cross_policy_energy=0;
+        if(replay_path) {
+            // The legacy GEMV reference quantizes compact activations to Q8;
+            // bulk uses BF16. Preserve that diagnostic, but compare batch-size
+            // execution against the SAME production numerical policy.
+            for(size_t i=0;i<size_t(d)*reference_tokens;++i) {
+                cross_policy_error+=std::pow(double(actual[i])-expected[i],2);
+                cross_policy_energy+=double(expected[i])*expected[i];
+            }
+            ggml_backend_tensor_set(replay_x,inputs.data(),0,size_t(d)*reference_tokens*4);
+            ggml_backend_tensor_set(replay_ids,selected.data(),0,size_t(r)*reference_tokens*4);
+            ggml_backend_tensor_set(replay_routing,weights.data(),0,size_t(r)*reference_tokens*4);
+            ggml_backend_tensor_set(replay_shared,shared_values.data(),0,size_t(d)*reference_tokens*4);
+            assert(ggml_backend_graph_compute(backend,replay_graph)==GGML_STATUS_SUCCESS);
+            ggml_backend_tensor_get(replay_bulk,expected.data(),0,size_t(d)*reference_tokens*4);
+        }
         double error=0,energy=0;
         for(size_t i=0;i<size_t(d)*reference_tokens;++i) {
             assert(std::isfinite(actual[i])&&std::isfinite(expected[i]));
@@ -267,6 +332,12 @@ int main(int argc,char **argv) {
             energy+=double(expected[i])*expected[i];
         }
         double nmse=error/std::max(energy,1e-20);
+        if(replay_path) {
+            std::cout<<"BF16_batch_reference_nmse="<<nmse
+                     <<" gemv_cross_policy_nmse="<<cross_policy_error/std::max(cross_policy_energy,1e-20)<<std::endl;
+            assert(nmse<1e-8);
+        }
+
         if(bank_test) {
             std::vector<int32_t> unchanged(selected.size());
             ggml_backend_tensor_get(ids,unchanged.data(),0,unchanged.size()*4);

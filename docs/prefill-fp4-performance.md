@@ -222,3 +222,55 @@ The table's final row includes additional projection kernels; it is not additive
 The 54 hardware samples in the clean client interval have median GPU clock 1572 MHz, package power 53.9895 W and GPU-busy indicator 98%; swap remains zero. Mean process CPU consumption is 3.74 cores. These cover tokenization and the journal tail as well as inference and do not establish per-kernel counters. Balanced chassis/power settings were not changed. Artifact: `warm-hardware-summary.json`.
 
 Exceeding 500 TPS from this result requires more than a 37.3% reduction in request prefill time. Higher native coverage alone did not deliver that improvement. The next discriminating experiments are the prepared independent-payload small-kernel comparison and a larger-row FFN screen using representative routed-column distributions. More rows can amortize weight decoding across the long tail of compact experts, but the additional workspace must be funded without losing the required FP4 share. The new forecast/recency policies are built and CPU-tested but still undeployed; live integration and long-context qualification remain necessary.
+
+
+## Exclusive FFN replay and batch scaling
+
+After the clean warm measurement the server was stopped for exclusive model-free
+GPU checks. No replacement production kernel was deployed. The real backend
+workspace/forecast lifecycle fixture passed under GDB, including unfunded
+forecasts, cancellation and keeping current inference runnable without invoking
+its throwing expert loader.
+
+The isolated small IQ2 selector candidate passes bit-exact BF16 comparisons,
+tails, mixed-format exclusions, missing pointers and output canaries. Its
+384-expert, 32-column gate/up test improves from 65.13 to 51.27 ms (1.27x).
+However, full mixed FFN replay improves only about 3.3% at 2048 rows and 2.3%
+at 4096 rows, with no improvement at 8192. This is insufficient as the main
+strategy for the requested throughput and is not deployed.
+
+The full FFN probe now accepts recorded per-expert selection marginals and
+endpoint formats. It uses independent physical weight addresses, positive
+weights on all six routes, and fixed weights/input and route prefixes across
+batch sizes. It reproduces marginals, not actual token co-occurrence or hidden
+states. The layer-15 synthetic mix is approximately 52.5% native FP4 by route;
+that is not a new serving precision qualification. The fixture allocates all
+three encodings separately; it is not a production single-copy residency test.
+
+| Rows | Canonical FFN time (ms) | Rows/s | Relative rows/s |
+|---|---:|---:|---:|
+| 2048 | 126.239 | 16223 | 1.00 |
+| 4096 | 170.110 | 24079 | 1.48 |
+| 8192 | 276.827 | 29592 | 1.82 |
+
+All three controlled runs pass the same-policy BF16 reference with zero NMSE
+on their common first 16 rows. The previous compact GEMV reference quantizes
+activations to Q8 and is not numerically identical to bulk BF16: an earlier
+4096-row input failed its cross-policy screen in both unchanged and candidate
+kernels. That diagnostic remains printed; the replay now explicitly compares
+batch geometries under the production BF16 policy instead of loosening the
+old tolerance. The independent canonical-versus-candidate checks remain needed
+because the batch reference shares the production decoder.
+
+Artifacts are `ffn-controlled-replay-*.log`,
+`ffn-controlled-replay-receipts.json`, `ffn-bf16-replay-receipts.json`, and
+`exclusive-kernel-receipts.json` under the qualification directory. All runs
+completed with exit zero under the shared GPU lock and GDB. These are FFN
+microbenchmarks, not network TPS; KV-only positions also skip some model FFN
+work, so multiplying by every layer would be misleading.
+
+The larger batch is the substantial measured opportunity. An 8192-row server
+experiment still requires full 128K text/vision/draft workspace sizing and
+physical admission, followed by actual serving throughput and committed FP4
+selection measurement. Additional workspace can reduce native expert coverage;
+the joint >500 TPS and >50% FP4 gate remains unmet.
