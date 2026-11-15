@@ -138,3 +138,18 @@ The live d0f9e160 matrix completed8K at278.05TPS/6.79%FP4,16K at311.84TPS/9.31%,
 Commit `e18446e4` replaces the all-or-nothing retention predicate with a bounded fallback capacity: retain `max(proved_minimum, current_capacity - min(current_capacity, fresh_deficit))`. Real pressure or deliberately reduced covering history releases all excess. The calculation can only reduce the existing reservation; it cannot fund growth. Both pre-transition and post-drain decisions use fresh funding samples. New release logs report the decision deficit, old capacity, proved minimum and retained capacity.
 
 Four focused CPU tests passed in0.18s. The actual owner/backend fixture also passed: an intentionally overpromised reservation released its measured8598568960B deficit rather than collapsing to the262144B minimum, then recovered the larger row shape without expert reads. This is a reservation-control test with almost no physical payload, not a claim that its large logical quota can be materialized on the GPU. Independent read-only review found no concrete safety or credit defect. A new server process is loading, with short repeat checks and bounded warm/profile qualification queued. The throughput/precision goal is still unverified.
+
+
+## Partial bank retention verified in serving
+
+The e18446e4 process completed the short matrix without a scratch overflow. Its 14.29 GB bank survived the 16K-to-32K history transition, and the scheduler published the complete 2048-row profile. The first two 16K requests each still started at 1280 rows and switched to 2048, so these are not measurements of an entirely 2048-row request.
+
+| Fresh prompt | Prefill TPS | Conservative native FP4 share |
+|---|---:|---:|
+| 8K | 277.83 | 7.61% |
+| 16K | 306.47 | 10.73% |
+| Repeated 16K workload, fresh prefix | 302.46 | 10.67% |
+
+Artifacts are `partial-bank-8k/`, `partial-bank-16k/`, and `partial-bank-16k-repeat/` in the qualification directory. Neither gate passes. These measurements establish lifecycle recovery, not a controlled throughput improvement.
+
+The follow-on warm observer had exited on a JSON decode error while the short-matrix controller was rewriting its status file. Inspection confirmed the observer was absent while server PID 1762457 remained healthy. The observer now retries transient incomplete status reads within its original bounded wait. It was relaunched against the same server, preserving prepared expert tiers and the recovered batch capacity. At recovery it observed 107 native versions. It will collect a paired warm precision/throughput result and a diagnostic kernel trace if the gate fails; resident expert count itself is not a precision gate. No server restart or power-mode change was performed.
