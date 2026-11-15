@@ -56,6 +56,17 @@ inline void add_startup_vision_workspace(StartupExecutionWorkingSet &result, boo
     result.vision_workspace_bytes = bytes;
     result.execution_floor += bytes;
 }
+// Startup/initial physical readmission only: callers prove that no encoder
+// owns weights, a graph, or an in-flight allocation. Runtime operating proofs
+// must retain this allowance until their live-owner phase check removes it.
+inline void omit_absent_startup_encoder(StartupExecutionWorkingSet &result, bool encoder_absent) {
+    if (!encoder_absent || result.image_prefill_topologies) return;
+    const auto bytes=result.vision_workspace_bytes;
+    if (bytes>result.execution_floor)
+        throw std::logic_error("startup encoder allowance exceeds execution floor");
+    result.execution_floor-=bytes;
+    result.vision_workspace_bytes=0;
+}
 // Authenticated, payload-free normal DS4.1/DSpark execution ownership.
 // Canonical paged KV, checkpoints, session windows/target rollback and immutable
 // target/draft weights are separate startup-plan buckets. Extra graph-cache
@@ -100,6 +111,8 @@ struct ArKernelPoolWorkingSet {
 ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
     PreparedModelDescriptors &, ggml_backend_buffer_type_t);
 // Ordered largest first; each authenticated producer is sized exactly once.
+// Text-only tiers require the initial startup contract: no live encoder owner.
+// The standalone runtime operating proof deliberately does not omit one.
 using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
 StartupExecutionTiers size_startup_execution_tiers(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t,

@@ -431,6 +431,10 @@ StartupExecutionTiers size_startup_execution_tiers(
             tier.kernel_pool_bytes=pool;
         }
     }
+    // This entry point is used before encoder materialization. Keep the
+    // full graph/kernel capability, but do not promise absent encoder owners
+    // in the text startup floor. Image-tier requests retain their allowance.
+    for (auto &tier:tiers) omit_absent_startup_encoder(tier,!include_image_topologies);
     return tiers;
 }
 } // namespace luce::common

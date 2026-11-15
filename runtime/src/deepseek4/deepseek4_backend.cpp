@@ -1505,6 +1505,8 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
                     throw std::runtime_error("physical cohort re-admission proof mismatch: "+execution.reason);
                 tiers.fill(execution);
             } else {
+                if(vision_owners_live())
+                    throw std::logic_error("text startup tiers require an absent image encoder");
                 tiers = size_startup_execution_tiers(*target, *draft,
                     ggml_backend_get_default_buffer_type(backend_), w_.admitted_history_ceiling, cfg_.chunk, false);
             }
