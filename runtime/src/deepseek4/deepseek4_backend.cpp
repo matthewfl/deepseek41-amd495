@@ -1990,18 +1990,23 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     // settle cancellation, never resume the departed cohort's growth demand.
     if (workspace_growth_pending())
         return abort_workspace_growth()==WorkspaceReadiness::ready;
-    int rows = std::min(warm_workspace_rows_, w_.admitted_prefill_max_rows);
-    // Temporary execution owners should yield space to the adaptive expert
-    // cache instead of permanently reserving the largest legal text chunk.
-    // Preserve the same precision, context capacity and all expert fallbacks.
-    if (idle_cache_under_memory_pressure()) {
+    const bool pressure = idle_cache_under_memory_pressure();
+    // Retain the proven operating capacity through quiet gaps. Giving it to
+    // optional experts forces the next prompt to encode sole-copy demotions
+    // before it can reclaim that same capacity, often timing out to tiny rows.
+    // This retains an admission budget, not preallocated maximum-context KV.
+    // Actual host pressure still returns the workspace toward its warm floor.
+    const uint32_t history = pressure ? warm_workspace_history_ : w_.admitted_history_ceiling;
+    int rows = pressure ? std::min(warm_workspace_rows_, w_.admitted_prefill_max_rows)
+                        : w_.admitted_prefill_max_rows;
+    if (pressure) {
         if (rows > 512) rows = 512;
         else if (rows > 128) rows = 128;
     }
-    if (w_.admitted_history_ceiling == warm_workspace_history_ &&
+    if (w_.admitted_history_ceiling == history &&
             w_.admitted_prefill_max_rows == rows &&
             (vision_owners_live() || !w_.admitted_vision_workspace_bytes)) return false;
-    auto profile = workspace_profile_for_phase(size_operating_workspace(warm_workspace_history_, rows),false);
+    auto profile = workspace_profile_for_phase(size_operating_workspace(history, rows),false);
     auto bank = mandatory_workspace_bank();
     ggml_backend_synchronize(backend_);
     deepseek4_release_paged_gathered_runtime(paged_cache_);

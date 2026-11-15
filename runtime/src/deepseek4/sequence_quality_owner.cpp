@@ -218,7 +218,17 @@ bool DeepSeek4Backend::run_idle_maintenance(
     luce::deepseek4::maintenance::IdleOwnerActivity guard(maintenance,[registry]{registry->wake_maintenance();});
     if(guard && maintenance->foreground.load()==1 && maintenance->evaluators.load()==0) {
       auto stream=reinterpret_cast<hipStream_t>(ggml_backend_cuda_get_stream(backend_));
-      try { registry->pump_owner_idle(stream); }
+      try {
+        // Quiet workspace reservation retention must not retain old expert
+        // readers. Retire reproducible graphs only for real roster/retirement
+        // work, under the sole idle-owner lease. Canonical KV/features survive.
+        if(registry->idle_graph_retirement_needed()) {
+          ggml_backend_synchronize(backend_);
+          deepseek4_release_paged_gathered_runtime(paged_cache_);
+          deepseek4_release_runtime_graphs(w_);
+        }
+        registry->pump_owner_idle(stream);
+      }
       catch(...) {registry->poison_inference();throw;}
     }
   }

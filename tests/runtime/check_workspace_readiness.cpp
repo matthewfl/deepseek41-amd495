@@ -18,6 +18,17 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         p.execution.vision_workspace_bytes=vision;return p;
     }
+    static void check_quiet_idle_workspace() {
+        // A quiet gap between requests must not give the proven16K workspace
+        // to optional experts and force another slow sole-copy demotion.
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;
+        Backend b(config);
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=1280;
+        b.w_.admitted_history_ceiling=16384;b.w_.admitted_prefill_max_rows=1280;
+        assert(!b.shrink_idle_workspace());
+        assert(b.w_.admitted_history_ceiling==16384);
+        assert(b.w_.admitted_prefill_max_rows==1280);
+    }
     static void check_phase_qualification() {
         constexpr uint64_t GiB=uint64_t(1)<<30;
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;config.mmproj_path="configured-vision-artifact";
@@ -253,5 +264,6 @@ struct PagedEngineFixtureAccess {
 int main() {
     ds41_fixture::PagedEngineFixtureAccess::check();
     ds41_fixture::PagedEngineFixtureAccess::check_phase_qualification();
+    ds41_fixture::PagedEngineFixtureAccess::check_quiet_idle_workspace();
     std::cout<<"PASS asynchronous proof mailbox, cached covering profiles, phase vision and failed proof lifecycle\n";
 }

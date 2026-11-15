@@ -1261,6 +1261,13 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         return sampling_ || compact_capacity_.bytes || !ready_.empty() || !fast_ready_.empty() || fast_capacity_need_ || !pending_demotions_.empty() ||
                !retired_.empty() || pressure_pending_;
     }
+    // Called only by the sole idle execution owner. Routine usage sampling
+    // and quiet pressure polls do not justify throwing away reusable graphs.
+    bool idle_graph_retirement_needed() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return !ready_.empty() || !fast_ready_.empty() ||
+               !pending_demotions_.empty() || !retired_.empty();
+    }
     bool pump_owner_idle(hipStream_t stream) {
         owner(stream);
         if (owner_freeze_ || failed_.load(std::memory_order_acquire) ||

@@ -237,7 +237,11 @@ int main() {
         const auto inference=std::chrono::steady_clock::now();for(int i=0;i<10;++i)tick();
         assert(std::chrono::steady_clock::now()-inference<std::chrono::seconds(1));
         assert(codec(0,0)==16&&codec(1,0)==16&&codec(2,0)==16); // no source wait
+        // Sampling/in-flight preparation alone must preserve warm graphs.
+        assert(!registry.idle_graph_retirement_needed());
         allow=true;
+        await([&]{return registry.fast_stats().ready==1;});
+        assert(registry.idle_graph_retirement_needed());
         await([&]{tick();return registry.fast_stats().published==1;});
         assert(loads==1&&codec(1,0)==1&&codec(0,0)==16&&codec(2,0)==16);
         assert(registry.incumbent_snapshot(0,0).version==original_version);
