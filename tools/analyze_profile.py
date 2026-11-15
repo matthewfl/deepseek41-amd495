@@ -76,6 +76,7 @@ def category(kernel, marker):
 # Ordered source-name evidence, deliberately independent of the dispatch-start op.
 # A dispatch can fuse several nodes, so the GGML op is not a family fallback.
 FAMILY_RULES = [
+    ('moe_ffn', 'DS41 grouped compact/native expert projection', r'(?:mmb_(?:iq2_selector_)?routed_(?:glu_)?kernel|ds41_bulk_native_(?:project|gate_up))'),
     ('moe_ffn', 'ds41 IQ1 route GEMV', r'ds41_iq1::route_gemv'),
     ('moe_ffn', 'explicit MoE/expert kernel', r'(?:_moe|\bmoe|expert)'),
     ('attention', 'flash/indexed attention kernel', r'(?:flash_attn|ds4_?indexed_?attn)'),
