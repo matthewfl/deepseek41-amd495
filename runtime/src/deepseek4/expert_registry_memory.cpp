@@ -355,18 +355,28 @@ void AdaptiveMixedRegistry::configure_cold_transition_reservation(uint64_t bytes
         Storage::charged_size(std::array<size_t,3>{part,part,part}),
         Storage::charged_size(std::array<size_t,1>{part+
             quantization::iq1_row_scratch_bytes(size_t(std::max(dim_,inter_)))}));
+    if(bytes!=needed)throw std::invalid_argument("cold transition reservation requires exact startup admission");
+    // The admitted overlap is materialized before any serving request. A later
+    // loan therefore needs no new host allocation or promised reserve credit.
+    auto pool=common::PinnedTransitionPool::create(
+        {version_bytes_,Storage::charged_size(std::array<size_t,1>{part+
+            quantization::iq1_row_scratch_bytes(size_t(std::max(dim_,inter_)))}),
+         Storage::charged_size(std::array<size_t,3>{part,part,part})},device_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (owner_!=std::thread::id{} || !std::atomic_load(&baseline_catalog_) || bytes!=needed)
+        if (owner_!=std::thread::id{} || !std::atomic_load(&baseline_catalog_) || cold_transition_pool_)
             throw std::invalid_argument("cold transition reservation requires exact startup admission");
         cold_transition_.configure(bytes);
-        baseline_growth_->future_transition.store(bytes);
+        cold_transition_pool_=std::move(pool);
+        // Allocation succeeded: replace the future promise by its real owner.
+        baseline_growth_->future_transition.store(0);
         refresh_cold_transition_admission_locked(true);
     }
     publish_future_resource_reserve();
 }
 
 void AdaptiveMixedRegistry::refresh_cold_transition_admission_locked(bool owner_boundary) {
+    if(cold_transition_pool_)return; // Its physical bank replaces future-quota admission.
     const auto catalog=std::atomic_load(&baseline_catalog_);
     if (!catalog) return;
     const auto status=catalog->poll_status();
@@ -397,7 +407,19 @@ void AdaptiveMixedRegistry::refresh_cold_transition_admission_locked(bool owner_
         budget_.set_limit(size_t(std::max<uint64_t>(hot_cap_.load(),cold_transition_limit_locked())));
 }
 
+bool AdaptiveMixedRegistry::cold_pool_allowed_locked() const {
+    if(!cold_transition_pool_ || stopping_ || failed_.load() || metadata_failed_.load() ||
+       mtp_transition_.load() || common::blocks_admitted_maintenance(pressure_))return false;
+    const auto catalog=std::atomic_load(&baseline_catalog_);
+    if(!catalog)return false;
+    using Reason=common::VmmBaselineCatalog::Reason;
+    const auto reason=catalog->poll_status().reason;
+    return reason!=Reason::source_failure && reason!=Reason::metadata_failure &&
+        reason!=Reason::stopped && reason!=Reason::pressure_drain;
+}
+
 bool AdaptiveMixedRegistry::cold_transition_allowed_locked() const {
+    if(cold_transition_pool_)return false;
     if (!cold_transition_.allowed() || stopping_ || failed_.load() || metadata_failed_.load() ||
         mtp_transition_.load() || !pressure_.reserve_only || common::blocks_admitted_maintenance(pressure_) ||
         !pressure_sample_valid_ ||
@@ -498,7 +520,20 @@ void AdaptiveMixedRegistry::begin_mtp_reserve_transition() {
     wake_maintenance();
 }
 
+void AdaptiveMixedRegistry::refresh_transition_pool_reserve(bool borrowing_output) {
+    if(!cold_transition_pool_)return;
+    const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
+    const auto output=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    const auto reserve=common::cold_output_refill_reserve(output,
+        cold_transition_pool_->free_outputs(),borrowing_output);
+    // Publish before a packed output can enter READY and before publication
+    // releases originalC. Other allocators cannot spend this refill's room.
+    baseline_growth_->future_transition.store(reserve);
+    publish_future_resource_reserve();
+}
+
 void AdaptiveMixedRegistry::publish_future_resource_reserve() {
+    std::lock_guard<std::mutex> publish_lock(future_reserve_publish_mutex_);
     const auto future = future_resource_reserve();
     if (monitor_)
         monitor_->set_future_reserve(future);

@@ -6542,6 +6542,18 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},
             {"native_resident_bytes", owner.native_resident_bytes},
             {"resident_owned_bytes", owner.resident_owned_bytes},
+            {"resident_owned_bytes_scope", "logical_resident_tier_payloads"},
+            {"transition_pool", {
+                {"physical_bytes", owner.transition_pool.physical_bytes},
+                {"free_outputs", owner.transition_pool.free_outputs},
+                {"leased_output_bytes", owner.transition_pool.leased_output_bytes},
+                {"leased_bytes", owner.transition_pool.leased_bytes},
+                {"source_leased", owner.transition_pool.source_leased},
+                {"scratch_leased", owner.transition_pool.scratch_leased},
+                {"reclaimed_bytes", owner.transition_pool.reclaimed_bytes},
+                {"credit_bytes", owner.transition_pool.credit_bytes},
+                {"spent_credit_bytes", owner.transition_pool.spent_credit_bytes},
+                {"healthy", owner.transition_pool.healthy}}},
             // These are committed journal observations, not all speculative
             // verifier routes. Version counts alone cannot measure traffic.
             {"route_observations", {

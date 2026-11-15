@@ -20,6 +20,7 @@ function(ds41_gpu_fixture name source)
 endfunction()
 ds41_gpu_fixture(ds41-gpu-native-replacement-registry tests/runtime/check_native_replacement_registry.cu)
 ds41_gpu_fixture(ds41-gpu-single-tier-catalog tests/runtime/check_single_tier_catalog.cpp)
+ds41_gpu_fixture(ds41-gpu-owner-stats-freshness tests/runtime/check_owner_stats_freshness.cpp)
 ds41_gpu_fixture(ds41-gpu-admitted-arena tests/runtime/check_admitted_arena.cu)
 ds41_gpu_fixture(ds41-gpu-grouped-arena tests/runtime/check_grouped_arena.cu)
 ds41_gpu_fixture(ds41-gpu-eager-replay tests/runtime/check_eager_replay.cu)
@@ -248,3 +249,5 @@ set_tests_properties(ds41-gpu-bulk-segment-tail PROPERTIES LABELS gpu TIMEOUT 60
     SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_SEGMENT_TEST=1;DS41_BULK_TAIL_TEST=1")
 ds41_gpu_fixture(ds41-gpu-fast-expert-worker tests/runtime/check_fast_expert_worker.cpp)
 set_property(TARGET ds41-gpu-fast-expert-worker PROPERTY CXX_STANDARD 20)
+
+ds41_gpu_fixture(ds41-gpu-pinned-transition-storage tests/runtime/check_pinned_transition_storage.cpp)

@@ -19,8 +19,8 @@ bool AdaptiveMixedRegistry::request_fast_expert(int layer,int expert) {
     if(auto found=fast_versions_.find(key);found!=fast_versions_.end()) {
         found->second.last_use=++fast_clock_;++found->second.count;return true;
     }
-    const bool cold_capacity=cold_demotions_.count(key) && cold_transition_allowed_locked() &&
-        cold_transition_limit_locked()!=0;
+    const bool cold_capacity=cold_demotions_.count(key) && (cold_pool_allowed_locked() ||
+        (cold_transition_allowed_locked() && cold_transition_limit_locked()!=0));
     if(!fast_work_allowed_locked() || (!hot_cap_.load() && !cold_capacity) || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
     if(auto retry=fast_retry_until_.find(key);retry!=fast_retry_until_.end() &&
        retry->second>std::chrono::steady_clock::now())return false;
@@ -115,24 +115,35 @@ size_t AdaptiveMixedRegistry::fast_preparation_bytes() const {
 bool AdaptiveMixedRegistry::process_fast_worker() {
     Key key{};
     uint64_t cold_version=UINT64_MAX;
+    std::shared_ptr<common::PinnedTransitionPool> transition_pool;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         // Full-model loads and physical retirement have priority. One worker
         // also bounds concurrent source/encoder scratch ownership.
         if(stopping_ || !fast_work_allowed_locked() || !requests_.empty() || !releases_.empty() ||
            !fast_work_due_locked())return false;
-        key=fast_requests_.front();fast_requests_.pop_front();
-        if(auto intent=cold_demotions_.find(key);intent!=cold_demotions_.end())cold_version=intent->second;
+        const auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        key=fast_requests_[index];fast_requests_.erase(fast_requests_.begin()+index);
+        if(auto intent=cold_demotions_.find(key);intent!=cold_demotions_.end()) {
+            cold_version=intent->second;
+            if(cold_pool_allowed_locked())transition_pool=cold_transition_pool_;
+        }
     }
-    auto alive=[this,key,cold_version] {
+    auto alive=[this,key,cold_version,transition_pool] {
         std::lock_guard<std::mutex> lock(mutex_);
         const auto intent=cold_demotions_.find(key);
         const bool current=cold_version==UINT64_MAX || (intent!=cold_demotions_.end() &&
             intent->second==cold_version && layers_.at(key.layer)->versions[key.expert]==cold_version);
-        return current && !stopping_ && fast_work_allowed_locked() && !mtp_transition_.load() && requests_.empty();
+        return current && !stopping_ && fast_work_allowed_locked() &&
+            (!transition_pool || cold_pool_allowed_locked()) && !mtp_transition_.load() && requests_.empty();
     };
     struct LoadFence {std::atomic<bool> &flag;~LoadFence(){flag.store(false);}} fence{fast_loading_};
     const auto preparation_started=std::chrono::steady_clock::now();
+    struct AdmissionDiagnostic {
+        uint64_t peak=0,physical=0,limit=0,hot_cap=0,cold_cap=0,available=0,
+            reserve=0,room=0,cold_reserve=0,cold_room=0,quota=0;
+        bool sampled=false,cold=false,replacement=false,paused=false;
+    } diagnostic;
     try {
         // Production initializes the codec before HTTP readiness. Keep this
         // idempotent call for standalone registry users and test fixtures.
@@ -142,7 +153,10 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             std::lock_guard<std::mutex> lock(mutex_);
             const auto cap=cold_demotions_.count(key) && cold_transition_allowed_locked()
                 ? std::max<uint64_t>(hot_cap_.load(),cold_transition_limit_locked()) : hot_cap_.load();
-            if(cap<minimum_peak)throw CapacityDeferred("IQ1 source and scratch cannot fit the current cap");
+            diagnostic.peak=minimum_peak;diagnostic.limit=cap;
+            diagnostic.physical=budget_.stats()[0];diagnostic.hot_cap=hot_cap_.load();
+            diagnostic.cold_cap=cold_transition_limit_locked();diagnostic.paused=paused_;
+            if(!transition_pool && cap<minimum_peak)throw CapacityDeferred("IQ1 source and scratch cannot fit the current cap");
         }
         ggml_quantize_init(GGML_TYPE_IQ1_S);
         quantization::checkpoint(alive);
@@ -177,10 +191,17 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
                 : replacement
                     ? std::optional<uint64_t>(std::min<uint64_t>(hot_cap_.load(),reserve_only_replacement_.ceiling()))
                     : common::native_payload_limit(paused_||mtp_transition_.load(),stopping_,hot_cap_.load(),budget_.stats()[0],room);
-            if(!limit)throw CapacityDeferred("IQ1 preparation paused");
-            budget_.set_limit(size_t(*limit));
+            diagnostic.peak=peak;diagnostic.physical=budget_.stats()[0];
+            diagnostic.limit=limit.value_or(0);diagnostic.hot_cap=hot_cap_.load();
+            diagnostic.cold_cap=cold_transition_limit_locked();diagnostic.available=available;
+            diagnostic.reserve=reserve;diagnostic.room=room;diagnostic.cold_reserve=cold_reserve;
+            diagnostic.cold_room=cold_room;diagnostic.quota=own_quota;
+            diagnostic.sampled=true;diagnostic.cold=cold;diagnostic.replacement=replacement;
+            diagnostic.paused=paused_;
+            if(!transition_pool && !limit)throw CapacityDeferred("IQ1 preparation paused");
+            if(!transition_pool)budget_.set_limit(size_t(*limit));
             const auto stats=budget_.stats();
-            if(stats[0]>stats[1] || peak>stats[1]-stats[0]) {
+            if(!transition_pool && (stats[0]>stats[1] || peak>stats[1]-stats[0])) {
                 const size_t free=stats[0]<stats[1]?stats[1]-stats[0]:0;
                 fast_capacity_need_=std::max(fast_capacity_need_,peak-free);
                 throw CapacityDeferred("IQ1 source and scratch exceed available payload capacity");
@@ -189,8 +210,28 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             fast_loading_.store(true);
         }
         quantization::checkpoint(alive);
+        if(transition_pool) {
+            const auto catalog=std::atomic_load(&baseline_catalog_);
+            transition_pool->credit_reclaimed(catalog->poll_status().replacement_reclaimed_bytes);
+            if(!transition_pool->free_outputs()) {
+                // Borrowing prepaid storage can ignore another promise's room
+                // deficit. A refill allocates: first reject fresh severe/events.
+                const auto refill_sample=common::LinuxPressureProbe{}.sample();
+                bool refill_allowed;
+                {
+                    std::lock_guard<std::mutex> lock(mutex_);
+                    refill_allowed=cold_pool_allowed_locked() && pressure_sample_valid_ &&
+                        std::chrono::steady_clock::now()-pressure_sample_at_<std::chrono::seconds(2) &&
+                        common::native_replacement_sample_allowed(refill_sample,pressure_sample_,host_reserve);
+                }
+                if(!transition_pool->replenish_consumed_outputs(refill_allowed))
+                    throw CapacityDeferred("IQ1 transition outputs awaiting actual canonical reclaim or healthy sample");
+            }
+            refresh_transition_pool_reserve();
+        }
+        auto scoped_budget=transition_pool?budget_.with_transition_pool(transition_pool):budget_;
         const auto source_started=std::chrono::steady_clock::now();
-        auto source=load_(key.layer,key.expert,budget_); // authenticated official FP4/E8M0 loader
+        auto source=load_(key.layer,key.expert,scoped_budget); // authenticated official FP4/E8M0 loader
         if(!source)throw std::runtime_error("IQ1 source loader returned no expert");
         const auto source_finished=std::chrono::steady_clock::now();
         quantization::checkpoint(alive);
@@ -201,11 +242,12 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
                 {static_cast<const uint8_t*>(source->projection(p+3)),source->payload_bytes(p+3)}};
             projections[p].validate();
         }
-        auto scratch=Storage::allocate_and_fill(budget_,scratch_sizes,[](size_t,void*,size_t){});
+        auto scratch=Storage::allocate_and_fill(scoped_budget,scratch_sizes,[](size_t,void*,size_t){});
         std::pmr::monotonic_buffer_resource arena(const_cast<void*>(scratch->projection(0)),scratch_sizes[0],
                                                  std::pmr::null_memory_resource());
         const auto encode_started=std::chrono::steady_clock::now();
-        auto packed=Storage::allocate_and_fill(budget_,sizes,[&](size_t p,void *dest,size_t bytes) {
+        if(transition_pool)refresh_transition_pool_reserve(true);
+        auto packed=Storage::allocate_and_fill(scoped_budget,sizes,[&](size_t p,void *dest,size_t bytes) {
             std::vector<float> importance(projections[p].cols,1.f);
             {
                 auto encoded=quantization::encode(projections[p],GGML_TYPE_IQ1_S,importance,alive,&arena);
@@ -239,6 +281,7 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             fast_ready_.back().version=std::move(version);fast_retry_until_.erase(key);++fast_counters_.prepared;
         }
     } catch(const std::exception &error) {
+        if(transition_pool)refresh_transition_pool_reserve();
         std::lock_guard<std::mutex> lock(mutex_);
         fast_outstanding_.erase(key);
         const bool deferred=dynamic_cast<const CapacityDeferred*>(&error) ||
@@ -254,13 +297,30 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
             try {fast_outstanding_.insert(key);fast_requests_.push_front(key);}
             catch(const std::bad_alloc &){fast_outstanding_.erase(key);++fast_counters_.dropped;}
         }
-        if(dynamic_cast<const CapacityDeferred*>(&error) ||
-           dynamic_cast<const common::PinnedExpertBudget::CapacityDeferred*>(&error) ||
-           dynamic_cast<const quantization::Cancelled*>(&error) || dynamic_cast<const std::bad_alloc*>(&error))
+        if(deferred) {
             ++fast_counters_.deferrals;
+            // One worker owns this thread. Bound repeated failure telemetry
+            // across every expert, rather than emitting one line per retry.
+            static thread_local auto last_admission_log=std::chrono::steady_clock::time_point{};
+            const auto now=std::chrono::steady_clock::now();
+            if(now-last_admission_log>=std::chrono::seconds(5)) {
+                last_admission_log=now;
+                std::fprintf(stderr,"[ds41-iq1-deferred] layer=%d expert=%d reason=\"%s\" expected_version=%llu current_version=%llu cold_intent=%d current=%d paused=%d sampled=%d cold_allowed=%d replacement=%d peak=%llu physical=%llu limit=%llu hot_cap=%llu cold_cap=%llu available=%llu reserve=%llu room=%llu cold_reserve=%llu cold_room=%llu quota=%llu queued=%zu cold_intents=%zu\n",
+                    key.layer,key.expert,error.what(),(unsigned long long)cold_version,
+                    (unsigned long long)layers_.at(key.layer)->versions[key.expert],
+                    int(intent!=cold_demotions_.end()),int(current),int(diagnostic.paused),int(diagnostic.sampled),
+                    int(diagnostic.cold),int(diagnostic.replacement),(unsigned long long)diagnostic.peak,
+                    (unsigned long long)diagnostic.physical,(unsigned long long)diagnostic.limit,
+                    (unsigned long long)diagnostic.hot_cap,(unsigned long long)diagnostic.cold_cap,
+                    (unsigned long long)diagnostic.available,(unsigned long long)diagnostic.reserve,
+                    (unsigned long long)diagnostic.room,(unsigned long long)diagnostic.cold_reserve,
+                    (unsigned long long)diagnostic.cold_room,(unsigned long long)diagnostic.quota,
+                    fast_requests_.size(),cold_demotions_.size());
+            }
+        }
         else {
             ++fast_counters_.failures;
-            std::fprintf(stderr,"[ds41-fast-worker] layer=%d expert=%d retained IQ2 fallback: %s\n",key.layer,key.expert,error.what());
+            std::fprintf(stderr,"[ds41-fast-worker] layer=%d expert=%d retained current resident tier: %s\n",key.layer,key.expert,error.what());
         }
     }
     return true;

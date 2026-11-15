@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "../common/reserve_only_replacement.h"
+#include "../common/cold_pair_queue.h"
 #include "../common/native_replacement_receipt.h"
 #include "mtp_memory_admission.h"
 #include "ggml-cuda.h"
@@ -105,7 +106,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         FastStats fast{};
         // Resident payloads only. Legacy hot_bytes is the charged allocation
         // budget (all tiers, preparation and retirement), not native residency.
+        // Logical resident tier sizes; pool aliases are included here but their
+        // backing is counted once, separately, by transition_pool.
         size_t native_resident_bytes = 0, resident_owned_bytes = 0;
+        common::PinnedTransitionPool::Stats transition_pool{};
     };
 
     // Nonblocking demand hint. No source access, allocation of expert payloads
@@ -170,7 +174,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::atomic<bool> mtp_transition_{false}, promotion_loading_{false}, fast_loading_{false};
     std::atomic<long> mtp_owner_control_tid_{0};
     std::atomic<uint64_t> &future_mtp_bytes_;
+    std::mutex future_reserve_publish_mutex_;
     void publish_future_resource_reserve();
+    void refresh_transition_pool_reserve(bool borrowing_output=false);
     bool optional_owner_transition_ = false; // serialized execution owner only
     uint64_t future_resource_reserve() const noexcept {
         return baseline_growth_->future_reserve();
@@ -369,16 +375,20 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::weak_ptr<common::VmmExpertArena::Group> cold_pair_original_;
     uint64_t cold_pair_reclaimed_before_=0;
     size_t cold_pair_bytes_=0;
+    Key cold_pair_key_{-1,-1};
+    std::shared_ptr<common::PinnedTransitionPool> cold_transition_pool_;
+    bool cold_pool_allowed_locked() const;
     FastStats fast_counters_;
     uint64_t fast_clock_=0;
     size_t fast_cached_bytes_=0,fast_capacity_need_=0;
     bool fast_work_allowed_locked() const {
-        return !paused_ || cold_transition_allowed_locked() ||
+        return !paused_ || cold_pool_allowed_locked() || cold_transition_allowed_locked() ||
             (reserve_only_replacement_.active() && compact_replacement_allowed_locked());
     }
     bool fast_work_due_locked() const {
         if(!fast_work_allowed_locked() || fast_requests_.empty() || fast_ready_.size()>=2)return false;
-        const auto retry=fast_retry_until_.find(fast_requests_.front());
+        const auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        const auto retry=fast_retry_until_.find(fast_requests_[index]);
         return retry==fast_retry_until_.end() || retry->second<=std::chrono::steady_clock::now();
     }
     size_t fast_preparation_bytes() const;

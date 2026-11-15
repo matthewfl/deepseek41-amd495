@@ -180,3 +180,65 @@ bytes and produces 6,914,048 resident bytes. The two-member transition reservati
 is therefore 35,262,464 bytes. No additional low-tier cache remained in the
 full-geometry probe after publication. Probe logs are
 `state/qualification/single-tier-integration-20261115/ds41-full-geometry-iq1-{8,16}-rows.log`.
+
+## First real serving gate: failed placement, healthy decode
+
+The first small run completed nine 512-token coding responses at a weighted
+19.95 decode tokens/s. It was stopped early because residency stopped progressing:
+67 native experts, one IQ1 expert, no original group retirement and zero expert
+demand waits. It is not a successful qualification and Pi has not been started.
+
+The fresh per-expert committed journal recorded 1,009,503 selections, of which
+65,921 (6.53%) were native FP4. Aggregate `/metrics.owner` route counters had
+stopped refreshing without publication, so that run's original aggregate gate
+percentages are stale. The direct usage snapshot is authoritative. A production
+freshness fix and regression test have been added; both qualification tools now
+sum the same fresh per-expert counters.
+
+| Most-used fraction of experts | Fraction of observed selections |
+| --- | ---: |
+| 1% | 17.92% |
+| 5% | 44.64% |
+| 10% | 60.68% |
+| 20% | 77.97% |
+| 25% | 83.35% |
+
+This short workload shows substantial locality. It does not demonstrate the Pi
+workload's locality, but it gives no basis for claiming 50% is impossible.
+
+After initial execution caches grew, physical available memory was roughly
+238 MB below the other mandatory promises even excluding the 35 MB transition
+reservation. The cold worker correctly refused a new source/output allocation;
+therefore the second group member never became ready and the original allocation
+could not retire. A live idle `malloc_trim(0)` diagnostic did not recover enough
+headroom. Relaxing the guard would borrow host/workspace capacity.
+
+The next change is a physically materialized pinned transition bank, rather than
+only an unallocated promise. Cold preparation borrows its already allocated
+source, scratch and output slots. Output owners survive publication and readers;
+subsequent output-slot replenishment is paid only by successful original physical
+retirement, with combined footprint bounded so the transition does not worsen
+host pressure. Ordinary native growth cannot borrow the bank. Severe pressure
+still stops preparation. The pool and worker integration are implemented. Four focused CPU tests, seven focused GPU tests and both precision-recorder/gate Python tests pass in the canonical `build/server` tree. The GPU checks include real pinned aliases, catalog replacement, worker preparation and owner-counter freshness. A second real serving gate is still required; these tests do not establish the FP4 selection target.
+
+A separate queue fix prioritizes the admitted group's remaining sibling ahead
+of unrelated demotion retries, so a full retry queue cannot starve the operation
+that releases the original group. Its CPU FIFO test passes; it does not itself
+solve the measured physical admission deficit.
+
+Evidence: `state/qualification/adaptive-tiers-20261115-small-1/`, especially
+`diagnosis.json`, `final-usage.json`, `final-metrics.json`, `server.log` and
+`heap-trim-probe.log`.
+
+### 2026-11-15: physically prefunded transition pool CPU validation
+
+The pool core and storage allocation strategy now provide source/scratch reuse and two reserved output slots without charging ordinary payload-budget receipts a second time. Output aliases retain pool slots through invocation proofs. Returning an alias only returns its slot; the retirement worker physically frees surplus output blocks beyond two free slots. Only successful frees refund the pool's actual canonical-release credit; failed frees remain charged and poison further borrowing/refill.
+
+```sh
+g++ -std=c++17 -O1 -g -pthread -Iruntime/src/common tests/runtime/check_pinned_transition_pool.cpp -o /tmp/ds41-physical-transition-pool-test
+/tmp/ds41-physical-transition-pool-test
+```
+
+This CPU fixture passed source/scratch reuse, retained output leases, cumulative canonical retirement credit without duplicate grants, denied replenishment under pressure, worker-only physical destruction, bounded free-output retention, delayed successful-free credit, and failed-free retention. `git diff --check` passed. A separate real HIP storage-alias fixture was added as `tests/runtime/check_pinned_transition_storage.cpp`; coordinated build/execution remains with the integration agent.
+
+The pool protects missing free output slots with a bounded refill promise before a prepared output can become READY. Native/workspace admission therefore cannot spend the same released original bytes. Refill transfers successfully retired original ownership into new pinned output backing; it is not discretionary growth and can proceed despite an unrelated promise deficit, provided host/severe-pressure guards permit it. No credit is granted for pending or failed frees. Logs: `state/qualification/single-tier-integration-20261115/physical-pool-{build,cpu,gpu}.log`.

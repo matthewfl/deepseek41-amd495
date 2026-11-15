@@ -25,7 +25,7 @@ endforeach()
 
 # Public launch policy, preparation transactions and benchmark accounting use
 # only the standard library here; first-time model preparation is not executed.
-foreach(test IN ITEMS record_expert_precision server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache analyze_cohort_prepare_timing confidence_stream_cpu)
+foreach(test IN ITEMS record_expert_precision expert_tier_gate server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache analyze_cohort_prepare_timing confidence_stream_cpu)
     add_test(NAME python-${test} COMMAND ${Python3_EXECUTABLE}
         -m unittest discover -s tests -p test_${test}.py -v)
     set_tests_properties(python-${test} PROPERTIES
@@ -53,6 +53,7 @@ ds41_cpu_test(ds41-candidate-restart tests/runtime/check_candidate_restart.cpp)
 ds41_cpu_test(ds41-completion-prefix tests/runtime/check_completion_prefix.cpp)
 ds41_cpu_test(ds41-paged-step-alias tests/runtime/check_paged_step_alias.cpp)
 ds41_cpu_test(ds41-expert-churn-policy tests/runtime/check_expert_churn_policy.cpp)
+ds41_cpu_test(ds41-cold-pair-queue tests/runtime/check_cold_pair_queue.cpp)
 ds41_cpu_test(ds41-numeric-upload-layout tests/runtime/check_numeric_upload_layout.cpp)
 
 ds41_cpu_test(ds41-paged-gather-upload tests/runtime/check_paged_gather_upload.cpp)
@@ -419,3 +420,5 @@ target_compile_options(ds41-expert-tier-plan PRIVATE -UNDEBUG)
 target_include_directories(ds41-expert-tier-plan PRIVATE runtime/src)
 add_test(NAME ds41-expert-tier-plan COMMAND ds41-expert-tier-plan)
 set_tests_properties(ds41-expert-tier-plan PROPERTIES LABELS cpu TIMEOUT 10)
+
+ds41_cpu_test(ds41-pinned-transition-pool tests/runtime/check_pinned_transition_pool.cpp)

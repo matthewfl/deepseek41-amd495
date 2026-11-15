@@ -125,9 +125,13 @@ void AdaptiveMixedRegistry::work() {
                     pressure_sample_valid_ && common::native_replacement_sample_allowed(sample,pressure_sample_,host_reserve);
                 // The freed victim pays this allocation. Never subtract the
                 // mandatory reserve or treat sampled spare limits as credit.
+                const uint64_t latest_reserve=host_reserve+future_resource_reserve()+
+                    workspace_before;
+                const uint64_t guarded_room=available>std::max(reserve,latest_reserve)
+                    ?available-std::max(reserve,latest_reserve):0;
                 const auto limit = common::native_request_payload_limit(replacement_id,
                     replacement, paused_, stopping_, hot_cap_.load(), budget_.stats()[0],
-                    room, native_replacement_.ceiling());
+                    guarded_room, native_replacement_.ceiling());
                 if (!limit)
                     throw CapacityDeferred("native admission paused after physical sample");
                 budget_.set_limit(size_t(*limit));

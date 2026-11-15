@@ -23,13 +23,15 @@ def get(url, path):
         return json.load(response)
 
 
-def observation(metrics):
+def observation(metrics, usage):
     backend = metrics['backend']
     if not backend.get('owner_snapshot_valid'):
         raise RuntimeError('no valid owner snapshot')
-    route = backend['owner']['route_observations']
-    if route['scope'] != 'committed_journal_snapshot':
+    if (usage.get('scope') != 'committed_journal_snapshot' or
+            usage.get('native_counter') != 'exact_committed_native_fp4'):
         raise RuntimeError('unexpected routing counter scope')
+    route = dict(total=sum(entry['total'] for entry in usage['entries']),
+                 native=sum(entry['native'] for entry in usage['entries']))
     baseline = backend['baseline']
     return dict(total=route['total'], native=route['native'],
                 missing=baseline['missing_groups'], waits=baseline['demand_wait_count'],
@@ -58,7 +60,7 @@ def main():
     if args.requests < args.window+1 or args.window < 1 or args.minutes <= 0:
         parser.error('need a positive duration/window and at least window+1 requests')
     started = time.monotonic()
-    initial = observation(get(args.url, '/metrics'))
+    initial = observation(get(args.url, '/metrics'), get(args.url, '/admin/experts/usage'))
     samples = [initial]
     report = dict(initial=initial, requests=[], gate_passed=False,
                   gate_scope='final request window after at least one earlier warmup request')
@@ -91,7 +93,7 @@ def main():
                             first = time.monotonic()
                         content.append(text)
         current_metrics = get(args.url, '/metrics')
-        current = observation(current_metrics)
+        current = observation(current_metrics, get(args.url, '/admin/experts/usage'))
         samples.append(current)
         if current['missing'] or current['waits'] != initial['waits']:
             raise RuntimeError('normal serving lost resident coverage or waited for expert disk I/O')

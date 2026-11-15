@@ -311,6 +311,7 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
                  sampler ? sampler->failed() : false, 0, {}};
     result.native_resident_bytes = active_hot_ * version_bytes_;
     result.resident_owned_bytes = active_owned_bytes_;
+    if (cold_transition_pool_) result.transition_pool = cold_transition_pool_->stats();
     result.optional_physical_bytes = budget_.physical_bytes();
     result.baseline_reclaim = baseline_reclaim_evidence_;
     result.native_replacement = native_replacement_.stats();

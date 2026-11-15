@@ -107,7 +107,11 @@ int main(){
         old_invocation.reset();
         await([&]{tick();return original_weak.expired()&&catalog->poll_status().resident_bytes==0;});
         assert(original_budget->stats()[0]==0&&canonical_reloads==0&&!catalog->has_missing_groups());
-        await([&]{tick();return registry->candidate_budget().physical_bytes()==2*iq1_bytes;});
+        await([&]{tick();return registry->candidate_budget().physical_bytes()==0;});
+        const auto low_stats=registry->stats();
+        assert(low_stats.resident_owned_bytes==2*iq1_bytes&&low_stats.native_resident_bytes==0);
+        assert(low_stats.transition_pool.physical_bytes==transition);
+        assert(low_stats.transition_pool.leased_output_bytes==2*iq1_bytes);
         // Ordinary native upgrades resume only after an explicit quiet sample.
         decision.pause_promotions=false;decision.reserve_only=false;
         decision.reason=PressureReason::quiet;decision.optional_headroom=8u<<20;
@@ -121,13 +125,16 @@ int main(){
         {std::lock_guard<std::mutex> lock(source_mutex);native=last_source[0];}
         assert(!native.expired());
         low_invocation.reset();low_coverage.clear();
-        await([&]{tick();return low_weak.expired()&&registry->candidate_budget().physical_bytes()==native_bytes+iq1_bytes;});
+        await([&]{tick();return low_weak.expired()&&registry->candidate_budget().physical_bytes()==native_bytes;});
+        const auto native_stats=registry->stats();
+        assert(native_stats.resident_owned_bytes==native_bytes+iq1_bytes);
+        assert(native_stats.native_resident_bytes==native_bytes);
         // A second async cold transition creates the current IQ1, then both
         // the old native and its replaced low-tier token leave steady residency.
         registry->request_demotion(0,0);
         await([&]{tick();uint8_t codec=0;ok(hipMemcpy(&codec,formats,1,hipMemcpyDeviceToHost));return codec==1;});
         readable(1,1);
-        await([&]{tick();return native.expired()&&registry->candidate_budget().physical_bytes()==2*iq1_bytes;});
+        await([&]{tick();return native.expired()&&registry->candidate_budget().physical_bytes()==0;});
         assert(canonical_reloads==0&&catalog->ready()&&catalog->poll_status().resident_bytes==0);
         assert(source_loads>=4);
     }

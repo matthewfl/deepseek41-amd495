@@ -155,13 +155,20 @@ def main():
         if not backend.get('owner_snapshot_valid', False):
             raise RuntimeError('owner snapshot is not valid')
         owner = backend['owner']
-        routes = owner['route_observations']
-        if routes['scope'] != 'committed_journal_snapshot':
+        owner_routes = owner['route_observations']
+        if owner_routes['scope'] != 'committed_journal_snapshot':
             raise RuntimeError('unexpected route counter scope')
         with urlopen(args.url.rstrip('/') + '/admin/experts/usage', timeout=10) as response:
             usage = json.load(response)
         usage_interval = usage_recorder.observe(usage)
+        # Use the same fresh committed CPU roster as the per-expert histogram.
+        # An owner /metrics snapshot can legitimately predate this observation.
+        routes = dict(scope=usage['scope'],
+                      total=sum(entry['total'] for entry in usage['entries']),
+                      native=sum(entry['native'] for entry in usage['entries']),
+                      sequence=usage['sequence'], age_ms=usage['age_ms'])
         result['samples'].append(dict(time=time.time(), routes=routes,
+                                      owner_route_observations=owner_routes,
                                       expert_usage_interval=usage_interval,
                                       hot_versions=owner['hot_versions'],
                                       hot_bytes=owner['hot_bytes'],

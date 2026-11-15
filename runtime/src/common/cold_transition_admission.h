@@ -1,11 +1,22 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstddef>
 #include <stdexcept>
 namespace luce::common {
 inline uint64_t cold_transition_add(uint64_t a,uint64_t b) {
     if(b>UINT64_MAX-a)throw std::overflow_error("cold transition admission overflow");
     return a+b;
+}
+// Two reusable output positions stay protected even after their storage has
+// become resident. Anticipate a borrow before it can expose canonical credit.
+inline uint64_t cold_output_refill_reserve(uint64_t output,size_t free,bool borrowing=false) {
+    if(!output || output>UINT64_MAX/2)throw std::invalid_argument("invalid cold output extent");
+    if(borrowing) {
+        if(!free)throw std::logic_error("cold output borrow without a free slot");
+        --free;
+    }
+    return (2-std::min<size_t>(2,free))*output;
 }
 // One source and encoder scratch remain live while the second group member
 // is prepared; the first independently owned cold output must survive too.

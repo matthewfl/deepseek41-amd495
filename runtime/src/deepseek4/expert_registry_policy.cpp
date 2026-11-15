@@ -80,6 +80,9 @@ void AdaptiveMixedRegistry::consume_journal() {
                         {{entry.first, expert}, promotion_score_locked({entry.first, expert})});
             }
         }
+        // Refresh the immutable HTTP owner snapshot whenever completed
+        // counters advance, even if no tier publication occurs this turn.
+        (void)publish_owner_stats_locked();
     }
     std::sort(candidates.begin(), candidates.end(),
               [](const Candidate &a, const Candidate &b) { return a.score > b.score; });
@@ -143,6 +146,7 @@ void AdaptiveMixedRegistry::schedule_cold_pairs() {
         if(!cold_pair_original_.expired() || status.replacement_reclaimed_bytes<
                 cold_pair_reclaimed_before_+cold_pair_bytes_)return;
         cold_pair_bytes_=0;
+        cold_pair_key_={-1,-1};
     }
     if(!usage_snapshot_sequence_ ||
        !fast_work_allowed_locked() || !pending_demotions_.empty() || !cold_demotions_.empty() ||
@@ -152,7 +156,8 @@ void AdaptiveMixedRegistry::schedule_cold_pairs() {
     const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
     const auto output=Storage::charged_size(std::array<size_t,3>{part,part,part});
     const auto peak=fast_preparation_bytes();
-    if(physical>cap || peak>cap-physical)return;
+    const bool pooled=cold_pool_allowed_locked();
+    if(!pooled && (physical>cap || peak>cap-physical))return;
     Key pair{-1,-1};double weakest=0;int best_missing=3;
     for(const auto &entry:layers_)for(int first=0;first+1<experts_;first+=2) {
         const auto &layer=*entry.second;
@@ -165,7 +170,7 @@ void AdaptiveMixedRegistry::schedule_cold_pairs() {
                 (!usage.last_window || usage_snapshot_sequence_>=usage.last_window+2);
             frequency+=usage.frequency;
         }
-        if(!missing || (missing==2 && output>cap-physical-peak))continue;
+        if(!missing || (!pooled && missing==2 && output>cap-physical-peak))continue;
         // Completing a partly replaced group reclaims the same original with
         // one preparation. It takes priority over preparing two cold siblings.
         if(cold && (pair.layer<0 || missing<best_missing ||
@@ -179,6 +184,7 @@ void AdaptiveMixedRegistry::schedule_cold_pairs() {
     for(int expert=pair.expert;expert<pair.expert+2;++expert)
         if(!layers_.at(pair.layer)->active[expert].storage)
             pending_demotions_.insert({pair.layer,expert});
+    cold_pair_key_=pair;
     cold_pair_original_=original;
     cold_pair_bytes_=original->charged_bytes();
     cold_pair_reclaimed_before_=status.replacement_reclaimed_bytes;
@@ -239,7 +245,7 @@ void AdaptiveMixedRegistry::schedule_wanted() {
             reserved = pending_reserved_;
             compact_reserved = compact_capacity_.bytes;
             outstanding = outstanding_.size();
-            if(!fast_outstanding_.empty())fast_reserved=fast_preparation_bytes();
+            if(!fast_outstanding_.empty() && !cold_pool_allowed_locked())fast_reserved=fast_preparation_bytes();
         }
         const auto physical = budget_.stats()[0];
         if (physical + reserved + compact_reserved + fast_reserved + version_bytes_ > hot_cap_) {
@@ -370,6 +376,13 @@ void AdaptiveMixedRegistry::inject_test_expert_churn() {
 
 void AdaptiveMixedRegistry::apply_demotions() {
     inject_test_expert_churn();
+    // Reserve bounded intent/queue slots for the admitted pair before the
+    // sorted pressure victims can fill them. The worker uses the same pair.
+    if(cold_pair_key_.layer>=0)for(int offset=0;offset<2;++offset) {
+        const Key key{cold_pair_key_.layer,cold_pair_key_.expert+offset};
+        const auto pending=pending_demotions_.find(key);
+        if(pending!=pending_demotions_.end() && lower_tier(key))pending_demotions_.erase(pending);
+    }
     for (auto it = pending_demotions_.begin(); it != pending_demotions_.end();) {
         if(lower_tier(*it))
             it=pending_demotions_.erase(it);

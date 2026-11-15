@@ -3,6 +3,7 @@
 #pragma once
 #include <hip/hip_runtime.h>
 #include "expert_payload_accounting.h"
+#include "pinned_transition_pool.h"
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -43,6 +44,8 @@ class PinnedExpertBudget {
         explicit State(size_t bytes) : ExpertPayloadAccounting(bytes) {}
     };
     std::shared_ptr<State> state_;
+    std::shared_ptr<PinnedTransitionPool> transition_pool_;
+    size_t transition_allocation_=0;
     friend class PinnedExpertStorage;
     friend class VmmExpertArena;
 
@@ -51,6 +54,10 @@ class PinnedExpertBudget {
         using std::runtime_error::runtime_error;
     };
     explicit PinnedExpertBudget(size_t bytes) : state_(std::make_shared<State>(bytes)) {}
+    PinnedExpertBudget with_transition_pool(std::shared_ptr<PinnedTransitionPool> pool) const {
+        if(!pool)throw std::invalid_argument("null transition pool");
+        auto result=*this;result.transition_pool_=std::move(pool);result.transition_allocation_=0;return result;
+    }
     void set_limit(size_t bytes) {
         std::lock_guard<std::mutex> lock(state_->mutex);
         state_->limit = bytes; // Existing immutable owners survive pressure.
@@ -83,6 +90,7 @@ struct PinnedExpertRange {
 // load() is synchronous and belongs ONLY on an asynchronous background worker.
 class PinnedExpertStorage {
     std::shared_ptr<PinnedExpertBudget::State> budget_;
+    std::shared_ptr<PinnedTransitionPool::Lease> transition_lease_;
     void *host_ = nullptr;
     void *device_ = nullptr;
     size_t bytes_ = 0;
@@ -99,6 +107,7 @@ class PinnedExpertStorage {
     PinnedExpertStorage() = default;
 
   public:
+    bool transition_pool_backed()const noexcept{return bool(transition_lease_);}
     PinnedExpertStorage(const PinnedExpertStorage &) = delete;
     PinnedExpertStorage &operator=(const PinnedExpertStorage &) = delete;
     ~PinnedExpertStorage() {
@@ -112,6 +121,7 @@ class PinnedExpertStorage {
         if (locked_)
             (void)PinnedExpertTiming::timed(PinnedExpertTiming::unlock_ns,
                                             [&] { return munlock(host_, bytes_); });
+        if(transition_lease_) {transition_lease_.reset();(void)hipSetDevice(old);return;}
         bool physically_retired = true;
         if (host_) {
             physically_retired = PinnedExpertTiming::timed(PinnedExpertTiming::free_ns,
@@ -165,6 +175,18 @@ class PinnedExpertStorage {
             extent += sizes[i];
         }
         const size_t charged = charged_size(sizes);
+        if(budget.transition_pool_) {
+            if(budget.transition_allocation_>=3)throw std::logic_error("cold allocation scope exceeded source/scratch/output");
+            const auto role=budget.transition_allocation_==0?PinnedTransitionPool::Role::source:
+                budget.transition_allocation_==1?PinnedTransitionPool::Role::scratch:PinnedTransitionPool::Role::output;
+            auto lease=budget.transition_pool_->borrow(role,charged);
+            if(!lease)throw PinnedExpertBudget::CapacityDeferred("cold transition slot unavailable");
+            ++budget.transition_allocation_;result->transition_lease_=std::move(lease);
+            result->bytes_=charged;result->host_=result->device_=result->transition_lease_->data();
+            check(hipGetDevice(&result->device_id_));
+            for(size_t i=0;i<N;++i)fill(i,static_cast<char*>(result->host_)+result->offsets_[i],sizes[i]);
+            return result;
+        }
         {
             std::lock_guard<std::mutex> lock(budget.state_->mutex);
             if (!budget.state_->reserve(charged))
@@ -264,4 +286,24 @@ class PinnedExpertStorage {
         uses_.push_back(event);
     }
 };
+inline std::shared_ptr<PinnedTransitionPool> PinnedTransitionPool::create(Geometry geometry,int device) {
+    Allocator allocator;
+    allocator.allocate=[device](size_t bytes)->void* {
+        int old=0;hipGetDevice(&old);hipSetDevice(device);void *host=nullptr;
+        auto error=hipHostMalloc(&host,bytes,hipHostMallocNonCoherent);
+        if(error==hipSuccess) {
+            if(mlock(host,bytes)){hipHostFree(host);hipSetDevice(old);throw std::runtime_error("transition pool mlock failed");}
+            std::memset(host,0,bytes);void *mapped=nullptr;
+            error=hipHostGetDevicePointer(&mapped,host,0);
+            if(error!=hipSuccess||mapped!=host){munlock(host,bytes);hipHostFree(host);hipSetDevice(old);throw std::runtime_error("transition pool host/device mapping mismatch");}
+        }
+        hipSetDevice(old);if(error!=hipSuccess)throw std::runtime_error(hipGetErrorString(error));return host;
+    };
+    allocator.free=[device](void *data,size_t bytes) {
+        int old=0;hipGetDevice(&old);hipSetDevice(device);munlock(data,bytes);
+        auto error=hipHostFree(data);hipSetDevice(old);
+        if(error!=hipSuccess)throw std::runtime_error(hipGetErrorString(error));
+    };
+    return create(geometry,std::move(allocator));
+}
 } // namespace luce::common
