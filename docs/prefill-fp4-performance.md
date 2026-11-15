@@ -306,3 +306,14 @@ are now included in the launched binary. A bounded fresh 8K/16K diagnostic matri
 is scheduled after readiness; startup fallback and later funded geometry must
 be checked in the journal. No larger-row serving speedup or >50% FP4 result is
 yet established. No completion notification has been sent.
+
+
+Startup selected the funded 1280-row fallback and retained a 674160640-byte
+kernel pool from its short-history 8192-row proof. The separate 128K proof needs
+705101824 bytes. Existing operating-profile guards correctly refuse a later
+proof that exceeds the admitted pool; the row-only union is therefore
+insufficient for long-context qualification. The follow-up must size a
+conservative history-dependent kernel-pool envelope at startup/readmission,
+without retaining full-context KV or prefill arenas. The current cold matrix
+may exercise fallback only and must not be reported as an 8192-row result
+without checking the actual journal quanta.
