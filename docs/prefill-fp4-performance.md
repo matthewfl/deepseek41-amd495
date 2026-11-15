@@ -51,3 +51,9 @@ Prewarming now excludes only the explicitly typed kernel-pool resource limit, re
 ## Coding-workload locality bound
 
 Offline analysis of the completed quiet16K coding interval finds891 experts sufficient to cover strictly more than50% of its selections in hindsight; the busiest1024/1600 experts cover53.31%/64.59%. This supports testing a genuinely adapted roster before rejecting the FP4 coverage target. It does not establish the runtime will select that roster, or measure FP4 coverage on the next prompt. The interval includes the two output tokens. Exact counts and limitations are recorded in `coding-locality-bound.json` alongside the qualification artifacts. No roster is pinned or manually promoted.
+
+## Capacity-retention deployment and remaining discovery gap
+
+Server1750498 completed startup. Fresh8K measured310.54TPS with12.44% conservativeFP4; first16K coding measured249.31TPS with5.01% conservativeFP4. Both gates fail. History growth retained1280rows and the14163947520-byte bank rather than falling back to512rows. These cold runs have different adapting rosters and are not controlled kernel comparisons.
+
+The live journal has no preferred2048-row proof despite a configured2048-row chunk. Code review confirms two scheduler gaps: `service_workspace_control` only updates bulk provenance when the selected growth slot changes, so gathered then bulk consideration of the same slot can lose `recover_rows`; history-ready bulk is excluded from growth selection entirely, so it never asks the backend to discover larger shapes. Independent read-only review confirms both. Planned correction separates asynchronous metadata discovery from physical admission, preserves runnable current geometry while proofs are pending/unfunded, and records the selected candidate purpose explicitly. A warmer paired measurement is queued before another deployment so prepared expert tiers are not discarded prematurely.
