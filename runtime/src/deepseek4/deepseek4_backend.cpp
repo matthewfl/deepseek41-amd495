@@ -1599,8 +1599,7 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::size_operating_wor
     if (!execution.complete) throw std::runtime_error("operating workspace sizing: " + execution.reason);
     // Retain the startup kernel-pool ceiling throughout graph retirement and
     // rebinding; smaller row/history classes must fit its admitted union.
-    if (execution.kernel_pool_bytes > w_.admitted_kernel_pool_bytes)
-        throw std::runtime_error("operating workspace exceeds the admitted kernel pool");
+    ds41_require_workspace_kernel_pool(execution.kernel_pool_bytes,w_.admitted_kernel_pool_bytes);
     execution.execution_floor += w_.admitted_kernel_pool_bytes - execution.kernel_pool_bytes;
     execution.kernel_pool_bytes = w_.admitted_kernel_pool_bytes;
     if (!workspace_fixed_bytes_)
@@ -4279,7 +4278,14 @@ bool DeepSeek4Backend::init() {
             StartupExecutionSizingCache sizing{*target, *draft, ggml_backend_get_default_buffer_type(backend_), {}, {}};
             for (auto history : histories) for (int row : rows) {
                 const auto started = std::chrono::steady_clock::now();
-                (void)size_operating_workspace(history,row,&sizing);
+                if (!ds41_prewarm_workspace_profile([&] {
+                        (void)size_operating_workspace(history,row,&sizing);
+                    })) {
+                    workspace_failed_proofs_.emplace_back(history,row);
+                    std::fprintf(stderr,"[ds41-workspace-profile] history=%u rows=%d unavailable=kernel_pool admitted_kernel_pool=%llu\n",
+                        history,row,(unsigned long long)w_.admitted_kernel_pool_bytes);
+                    continue;
+                }
                 std::fprintf(stderr,"[ds41-workspace-profile] history=%u rows=%d elapsed_ms=%.1f verifier_proofs=%zu\n",
                     history,row,std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count(),
                     sizing.verifiers.size());

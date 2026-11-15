@@ -6,6 +6,20 @@
 #include <initializer_list>
 using namespace luce::common;
 int main(){
+ // A long-context optional shape must not abort startup or hide smaller
+ // proofs. Unexpected sizing failures must still fail closed.
+ int proved=0, unavailable=0;
+ for (uint64_t bytes : {100,101,80}) {
+   if (ds41_prewarm_workspace_profile([&] {
+         ds41_require_workspace_kernel_pool(bytes,100); ++proved;
+       })) continue;
+   ++unavailable;
+ }
+ assert(proved==2 && unavailable==1);
+ bool propagated=false;
+ try { ds41_prewarm_workspace_profile([] { throw std::runtime_error("invalid graph"); }); }
+ catch (const std::runtime_error &) { propagated=true; }
+ assert(propagated);
  // Optional-memory credit cannot leave a preferred profile retrying forever.
  // New bulk passes still reconsider the preferred rows after this transition.
  assert(ds41_workspace_retry_rows(1280,1999)==0);

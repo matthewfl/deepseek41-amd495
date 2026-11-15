@@ -4,6 +4,19 @@
 #include <stdexcept>
 #include <vector>
 namespace luce::common {
+// A proved shape can exceed a fixed execution resource without invalidating
+// other shapes. Only this expected limit may be skipped during prewarming.
+struct WorkspaceProfileResourceLimit : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+inline void ds41_require_workspace_kernel_pool(uint64_t required, uint64_t admitted) {
+    if (required > admitted)
+        throw WorkspaceProfileResourceLimit("operating workspace exceeds the admitted kernel pool");
+}
+template<class Proof> bool ds41_prewarm_workspace_profile(Proof &&prove) {
+    try { prove(); return true; }
+    catch (const WorkspaceProfileResourceLimit &) { return false; }
+}
 struct AdaptivePrefillProfile {
     bool staggered = false, dense = false, monolithic = false, gpu_hc = false,
          device_residual = false;
