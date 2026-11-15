@@ -109,8 +109,13 @@ inline int ds41_workspace_preferred_rows(int warm, int admitted, int chunk,
                                         bool bulk_prefill, bool images) {
     if (warm < 6 || admitted < 6) throw std::invalid_argument("invalid workspace rows");
     if (images) return warm;
-    const int limit = chunk > 0 ? std::min(warm, chunk) : warm;
-    return bulk_prefill ? limit : std::min(limit, admitted);
+    // Startup admission reflects the original expert footprint, not the
+    // capacity available after compact replacements have released memory.
+    // This is only a sizing preference: callers still require a complete
+    // allocation proof and current physical-memory admission before growth.
+    const int preferred = chunk > 0 ? chunk : warm;
+    if (bulk_prefill) return preferred;
+    return std::min(preferred, admitted);
 }
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.

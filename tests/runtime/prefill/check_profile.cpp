@@ -13,7 +13,13 @@ int main(){
  assert(ds41_workspace_retry_rows(512,2000)==256);
  assert(ds41_workspace_retry_rows(256,2000)==128);
  assert(ds41_workspace_retry_rows(128,600000)==0);
- assert(ds41_workspace_preferred_rows(1280,128,2048,true,false)==1280);
+ assert(ds41_workspace_preferred_rows(1280,128,2048,true,false)==2048);
+
+ // A cold startup can admit only 128 rows before compact experts are ready.
+ // That initial admission must not cap later, independently proven profiles.
+ assert(ds41_workspace_preferred_rows(128,128,2048,true,false)==2048);
+ assert(ds41_workspace_preferred_rows(128,128,2048,false,false)==128);
+ assert(ds41_workspace_preferred_rows(128,128,0,true,false)==128);
 
  // Two simultaneous cold agent prompts: once A's bulk work finishes, its
  // final row must run while B remains in bulk, even before a decoder exists.
@@ -27,7 +33,7 @@ int main(){
  // Real serving regression: idle pressure reduced 1280 -> 512 -> 128,
  // after which even 26k prompts permanently stayed at 128 rows.
  for (int admitted : {128, 256, 512, 1280}) {
-   assert(ds41_workspace_preferred_rows(1280, admitted, 2048, true, false) == 1280);
+   assert(ds41_workspace_preferred_rows(1280, admitted, 2048, true, false) == 2048);
    assert(ds41_workspace_preferred_rows(1280, admitted, 2048, false, false) == admitted);
    assert(ds41_workspace_preferred_rows(1280, admitted, 256, true, false) == 256);
    assert(ds41_workspace_preferred_rows(1280, admitted, 256, false, false) == std::min(admitted,256));
