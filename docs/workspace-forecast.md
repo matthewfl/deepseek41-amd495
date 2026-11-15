@@ -39,3 +39,22 @@ exact target funding, delayed-retirement deficits, conservative promise transfer
 request slot reuse, and cancellation; production TUs receive syntax checks.
 Actual pooled preparation, graph-reader retention and throughput require the
 manager's separately scheduled synthetic GPU and serving qualification.
+
+
+## Integration status
+
+The development branch includes the implementation and builds the full server.
+Five focused CPU suites (startup admission, history admission, hot policy, pair
+queue and frequency decay) pass in 0.36 seconds. The isolated implementation
+also passed its two CPU suites with ASAN/UBSAN and five production translation
+unit syntax checks. These checks do not establish live asynchronous funding.
+
+The existing model-free GPU row-lifecycle fixture now includes real backend
+forecast calls. It checks both a freshly fundable target and a deliberately
+unfunded logical promise: existing inference readiness stays true, future
+history does not become executable merely because it was forecast, repeated
+polls do not accumulate reservations, cancellation removes only the future
+promise, and an already committed bank remains admitted. Its loader throws if
+called on the owner. The fixture compiles; GPU execution is pending the next
+exclusive test session so the current warm server need not restart. Neither
+this change nor the recency fix has been deployed to that process.

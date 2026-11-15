@@ -14,6 +14,48 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
+    static void check_workspace_forecast(bool funded) {
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,luce::common::PinnedExpertBudget &) -> std::shared_ptr<luce::common::PinnedExpertStorage> {
+                throw std::runtime_error("workspace forecast must not load an expert on its owner");
+            },0,false,false);
+        b.w_.adaptive_runtime=registry;
+        auto pool=luce::common::PinnedOwnerPool::create(1u<<20);
+        const auto sample=luce::common::LinuxPressureProbe{}.sample();
+        const size_t capacity=funded ? 1u<<20 : std::min(sample.available,sample.cgroup_headroom);
+        auto bank=luce::common::MandatoryWorkspaceBank::create_pinned(pool,capacity);
+        b.mandatory_workspace_provider_=std::make_shared<luce::common::MandatoryWorkspaceCudaProvider>(bank,4096,pool);
+        registry->bind_mandatory_workspace(bank);
+        b.warm_workspace_history_=16384;b.warm_workspace_rows_=2048;
+        b.w_.admitted_history_ceiling=16384;b.w_.admitted_prefill_max_rows=2048;
+        b.w_.admitted_workspace_capacity=capacity;b.w_.admitted_execution_floor=capacity;
+        b.operating_profiles_={proof(131072,2048,capacity+(1u<<20))};
+        assert(b.workspace_execution_ready(8192));
+        b.forecast_prefill_workspace(131072,false);
+        assert(registry->baseline_ready() && !registry->mtp_transition_quiescent());
+        assert(b.workspace_execution_ready(8192)); // existing inference is never frozen
+        assert(!b.workspace_execution_ready(131072)); // promise is not geometry
+        assert(b.w_.admitted_history_ceiling==16384 && b.w_.admitted_prefill_max_rows==2048);
+        auto snapshot=registry->maintenance_snapshot();
+        if(funded) {
+            assert(bank->snapshot().capacity==capacity+(1u<<20));
+            assert(snapshot.future_workspace_reserved==0);
+        } else {
+            // This is deliberately unmaterialized logical overcommit, not an
+            // assertion that this much GPU payload could actually be allocated.
+            assert(bank->snapshot().capacity==capacity);
+            assert(snapshot.future_workspace_reserved==(1u<<20));
+            b.forecast_prefill_workspace(131072,false); // never accumulates copies
+            assert(registry->maintenance_snapshot().future_workspace_reserved==(1u<<20));
+        }
+        const auto retained=bank->snapshot().capacity;
+        b.forecast_prefill_workspace(0,false);
+        assert(registry->maintenance_snapshot().future_workspace_reserved==0);
+        assert(bank->snapshot().capacity==retained);
+        assert(b.workspace_execution_ready(8192) && !b.workspace_execution_ready(131072));
+    }
     static void check_decode_fallback_retention(bool funded) {
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
         Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
@@ -96,6 +138,8 @@ struct PagedEngineFixtureAccess {
  };
 }
 int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(true);
+    ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(false);
     ds41_fixture::PagedEngineFixtureAccess::check_optional_row_lifecycle();
     ds41_fixture::PagedEngineFixtureAccess::check_decode_fallback_retention(true);
     ds41_fixture::PagedEngineFixtureAccess::check_decode_fallback_retention(false);
