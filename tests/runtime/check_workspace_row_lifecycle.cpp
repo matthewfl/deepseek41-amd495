@@ -14,6 +14,36 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
+    static void check_decode_fallback_retention(bool funded) {
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,luce::common::PinnedExpertBudget &) -> std::shared_ptr<luce::common::PinnedExpertStorage> {
+                throw std::runtime_error("cached row fallback must not load an expert");
+            },0,false,false);
+        b.w_.adaptive_runtime=registry;
+        auto pool=luce::common::PinnedOwnerPool::create(1u<<20);
+        const auto sample=luce::common::LinuxPressureProbe{}.sample();
+        const size_t capacity=funded ? 1u<<20 : std::min(sample.available,sample.cgroup_headroom);
+        auto bank=luce::common::MandatoryWorkspaceBank::create_pinned(pool,capacity);
+        b.mandatory_workspace_provider_=std::make_shared<luce::common::MandatoryWorkspaceCudaProvider>(bank,4096,pool);
+        registry->bind_mandatory_workspace(bank);
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=1280;
+        b.w_.admitted_history_ceiling=16384;b.w_.admitted_prefill_max_rows=2048;
+        b.w_.admitted_workspace_capacity=capacity;b.w_.admitted_execution_floor=capacity;
+        b.operating_profiles_={proof(16384,2048,131072),proof(32768,1280,262144)};
+        assert((registry->workspace_growth_room().deficit==0)==funded);
+        // The next decode token has only a smaller cached row proof. Quiet
+        // funding retains its bank; a real deficit surrenders excess first.
+        assert(b.ensure_workspace_history(16385)==luce::common::WorkspaceReadiness::ready);
+        assert(b.w_.admitted_history_ceiling==32768 && b.w_.admitted_prefill_max_rows==1280);
+        assert(bank->snapshot().capacity==(funded?capacity:262144));
+        b.operating_profiles_.push_back(proof(32768,2048,524288));
+        assert(b.ensure_workspace_history(8192,false,true,true)==luce::common::WorkspaceReadiness::ready);
+        assert(b.w_.admitted_prefill_max_rows==(funded?2048:1280));
+        assert(bank->snapshot().capacity==(funded?capacity:262144));
+        assert(!b.workspace_growth_pending() && !registry->mtp_transition_quiescent());
+    }
     // Opt-in: real registry owner transitions and backend publication, no
     // model weights, expert reads, matmuls or graph sizing. Run under GPU lock.
     static void check_optional_row_lifecycle() {
@@ -61,5 +91,7 @@ struct PagedEngineFixtureAccess {
 }
 int main() {
     ds41_fixture::PagedEngineFixtureAccess::check_optional_row_lifecycle();
+    ds41_fixture::PagedEngineFixtureAccess::check_decode_fallback_retention(true);
+    ds41_fixture::PagedEngineFixtureAccess::check_decode_fallback_retention(false);
     std::cout<<"PASS actual funded row owner transition, publication and stale funding rejection\n";
 }

@@ -1975,13 +1975,14 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         // after demotion. Their real owners must retire before asking the
         // worker to pay for this transition from those versions' bytes.
         deepseek4_release_runtime_graphs(w_);
-        // A smaller row class may use LESS total workspace even at a longer
-        // history. Release its old reservation before checking physical room;
-        // otherwise the old unallocated promise can deadlock admission with
-        // no optional payload left to retire.
+        // A smaller row class can use less workspace at a longer history.
+        // Release an unfunded old promise before materialization so it cannot
+        // deadlock admission. A quiet, funded bank stays reserved for later
+        // preferred-row proofs instead of being surrendered to experts.
         if (!existing_bank_only && growing_workspace_.capacity < bank->snapshot().capacity &&
             !ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
-                growing_workspace_.history,growing_workspace_.rows,idle_cache_under_memory_pressure())) {
+                growing_workspace_.history,growing_workspace_.rows,idle_cache_under_memory_pressure(),
+                registry->workspace_growth_room().deficit)) {
             deepseek4_release_runtime_graphs(w_);
             if (!bank->resize_after_admission(growing_workspace_.capacity)) return WorkspaceReadiness::owner_draining;
             w_.admitted_workspace_capacity = growing_workspace_.capacity;
@@ -1995,6 +1996,17 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         workspace_growth_started_ = std::chrono::steady_clock::now();
     }
     if (!registry->mtp_transition_quiescent()) return WorkspaceReadiness::owner_draining;
+    // Funding may change while background owners drain. Do not demote experts
+    // just to defend excess retained capacity: shed it to the selected complete
+    // proof first. Geometry remains unpublished until the normal handoff.
+    if (!workspace_growth_existing_bank_only_ &&
+            growing_workspace_.capacity < bank->snapshot().capacity &&
+            registry->workspace_growth_room().deficit) {
+        if (!bank->resize_after_admission(growing_workspace_.capacity))
+            return WorkspaceReadiness::owner_draining;
+        w_.admitted_workspace_capacity=growing_workspace_.capacity;
+        w_.admitted_execution_floor=growing_workspace_.capacity-workspace_fixed_bytes_;
+    }
     // A row-only upgrade changes geometry within an existing reservation.
     // Drain the same owner/loan lifecycle as mandatory growth, but never
     // reclaim experts or wait for physical materialization to fund it.
@@ -2085,7 +2097,8 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     deepseek4_release_paged_gathered_runtime(paged_cache_);
     deepseek4_release_runtime_graphs(w_);
     if (!ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
-            profile.history,profile.rows,pressure) &&
+            profile.history,profile.rows,pressure,
+            w_.adaptive_runtime ? w_.adaptive_runtime->workspace_growth_room().deficit : 0) &&
         !bank->resize_after_admission(profile.capacity)) return false;
     publish_workspace_profile(profile,bank->snapshot().capacity);
     std::fprintf(stderr, "[ds41-workspace-shrink] history=%u rows=%d capacity=%zu baseline_preserved=1\n",

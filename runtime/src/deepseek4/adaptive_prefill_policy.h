@@ -130,13 +130,14 @@ inline int ds41_workspace_preferred_rows(int warm, int admitted, int chunk,
     if (bulk_prefill) return preferred;
     return std::min(preferred, admitted);
 }
-// A quiet phase change can remove a vision allowance without giving its
-// already-admitted capacity to experts. Preserve it for subsequent text
-// history/batch growth; an actual pressure or smaller row/history fallback
-// must still release capacity to break admission deadlocks.
+// A smaller cached executable shape does not imply its already-admitted
+// bank is unaffordable. Preserve funded capacity through quiet history growth
+// so later metadata proofs can recover bulk rows without reclaiming experts.
+// A fresh deficit or real pressure must still release the excess promise.
 inline bool ds41_workspace_retain_capacity(uint32_t current_history, int current_rows,
-        uint32_t next_history, int next_rows, bool pressure) noexcept {
-    return !pressure && next_history >= current_history && next_rows >= current_rows;
+        uint32_t next_history, int next_rows, bool pressure, uint64_t deficit = 0) noexcept {
+    return !pressure && !deficit && next_history >= current_history &&
+        current_rows >= 6 && next_rows >= 6;
 }
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.

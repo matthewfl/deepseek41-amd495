@@ -36,12 +36,14 @@ int main(){
  assert(ds41_workspace_preferred_rows(128,128,0,true,false)==128);
 
  // Dormant vision can release its role without giving away the admitted
- // capacity needed by the next text prefill. Genuine fallback/pressure must
- // still shrink the bank so an oversized promise cannot deadlock admission.
+ // capacity needed by the next text prefill. A cached smaller row fallback
+ // also keeps a funded bank; real pressure/deficit still allows shrinking.
  assert(ds41_workspace_retain_capacity(8192,1280,8192,1280,false));
  assert(ds41_workspace_retain_capacity(8192,1280,32768,2048,false));
  assert(!ds41_workspace_retain_capacity(16384,1280,8192,1280,false));
- assert(!ds41_workspace_retain_capacity(16384,1280,32768,512,false));
+ assert(ds41_workspace_retain_capacity(16384,2048,32768,1280,false,0));
+ assert(!ds41_workspace_retain_capacity(16384,2048,32768,1280,false,1));
+ assert(!ds41_workspace_retain_capacity(16384,2048,32768,1280,true,0));
  assert(!ds41_workspace_retain_capacity(8192,1280,8192,1280,true));
 
  // Two simultaneous cold agent prompts: once A's bulk work finishes, its
