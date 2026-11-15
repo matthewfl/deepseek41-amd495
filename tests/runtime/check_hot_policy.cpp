@@ -4,6 +4,32 @@
 #include <random>
 using namespace luce::deepseek4;
 int main() {
+  // A broad journal can mark every remaining baseline pair recent. With no
+  // new tokens the clock never advances: ranking must still choose a victim.
+  ColdPairPriority best;
+  int selected=-1;
+  for(int i=0;i<384;++i) {
+    auto candidate=cold_pair_priority({ColdPairMember{false,16,double(384-i),73731},
+        ColdPairMember{false,16,0,73731}},73731);
+    assert(candidate); // old hard age veto made every pair ineligible
+    if(prefer_cold_pair(*candidate,best)){best=*candidate;selected=i;}
+  }
+  assert(selected==383 && best.frequency==1);
+  auto partial=cold_pair_priority({ColdPairMember{true,4,999,73731},
+      ColdPairMember{false,16,1,73731}},73731);
+  assert(partial && partial->preparations==1 && partial->frequency==1);
+  assert(!cold_pair_priority({ColdPairMember{true,4},ColdPairMember{true,1}},73731));
+  assert(!cold_pair_priority({ColdPairMember{false,1},ColdPairMember{false,16}},73731));
+  assert(!cold_pair_priority({ColdPairMember{false,4},ColdPairMember{false,16}},73731));
+  auto aged_pair=cold_pair_priority({ColdPairMember{false,16,1,73729},ColdPairMember{}},73731);
+  assert(aged_pair && !aged_pair->recently_used);
+  auto future=cold_pair_priority({ColdPairMember{false,16,1,UINT64_MAX},ColdPairMember{}},1);
+  assert(future && future->recently_used); // no unsigned age wraparound
+
+  assert(prefer_cold_pair({2,false,1000},{2,true,1})); // old first
+  assert(prefer_cold_pair({1,true,1000},{2,false,1})); // finish sibling first
+  assert(prefer_cold_pair({2,true,1},{2,true,2}));
+  assert(!prefer_cold_pair({2,true,2},{2,true,2})); // stable exact ties
   constexpr int L = 40, E = 384;
   std::mt19937 random(1017);
   for (int trial = 0; trial < 100; ++trial) {

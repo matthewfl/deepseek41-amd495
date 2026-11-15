@@ -160,24 +160,20 @@ void AdaptiveMixedRegistry::schedule_cold_pairs() {
     const auto peak=fast_preparation_bytes();
     const bool pooled=cold_pool_allowed_locked();
     if(!pooled && (physical>cap || peak>cap-physical))return;
-    Key pair{-1,-1};double weakest=0;int best_missing=3;
+    Key pair{-1,-1};ColdPairPriority best;
     for(const auto &entry:layers_)for(int first=0;first+1<experts_;first+=2) {
         const auto &layer=*entry.second;
-        bool cold=true;double frequency=0;int missing=0;
+        std::array<ColdPairMember,2> members;
         for(int e=first;e<first+2;++e) {
             const auto &active=layer.active[e];const auto &usage=layer.usage[e];
-            if(active.storage)continue; // Keep an owned hot sibling unchanged.
-            ++missing;
-            cold &= active.format==16 &&
-                (!usage.last_window || usage_snapshot_sequence_>=usage.last_window+2);
-            frequency+=usage.frequency;
+            members[e-first]={bool(active.storage),active.format,usage.frequency,usage.last_window};
         }
-        if(!missing || (!pooled && missing==2 && output>cap-physical-peak))continue;
+        const auto priority=cold_pair_priority(members,usage_snapshot_sequence_);
+        if(!priority || (!pooled && priority->preparations==2 && output>cap-physical-peak))continue;
         // Completing a partly replaced group reclaims the same original with
         // one preparation. It takes priority over preparing two cold siblings.
-        if(cold && (pair.layer<0 || missing<best_missing ||
-                (missing==best_missing && frequency<weakest))) {
-            pair={entry.first,first};weakest=frequency;best_missing=missing;
+        if(pair.layer<0 || prefer_cold_pair(*priority,best)) {
+            pair={entry.first,first};best=*priority;
         }
     }
     if(pair.layer<0)return;

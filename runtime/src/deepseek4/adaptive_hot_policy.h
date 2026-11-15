@@ -1,8 +1,12 @@
 #pragma once
 #include <algorithm>
+#include <array>
+#include <cstdint>
+#include <optional>
 #include <map>
 #include <memory_resource>
 #include <set>
+#include <tuple>
 #include <vector>
 namespace luce::deepseek4 {
 struct AdaptiveExpertKey {
@@ -14,6 +18,38 @@ struct AdaptiveExpertKey {
         return layer == o.layer && expert == o.expert;
     }
 };
+// Finishing one sibling releases an original allocation sooner. Otherwise
+// prefer older pairs, then lower observed frequency. Recent bulk usage is a
+// preference, never a permanent veto while the journal clock is idle.
+struct ColdPairPriority {
+    int preparations = 3;
+    bool recently_used = true;
+    double frequency = 0;
+};
+struct ColdPairMember {
+    bool owned = false;
+    int format = 16;
+    double frequency = 0;
+    uint64_t last_window = 0;
+};
+inline std::optional<ColdPairPriority> cold_pair_priority(
+        const std::array<ColdPairMember,2> &members,uint64_t snapshot) {
+    ColdPairPriority priority{0,false,0};
+    for(const auto &member:members) {
+        if(member.owned)continue;
+        if(member.format!=16)return std::nullopt;
+        ++priority.preparations;
+        priority.frequency+=member.frequency;
+        priority.recently_used |= member.last_window && (snapshot<member.last_window ||
+            snapshot-member.last_window<2);
+    }
+    if(!priority.preparations)return std::nullopt;
+    return priority;
+}
+inline bool prefer_cold_pair(const ColdPairPriority &candidate,const ColdPairPriority &current) {
+    return std::tie(candidate.preparations,candidate.recently_used,candidate.frequency) <
+           std::tie(current.preparations,current.recently_used,current.frequency);
+}
 // Only live hot versions can be victims. The complete cold roster is
 // irrelevant.
 template <class Active, class Pending, class Score>
