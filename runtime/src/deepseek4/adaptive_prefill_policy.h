@@ -117,6 +117,14 @@ inline int ds41_workspace_preferred_rows(int warm, int admitted, int chunk,
     if (bulk_prefill) return preferred;
     return std::min(preferred, admitted);
 }
+// A quiet phase change can remove a vision allowance without giving its
+// already-admitted capacity to experts. Preserve it for subsequent text
+// history/batch growth; an actual pressure or smaller row/history fallback
+// must still release capacity to break admission deadlocks.
+inline bool ds41_workspace_retain_capacity(uint32_t current_history, int current_rows,
+        uint32_t next_history, int next_rows, bool pressure) noexcept {
+    return !pressure && next_history >= current_history && next_rows >= current_rows;
+}
 // Stop exactly at an optional checkpoint, without leaving a 1..5 row
 // fragment that the grouped bulk operator cannot execute.
 inline int ds41_stager_chunk_rows(int position, int prefix, int checkpoint,

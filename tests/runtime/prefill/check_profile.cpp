@@ -21,6 +21,15 @@ int main(){
  assert(ds41_workspace_preferred_rows(128,128,2048,false,false)==128);
  assert(ds41_workspace_preferred_rows(128,128,0,true,false)==128);
 
+ // Dormant vision can release its role without giving away the admitted
+ // capacity needed by the next text prefill. Genuine fallback/pressure must
+ // still shrink the bank so an oversized promise cannot deadlock admission.
+ assert(ds41_workspace_retain_capacity(8192,1280,8192,1280,false));
+ assert(ds41_workspace_retain_capacity(8192,1280,32768,2048,false));
+ assert(!ds41_workspace_retain_capacity(16384,1280,8192,1280,false));
+ assert(!ds41_workspace_retain_capacity(16384,1280,32768,512,false));
+ assert(!ds41_workspace_retain_capacity(8192,1280,8192,1280,true));
+
  // Two simultaneous cold agent prompts: once A's bulk work finishes, its
  // final row must run while B remains in bulk, even before a decoder exists.
  assert(ds41_stager_yield_to_gathered(true,false,false,true,false));

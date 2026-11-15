@@ -1702,7 +1702,14 @@ bool DeepSeek4Backend::request_workspace_profiles(const std::vector<uint32_t> &h
                         execution.kernel_pool_bytes=kernel;
                         capacity=luce::deepseek4::workspace_add(fixed,
                             luce::deepseek4::workspace_add(execution.execution_floor,quality));
-                    } else execution.complete=false;
+                    } else {
+                        if(execution.complete)execution.reason="operating workspace exceeds admitted kernel pool";
+                        execution.complete=false;
+                    }
+                    std::fprintf(stderr,"[ds41-workspace-proof] history=%u rows=%d complete=%d capacity=%llu "
+                        "kernel_pool=%llu admitted_kernel_pool=%llu reason=%s\n",history,row,int(execution.complete),
+                        (unsigned long long)capacity,(unsigned long long)execution.kernel_pool_bytes,
+                        (unsigned long long)kernel,execution.reason.c_str());
                     results.push_back({history,row,std::move(execution),capacity});
                 }
             } catch(const std::exception &error) {
@@ -1881,6 +1888,15 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         const auto optional = registry->optional_physical_bytes();
         auto cached=cached_workspace_profile(required,maximum_rows,image_block,
             bank->snapshot().capacity,room.headroom,room.deficit,optional);
+        // A usable smaller cached proof must not permanently hide the
+        // requested batch class. Prove the preferred shape asynchronously;
+        // continue immediately with the existing proven fallback this pass.
+        if(cached && recover_prefill_rows && cached->rows < maximum_rows) {
+            auto preferred_histories=histories;
+            if(std::find(preferred_histories.begin(),preferred_histories.end(),cached->history)==preferred_histories.end())
+                preferred_histories.push_back(cached->history);
+            (void)request_workspace_profiles(preferred_histories,{maximum_rows});
+        }
         if(!cached) {
             if(!request_workspace_profiles(histories,rows)) return WorkspaceReadiness::proof_pending;
             // The worker can complete between the first poll and the request;
@@ -1918,7 +1934,9 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         // history. Release its old reservation before checking physical room;
         // otherwise the old unallocated promise can deadlock admission with
         // no optional payload left to retire.
-        if (growing_workspace_.capacity < bank->snapshot().capacity) {
+        if (growing_workspace_.capacity < bank->snapshot().capacity &&
+            !ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
+                growing_workspace_.history,growing_workspace_.rows,idle_cache_under_memory_pressure())) {
             deepseek4_release_runtime_graphs(w_);
             if (!bank->resize_after_admission(growing_workspace_.capacity)) return WorkspaceReadiness::owner_draining;
             w_.admitted_workspace_capacity = growing_workspace_.capacity;
@@ -2011,7 +2029,9 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     ggml_backend_synchronize(backend_);
     deepseek4_release_paged_gathered_runtime(paged_cache_);
     deepseek4_release_runtime_graphs(w_);
-    if (!bank->resize_after_admission(profile.capacity)) return false;
+    if (!ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
+            profile.history,profile.rows,pressure) &&
+        !bank->resize_after_admission(profile.capacity)) return false;
     publish_workspace_profile(profile,bank->snapshot().capacity);
     std::fprintf(stderr, "[ds41-workspace-shrink] history=%u rows=%d capacity=%zu baseline_preserved=1\n",
         profile.history, profile.rows, bank->snapshot().capacity);
