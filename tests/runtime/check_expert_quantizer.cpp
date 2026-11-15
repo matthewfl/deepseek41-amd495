@@ -9,6 +9,10 @@
 #include <atomic>
 using namespace luce::deepseek4::quantization;
 int main() {
+  for (unsigned configured:{1u,8u,16u}) {
+    assert(iq1_row_worker_limit(configured,false)==configured);
+    assert(iq1_row_worker_limit(configured,true)==std::min(configured,2u));
+  }
   constexpr size_t rows = 3, cols = 512;
   std::vector<uint8_t> w(rows * cols / 2), s(rows * cols / 32, 127);
   for (size_t i = 0; i < w.size(); ++i)
@@ -57,7 +61,7 @@ int main() {
     for(size_t i=0;i<weights.size();++i)weights[i]=uint8_t(i*31+i/17);
     NativeProjection source{parallel_rows,cols,weights,scales};
     auto serial=encode(source,GGML_TYPE_IQ1_S,importance,[]{return true;},std::pmr::get_default_resource(),1);
-    for(unsigned workers:{8u,16u}) {
+    for(unsigned workers:{2u,8u,16u}) {
       auto parallel=encode(source,GGML_TYPE_IQ1_S,importance,[]{return true;},std::pmr::get_default_resource(),workers);
       assert(serial.payload==parallel.payload);
       std::atomic<int> checkpoints=0;
@@ -85,5 +89,5 @@ int main() {
   }
   assert(rejected);
   std::puts("PASS native FP4 decode, ggml IQ2/Q2 byte equivalence, finite "
-            "decode, serial/8/16-row-worker identity, drained cancellation/errors, invalid source");
+            "decode, serial/2/8/16-row-worker identity, drained cancellation/errors, invalid source");
 }

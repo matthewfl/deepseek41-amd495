@@ -61,6 +61,17 @@ void CompactProjection::decode_row(size_t row, std::span<float> out) const {
     else
         throw std::invalid_argument("unsupported expert codec");
 }
+unsigned configured_iq1_row_workers() {
+    static const unsigned configured=[] {
+        const char *value=std::getenv("LUCE_DS41_IQ1_ROW_WORKERS");
+        if(!value)return 16u;
+        if(std::string_view(value)=="1")return 1u;
+        if(std::string_view(value)=="8")return 8u;
+        if(std::string_view(value)=="16")return 16u;
+        throw std::invalid_argument("IQ1 row workers must be 1, 8 or 16");
+    }();
+    return configured;
+}
 CompactProjection encode(const NativeProjection &source, int type,
                          std::span<const float> importance, const Checkpoint &alive,
                          std::pmr::memory_resource *resource, unsigned row_workers) {
@@ -84,15 +95,7 @@ CompactProjection encode(const NativeProjection &source, int type,
         std::call_once(iq1_initialized, [] { ggml_quantize_init(GGML_TYPE_IQ1_S); });
     out.payload.resize(source.rows * bytes);
     if(!row_workers) {
-        static const unsigned configured=[] {
-            const char *value=std::getenv("LUCE_DS41_IQ1_ROW_WORKERS");
-            if(!value)return 16u;
-            if(std::string_view(value)=="1")return 1u;
-            if(std::string_view(value)=="8")return 8u;
-            if(std::string_view(value)=="16")return 16u;
-            throw std::invalid_argument("IQ1 row workers must be 1, 8 or 16");
-        }();
-        row_workers=type==GGML_TYPE_IQ1_S && source.rows>=32?configured:1;
+        row_workers=type==GGML_TYPE_IQ1_S && source.rows>=32?configured_iq1_row_workers():1;
     }
     if(row_workers<1 || row_workers>MaxIq1RowWorkers)
         throw std::invalid_argument("expert row worker bound");

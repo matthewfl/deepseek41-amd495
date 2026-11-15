@@ -15,6 +15,7 @@ class ForegroundActivity final {
         if (!state_)
             throw std::invalid_argument("foreground activity needs idle state");
         state_->foreground.fetch_add(1, std::memory_order_seq_cst);
+        state_->inference.fetch_add(1, std::memory_order_acq_rel);
         state_->generation.fetch_add(1, std::memory_order_acq_rel);
         if (wake_) {
             try {
@@ -26,6 +27,7 @@ class ForegroundActivity final {
             state_->wait_for_evaluators();
         } catch (...) {
             state_->generation.fetch_add(1, std::memory_order_acq_rel);
+            state_->inference.fetch_sub(1, std::memory_order_acq_rel);
             state_->foreground.fetch_sub(1, std::memory_order_seq_cst);
             throw;
         }
@@ -34,6 +36,7 @@ class ForegroundActivity final {
     ForegroundActivity &operator=(const ForegroundActivity &) = delete;
     ~ForegroundActivity() {
         state_->generation.fetch_add(1, std::memory_order_acq_rel);
+        state_->inference.fetch_sub(1, std::memory_order_acq_rel);
         state_->foreground.fetch_sub(1, std::memory_order_acq_rel);
         if (wake_) {
             try {

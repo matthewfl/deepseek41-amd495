@@ -36,6 +36,8 @@ struct SampleBatch {
 struct IdleState {
     std::atomic<uint64_t> generation{0};
     std::atomic<unsigned> foreground{0}, evaluators{0};
+    // Scheduling hint only. Unlike foreground, excludes idle-owner polls.
+    std::atomic<unsigned> inference{0};
     std::atomic<bool> pressure{false}, stopping{false};
     std::shared_ptr<common::MandatoryWorkspaceBank> workspace;
     std::mutex evaluator_mutex;

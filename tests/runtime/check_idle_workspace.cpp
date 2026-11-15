@@ -20,6 +20,28 @@ int main() {
     auto pool = PinnedOwnerPool::create(1u << 20);
     auto bank = MandatoryWorkspaceBank::create_pinned(pool, PinnedQuantArena::reservation);
     auto state = std::make_shared<IdleState>();
+    {
+        IdleOwnerActivity idle(state, [] {});
+        assert(idle && state->foreground==1 && state->inference==0);
+    }
+    {
+        ForegroundActivity outer(state, [] {});
+        assert(state->foreground==1 && state->inference==1);
+        {
+            ForegroundActivity nested(state, [] {});
+            assert(state->foreground==2 && state->inference==2);
+            IdleOwnerActivity denied(state, [] {});
+            assert(!denied && state->inference==2);
+        }
+        assert(state->foreground==1 && state->inference==1);
+    }
+    assert(state->foreground==0 && state->inference==0);
+    try {
+        ForegroundActivity exceptional(state, [] { throw std::runtime_error("wake failure"); });
+        assert(state->inference==1);
+        throw std::runtime_error("scope unwind");
+    } catch (const std::runtime_error &) {}
+    assert(state->foreground==0 && state->inference==0);
     std::atomic_store(&state->workspace, bank);
     state->pressure = blocks_admitted_maintenance(decision);
     std::mutex mutex;

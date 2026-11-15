@@ -16,6 +16,7 @@ struct Cancelled : std::runtime_error {
 };
 using Checkpoint = std::function<bool()>; // true only while idle lease is valid
 void checkpoint(const Checkpoint &alive);
+unsigned configured_iq1_row_workers();
 struct NativeProjection {
     size_t rows = 0, cols = 0;
     std::span<const uint8_t> weights, scales;

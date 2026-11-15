@@ -81,3 +81,20 @@ The metadata-only `ds41-workspace-probe` now uses the complete startup target/dr
 GB is decimal. Text figures remove only the proved dormant-vision allowance; they do not assert physical availability, allocate full KV, or discard the retained current bank. Artifacts and full integer sizes: `metadata-workspace-matrix.json`.
 
 Physical readmission had reduced the earlier467173376B startup pool to415973376B alongside1280-row fallback. The immutable ceiling would then exclude both larger128K proofs regardless of later expert-memory reclamation. The correction retains the previously proved pool union and adds the51200000B difference to each candidate execution floor **before** fresh physical-fit selection. It does not rebind a live pool or remove the ceiling. Boundary/overflow regression coverage, server build and six focused CPU checks pass; independent read-only review finds no concrete defect. This remains offline until the current warm measurement is captured. Larger rows still require complete per-shape proofs and sufficient admitted bank capacity; no TPS gain is yet measured.
+
+## Warm baseline and shared-package CPU contention
+
+After2700seconds of normal idle adaptation, the unchanged1280-row process began a fresh16K coding request with692 native experts. It measured236.87TPS and42.22% conservativeFP4, so neither gate passed. This confirms that additional FP4 residency alone is insufficient; it is not a controlled comparison of IQ1 and IQ2 kernel efficiency. Artifacts: `capacity-16k-warm/`.
+
+The cold8K/16K hardware samples showed8–9 process CPU cores busy,97–98%GPU busy and~54W package power. A GDB stack capture identified the16 quantizer row-pool workers. A same-process8K coding A/B/B/A diagnostic temporarily restricted only those workers to two physical cores for B, then restored their exact original affinities after every case. No power setting changed.
+
+| Case | Prefill TPS | ConservativeFP4 | Median process CPU cores | Median GPU MHz | Median package W |
+|---|---:|---:|---:|---:|---:|
+| A normal | 230.56 | 36.95% | 8.31 | 1488 | 53.90 |
+| B restricted | 258.82 | 38.61% | 4.05 | 1701 | 53.99 |
+| B restricted | 257.94 | 39.49% | 3.89 | 1653 | 54.00 |
+| A normal | 231.60 | 39.99% | 8.01 | 1478 | 54.00 |
+
+The equal-token harmonic means are231.08TPS normal and258.38TPS restricted (+11.82%). The adapting roster was not frozen; the last A still slowed despite a slightly largerFP4 share. Hardware medians cover whole HTTP qualification intervals including tokenizer/tail, not isolated kernels. There was no swap. `worker-affinity-analysis.json` records full results and successful affinity restoration. These observations support CPU/GPU package contention as an engineering concern; they do not establish a12% gain from a particular production worker policy or satisfy the target.
+
+The production policy now chooses at most two IQ1 row workers per projection during real inference and the configured concurrency (default16) while idle. A separate inference-count scheduling hint distinguishes real foreground guards from idle-owner maintenance. It does not alter admission, cancellation, scratch reservations, weights, or activation precision. An in-flight projection can briefly retain its previous concurrency. Guard nesting/idle exclusion/unwind and explicit2-worker byte identity, cancellation/error drainage are covered; server build and six focused CPU checks pass in9.20s. Independent read-only review finds no concrete defect. This policy still needs live measurement; two workers are not identical to pinning16 threads onto two cores.

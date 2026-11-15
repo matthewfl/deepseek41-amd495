@@ -284,7 +284,13 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         auto packed=Storage::allocate_and_fill(scoped_budget,sizes,[&](size_t p,void *dest,size_t bytes) {
             std::vector<float> importance(projections[p].cols,1.f);
             {
-                auto encoded=quantization::encode(projections[p],GGML_TYPE_IQ1_S,importance,alive,&arena);
+                // Shared-package measurements show CPU preparation competes
+                // with GPU inference. Keep preparing asynchronously, but give
+                // active inference most of the CPU/GPU package budget.
+                const auto workers=projections[p].rows<32 ? 1u : quantization::iq1_row_worker_limit(
+                    quantization::configured_iq1_row_workers(),
+                    maintenance_state_->inference.load(std::memory_order_relaxed)!=0);
+                auto encoded=quantization::encode(projections[p],GGML_TYPE_IQ1_S,importance,alive,&arena,workers);
                 if(encoded.payload.size()!=bytes)throw std::logic_error("IQ1 projection extent mismatch");
                 std::memcpy(dest,encoded.payload.data(),bytes);
             }
