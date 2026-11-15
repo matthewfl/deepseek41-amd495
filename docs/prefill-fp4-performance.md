@@ -45,6 +45,15 @@ more than50% of selections (1043 for55%). This ideal placement estimate includes
 the cancelled diagnostic and is not a prospective FP4 qualification. Artifact:
 `demand-funding-analysis.json`.
 
+An additional policy regression reproduces a separate throughput trap: funding
+retry used to jump8192→512, and proof discovery omitted intermediate classes.
+Commit`a5e06a9c` adds the shared8192→4096→3072→2048→512→256→128 ladder (the
+previous<=2048 behavior remains). The old policy fails the4096 fallback assertion;
+the corrected CPU fixture passes. Backend proof-discovery integration is being
+combined with the demand-funded KV change before deployment. This is a sizing
+preference only: each candidate still needs a complete proof and real funding.
+Artifacts:`row-ladder-{red,green}*`. No live speedup is claimed from this test.
+
 Controlled FFN replay shows **1.82x rows/s** at8192vs2048, with fixed weights and
 common input/route prefixes and zero BF16 batch-reference NMSE. This is not a
 network TPS result. The small IQ2 selector gives only about3% full-FFN gain and
