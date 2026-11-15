@@ -252,3 +252,5 @@ ds41_gpu_fixture(ds41-gpu-fast-expert-worker tests/runtime/check_fast_expert_wor
 set_property(TARGET ds41-gpu-fast-expert-worker PROPERTY CXX_STANDARD 20)
 
 ds41_gpu_fixture(ds41-gpu-pinned-transition-storage tests/runtime/check_pinned_transition_storage.cpp)
+
+ds41_gpu_fixture(ds41-gpu-workspace-row-lifecycle tests/runtime/check_workspace_row_lifecycle.cpp)

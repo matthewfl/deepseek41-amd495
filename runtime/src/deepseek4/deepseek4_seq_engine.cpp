@@ -1017,7 +1017,7 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
     if(candidates.service_growth(peers_ready,workspace_growth_service_due_))
         prepare_step_workspace(candidates.growth,candidates.growth_bulk,candidates.growth_slot);
     else if(candidates.service_upgrade(peers_ready,workspace_growth_service_due_))
-        (void)b_.upgrade_prefill_workspace_rows(candidates.upgrade.history);
+        prepare_step_workspace(candidates.upgrade,true,candidates.upgrade_slot,0,true);
 }
 
 void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {
@@ -1050,7 +1050,7 @@ WorkspaceReadiness DeepSeek4SeqEngine::service_workspace_abort() {
 }
 
 WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41WorkspaceDemand &demand,
-        bool recover_rows, int producer_slot, uint64_t producer_request) {
+        bool recover_rows, int producer_slot, uint64_t producer_request, bool existing_bank_only) {
     if (workspace_growth_owner_slot_>=0 &&
             (!slots_.is_active(workspace_growth_owner_slot_) ||
              adaptive_slot_generation_[size_t(workspace_growth_owner_slot_)]!=workspace_growth_owner_generation_))
@@ -1065,7 +1065,7 @@ WorkspaceReadiness DeepSeek4SeqEngine::prepare_step_workspace(const Ds41Workspac
     workspace_service_turns_ = 0;
     workspace_growth_service_due_ = false;
     ++workspace_control_attempts_;
-    const auto readiness = b_.ensure_workspace_history(demand.history,demand.images,recover_rows);
+    const auto readiness = b_.ensure_workspace_history(demand.history,demand.images,recover_rows,existing_bank_only);
     workspace_wait_ = readiness;
     workspace_wait_history_ = demand.history;
     if (readiness==WorkspaceReadiness::ready && !b_.workspace_growth_pending()) {

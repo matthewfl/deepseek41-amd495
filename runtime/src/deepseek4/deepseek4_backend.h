@@ -227,6 +227,7 @@ private:
     uint32_t warm_workspace_history_ = 0;
     int warm_workspace_rows_ = 0;
     bool workspace_growth_active_ = false;
+    bool workspace_growth_existing_bank_only_ = false;
     uint32_t workspace_growth_required_ = 0;
     bool workspace_growth_images_ = false;
     Ds41WorkspaceDemand workspace_transition_demand(uint32_t, bool) const;
@@ -236,12 +237,11 @@ private:
     OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows,
         StartupExecutionSizingCache *sizing = nullptr);
     WorkspaceReadiness ensure_workspace_history(uint32_t required, bool image_block = false,
-                                                bool recover_prefill_rows = false);
+                                                bool recover_prefill_rows = false, bool existing_bank_only = false);
     bool workspace_execution_ready(uint32_t required, bool image_block = false) const;
     bool discover_prefill_workspace_rows(uint32_t required, bool images);
     std::optional<OperatingWorkspaceProfile> cached_prefill_workspace_row_upgrade(
         uint32_t required, uint64_t capacity) const;
-    bool upgrade_prefill_workspace_rows(uint32_t required);
     WorkspaceReadiness abort_workspace_growth();
     bool workspace_growth_pending() const noexcept { return workspace_growth_active_ || workspace_growth_required_!=0; }
     bool shrink_idle_workspace();

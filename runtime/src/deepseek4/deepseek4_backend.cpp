@@ -1775,25 +1775,6 @@ DeepSeek4Backend::cached_prefill_workspace_row_upgrade(uint32_t required,uint64_
     return proof;
 }
 
-bool DeepSeek4Backend::upgrade_prefill_workspace_rows(uint32_t required) {
-    if (!w_.adaptive_runtime || workspace_growth_pending() || idle_cache_under_memory_pressure() ||
-            !w_.adaptive_runtime->mtp_transition_quiescent()) return false;
-    const auto bank=mandatory_workspace_bank();
-    if (!bank) return false;
-    const auto proof=cached_prefill_workspace_row_upgrade(required,bank->snapshot().capacity);
-    if (!proof) return false;
-    // Called only at the scheduler's canonical ownership boundary. Revalidate
-    // the exact funded geometry here; never feed a boolean discovery result
-    // into unrestricted mandatory growth with prospective demotion credit.
-    ggml_backend_synchronize(backend_);
-    deepseek4_release_paged_gathered_runtime(paged_cache_);
-    deepseek4_release_runtime_graphs(w_);
-    publish_workspace_profile(*proof,bank->snapshot().capacity);
-    std::fprintf(stderr,"[ds41-workspace-row-upgrade] history=%u rows=%d capacity=%zu reclaimed_experts=0\n",
-        proof->history,proof->rows,bank->snapshot().capacity);
-    return true;
-}
-
 void DeepSeek4Backend::publish_workspace_profile(const OperatingWorkspaceProfile &profile,
                                                 uint64_t actual_capacity) {
     // The execution owner publishes one complete proof after fencing old
@@ -1857,6 +1838,7 @@ WorkspaceReadiness DeepSeek4Backend::abort_workspace_growth() {
         if(!registry || !registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
         registry->finish_optional_owner_control_transition();
         workspace_growth_active_=false;
+        workspace_growth_existing_bank_only_=false;
     }
     if(backend_)ggml_backend_synchronize(backend_);
     deepseek4_release_paged_gathered_runtime(paged_cache_);
@@ -1886,7 +1868,7 @@ WorkspaceReadiness DeepSeek4Backend::abort_workspace_growth() {
 }
 
 WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required, bool image_block,
-                                               bool recover_prefill_rows) {
+                                               bool recover_prefill_rows, bool existing_bank_only) {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (!w_.adaptive_runtime || !w_.admitted_history_ceiling) return WorkspaceReadiness::ready;
     if (!warm_workspace_history_) {
@@ -1909,6 +1891,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         if(!registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
         registry->finish_optional_owner_control_transition();
         workspace_growth_active_=false;
+        workspace_growth_existing_bank_only_=false;
         workspace_growth_row_ceiling_=0;workspace_growth_history_ceiling_=0;
     }
     const bool phase_rebalance_needed=!image_block && !vision_owners_live() &&
@@ -1943,8 +1926,13 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         (void)poll_workspace_profiles();
         const auto room = registry->workspace_growth_room();
         const auto optional = registry->optional_physical_bytes();
-        auto cached=cached_workspace_profile(required,maximum_rows,image_block,
-            bank->snapshot().capacity,room.headroom,room.deficit,optional);
+        auto cached=existing_bank_only
+            ? cached_prefill_workspace_row_upgrade(required,bank->snapshot().capacity)
+            : cached_workspace_profile(required,maximum_rows,image_block,
+                bank->snapshot().capacity,room.headroom,room.deficit,optional);
+        // A funded row upgrade is optional. Never turn a stale discovery into
+        // an unrestricted allocation or a request to demote resident experts.
+        if (existing_bank_only && !cached) return WorkspaceReadiness::ready;
         // A usable smaller cached proof must not permanently hide the
         // requested batch class. Prove the preferred shape asynchronously;
         // continue immediately with the existing proven fallback this pass.
@@ -1991,7 +1979,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         // history. Release its old reservation before checking physical room;
         // otherwise the old unallocated promise can deadlock admission with
         // no optional payload left to retire.
-        if (growing_workspace_.capacity < bank->snapshot().capacity &&
+        if (!existing_bank_only && growing_workspace_.capacity < bank->snapshot().capacity &&
             !ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
                 growing_workspace_.history,growing_workspace_.rows,idle_cache_under_memory_pressure())) {
             deepseek4_release_runtime_graphs(w_);
@@ -2003,10 +1991,16 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         const auto delta = growing_workspace_.capacity > capacity ? growing_workspace_.capacity - capacity : 0;
         registry->begin_optional_owner_control_transition(std::min<uint64_t>(delta, uint64_t(16) << 30));
         workspace_growth_active_ = true;
+        workspace_growth_existing_bank_only_ = existing_bank_only;
         workspace_growth_started_ = std::chrono::steady_clock::now();
     }
     if (!registry->mtp_transition_quiescent()) return WorkspaceReadiness::owner_draining;
-    const auto materialization=registry->prepare_workspace_materialization();
+    // A row-only upgrade changes geometry within an existing reservation.
+    // Drain the same owner/loan lifecycle as mandatory growth, but never
+    // reclaim experts or wait for physical materialization to fund it.
+    const auto materialization=workspace_growth_existing_bank_only_
+        ? luce::deepseek4::AdaptiveMixedRegistry::WorkspaceMaterialization::ready
+        : registry->prepare_workspace_materialization();
     if (materialization!=luce::deepseek4::AdaptiveMixedRegistry::WorkspaceMaterialization::ready) {
 
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -2021,6 +2015,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
             // before retrying another fully sized, explicitly admitted profile.
             registry->finish_optional_owner_control_transition();
             workspace_growth_active_ = false;
+            workspace_growth_existing_bank_only_ = false;
             workspace_growth_row_ceiling_ = smaller ? smaller : growing_workspace_.rows;
             if (tighter) workspace_growth_history_ceiling_ = tighter;
             std::fprintf(stderr,"[ds41-workspace-retry] history=%u rows=%d next_rows=%d next_history=%u waited_ms=%lld baseline_preserved=1\n",
@@ -2032,6 +2027,8 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
             WorkspaceReadiness::owner_draining : WorkspaceReadiness::memory_pressure;
     }
     auto current = bank->snapshot().capacity;
+    if (workspace_growth_existing_bank_only_ && growing_workspace_.capacity > current)
+        throw std::logic_error("funded row upgrade exceeded its admitted bank");
     if (growing_workspace_.capacity > current) {
         const auto delta = std::min<uint64_t>(growing_workspace_.capacity - current, uint64_t(16) << 30);
         if (!bank->resize_after_admission(current + delta, delta))
@@ -2041,6 +2038,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
     }
     registry->finish_optional_owner_control_transition();
     workspace_growth_active_ = false;
+    workspace_growth_existing_bank_only_ = false;
     if (bank->snapshot().capacity < growing_workspace_.capacity) return WorkspaceReadiness::owner_draining;
     if(growing_workspace_.history<workspace_growth_required_)
         throw std::logic_error("workspace transaction would commit below its request bound");
@@ -2052,7 +2050,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         w_.admitted_history_ceiling, w_.admitted_prefill_max_rows, bank->snapshot().capacity);
     return WorkspaceReadiness::ready;
 #else
-    (void)required; (void)image_block;
+    (void)required; (void)image_block; (void)existing_bank_only;
     return WorkspaceReadiness::ready;
 #endif
 }

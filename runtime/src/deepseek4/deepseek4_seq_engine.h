@@ -186,7 +186,8 @@ public:
     void advance_pending_images(bool decoding, bool idle);
     void advance_adaptive_bulk(bool decoding);
     WorkspaceReadiness prepare_step_workspace(const Ds41WorkspaceDemand &, bool recover_rows = false,
-                                               int producer_slot = -1, uint64_t producer_request = 0);
+                                               int producer_slot = -1, uint64_t producer_request = 0,
+                                               bool existing_bank_only = false);
     WorkspaceReadiness service_workspace_abort();
     Ds41WorkspaceDemand decode_workspace_demand(const StepInput &) const;
     Ds41WorkspaceDemand prefill_workspace_demand(const PrefillSlice &) const;
