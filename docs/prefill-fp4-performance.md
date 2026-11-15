@@ -8,11 +8,12 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
-The server is deliberately **stopped** after full-history8192 scratch admission
-failed physical fit by797,204,480 bytes. Its automatic restart was stopped;
-no user/root action is required. Metadata completeness alone did not prove fit.
-The next deployment needs the scheduler forecast fix below and a smaller,
-explicitly text-phase workspace proof, preserving full image readmission.
+The corrected server is **starting as PID1777387** with the scheduler forecast,
+text/image phase separation and deferred dormant-encoder fixes. Fresh16K/128K
+qualification is queued after readiness; no new serving gain is established.
+The preceding full-history8192 startup failed physical fit by797,204,480 bytes;
+its automatic retry was stopped before further work. Metadata completeness
+alone did not prove fit. No user/root action is required.
 
 Controlled FFN replay shows **1.82x rows/s** at8192vs2048, with fixed weights and
 common input/route prefixes and zero BF16 batch-reference NMSE. This is not a
@@ -51,6 +52,33 @@ replaced with the smaller arena number: the current measured allocator and
 runtime chunk policies differ, and a greedy allocator peak is not proven
 monotone across unsampled shapes. Keeping the conservative lifetime contract
 while separating actual text/image demand is the next scoped change.
+
+Validated follow-up: commit`bbb43cad` keeps all40 VL biases bound while
+qualifying text graph owners separately. Two CPU suites pass in0.08s and the
+HIP vision/text-envelope plus actual scheduler/backend owner tests pass in0.92s.
+At128K/8192 rows its full target/draft text proof has execution floor24.893GB,
+prefill native18.104GB and host0.462GB (versus image46.588/35.031/5.231GB).
+These standalone operating proofs include3.221GB for a potentially live encoder;
+the actual phase projection releases it when no encoder owners exist.
+
+Commit`d78c2cdc` additionally removes that allowance from initial text startup,
+where the caller proves the encoder absent. It does not remove it from live-
+encoder operating proofs or image admission. The CPU regression passes(0.03s),
+including live/image preservation, idempotence and underflow rejection. Exact
+metadata startup tiers now retain the2.290GB configured-history kernel union but
+have execution floors14.621GB/8.448GB/6.411GB for8192/4096/1280 rows: each falls
+by exactly3.221GB. Artifacts:`text-phase-full-proof-status.json`,
+`dormant-vision-startup-tiers*`, `text-phase-{cpu,gpu}-tests.log`.
+
+Profiling setup also has a verified correction: the runtime's legacy ROCTX
+library emits no SDK marker trace in the small attach probe; preloading the SDK
+ROCTX library after HIP initialization produces29 scoped marker rows. The
+qualification-only drop-in now includes that preload. Preserve a snapshot
+immediately after attachment: SDK finalization can replace the marker CSV with
+an incomplete late range. Normal serving configuration is unchanged. Artifacts:
+`roctx-runtime-hip-init-probe-receipts.json`,
+`roctx-sdk-snapshot-snapshot/`. Historical kernel CSV still has15570 rows, matching
+its saved analysis; missing historical marker semantics are not invented.
 
 The sections below retain the experimental record; statements about earlier
 running PIDs or pending tests are historical, not the current service state.

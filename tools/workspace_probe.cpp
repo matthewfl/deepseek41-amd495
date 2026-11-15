@@ -61,9 +61,10 @@ int main(int argc, char **argv) {
                 const auto proofs=size_startup_execution_tiers(*target,*draft,buft,history,rows,!text_phase);
                 for (const auto &p:proofs) {
                     std::printf("{\"proof_mode\":\"startup_tier\",\"complete\":%s,\"rows\":%d,"
-                        "\"floor\":%llu,\"kernel_pool\":%llu}\n",
+                        "\"floor\":%llu,\"kernel_pool\":%llu,\"vision\":%llu,\"image_prefill_topologies\":%s}\n",
                         p.complete?"true":"false",p.maximum_prefill_rows,
-                        (unsigned long long)p.execution_floor,(unsigned long long)p.kernel_pool_bytes);
+                        (unsigned long long)p.execution_floor,(unsigned long long)p.kernel_pool_bytes,
+                        (unsigned long long)p.vision_workspace_bytes,p.image_prefill_topologies?"true":"false");
                     if (!p.complete) return 1;
                 }
                 return 0;

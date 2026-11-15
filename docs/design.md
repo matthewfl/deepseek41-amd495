@@ -400,9 +400,12 @@ decode. The encoder does not need to remain resident for that sequence. Image
 prefixes must not enter a token-only cross-request cache without image identity.
 
 The execution owner serializes encoder loading, use and retirement. Actual
-weights and scratch hold physical tickets in the mandatory workspace bank, with
-an explicit conservative image allowance in its startup plan. Encoder scratch is
-released after use. Encoder weights can retire after an image-free idle interval
+weights and scratch hold physical tickets in the mandatory workspace bank.
+Text startup reserves zero encoder memory. The first image request must obtain
+the image-capable prefill proof and fund the encoder allowance before loading
+or encoding. Text and image graph workspaces have separate admission receipts;
+retaining vision descriptors does not charge text for image-only masks or host
+staging. Encoder scratch is released after use. Encoder weights can retire after an image-free idle interval
 or severe host pressure, then reload on the next image request. Request-owned
 encoded rows remain valid through that retirement. Optional expert upgrades can
 be retired through the existing event/worker mechanism when physical admission
