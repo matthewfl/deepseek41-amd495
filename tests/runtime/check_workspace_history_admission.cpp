@@ -90,6 +90,15 @@ int main() {
     only_blocked.consider(2,blocked_demand,false);
     assert(only_blocked.service_growth(false,false));
     assert(!only_blocked.service_growth(true,false));
+    // Gathered then bulk discovery of the same request must retain row
+    // recovery intent even when neither the chosen slot nor history changes.
+    only_blocked.consider(2,blocked_demand,false,true);
+    assert(only_blocked.growth_bulk && only_blocked.growth_slot==2);
+    only_blocked.consider(2,blocked_demand,false,false);
+    assert(only_blocked.growth_bulk);
+    Ds41WorkspaceDemand shorter;shorter.include(1024,false);
+    only_blocked.consider(1,shorter,false,false);
+    assert(only_blocked.growth_slot==1 && !only_blocked.growth_bulk);
     std::mt19937 rng(20261113);
     for (int i=0;i<10000;++i) {
         uint32_t maximum=128+rng()%460673;

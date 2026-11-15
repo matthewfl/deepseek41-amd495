@@ -994,11 +994,8 @@ bool DeepSeek4SeqEngine::workspace_control_boundary() const {
 void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
     if(!workspace_control_boundary())return;
     Ds41BulkWorkspaceSelection candidates;
-    int bulk_owner=-1;
     auto consider=[&](int slot,const Ds41WorkspaceDemand &demand,bool bulk) {
-        const int previous=candidates.growth_slot;
-        candidates.consider(slot,demand,workspace_execution_ready(demand));
-        if(candidates.growth_slot!=previous)bulk_owner=bulk?slot:-1;
+        candidates.consider(slot,demand,workspace_execution_ready(demand),bulk);
     };
     for(int slot=0;slot<slots_.slot_count();++slot)
         if(slots_.slot(slot).decoding())consider(slot,decode_workspace_demand({slot}),false);
@@ -1016,7 +1013,7 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
         consider(pending.slot,demand,true);
     }
     if(candidates.service_growth(peers_ready,workspace_growth_service_due_))
-        prepare_step_workspace(candidates.growth,bulk_owner==candidates.growth_slot,candidates.growth_slot);
+        prepare_step_workspace(candidates.growth,candidates.growth_bulk,candidates.growth_slot);
 }
 
 void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {

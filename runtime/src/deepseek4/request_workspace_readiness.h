@@ -8,13 +8,20 @@ namespace luce::common {
 struct Ds41BulkWorkspaceSelection {
     int ready_slot = -1;
     int growth_slot = -1;
+    bool growth_bulk = false;
     Ds41WorkspaceDemand growth;
-    void consider(int slot, const Ds41WorkspaceDemand &demand, bool ready) {
+    void consider(int slot, const Ds41WorkspaceDemand &demand, bool ready, bool bulk = false) {
         if (ready) {
             if (ready_slot < 0) ready_slot = slot;
         } else if (growth_slot < 0 || demand.history < growth.history) {
             growth_slot = slot;
             growth = demand;
+            growth_bulk = bulk;
+        } else if (slot == growth_slot) {
+            // Gathered discovery may precede the same producer's bulk
+            // quantum. Its row-recovery intent belongs to the selected
+            // producer, even when the selected history does not change.
+            growth_bulk = growth_bulk || bulk;
         }
     }
     bool service_growth(bool peers_ready, bool due) const {
