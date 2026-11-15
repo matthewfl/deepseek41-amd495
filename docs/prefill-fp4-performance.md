@@ -196,3 +196,29 @@ The source correction makes recency a ranking preference instead of an eligibili
 The production selector now uses a small pure candidate/ranking policy with regression cases for a frozen all-recent roster, partial pairs with an owned hot sibling, non-baseline exclusion, stable ties, and unsigned recency boundaries. The server build passes; three focused CPU tests pass in 0.11 seconds. Deployment and live fixed-policy idle progression remain pending so the existing warmed process is preserved. After the diagnostic request, its observer was relaunched with the previous observations archived under `pre-recency-probe-*`. No completion claim follows from resident counts.
 
 The isolated small-selector comparison also completed: all 263 common generated device function bodies retain identical normalized instruction sequences, with exactly one added small-selector kernel and no missing functions. Its static body has 2204 instructions versus canonical 2707, with the same 16 WMMA instructions. This is compile evidence only, not dynamically executed instruction counts or runtime speed.
+
+
+## First clean prefill interval above 50% native FP4
+
+On the unchanged e18446e4 server, background preparation reached 1100 native versions and triggered a fresh 16K coding prefill. The exact committed selection interval contains 2336647 expert selections, including 1249422 native selections. After subtracting the maximum 480 native selections attributable to the two output tokens, its conservative prefill FP4 share is **53.4502%**. Clean prefill throughput is **313.7009 TPS**, so the precision gate passes at 16K and the throughput gate fails. Both scheduler quanta used 2048 rows. This establishes no 64K/128K result and does not complete the goal. Artifact: `partial-bank-warm-16k/`.
+
+The separate diagnostic request measured 315.75 TPS and at least 54.12% FP4; its instrumented throughput is not the clean headline. The attach window spans 10.030 seconds with 9.749 seconds of GPU kernel union (occupied wall, not a hardware-utilization or critical-path proof). It samples the early quantum of a 16K prompt, not 128K attention.
+
+| Expert projection group in diagnostic window | Kernel time (s) |
+|---|---:|
+| Small IQ2 gate/up | 1.362 |
+| Small Q2 down | 0.812 |
+| Large native FP4 gate/up | 0.671 |
+| Small IQ1 gate/up | 0.556 |
+| Large native FP4 down | 0.396 |
+| Large IQ2 gate/up | 0.396 |
+| Large Q2 down | 0.324 |
+| Small IQ1 down | 0.289 |
+| Small native FP4 gate/up | 0.273 |
+| All recognized expert projection kernels | 5.381 |
+
+The table's final row includes additional projection kernels; it is not additive with its rows above. Total attention kernel time is 0.993 seconds. Source-name classification retains 2.782 seconds as unknown, including library GEMMs. Artifacts: `partial-bank-warm-profiled-16k-trace/`, `warm-profile-analysis.json`.
+
+The 54 hardware samples in the clean client interval have median GPU clock 1572 MHz, package power 53.9895 W and GPU-busy indicator 98%; swap remains zero. Mean process CPU consumption is 3.74 cores. These cover tokenization and the journal tail as well as inference and do not establish per-kernel counters. Balanced chassis/power settings were not changed. Artifact: `warm-hardware-summary.json`.
+
+Exceeding 500 TPS from this result requires more than a 37.3% reduction in request prefill time. Higher native coverage alone did not deliver that improvement. The next discriminating experiments are the prepared independent-payload small-kernel comparison and a larger-row FFN screen using representative routed-column distributions. More rows can amortize weight decoding across the long tail of compact experts, but the additional workspace must be funded without losing the required FP4 share. The new forecast/recency policies are built and CPU-tested but still undeployed; live integration and long-context qualification remain necessary.
