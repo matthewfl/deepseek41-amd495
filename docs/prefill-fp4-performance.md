@@ -331,3 +331,14 @@ the 128K requirement of 705101824. Warm execution floors are respectively
 `8192-startup-tiers-full-history.jsonl` and its status/stderr. Full server and
 probe build successfully. This correction is built but not yet deployed in
 PID1772004; cold diagnostics still refer to the preceding `6b31eee3` binary.
+
+
+The preceding cold matrix completed on `6b31eee3`: 8K **274.45 TPS / >=8.65%
+FP4**, 16K **265.73 TPS / >=10.05% FP4**. All observed quanta stayed at1280
+rows. Async8192-row proofs succeeded for those short histories, but no funded
+row publication occurred. These are baseline fallback diagnostics, not evidence
+of a larger-row speedup. After the matrix reached terminal state, the corrected
+history-envelope binary was deployed and the service restarted as PID1773234.
+A new bounded8K/16K controller is waiting for readiness. The global configuration
+and power mode remain unchanged; temporary qualification config remains8192.
+The original joint goal is unmet and no completion notification was sent.
