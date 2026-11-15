@@ -27,6 +27,14 @@ monitor epoch validation excludes that transient double-charge window. There is
 no credit from queued work, descriptor publication or graph-held old payloads.
 Only later does the existing funded-row owner transition publish larger geometry.
 
+The scheduler reselects request/generation ownership both before and after
+control arbitration. Required history growth clears the optional promise while
+it owns the transition; if that transition completes at the boundary, the
+still-owned forecast is refreshed before the next ready quantum executes. No
+pending-request pointer is carried across the control call. Completion or slot
+reuse clears the promise. The actual scheduler/backend regression fails with
+pre-control-only ordering and passes with this refresh under GDB.
+
 Required history growth, vision and draft transitions take priority over the
 forecast. An unfunded forecast never changes readiness or starts a resource wait.
 A bank expansion that has already committed follows the existing funded-bank

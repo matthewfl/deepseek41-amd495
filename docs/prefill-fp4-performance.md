@@ -2,6 +2,59 @@
 
 Goal: exceed 500 uncached prefill tokens/s while more than 50% of routed expert selections use native FP4, on sequences through 128K context. Measure the two properties over the same prefill interval; a historical whole-session precision share is insufficient.
 
+## Current status
+
+The joint goal is **not met**. The latest clean warm measurement satisfying
+precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
+measurement. Power mode and activation precision are unchanged.
+
+The server is deliberately **stopped** after full-history8192 scratch admission
+failed physical fit by797,204,480 bytes. Its automatic restart was stopped;
+no user/root action is required. Metadata completeness alone did not prove fit.
+The next deployment needs the scheduler forecast fix below and a smaller,
+explicitly text-phase workspace proof, preserving full image readmission.
+
+Controlled FFN replay shows **1.82x rows/s** at8192vs2048, with fixed weights and
+common input/route prefixes and zero BF16 batch-reference NMSE. This is not a
+network TPS result. The small IQ2 selector gives only about3% full-FFN gain and
+is not the main direction or a deployed production change.
+
+An actual scheduler/backend regression now demonstrates and fixes a funding
+ordering bug: mandatory next-quantum history growth clears the optional full
+prompt forecast. Refreshing request/generation ownership after arbitration
+restores the still-owned promise before ready inference resumes. The negative
+control fails at the forecast-reservation assertion; the corrected fixture
+passes underGDB. This changes no executable geometry or physical funding rule.
+Artifacts: `forecast-ordering-{red,green}-gdb.log` and
+`forecast-ordering-regression-receipts.json`; commit`07a82a22`.
+
+A metadata diagnostic finds a large vision/text workspace difference:
+
+|128K history,8192 rows, no draft capture|Native owner bound (GB)|Host bound (GB)|Attention bound (GB)|Attention allocator arena (GB)|
+|---|---:|---:|---:|---:|
+|Vision descriptor/topology enabled|36.086|5.214|32.323|15.582|
+|Vision descriptor/topology disabled|19.159|0.445|15.396|10.746|
+
+These are metadata bounds, not measured resident high-water marks or timings.
+This diagnostic also changes VL descriptor binding, so the smaller row is not
+yet a valid receipt for text inference with vision weights retained. The planned
+phase split keeps those weights bound and changes only the allowed graph family;
+image requests must obtain the larger proof before execution. Draft capture is
+absent in these diagnostics, so do not substitute their totals for full target/
+draft serving admission. Artifacts:`prefill-owners-128k-*-images*.json` and
+`prefill-owner-comparison-status.json`.
+
+Source explains the gap: image masks disable maskless/direct-selection branches
+and introduce full F32 masks and host staging. Separately, sum-of-all-temporary
+bounds exceed allocator live arenas. Those bounds will **not** simply be
+replaced with the smaller arena number: the current measured allocator and
+runtime chunk policies differ, and a greedy allocator peak is not proven
+monotone across unsampled shapes. Keeping the conservative lifetime contract
+while separating actual text/image demand is the next scoped change.
+
+The sections below retain the experimental record; statements about earlier
+running PIDs or pending tests are historical, not the current service state.
+
 ## Initial evidence — 15 November 2026
 
 The preceding Pi-10 qualification reached 56.44% FP4 over prefill/decode/verification combined, but completed-response prefill averaged only 26.9 tokens/s by prefill duration. This is not proof of prefill-only FP4 coverage or the new throughput goal.
