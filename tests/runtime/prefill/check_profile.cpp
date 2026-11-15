@@ -22,6 +22,17 @@ int main(){
  assert(propagated);
  // Optional-memory credit cannot leave a preferred profile retrying forever.
  // New bulk passes still reconsider the preferred rows after this transition.
+ // Wide preferences must retain the other proved GEMM batch classes.
+ assert(ds41_workspace_retry_rows(8192,1999)==0);
+ assert(ds41_workspace_retry_rows(8192,2000)==4096);
+ assert(ds41_workspace_retry_rows(4096,2000)==3072);
+ assert(ds41_workspace_retry_rows(3072,2000)==2048);
+ assert(ds41_workspace_retry_rows(2048,2000)==512);
+ assert((ds41_workspace_row_candidates(8192)==std::vector<int>{8192,4096,3072,2048,512,256,128}));
+ assert((ds41_workspace_row_candidates(4096)==std::vector<int>{4096,3072,2048,512,256,128}));
+ assert((ds41_workspace_row_candidates(1280)==std::vector<int>{1280,512,256,128}));
+ assert((ds41_workspace_row_candidates(128)==std::vector<int>{128}));
+
  assert(ds41_workspace_retry_rows(1280,1999)==0);
  assert(ds41_workspace_retry_rows(1280,2000)==512);
  assert(ds41_workspace_retry_rows(512,2000)==256);

@@ -109,11 +109,22 @@ inline uint32_t ds41_workspace_retry_history(uint32_t required, uint32_t history
         (uint64_t(required) + 8191) / 8192 * 8192));
     return tight < history ? tight : 0;
 }
+// Proof discovery and funding retries use the same producer-supported row
+// classes. A wide preference must not hide affordable matrix batches by
+// jumping directly to the small memory-pressure fallback.
+inline std::vector<int> ds41_workspace_row_candidates(int maximum) {
+    if(maximum<128)throw std::invalid_argument("invalid workspace row ceiling");
+    std::vector<int> rows{maximum};
+    for(int row : {4096,3072,2048,512,256,128})
+        if(row<maximum)rows.push_back(row);
+    return rows;
+}
 // Optional bytes can remain held by a retired graph or asynchronous owner.
 // A preferred profile must not wait indefinitely on that optimistic credit.
 inline int ds41_workspace_retry_rows(int rows, uint64_t elapsed_ms) {
     if (elapsed_ms < 2000 || rows <= 128) return 0;
-    return rows > 512 ? 512 : rows > 256 ? 256 : 128;
+    const auto candidates=ds41_workspace_row_candidates(rows);
+    return candidates.size()>1 ? candidates[1] : 0;
 }
 // Yielded workspace rows are a temporary memory policy, not a permanent
 // throughput ceiling. Only new bulk-prefill admission may reclaim them;
