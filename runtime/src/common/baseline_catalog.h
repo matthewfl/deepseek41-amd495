@@ -89,6 +89,11 @@ private:
           return entry.replacement && entry.owner;
         });
   }
+  template<class T> static auto mark_covered_original(T &group, int)
+      -> decltype(group.retire_covered_original(), void()) {
+    group.retire_covered_original();
+  }
+  template<class T> static void mark_covered_original(T &, long) {}
   // Polling is bounded; leases may disappear without a catalog callback.
   // Retain the final catalog reference until the worker can release it, so
   // dropping an invocation proof never tears down physical payloads inline.
@@ -103,6 +108,10 @@ private:
           original = std::move(entry.owner);
       }
       if (!original) continue;
+      // Coverage is monotone: every future demand uses the replacement token,
+      // and use_count==1 above proves all original GPU readers have drained.
+      // Reusable pressure evictions deliberately retain their VA contract.
+      mark_covered_original(*original, 0);
       const size_t bytes = original->charged_bytes();
       auto health = original->health_probe();
       original.reset(); // Physical retirement belongs to this worker only.

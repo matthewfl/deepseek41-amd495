@@ -107,6 +107,9 @@ int main(){
         old_invocation.reset();
         await([&]{tick();return original_weak.expired()&&catalog->poll_status().resident_bytes==0;});
         assert(original_budget->stats()[0]==0&&canonical_reloads==0&&!catalog->has_missing_groups());
+        bool original_reload_denied=false;
+        try{(void)original_load(0,0);}catch(const std::runtime_error &){original_reload_denied=true;}
+        assert(original_reload_denied && original_budget->stats()[0]==0 && arena->healthy());
         await([&]{tick();return registry->candidate_budget().physical_bytes()==0;});
         const auto low_stats=registry->stats();
         assert(low_stats.resident_owned_bytes==2*iq1_bytes&&low_stats.native_resident_bytes==0);

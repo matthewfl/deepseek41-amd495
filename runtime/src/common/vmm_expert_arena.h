@@ -32,24 +32,36 @@ class VmmExpertArena {
     std::pmr::vector<std::array<void *, 3>> reservations;
     std::atomic<bool> healthy{true};
     std::mutex mutex;
-    std::pmr::vector<bool> live;
+    std::pmr::vector<bool> live, permanently_retired;
     std::pmr::vector<uint64_t> generations;
     explicit State(std::pmr::memory_resource *r)
-        : reservations(r), live(r), generations(r) {}
-    bool recycle(size_t group, size_t slot) noexcept {
+        : reservations(r), live(r), permanently_retired(r), generations(r) {}
+    static bool log_retirement_failure() noexcept {
+      static std::atomic<unsigned> count{0};
+      auto value=count.load(std::memory_order_relaxed);
+      while(value<8)
+        if(count.compare_exchange_weak(value,value+1,std::memory_order_relaxed))return true;
+      return false;
+    }
+    bool release_reservation(size_t group, size_t slot, bool reusable) noexcept {
       void *old = reservations[group][slot];
       const size_t n = per_expert[slot] * group_experts;
-      if (hipMemAddressFree(old, n) != hipSuccess) {
+      const auto freed = hipMemAddressFree(old, n);
+      if (freed != hipSuccess) {
         healthy = false;
+        if(log_retirement_failure())std::fprintf(stderr, "VMM retirement address-free failure group=%zu projection=%zu bytes=%zu address=%p reusable=%d error=%s\n",
+                     group, slot, n, old, int(reusable), hipGetErrorString(freed));
         return false;
       }
       reservations[group][slot] = nullptr;
+      if (!reusable) return true;
       void *fresh = nullptr;
-      if (hipMemAddressReserve(&fresh, n, 0, old, 0) != hipSuccess ||
-          fresh != old) {
-        if (fresh)
-          (void)hipMemAddressFree(fresh, n);
+      const auto reserved = hipMemAddressReserve(&fresh, n, 0, old, 0);
+      if (reserved != hipSuccess || fresh != old) {
+        const auto cleanup = fresh ? hipMemAddressFree(fresh, n) : hipSuccess;
         healthy = false;
+        if(log_retirement_failure())std::fprintf(stderr, "VMM retirement address-reserve failure group=%zu projection=%zu bytes=%zu wanted=%p actual=%p error=%s cleanup=%s\n",
+                     group, slot, n, old, fresh, hipGetErrorString(reserved), hipGetErrorString(cleanup));
         return false;
       }
       reservations[group][slot] = fresh;
@@ -105,7 +117,7 @@ public:
     friend class VmmExpertArena;
     std::shared_ptr<State> state_;
     std::shared_ptr<PinnedExpertBudget::State> budget_;
-    bool marked_live_ = false, ready_ = false;
+    bool marked_live_ = false, ready_ = false, covered_nonreloadable_ = false;
     uint64_t generation_ = 0;
     std::array<hipMemGenericAllocationHandle_t, 3> handles_{};
     std::array<void *, 3> pointers_{};
@@ -141,7 +153,7 @@ public:
       }
       if (state_->segmented)
         for (size_t i = 0; i < mapped_; i++)
-          released = state_->recycle(index_, i) && released;
+          released = state_->release_reservation(index_, i, !covered_nonreloadable_) && released;
       (void)hipSetDevice(old);
       if (marked_live_) {
         std::lock_guard<std::mutex> lock(state_->mutex);
@@ -151,6 +163,13 @@ public:
         std::lock_guard<std::mutex> lock(budget_->mutex);
         budget_->used -= charged_;
       }
+    }
+    // Catalog worker only, after immutable complete replacement coverage and
+    // the last original invocation owner have drained. Never reload this VA.
+    void retire_covered_original() {
+      std::lock_guard<std::mutex> lock(state_->mutex);
+      state_->permanently_retired[index_] = true;
+      covered_nonreloadable_ = true;
     }
     Group(const Group &) = delete;
     Group &operator=(const Group &) = delete;
@@ -199,6 +218,7 @@ public:
       throw std::runtime_error("invalid VMM allocation granularity");
     s.groups = experts / group_experts;
     s.live.resize(s.groups, false);
+    s.permanently_retired.resize(s.groups, false);
     s.generations.resize(s.groups, 0);
     for (size_t i = 0; i < 3; i++) {
       if (!bytes[i] || multiply(bytes[i], group_experts) % s.granularity)
@@ -329,6 +349,8 @@ public:
     g->charged_ = group_bytes();
     {
       std::lock_guard<std::mutex> lock(state_->mutex);
+      if (state_->permanently_retired[index])
+        throw std::runtime_error("VMM original group permanently replaced; reload forbidden");
       if (state_->live[index])
         throw std::runtime_error("VMM group already leased");
       state_->live[index] = true;
