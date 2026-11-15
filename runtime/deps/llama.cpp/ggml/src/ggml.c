@@ -10175,11 +10175,11 @@ static struct ggml_tensor * ggml_ds41_bulk_ffn_impl(
     result->src[6] = shared_out;
     struct { int32_t intermediate; float clamp; } params = { intermediate, clamp };
     ggml_set_op_params(result, &params, sizeof(params));
+    // FULL active tables may own IQ1, compact IQ2, or native FP4 versions.
+    ggml_set_op_params_i32(result,GGML_DS41_BULK_EXPERT_POLICY_PARAM,GGML_DS41_BULK_ALLOW_IQ1);
     if(experts) {
         ggml_set_op_params_i32(result,GGML_DS41_BULK_PROFILE_EXPERTS_PARAM,experts);
         ggml_set_op_params_i32(result,GGML_DS41_BULK_PROFILE_PARAM,profile);
-        ggml_set_op_params_i32(result,GGML_DS41_BULK_EXPERT_POLICY_PARAM,
-            profile==0?0:profile==1?(GGML_DS41_BULK_ALLOW_IQ1|GGML_DS41_BULK_COMPACT_ONLY):GGML_DS41_BULK_COMPACT_ONLY);
     }
     return result;
 }

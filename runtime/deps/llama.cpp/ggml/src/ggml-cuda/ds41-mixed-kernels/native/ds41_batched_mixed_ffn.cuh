@@ -33,9 +33,15 @@ inline hipError_t launch_batched_impl(const uint64_t * pointers,const uint8_t * 
  compact_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
  static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,routes,experts,limit);
  error=hipGetLastError();if(error!=hipSuccess)return error;
+ iq1_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,routes,experts,limit);
+ error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,static_cast<block_q8_1*>(w.q8_hidden),inter,routes,inter);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::route_q2_k_four_rows<16><<<dim3((dim+15)/16,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_hidden),output,inter,dim,routes,routes,experts,output_stride,routing);
+ error=hipGetLastError();if(error!=hipSuccess)return error;
+ ds41_iq1::route_gemv<1><<<dim3((dim+3)/4,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
  static_cast<const block_q8_1*>(w.q8_hidden),output,inter,dim,routes,routes,experts,output_stride,routing);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  prepare_native<<<dim3((dim+127)/128,routes),128,0,stream>>>(pointers,formats,ids,w.routed,input,w.native_activation,dim,experts,routes);

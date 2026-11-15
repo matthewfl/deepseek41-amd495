@@ -114,10 +114,12 @@ inline hipError_t launch(const uint64_t *p,const uint8_t *formats,const int *ids
  ds41_mixed::initialize_output<<<(routes*dim+255)/256,256,0,stream>>>(output,formats,ids,dim,routes,experts,dim);
  ds41_iq1::quantize_rows<<<dim3((dim+127)/128,routes),128,0,stream>>>(input,(block_q8_1*)w.q8_input,dim,routes,dim);
  fallback_gu<<<dim3((inter+3)/4,routes),128,0,stream>>>(p,formats,fallback,ids,(block_q8_1*)w.q8_input,w.hidden,dim,inter,routes,experts,limit);
+ ds41_mixed::iq1_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(p,formats,fallback,(block_q8_1*)w.q8_input,w.hidden,dim,inter,routes,routes,experts,limit);
  gu<2><<<dim3((inter+3)/4,routes/2),128,0,stream>>>(p,triples,(block_q8_1*)w.q8_input,w.hidden,dim,inter,experts,limit);
  gu<3><<<dim3((inter+3)/4,routes/2),128,0,stream>>>(p,triples,(block_q8_1*)w.q8_input,w.hidden,dim,inter,experts,limit);
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,(block_q8_1*)w.q8_hidden,inter,routes,inter);
  ds41_iq1::route_q2_k_four_rows<16><<<dim3((dim+15)/16,routes),128,0,stream>>>(p+2*experts,formats,fallback,(block_q8_1*)w.q8_hidden,output,inter,dim,routes,routes,experts,dim,routing);
+ ds41_iq1::route_gemv<1><<<dim3((dim+3)/4,routes),128,0,stream>>>(p+2*experts,formats,fallback,(block_q8_1*)w.q8_hidden,output,inter,dim,routes,routes,experts,dim,routing);
  down<2><<<dim3((dim+15)/16,routes/2),128,0,stream>>>(p,triples,(block_q8_1*)w.q8_hidden,output,routing,inter,dim,experts);
  down<3><<<dim3((dim+15)/16,routes/2),128,0,stream>>>(p,triples,(block_q8_1*)w.q8_hidden,output,routing,inter,dim,experts);
  ds41_mixed::prepare_native<<<dim3((dim+127)/128,routes),128,0,stream>>>(p,formats,ids,w.routed,input,w.native_activation,dim,experts,routes);

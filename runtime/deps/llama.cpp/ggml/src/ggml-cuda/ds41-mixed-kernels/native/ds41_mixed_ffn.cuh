@@ -1,6 +1,6 @@
 #pragma once
 // Full one-token mixed expert FFN boundary, not a projection adapter.
-// Composite version16 = IQ2_XXS gate/up +Q2_K down;4 = official nativeFP4.
+// Format1 = IQ1_S throughout;16 = IQ2_XXS gate/up +Q2_K down;4 = nativeFP4.
 // All six source addresses and one format byte form ONE immutable version.
 #include "ds41_iq1_projection.cuh"
 #include "ds41_native_fp4_ffn.cuh"
@@ -81,6 +81,26 @@ static __global__ void compact_gate_up(const uint64_t * pointers,
  a=warp_reduce_sum<32>(a);b=warp_reduce_sum<32>(b);
  if(lane==0)hidden[slot*inter+row]=ggml_cuda_op_swiglu_ds4_single(a,b,limit);
 }
+static __global__ void iq1_gate_up(const uint64_t *pointers, const uint8_t *formats,
+        const int32_t *ids, const block_q8_1 *input, float *hidden,
+        int dim, int inter, int routes, int input_rows, int experts, float limit) {
+    const int row=blockIdx.x*4+threadIdx.x/32, slot=blockIdx.y, lane=threadIdx.x%32;
+    if (row>=inter || slot>=routes) return;
+    const int expert=ids[slot];
+    if (expert<0 || expert>=experts || formats[expert]!=1) return;
+    const size_t offset=size_t(row)*(dim/256)*sizeof(block_iq1_s);
+    const auto *gate=reinterpret_cast<const uint8_t *>(pointers[expert])+offset;
+    const auto *up=reinterpret_cast<const uint8_t *>(pointers[experts+expert])+offset;
+    const auto *vector=input+(slot%input_rows)*(dim/32);
+    float a=0.f,b=0.f;
+    for (int segment=lane;segment<dim/32;segment+=32) {
+        const int block=segment/8, iqs=segment%8;
+        a+=vec_dot_iq1_s_q8_1(gate,vector+block*8,block,iqs);
+        b+=vec_dot_iq1_s_q8_1(up,vector+block*8,block,iqs);
+    }
+    a=warp_reduce_sum<32>(a); b=warp_reduce_sum<32>(b);
+    if (!lane) hidden[slot*inter+row]=ggml_cuda_op_swiglu_ds4_single(a,b,limit);
+}
 static __global__ void initialize_output(float * output,const uint8_t * formats,
  const int32_t * ids,int dim,int routes,int experts,int64_t stride) {
  int index=blockIdx.x*blockDim.x+threadIdx.x;
@@ -88,7 +108,7 @@ static __global__ void initialize_output(float * output,const uint8_t * formats,
  int slot=index/dim,expert=ids[slot];
  // Invalid/uncovered versions become visible NaNs rather than silently omitted
  // experts. Valid cold and hot slots are overwritten by their selected kernel.
- bool valid=expert>=0&&expert<experts&&(formats[expert]==4||formats[expert]==16);
+ bool valid=expert>=0&&expert<experts&&(formats[expert]==1||formats[expert]==4||formats[expert]==16);
  output[slot*stride+index%dim]=valid?0.f:__uint_as_float(0x7fc00000u);
 }
 inline hipError_t launch(const uint64_t * pointers,const uint8_t * formats,
@@ -108,9 +128,15 @@ inline hipError_t launch(const uint64_t * pointers,const uint8_t * formats,
  compact_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
  static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,1,experts,limit);
  error=hipGetLastError();if(error!=hipSuccess)return error;
+ iq1_gate_up<<<dim3((inter+3)/4,routes),128,0,stream>>>(pointers,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_input),w.hidden,dim,inter,routes,1,experts,limit);
+ error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::quantize_rows<<<dim3((inter+127)/128,routes),128,0,stream>>>(w.hidden,static_cast<block_q8_1*>(w.q8_hidden),inter,routes,inter);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  ds41_iq1::route_q2_k_four_rows<16><<<dim3((dim+15)/16,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
+ static_cast<const block_q8_1*>(w.q8_hidden),output,inter,dim,routes,routes,experts,output_stride,routing);
+ error=hipGetLastError();if(error!=hipSuccess)return error;
+ ds41_iq1::route_gemv<1><<<dim3((dim+3)/4,routes),128,0,stream>>>(pointers+2*experts,formats,ids,
  static_cast<const block_q8_1*>(w.q8_hidden),output,inter,dim,routes,routes,experts,output_stride,routing);
  error=hipGetLastError();if(error!=hipSuccess)return error;
  return ds41_fp4::launch(pointers,formats,ids,input,routing,output,w.routed,

@@ -135,9 +135,18 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(shared,shared_values.data(),0,shared_values.size()*4);
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
-    for(int scenario=0;scenario<3;++scenario) {
+    const auto profile_format=[](int profile,int expert) {
+        // FULL active residency mixes all three formats. Requested low tiers
+        // may still alias native FP4 while their specific payload is pending.
+        return profile==0 ? (expert%3==0?1:expert%3==1?16:4) :
+            profile==1&&expert%2==0 ? 1 : expert%4==3 ? 4 : 16;
+    };
+    const auto payload_for=[&](int format)->const std::vector<uint64_t>& {
+        return format==1?iq1:format==4?native:compact;
+    };
+    for(int scenario=0;scenario<(!bank_test&&iq1_test?4:3);++scenario) {
       std::vector<float> first_compact_result;
-      const auto expert_policies=segment_test?std::vector<int>{scenario==0?1:scenario==1?3:0}:bank_test?std::vector<int>{scenario==0?0:scenario==1?3:2}:!iq1_test?std::vector<int>{0}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
+      const auto expert_policies=bank_test?std::vector<int>{GGML_DS41_BULK_ALLOW_IQ1}:!iq1_test?std::vector<int>{0}:scenario==3?std::vector<int>{1}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
       bulk->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]=expert_policy;
       if(segment_test) {
@@ -155,26 +164,22 @@ int main(int argc,char **argv) {
         bulk->op_params[GGML_DS41_BULK_TILE_POLICY_PARAM] = policy;
         std::vector<uint8_t> formats(e);
         for(int expert=0;expert<e;++expert) {
-            // Independent CPU oracle: full uses native; fast1 uses IQ1 for
-            // ready even experts and IQ2 fallback otherwise; fast2 uses IQ2.
+            // Independent CPU oracle chooses actual ready residency for each bank.
             if(bank_test) {
-                const bool low=scenario==1&&expert%2==0;
-                formats[expert]=scenario==0?4:low?1:16;
-                for(int slot=0;slot<6;++slot)table[slot*e+expert]=
-                    (scenario==0?native:low?iq1:compact)[slot*e+expert];
+                formats[expert]=profile_format(scenario,expert);
+                for(int slot=0;slot<6;++slot)table[slot*e+expert]=payload_for(formats[expert])[slot*e+expert];
             } else {
                 bool fp4=scenario==0||(scenario==2&&expert%2==0);
-                formats[expert]=fp4?(iq1_test?1:4):16;
-                for(int slot=0;slot<6;++slot)table[slot*e+expert]=(fp4?(iq1_test?iq1:native):compact)[slot*e+expert];
+                formats[expert]=scenario==3?(expert%3==0?1:expert%3==1?16:4):fp4?(iq1_test?1:4):16;
+                for(int slot=0;slot<6;++slot)table[slot*e+expert]=
+                    (formats[expert]==1?iq1:formats[expert]==4?native:compact)[slot*e+expert];
             }
         }
         if(bank_test) {
             std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
             for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
-                const bool low=bank==1&&expert%2==0;
-                codecs[bank*e+expert]=bank==0?4:low?1:16;
-                for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=
-                    (bank==0?native:low?iq1:compact)[slot*e+expert];
+                codecs[bank*e+expert]=profile_format(bank,expert);
+                for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=payload_for(codecs[bank*e+expert])[slot*e+expert];
             }
             ggml_backend_tensor_set(ptr,banks.data(),0,banks.size()*8);
             ggml_backend_tensor_set(format,codecs.data(),0,codecs.size());
@@ -213,10 +218,8 @@ int main(int argc,char **argv) {
                     // every reference bank. A wrong GPU bank cannot self-validate.
                     std::vector<uint64_t> banks(18*e);std::vector<uint8_t> codecs(3*e);
                     for(int bank=0;bank<3;++bank)for(int expert=0;expert<e;++expert) {
-                        const bool low=profile==1&&expert%2==0;
-                        codecs[bank*e+expert]=profile==0?4:low?1:16;
-                        for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=
-                            (profile==0?native:low?iq1:compact)[slot*e+expert];
+                        codecs[bank*e+expert]=profile_format(profile,expert);
+                        for(int slot=0;slot<6;++slot)banks[slot*3*e+bank*e+expert]=payload_for(codecs[bank*e+expert])[slot*e+expert];
                     }
                     ggml_backend_tensor_set(reference_banks,banks.data(),0,banks.size()*8);
                     ggml_backend_tensor_set(reference_formats,codecs.data(),0,codecs.size());

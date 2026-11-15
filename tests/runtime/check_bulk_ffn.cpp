@@ -30,7 +30,7 @@ int main() {
     auto *shared = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 256, 64);
     auto *output = ggml_ds41_bulk_ffn(ctx, input, ids, routing, pointers, formats, shared, 256, 10.f);
     assert(output->op == GGML_OP_DS41_BULK_FFN && ggml_are_same_shape(input, output));
-    assert(output->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==0);
+    assert(output->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==GGML_DS41_BULK_ALLOW_IQ1);
     static_assert((GGML_DS41_BULK_ALLOW_IQ1|GGML_DS41_BULK_COMPACT_ONLY)==3);
     assert(output->src[3] == pointers && output->src[4] == formats);
     const auto layout = ggml_ds41_bulk_layout(256, 256, 6, 64, 8);
@@ -47,7 +47,7 @@ int main() {
         assert(ggml_nbytes(op->src[5])==profiled.bytes && op->src[1]==ids);
         assert(op->op_params[GGML_DS41_BULK_PROFILE_EXPERTS_PARAM]==8);
         assert(op->op_params[GGML_DS41_BULK_PROFILE_PARAM]==profile);
-        assert(op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==(profile==0?0:profile==1?3:2));
+        assert(op->op_params[GGML_DS41_BULK_EXPERT_POLICY_PARAM]==GGML_DS41_BULK_ALLOW_IQ1);
     }
     assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,0).bytes);
     assert(!ggml_ds41_bulk_profile_layout(256,256,6,64,2147483647).bytes);
@@ -62,7 +62,7 @@ int main() {
     assert(copied.count==4&&copied.profile==-1);
     for(int i=0;i<4;++i)assert(copied.ends[i]==plan.ends[i]&&copied.profiles[i]==plan.profiles[i]);
     plan.profiles[0]=1;
-    assert(ggml_ds41_bulk_plan_policy(plan,64)==3);
+    assert(ggml_ds41_bulk_plan_policy(plan,64)==GGML_DS41_BULK_ALLOW_IQ1);
     assert(ggml_ds41_bulk_read_plan(mixed->op_params).profiles[0]==0);
     auto bad=plan;bad.count=5;assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);
     bad=plan;bad.ends[1]=bad.ends[0];assert(ggml_ds41_bulk_plan_policy(bad,64)==-1);

@@ -80,16 +80,18 @@ static inline int ggml_ds41_bulk_plan_policy(struct ggml_ds41_bulk_profile_plan 
     if(p.count<0 || p.count>4 || tokens<1)return -1;
     if(!p.count) {
         if(p.profile<0 || p.profile>2)return -1;
-        return p.profile==0?0:p.profile==1?3:2;
+        return GGML_DS41_BULK_ALLOW_IQ1;
     }
     if(p.profile!=-1)return -1;
-    int previous=0,full=0,iq1=0;
+    int previous=0;
     for(int i=0;i<p.count;++i) {
         if(p.ends[i]<=previous || p.ends[i]>tokens || p.profiles[i]<0 || p.profiles[i]>2)return -1;
-        previous=p.ends[i];full|=p.profiles[i]==0;iq1|=p.profiles[i]==1;
+        previous=p.ends[i];
     }
     if(previous!=tokens)return -1;
-    return (iq1?GGML_DS41_BULK_ALLOW_IQ1:0)|(full?0:GGML_DS41_BULK_COMPACT_ONLY);
+    // A ready profile bank can temporarily alias any active resident format.
+    // Explicit COMPACT_ONLY requests remain a separate operator policy.
+    return GGML_DS41_BULK_ALLOW_IQ1;
 }
 static inline struct ggml_ds41_bulk_profile_plan ggml_ds41_bulk_read_plan(const int32_t *params) {
     struct ggml_ds41_bulk_profile_plan p={0};

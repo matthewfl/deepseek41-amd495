@@ -1,5 +1,6 @@
 // Small random-weight qualification; no model loading or source I/O.
 #include "ggml-cuda/ds41-mixed-kernels/native/ds41_profiled_ffn.cuh"
+#include "ggml-cuda/ds41-mixed-kernels/native/ds41_grouped_ffn.cuh"
 #include "ggml-quants.h"
 #include "ggml.h"
 #include "ggml-cuda.h"
@@ -16,7 +17,7 @@ static void run(int tokens,bool shared,int first_profile=0) {
  constexpr int D=512,H=256,E=4,B=3*E,R=6;
  const int routes=R*tokens,inputs=shared?1:routes;
  std::mt19937 rng(495+tokens);std::normal_distribution<float>random(0.f,.1f);
- std::vector<uint8_t>formats(B,16);formats[0]=4;formats[E]=formats[E+2]=1;
+ std::vector<uint8_t>formats(B,16);formats[0]=4;formats[2]=1;formats[2*E+3]=4;formats[E]=formats[E+2]=1;
  std::vector<uint64_t>pointers(6*B);std::vector<void*>owned;
  for(int e=0;e<B;++e)for(int p=0;p<(formats[e]==4?6:3);++p) {
   const int cols=p%3==2?H:D, rows=p%3==2?D:H;
@@ -32,8 +33,8 @@ static void run(int tokens,bool shared,int first_profile=0) {
   }
   auto *device=upload(packed);owned.push_back(device);pointers[p*B+e]=uint64_t(device);
  }
- // Full expert1 aliases its compact version; expert3 has the same format but
- // a distinct payload, so it must retain its own full-model descriptor ID.
+ // Full expert1 aliases its compact version. Full expert3 retains its own
+ // compact payload while fast1/fast2 fall back to a ready native version.
  for(int p=0;p<6;++p)pointers[p*B+1]=pointers[p*B+2*E+1];
  std::vector<ds41_sample_row>rows(tokens);for(int t=0;t<tokens;++t)rows[t]={99,uint64_t(65536+t),7,1,uint64_t((t+first_profile)%3)};
  std::vector<int32_t>ids(routes),expected_ids(routes);
@@ -63,6 +64,31 @@ static void run(int tokens,bool shared,int first_profile=0) {
  std::vector<float>a(size_t(routes)*D),b(a.size());CK(hipMemcpy(a.data(),out,a.size()*4,hipMemcpyDeviceToHost));CK(hipMemcpy(b.data(),ref,b.size()*4,hipMemcpyDeviceToHost));
  double error=0,energy=0;for(size_t i=0;i<a.size();++i){assert(std::isfinite(a[i])&&std::isfinite(b[i]));double d=double(a[i])-b[i];error+=d*d;energy+=double(b[i])*b[i];}
  double nmse=error/std::max(energy,1e-30);assert(nmse<1e-10);
+ // The ordinary FULL entrypoints consume the same published descriptors,
+ // including IQ1 active versions. Compare against the independent per-route
+ // compact/native references above, rather than comparing new kernels alone.
+ auto compare_full=[&] {
+  CK(hipMemcpy(a.data(),out,a.size()*4,hipMemcpyDeviceToHost));
+  double error=0,energy=0;
+  for(size_t i=0;i<a.size();++i){assert(std::isfinite(a[i]));double d=double(a[i])-b[i];error+=d*d;energy+=double(b[i])*b[i];}
+  assert(error/std::max(energy,1e-30)<1e-10);
+ };
+ if(shared) {
+  CK(ds41_mixed::launch(dp,df,expected,dx,dr,out,w,D,H,routes,B,D,10.f,0));
+  compare_full();
+ } else {
+  CK(ds41_mixed::launch_batched_wide(dp,df,expected,dx,dr,out,w,D,H,routes,B,D,10.f,0));
+  compare_full();
+  if(routes<=32) {
+   CK(ds41_mixed::launch_batched(dp,df,expected,dx,dr,out,w,D,H,routes,B,D,10.f,0));
+   compare_full();
+  }
+  auto *groups=alloc<ds41_grouped_ffn::Triple>(routes/2);
+  auto *fallback=alloc<int>(routes);
+  CK(ds41_grouped_ffn::launch(dp,df,expected,dx,dr,out,w,groups,fallback,D,H,routes,B,10.f,0));
+  compare_full();
+  CK(hipFree(groups));CK(hipFree(fallback));
+ }
  // Invalid profile and padded rows cannot select an expert or silently run full.
  rows[0].serving_profile=3;CK(hipMemcpy(controls,rows.data(),rows.size()*sizeof(ds41_sample_row),hipMemcpyHostToDevice));
  ds41_profiled::select_routes<<<1,128>>>(dp,df,di,controls,selected,E,R,tokens);CK(hipGetLastError());
@@ -124,7 +150,7 @@ static void run(int tokens,bool shared,int first_profile=0) {
  }
  std::vector<uint8_t>guard(256);CK(hipMemcpy(guard.data(),scratch+bytes,256,hipMemcpyDeviceToHost));for(auto v:guard)assert(v==0x5a);
  assert(ds41_profiled::launch(dp,df,di,controls,selected,dx,dr,out,w,D,H,E,2147483647,tokens,inputs,D,10.f,0)==hipErrorInvalidValue);
- printf("PASS profiled FFN tokens=%d shared=%d formats=FP4/IQ1/IQ2 fallback=1 pointer-sharing=1 invalid-controls=1 guarded=1 nmse=%.9g\n",tokens,shared,nmse);
+ printf("PASS profiled FFN tokens=%d shared=%d formats=FP4/IQ1/IQ2 fallback=1 native-fallback=1 pointer-sharing=1 invalid-controls=1 guarded=1 nmse=%.9g\n",tokens,shared,nmse);
  for(void*p:owned)CK(hipFree(p));
  for(void*p:{(void*)dp,(void*)df,(void*)di,(void*)controls,(void*)dx,(void*)dr,(void*)selected,(void*)out,(void*)ref,(void*)expected,(void*)scratch})CK(hipFree(p));
 }
