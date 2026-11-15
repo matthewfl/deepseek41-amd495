@@ -411,3 +411,11 @@ ds41_cpu_test(ds41-prefix-token-trie tests/runtime/check_prefix_token_trie.cpp)
 
 ds41_cpu_test(ds41-compiled-grammar-cache tests/runtime/check_compiled_grammar_cache.cpp)
 target_sources(ds41-compiled-grammar-cache PRIVATE runtime/src/common/gbnf.cpp)
+
+# This policy test has no codec/GPU dependency; keep iteration standalone.
+add_executable(ds41-expert-tier-plan tests/runtime/check_expert_tier_plan.cpp)
+target_compile_features(ds41-expert-tier-plan PRIVATE cxx_std_20)
+target_compile_options(ds41-expert-tier-plan PRIVATE -UNDEBUG)
+target_include_directories(ds41-expert-tier-plan PRIVATE runtime/src)
+add_test(NAME ds41-expert-tier-plan COMMAND ds41-expert-tier-plan)
+set_tests_properties(ds41-expert-tier-plan PROPERTIES LABELS cpu TIMEOUT 10)
