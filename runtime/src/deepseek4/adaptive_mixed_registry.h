@@ -382,6 +382,12 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     size_t cold_pair_bytes_=0;
     Key cold_pair_key_{-1,-1};
     std::shared_ptr<common::PinnedTransitionPool> cold_transition_pool_;
+    // Published by the execution owner under mutex_; workers never inspect
+    // optional_owner_transition_, which belongs exclusively to that owner.
+    Key owner_control_cold_key_{-1,-1};
+    uint64_t owner_control_cold_version_=UINT64_MAX;
+    bool owner_control_cold_allowed_locked(const Key &) const;
+    void select_owner_control_cold(const Key &);
     bool cold_pool_allowed_locked() const;
     FastStats fast_counters_;
     uint64_t fast_clock_=0;
@@ -391,8 +397,14 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             (reserve_only_replacement_.active() && compact_replacement_allowed_locked());
     }
     bool fast_work_due_locked() const {
-        if(!fast_work_allowed_locked() || fast_requests_.empty() || fast_ready_.size()>=2)return false;
-        const auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        if(!fast_work_allowed_locked() || fast_requests_.empty() ||
+           (!mtp_transition_.load() && fast_ready_.size()>=2))return false;
+        auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        if(mtp_transition_.load()) {
+            index=0;
+            while(index<fast_requests_.size() && !owner_control_cold_allowed_locked(fast_requests_[index]))++index;
+            if(index==fast_requests_.size())return false;
+        }
         const auto retry=fast_retry_until_.find(fast_requests_[index]);
         return retry==fast_retry_until_.end() || retry->second<=std::chrono::steady_clock::now();
     }

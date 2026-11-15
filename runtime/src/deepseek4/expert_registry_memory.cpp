@@ -413,9 +413,33 @@ void AdaptiveMixedRegistry::refresh_cold_transition_admission_locked(bool owner_
         budget_.set_limit(size_t(std::max<uint64_t>(hot_cap_.load(),cold_transition_limit_locked())));
 }
 
+bool AdaptiveMixedRegistry::owner_control_cold_allowed_locked(const Key &key) const {
+    if(!mtp_transition_.load() || !mtp_owner_control_tid_.load() ||
+       key.layer!=owner_control_cold_key_.layer || key.expert!=owner_control_cold_key_.expert)return false;
+    const auto intent=cold_demotions_.find(key);
+    return intent!=cold_demotions_.end() && intent->second==owner_control_cold_version_ &&
+        layers_.at(key.layer)->versions[key.expert]==owner_control_cold_version_;
+}
+
+void AdaptiveMixedRegistry::select_owner_control_cold(const Key &key) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(!cold_transition_pool_)return;
+    owner_control_cold_key_=key;
+    owner_control_cold_version_=layers_.at(key.layer)->versions[key.expert];
+    // Unpublished payloads have no graph readers. Return their scarce pool
+    // loans on the worker; do not let unrelated READY consume both outputs.
+    for(auto it=fast_ready_.begin();it!=fast_ready_.end();) {
+        if(it->key.layer==key.layer && it->key.expert==key.expert){++it;continue;}
+        releases_.push_back(std::move(it->version.storage));
+        fast_outstanding_.erase(it->key);it=fast_ready_.erase(it);
+    }
+    wake_.notify_one();
+}
+
 bool AdaptiveMixedRegistry::cold_pool_allowed_locked() const {
     if(!cold_transition_pool_ || stopping_ || failed_.load() || metadata_failed_.load() ||
-       mtp_transition_.load() || common::blocks_admitted_maintenance(pressure_))return false;
+       (mtp_transition_.load() && !owner_control_cold_allowed_locked(owner_control_cold_key_)) ||
+       common::blocks_admitted_maintenance(pressure_))return false;
     const auto catalog=std::atomic_load(&baseline_catalog_);
     if(!catalog)return false;
     using Reason=common::VmmBaselineCatalog::Reason;
@@ -637,8 +661,16 @@ void AdaptiveMixedRegistry::prepare_optional_materialization() {
     // compact/canonical fallback to install after group coverage is published.
     size_t next = 0;
     while (std::chrono::steady_clock::now() < deadline) {
-        if (!mtp_transition_quiescent())
-            throw std::runtime_error("optional materialization lost owner quiescence");
+        if (!mtp_transition_quiescent()) {
+            // Only our selected prepaid cold preparation may temporarily
+            // occupy the worker while this owner remains frozen.
+            bool own_preparation;
+            {std::lock_guard<std::mutex> lock(mutex_);
+             own_preparation=fast_loading_.load() && owner_control_cold_allowed_locked(owner_control_cold_key_);}
+            if(!own_preparation)throw std::runtime_error("optional materialization lost owner quiescence");
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            continue;
+        }
         collect();
         const auto deficit = deficit_now();
         if (!deficit) return;
@@ -652,9 +684,14 @@ void AdaptiveMixedRegistry::prepare_optional_materialization() {
         }
         if (candidate) {
             pressure_demotions_.erase(key); // Required materialization, not optional pressure work.
+            select_owner_control_cold(key);
             if (lower_tier(key)) {
                 check(hipStreamSynchronize(stream_));
                 collect(); // Queue Storage, never unregister pinned payload here.
+            } else {
+                // Retain this transaction's key through queue/load/READY;
+                // rotating would revoke the only worker permission we gave.
+                --next;
             }
         } else {
             bool retiring = !retired_.empty();
@@ -695,14 +732,27 @@ AdaptiveMixedRegistry::WorkspaceMaterialization AdaptiveMixedRegistry::prepare_w
     Key victim{};
     bool found = false;
     double frequency = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if(owner_control_cold_allowed_locked(owner_control_cold_key_)) {
+            const auto &active=layers_.at(owner_control_cold_key_.layer)->active[owner_control_cold_key_.expert];
+            if(active.storage && active.format!=1) {victim=owner_control_cold_key_;found=true;}
+        }
+    }
+    const bool pinned=found;
     for (const auto &key : active_hot_keys_) {
+        if(pinned)break;
         const auto &layer = *layers_.at(key.layer);
         if (!layer.active[key.expert].storage || layer.active[key.expert].format == 1) continue;
         if (!found || layer.usage[key.expert].frequency < frequency) {
             found = true; victim = key; frequency = layer.usage[key.expert].frequency;
         }
     }
-    if (found) {pressure_demotions_.erase(victim);(void)lower_tier(victim);}
+    if (found) {
+        pressure_demotions_.erase(victim);
+        select_owner_control_cold(victim);
+        (void)lower_tier(victim);
+    }
     wake_.notify_one();
     bool retiring = !retired_.empty();
     if (auto catalog = std::atomic_load(&baseline_catalog_)) {
@@ -790,6 +840,20 @@ void AdaptiveMixedRegistry::finish_mtp_reserve_transition() {
     ++mtp_epoch_; // Discard physical samples taken before complete allocation/free.
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        // An aborted transaction returns its extra reserved intent slot;
+        // pending_demotions_ keeps the request for later ordinary scheduling.
+        if(cold_demotions_.size()>32 && cold_demotions_.erase(owner_control_cold_key_)) {
+            const auto key=owner_control_cold_key_;
+            fast_requests_.erase(std::remove(fast_requests_.begin(),fast_requests_.end(),key),fast_requests_.end());
+            for(auto it=fast_ready_.begin();it!=fast_ready_.end();) {
+                if(it->key==key){releases_.push_back(std::move(it->version.storage));it=fast_ready_.erase(it);}
+                else ++it;
+            }
+            fast_outstanding_.erase(key);
+            wake_.notify_one();
+        }
+        owner_control_cold_key_={-1,-1};
+        owner_control_cold_version_=UINT64_MAX;
         pressure_pending_ = false; // A queued pre-finish quiet decision is stale too.
         paused_ = true;
         maintenance_state_->pressure.store(true);

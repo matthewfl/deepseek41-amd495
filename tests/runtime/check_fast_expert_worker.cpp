@@ -122,7 +122,79 @@ static void pressure_backlog_regression() {
     owner.reset();ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
 }
 
+// Freeze ordinary maintenance, then prepare the sole replacement needed by
+// workspace control. A separate tiny catalog group supplies catalog health;
+// this component exercises owned native retirement, without a numerical graph.
+static void owner_control_reclaim_regression() {
+    constexpr int D=256,H=256,E=36;
+    const std::array<size_t,6> sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
+    const auto native=Storage::charged_size(sizes);
+    const auto part=size_t(D)*H/256*sizeof(block_iq1_s);
+    const auto low=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    const auto scratch=Storage::charged_size(std::array<size_t,1>{part+
+        luce::deepseek4::quantization::iq1_row_scratch_bytes(D)});
+    hipStream_t stream;ok(hipStreamCreate(&stream));
+    void *table=nullptr,*formats=nullptr,*baseline=nullptr;
+    ok(hipMalloc(&table,6*E*8));ok(hipMalloc(&formats,E));ok(hipMalloc(&baseline,1));
+    std::vector<uintptr_t> pointers(6*E);
+    for(int p=0;p<3;++p)for(int e=0;e<E;++e)pointers[p*E+e]=uintptr_t(baseline);
+    ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));ok(hipMemset(formats,16,E));
+    std::weak_ptr<Storage> original;std::atomic<int> loads=0;
+    auto owner=std::make_shared<Registry>(D,H,E,8*native,[&](int,int expert,Budget &budget) {
+        ++loads;
+        auto value=Storage::allocate_and_fill(budget,sizes,[](size_t p,void *out,size_t bytes){std::memset(out,p<3?0x21:121,bytes);});
+        if(expert==0 && original.expired())original=value;
+        return value;
+    },0,false,true);
+    owner->bind_layer(0,table,formats,pointers);
+    auto catalog=luce::common::VmmBaselineCatalog::create_pinned(owner->owner_metadata_pool(),
+        [](int,size_t)->std::shared_ptr<luce::common::VmmExpertArena::Group>{throw std::runtime_error("unexpected canonical load");});
+    hipMemAllocationProp prop{};prop.type=hipMemAllocationTypePinned;
+    prop.location.type=hipMemLocationTypeDevice;prop.location.id=0;
+    size_t granule=0;ok(hipMemGetAllocationGranularity(&granule,&prop,hipMemAllocationGranularityMinimum));
+    auto arena=std::make_shared<luce::common::VmmExpertArena>(0,1,1,std::array<size_t,3>{granule,granule,granule},true,owner->owner_metadata_pool());
+    Budget baseline_budget(arena->group_bytes());
+    catalog->adopt(99,0,arena->load(baseline_budget,0,[](size_t,void *out,size_t bytes){ok(hipMemset(out,0,bytes));}));
+    catalog->start();owner->bind_baseline_catalog(catalog,E);
+    owner->configure_cold_transition_reservation(native+2*low+scratch);
+    auto quiet=luce::common::LinuxPressureDecision{};quiet.pause_promotions=false;
+    quiet.reason=luce::common::PressureReason::quiet;quiet.optional_headroom=8*native;
+    auto quiet_sample=luce::common::LinuxPressureProbe{}.sample();owner->notify_pressure(quiet,&quiet_sample);
+    auto tick=[&]{owner->before_graph(stream);owner->after_graph(stream);ok(hipStreamSynchronize(stream));};
+    auto codec=[&](int e){uint8_t v;ok(hipMemcpy(&v,static_cast<uint8_t*>(formats)+e,1,hipMemcpyDeviceToHost));return v;};
+    tick();
+    for(int e=0;e<2;++e){owner->request_upgrade(0,e);await([&]{tick();return codec(e)==4;});}
+    auto proof=original.lock();assert(proof);
+    // Fill both prepaid outputs with unrelated unpublished cold work, then
+    // saturate the hint FIFO. Neither resource may block the control key.
+    for(int e=2;e<34;++e)owner->request_demotion(0,e);
+    tick(); //32 real cold intents;2 READY leave30 queued.
+    await([&]{return owner->fast_stats().ready==2;});
+    for(int e=34;e<E;++e)assert(owner->request_fast_expert(0,e));
+    assert(owner->fast_stats().queued==32);
+    // An unallocated bank creates real admission demand without allocating RAM.
+    const auto sample=luce::common::LinuxPressureProbe{}.sample();
+    owner->bind_mandatory_workspace(luce::common::MandatoryWorkspaceBank::create_pinned(owner->owner_metadata_pool(),std::min(sample.available,sample.cgroup_headroom)));
+    owner->begin_optional_owner_control_transition(0);
+    assert(owner->mtp_transition_quiescent());
+    assert(!owner->request_fast_expert(0,1)); // No unrelated profile/cache work.
+    assert(owner->prepare_workspace_materialization()==Registry::WorkspaceMaterialization::owner_draining);
+    await([&]{
+        if(owner->mtp_transition_quiescent())(void)owner->prepare_workspace_materialization();
+        ok(hipStreamSynchronize(stream));return codec(0)==1;
+    });
+    assert(codec(1)==4 && loads==5 && owner->fast_stats().cached==0);
+    assert(owner->candidate_budget().physical_bytes()==2*native); // retained reader
+    proof.reset();
+    await([&]{if(owner->mtp_transition_quiescent())(void)owner->prepare_workspace_materialization();
+        return owner->candidate_budget().physical_bytes()<=native;});
+    await([&]{return owner->mtp_transition_quiescent();});
+    owner->finish_optional_owner_control_transition();
+    owner.reset();catalog.reset();ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+}
+
 int main() {
+    if(std::getenv("DS41_FAST_WORKER_OWNER_CONTROL_ONLY")){owner_control_reclaim_regression();return 0;}
     if(std::getenv("DS41_FAST_WORKER_FULL_GEOMETRY"))return full_geometry_preparation();
     constexpr int D=256,H=256,E=4;
     const std::array<size_t,6> source_sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
@@ -334,6 +406,7 @@ int main() {
         assert(owner->fast_stats().ready==0 && !owner->ready_fast_expert_owner(0,0));
     }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+    owner_control_reclaim_regression();
     pressure_backlog_regression();
     std::puts("PASS repeated-pressure/recovery/retirement and asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");
 }

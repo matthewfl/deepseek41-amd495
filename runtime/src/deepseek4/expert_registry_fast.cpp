@@ -21,7 +21,12 @@ bool AdaptiveMixedRegistry::request_fast_expert(int layer,int expert) {
     }
     const bool cold_capacity=cold_demotions_.count(key) && (cold_pool_allowed_locked() ||
         (cold_transition_allowed_locked() && cold_transition_limit_locked()!=0));
-    if(!fast_work_allowed_locked() || (!hot_cap_.load() && !cold_capacity) || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
+    // Reserve bounded queue capacity for the sole control dependency. Other
+    // intents remain intact and can retry after the owner transaction ends.
+    if(owner_control_cold_allowed_locked(key) && !fast_outstanding_.count(key) && fast_requests_.size()>=32) {
+        fast_outstanding_.erase(fast_requests_.back());fast_requests_.pop_back();++fast_counters_.dropped;
+    }
+    if((mtp_transition_.load() && !owner_control_cold_allowed_locked(key)) || !fast_work_allowed_locked() || (!hot_cap_.load() && !cold_capacity) || fast_requests_.size()>=32 || fast_outstanding_.count(key))return false;
     if(auto retry=fast_retry_until_.find(key);retry!=fast_retry_until_.end() &&
        retry->second>std::chrono::steady_clock::now())return false;
     try {
@@ -45,7 +50,11 @@ bool AdaptiveMixedRegistry::lower_tier(const Key &key) {
             cold_demotions_.erase(key);
             return true;
         }
-        if(!cold_demotions_.count(key) && cold_demotions_.size()>=32)return false;
+        const bool selected=mtp_transition_.load() && mtp_owner_control_tid_.load() &&
+            key.layer==owner_control_cold_key_.layer && key.expert==owner_control_cold_key_.expert &&
+            layer.versions[key.expert]==owner_control_cold_version_;
+        // One reserved control dependency may coexist with the ordinary32.
+        if(!cold_demotions_.count(key) && cold_demotions_.size()>=(selected?33u:32u))return false;
         auto intent=cold_demotions_.try_emplace(key,layer.versions[key.expert]).first;
         if(intent->second!=layer.versions[key.expert]) {
             cold_demotions_.erase(intent); // Never overwrite a newer hot decision.
@@ -132,7 +141,12 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         // also bounds concurrent source/encoder scratch ownership.
         if(stopping_ || !fast_work_allowed_locked() || !requests_.empty() || !releases_.empty() ||
            !fast_work_due_locked())return false;
-        const auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        auto index=common::cold_pair_queue_index(fast_requests_,cold_pair_key_.layer,cold_pair_key_.expert);
+        if(mtp_transition_.load()) {
+            index=0;
+            while(index<fast_requests_.size() && !owner_control_cold_allowed_locked(fast_requests_[index]))++index;
+            if(index==fast_requests_.size())return false;
+        }
         key=fast_requests_[index];fast_requests_.erase(fast_requests_.begin()+index);
         if(auto intent=cold_demotions_.find(key);intent!=cold_demotions_.end()) {
             cold_version=intent->second;
@@ -145,7 +159,8 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         const bool current=cold_version==UINT64_MAX || (intent!=cold_demotions_.end() &&
             intent->second==cold_version && layers_.at(key.layer)->versions[key.expert]==cold_version);
         return current && !stopping_ && fast_work_allowed_locked() &&
-            (!transition_pool || cold_pool_allowed_locked()) && !mtp_transition_.load() && requests_.empty();
+            (!transition_pool || cold_pool_allowed_locked()) &&
+            (!mtp_transition_.load() || (transition_pool && owner_control_cold_allowed_locked(key))) && requests_.empty();
     };
     struct LoadFence {std::atomic<bool> &flag;~LoadFence(){flag.store(false);}} fence{fast_loading_};
     const auto preparation_started=std::chrono::steady_clock::now();
@@ -293,7 +308,8 @@ bool AdaptiveMixedRegistry::process_fast_worker() {
         const auto intent=cold_demotions_.find(key);
         const bool current=cold_version==UINT64_MAX || (intent!=cold_demotions_.end() &&
             intent->second==cold_version && layers_.at(key.layer)->versions[key.expert]==cold_version);
-        if(!current || stopping_ || !fast_work_allowed_locked() || !requests_.empty()) {
+        if(!current || stopping_ || !fast_work_allowed_locked() || !requests_.empty() ||
+           (mtp_transition_.load() && (!transition_pool || !owner_control_cold_allowed_locked(key)))) {
             releases_.push_back(std::move(version.storage));fast_outstanding_.erase(key);++fast_counters_.deferrals;
         } else {
             fast_ready_.emplace_back();fast_ready_.back().key=key;
