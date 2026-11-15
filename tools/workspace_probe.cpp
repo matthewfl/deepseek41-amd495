@@ -6,6 +6,8 @@
 #include "deepseek4/paged_verifier_working_set.h"
 #include "deepseek4/prepared_dspark_descriptors.h"
 #include "deepseek4/deepseek4_dspark.h"
+#include "deepseek4/startup_execution_working_set.h"
+#include "deepseek4/deepseek4_paged_cache.h"
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
@@ -25,7 +27,8 @@ int main(int argc, char **argv) {
         request.max_context=integer(argv[3],128,524288);
         request.slots=integer(argv[5],1,4);
         request.images=integer(argv[6],0,1)!=0;
-        request.physical_blocks=request.slots*((request.max_context+127)/128);
+        if (!plan_deepseek4_paged_pool_blocks(request.max_context,request.slots,0,request.physical_blocks))
+            throw std::invalid_argument("invalid paged pool geometry");
         request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
         std::unique_ptr<PreparedDSparkDescriptors> draft;
         if(argc==9){
@@ -33,12 +36,31 @@ int main(int argc, char **argv) {
             request.capture_layers=draft->drafter().capture_layer_ids;
         }
         auto target=PreparedModelDescriptors::load(argv[1],argv[2],request);
+        auto *buft=ggml_backend_cuda_buffer_type(0);
+        if (draft) {
+            const int rows=integer(argv[4],128,4096);
+            const auto history=uint32_t(integer(argv[7],rows,request.max_context));
+            // Use exactly the server's target/draft/attention/capture union,
+            // rather than a partial prefill-only scratch estimate.
+            const auto p=size_startup_execution_working_set(*target,*draft,buft,rows,false,history);
+            std::printf("{\"proof_mode\":\"full_startup\",\"complete\":%s,\"context\":%u,\"history\":%u,"
+                "\"rows\":%d,\"physical_blocks\":%u,\"floor\":%llu,\"kernel_pool\":%llu,"
+                "\"prefill_native\":%llu,\"prefill_host\":%llu,\"prefill_metadata\":%llu,"
+                "\"shared_hc\":%llu,\"verifier\":%llu,\"mtp\":%llu,\"vision\":%llu}\n",
+                p.complete?"true":"false",request.max_context,history,rows,request.physical_blocks,
+                (unsigned long long)p.execution_floor,(unsigned long long)p.kernel_pool_bytes,
+                (unsigned long long)p.prefill_native,(unsigned long long)p.prefill_host,
+                (unsigned long long)p.prefill_metadata,(unsigned long long)p.shared_hc,
+                (unsigned long long)p.verifier,(unsigned long long)p.mtp,
+                (unsigned long long)p.vision_workspace_bytes);
+            if (!p.complete) std::fprintf(stderr,"%s\n",p.reason.c_str());
+            return p.complete?0:1;
+        }
         DeepSeek4PrefillOwnerRequest prefill;
         prefill.images=request.images;prefill.max_context=request.max_context;
         prefill.maximum_chunk_rows=integer(argv[4],128,4096);
         prefill.backend_capabilities=request.backend_capabilities;
         if(argc>=8)prefill.history_ceiling=integer(argv[7],prefill.maximum_chunk_rows,request.max_context);
-        auto *buft=ggml_backend_cuda_buffer_type(0);
         auto p=deepseek4_size_prefill_owner_envelope(target->weights(),buft,prefill);
         const auto verifier=size_paged_verifier_working_set(*target,buft,false,
             uint32_t(prefill.history_ceiling));

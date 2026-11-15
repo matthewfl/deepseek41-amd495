@@ -3,8 +3,20 @@
 #include <array>
 #include <cstddef>
 #include <initializer_list>
+#include <limits>
+#include <stdexcept>
 
 namespace luce::deepseek4 {
+// Row fallback must not permanently discard the previously proved kernel
+// union. Charge retained pool bytes before checking the physical fit.
+inline uint64_t startup_execution_floor_with_pool(uint64_t floor,uint64_t pool,uint64_t retained) {
+    if (pool>floor) throw std::invalid_argument("kernel pool exceeds execution floor");
+    if (retained<=pool) return floor;
+    const auto delta=retained-pool;
+    if (delta>std::numeric_limits<uint64_t>::max()-floor)
+        throw std::overflow_error("retained kernel pool execution floor");
+    return floor+delta;
+}
 // Used only after immutable target weights have materialized, before any bank
 // or paged owner exists. MemAvailable already charges those weights. Everything
 // inside the future bank remains reserved, including the opaque platform bound.

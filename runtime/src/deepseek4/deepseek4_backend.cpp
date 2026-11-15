@@ -1514,6 +1514,15 @@ bool DeepSeek4Backend::readmit_materialized_workspace() {
         release_unused_host_heap();
         const auto sample = LinuxPressureProbe{}.sample();
         const auto available = std::min(sample.available, sample.cgroup_headroom);
+        // Physical row fallback changes prefill arenas, not the supported
+        // kernel union. Retain its earlier proof so independently admitted
+        // larger rows remain usable after compact experts release capacity.
+        // This is charged before tier selection, never an unbooked allowance.
+        for (auto &execution : tiers) {
+            execution.execution_floor=luce::deepseek4::startup_execution_floor_with_pool(
+                execution.execution_floor,execution.kernel_pool_bytes,w_.admitted_kernel_pool_bytes);
+            execution.kernel_pool_bytes=std::max(execution.kernel_pool_bytes,w_.admitted_kernel_pool_bytes);
+        }
         std::array<uint64_t, 3> floors;
         for (size_t i = 0; i < floors.size(); ++i)
             floors[i] = luce::deepseek4::workspace_add(tiers[i].execution_floor,

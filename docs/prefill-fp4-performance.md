@@ -67,3 +67,17 @@ The selected growth candidate now carries bulk provenance directly. A CPU regres
 At a fresh scheduler ownership boundary, pending text bulk now polls/queues preferred-row metadata proofs even when its current history fits. Discovery does not change readiness or enter a physical owner transaction. A separate optional upgrade candidate yields to mandatory growth and ready peers except on the existing bounded control turn. Publication revalidates a covering cached proof against the existing bank only, fences/releases reproducible graphs, and updates the admitted profile without resizing the bank or reclaiming experts. Shapes requiring a larger bank remain subject to normal mandatory history-growth admission; this is not an opportunistic reclaim policy.
 
 Review caught an initial reselection error: forwarding only a discovery boolean into unrestricted mandatory growth could choose a different unfunded shape or reduce covering history. The revised path publishes only a freshly revalidated already-funded covering geometry. A model-free actual-backend cache regression covers funded1280 versus unfunded2048, protection of a longer admitted history when the bulk producer is shorter, and disappearance of funding/proofs without starting a transaction. Scheduler regressions cover ready execution with missing proofs, peer fairness and mandatory-growth priority. Server build and five focused CPU tests pass; independent read-only review finds no further concrete safety defect. These changes remain offline while server1750498 warms, so no throughput improvement is claimed yet.
+
+## Larger-row kernel-pool barrier, isolated without model reload
+
+The metadata-only `ds41-workspace-probe` now uses the complete startup target/draft sizing path when given a draft, including capture layers, rather than its earlier partial prefill estimate. It uses the normal default paged-pool planner; custom configured pool-token limits are outside this CLI's current scope. No weights or GPU kernels are executed. The8K/1280 proof reproduces the live execution floor7814066176B and pool415973376B; adding the unchanged fixed workspace6349881344B reproduces the live14163947520B bank exactly.
+
+| History | Rows | Kernel pool (GB) | Bank including vision (GB) | Minimum dormant-vision text bank (GB) |
+|---|---:|---:|---:|---:|
+| 8192 | 1280 | 0.41597 | 14.16395 | 10.94272 |
+| 131072 | 2048 | 0.46717 | 22.39399 | 19.17277 |
+| 131072 | 4096 | 0.46717 | 32.12905 | 28.90782 |
+
+GB is decimal. Text figures remove only the proved dormant-vision allowance; they do not assert physical availability, allocate full KV, or discard the retained current bank. Artifacts and full integer sizes: `metadata-workspace-matrix.json`.
+
+Physical readmission had reduced the earlier467173376B startup pool to415973376B alongside1280-row fallback. The immutable ceiling would then exclude both larger128K proofs regardless of later expert-memory reclamation. The correction retains the previously proved pool union and adds the51200000B difference to each candidate execution floor **before** fresh physical-fit selection. It does not rebind a live pool or remove the ceiling. Boundary/overflow regression coverage, server build and six focused CPU checks pass; independent read-only review finds no concrete defect. This remains offline until the current warm measurement is captured. Larger rows still require complete per-shape proofs and sufficient admitted bank capacity; no TPS gain is yet measured.

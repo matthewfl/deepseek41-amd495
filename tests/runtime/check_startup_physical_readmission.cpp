@@ -3,6 +3,21 @@
 #include <cstdint>
 using luce::deepseek4::startup_physical_workspace_fits;
 int main() {
+    using luce::deepseek4::startup_execution_floor_with_pool;
+    // Live1280-row fallback discarded51.2MB of a previously proved pool,
+    // permanently excluding2048-row execution even after memory was freed.
+    constexpr uint64_t narrow_floor=7814066176,narrow_pool=415973376,wide_pool=467173376;
+    const auto retained=startup_execution_floor_with_pool(narrow_floor,narrow_pool,wide_pool);
+    assert(retained==narrow_floor+51200000);
+    assert(startup_execution_floor_with_pool(narrow_floor,wide_pool,narrow_pool)==narrow_floor);
+    assert(!startup_physical_workspace_fits(narrow_floor,0,retained,0,0));
+    assert(startup_physical_workspace_fits(retained,0,retained,0,0));
+    bool invalid=false,overflow=false;
+    try { (void)startup_execution_floor_with_pool(1,2,3); }
+    catch (const std::invalid_argument &) { invalid=true; }
+    try { (void)startup_execution_floor_with_pool(UINT64_MAX,1,2); }
+    catch (const std::overflow_error &) { overflow=true; }
+    assert(invalid && overflow);
     constexpr uint64_t bank = 13034389504, execution = 12334473216;
     constexpr uint64_t fixed = bank - execution, draft = 7949975552, host = 8589934592;
     using luce::deepseek4::select_startup_execution_tier;
