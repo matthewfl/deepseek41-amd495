@@ -136,7 +136,7 @@ AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapsh
     std::lock_guard<std::mutex> lock(mutex_);
     const auto &selected = layers_.at(layer)->preferred.at(size_t(expert));
     if (selected.format != 16)
-        throw CapacityDeferred("native hot version selected; compact evaluation deferred");
+        throw CapacityDeferred("incumbent tier is not IQ2_XXS/Q2_K; compact evaluation deferred");
     IncumbentSnapshot result;
     for (int j = 0; j < 3; ++j) {
         result.pointers[j] = selected.pointers[j];
@@ -145,7 +145,13 @@ AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapsh
     result.owner = selected.storage;
     result.cpu_readable = bool(selected.storage);
     if (!result.owner && canonical_file_) {
-        canonical_file_->validate_geometry(layer, size_t(expert), result.bytes);
+        try {
+            canonical_file_->validate_geometry(layer, size_t(expert), result.bytes);
+        } catch (const std::invalid_argument &) {
+            // The canonical source can now be IQ1 after bootstrap conversion.
+            // Never read those bytes using the IQ2/Q2 maintenance codec.
+            throw CapacityDeferred("canonical source does not match IQ2_XXS/Q2_K incumbent");
+        }
         result.canonical_file = canonical_file_;
         result.owner = canonical_file_;
         result.pointers = {}; // File-backed canonical tensors are never CPU/GPU dereferenced.
@@ -156,6 +162,8 @@ AdaptiveMixedRegistry::IncumbentSnapshot AdaptiveMixedRegistry::incumbent_snapsh
             if (!result.owner)
                 throw CapacityDeferred("baseline group absent during maintenance admission");
         }
+    if (!result.cpu_readable && !result.canonical_file)
+        result.pointers = {}; // A coverage lease is not a CPU-readable mapping.
     result.version = layers_.at(layer)->versions.at(size_t(expert));
     return result;
 }
@@ -301,6 +309,8 @@ AdaptiveMixedRegistry::Stats AdaptiveMixedRegistry::publish_owner_stats_locked()
                  sampler ? sampler->dropped() : 0,
                  sampler ? sampler->evaluated() : 0,
                  sampler ? sampler->failed() : false, 0, {}};
+    result.native_resident_bytes = active_hot_ * version_bytes_;
+    result.resident_owned_bytes = active_owned_bytes_;
     result.optional_physical_bytes = budget_.physical_bytes();
     result.baseline_reclaim = baseline_reclaim_evidence_;
     result.native_replacement = native_replacement_.stats();

@@ -12,7 +12,56 @@ using Storage=luce::common::PinnedExpertStorage;
 using Budget=luce::common::PinnedExpertBudget;
 static void ok(hipError_t e){if(e!=hipSuccess)throw std::runtime_error(hipGetErrorString(e));}
 template<class F>void await(F f,const std::source_location where=std::source_location::current()){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(30);while(!f()){if(std::chrono::steady_clock::now()>=end){std::fprintf(stderr,"timed out at %s:%u\n",where.file_name(),where.line());std::abort();}std::this_thread::sleep_for(std::chrono::milliseconds(2));}}
+// Opt-in one-expert geometry probe: real source ownership, IQ1 encoding,
+// publication and scratch retirement; no inference graph or model file.
+static int full_geometry_preparation() {
+    constexpr int D=5120,H=2304,E=1;
+    const std::array<size_t,6> sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
+    const size_t part=size_t(D)*H/256*sizeof(block_iq1_s);
+    const auto payload=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    const auto peak=Storage::charged_size(sizes)+payload+Storage::charged_size(std::array<size_t,1>{part+luce::deepseek4::quantization::iq1_row_scratch_bytes(std::max(D,H))});
+    hipStream_t stream;ok(hipStreamCreate(&stream));
+    void *table=nullptr,*formats=nullptr,*baseline=nullptr;
+    ok(hipMalloc(&table,6*E*8));ok(hipMalloc(&formats,E));ok(hipMalloc(&baseline,1));
+    std::vector<uintptr_t> pointers(6*E);
+    for(int p=0;p<3;++p)pointers[p]=uintptr_t(baseline);
+    ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));
+    ok(hipMemset(formats,16,E));
+    std::atomic<int> loads=0;
+    auto registry=Registry::create_pinned(D,H,E,peak,[&](int,int,Budget &budget) {
+        ++loads;
+        return Storage::allocate_and_fill(budget,sizes,[](size_t projection,void *out,size_t bytes) {
+            auto *data=static_cast<uint8_t*>(out);
+            for(size_t i=0;i<bytes;++i)data[i]=projection>=3?121:uint8_t(i*13+31*projection);
+        });
+    },0,false,false);
+    registry->bind_layer(0,table,formats,pointers);
+    auto tick=[&] {registry->before_graph(stream);registry->after_graph(stream);ok(hipStreamSynchronize(stream));};
+    tick();
+    const auto original=registry->incumbent_snapshot(0,0).version;
+    const auto started=std::chrono::steady_clock::now();
+    registry->request_demotion(0,0);
+    const auto deadline=started+std::chrono::minutes(5);
+    for(;;) {
+        tick();
+        uint8_t format=0;ok(hipMemcpy(&format,formats,1,hipMemcpyDeviceToHost));
+        if(format==1)break;
+        assert(std::chrono::steady_clock::now()<deadline);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    const auto state=registry->expert_rollback_info(0,0);
+    assert(state.version!=original && loads==1);
+    assert(registry->fast_stats().cached==0);
+    assert(registry->candidate_budget().physical_bytes()==payload);
+    std::printf("PASS full geometry IQ1 resident demotion dim=%d inter=%d loads=%d total_ms=%.3f resident_bytes=%zu transient_peak=%zu hidden_cache=0\n",
+        D,H,loads.load(),std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count(),payload,peak);
+    registry.reset();
+    ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
+    return 0;
+}
+
 int main() {
+    if(std::getenv("DS41_FAST_WORKER_FULL_GEOMETRY"))return full_geometry_preparation();
     constexpr int D=256,H=256,E=4;
     const std::array<size_t,6> source_sizes{D*H/2,D*H/2,D*H/2,D*H/32,D*H/32,D*H/32};
     const size_t part=D*H/256*sizeof(block_iq1_s);
@@ -26,7 +75,7 @@ int main() {
     std::atomic<bool>entered{false},allow{false};std::atomic<int>loads{0};std::thread::id source_thread;
     {
         auto registry_owner=std::make_shared<Registry>(D,H,E,Storage::charged_size(source_sizes)+packed_charge+
-            Storage::charged_size(std::array<size_t,1>{part}),[&](int,int,Budget &budget) {
+            Storage::charged_size(std::array<size_t,1>{part+luce::deepseek4::quantization::iq1_row_scratch_bytes(std::max(D,H))}),[&](int,int,Budget &budget) {
             source_thread=std::this_thread::get_id();++loads;entered=true;
             while(!allow.load())std::this_thread::sleep_for(std::chrono::milliseconds(1));
             return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
@@ -80,7 +129,7 @@ int main() {
         // Full-model upgrades keep their independent bank and statistics.
         registry.request_upgrade(0,1);
         await([&]{tick();return codec(0,1)==4;});
-        assert(codec(1,1)==1&&codec(2,1)==16&&registry.fast_stats().published==2);
+        assert(codec(1,1)==1&&codec(2,1)==4&&registry.fast_stats().published==2);
         registry.maintenance_state()->foreground=1;
         auto snapshot=registry.profiled_prefill_layer_snapshot(0,stream);
         auto lease=std::move(snapshot.lease);assert(lease);
@@ -91,14 +140,15 @@ int main() {
         pressure.pause_promotions=true;pressure.severe=true;pressure.reclaim_bytes=1u<<20;
         pressure.reason=luce::common::PressureReason::severe;pressure.optional_headroom=0;
         registry.notify_pressure(pressure);
-        await([&]{tick();return codec(1,1)==16&&codec(0,1)==16;});
-        assert(registry.fast_stats().cached==0&&!registry.ready_fast_expert_owner(0,1));
+        await([&]{tick();return codec(1,1)==1&&codec(0,1)==1&&codec(2,1)==1;});
+        assert(registry.fast_stats().cached==0&&registry.ready_fast_expert_owner(0,1));
         await([&]{tick();return registry.candidate_budget().physical_bytes()==retained_bytes;});
-        // Descriptor eviction cannot free the snapshot's native or IQ1 payload.
+        // The resident IQ1 adopts the existing allocation; the old snapshot still
+        // retains native ownership until its lease drains.
         assert(lease);lease.reset();
-        await([&]{tick();return registry.candidate_budget().physical_bytes()==0;});
-        assert(registry.fast_stats().evicted==2&&registry.fast_stats().failures==0);
-        assert(!registry.request_fast_expert(0,1));
+        await([&]{tick();return registry.candidate_budget().physical_bytes()==packed_charge;});
+        assert(registry.fast_stats().evicted==1&&registry.fast_stats().failures==0);
+        assert(registry.request_fast_expert(0,1)); // The resident floor already satisfies this hint.
         // Pressure arriving during source I/O cancels publication. The owner
         // keeps using its resident fallback while the worker unwinds privately.
         auto recovery=luce::common::LinuxPressureDecision{};
@@ -114,7 +164,7 @@ int main() {
         assert(codec(1,0)==16);
         allow=true;
         await([&]{tick();return registry.fast_stats().deferrals>before_cancel.deferrals &&
-            registry.candidate_budget().physical_bytes()==0;});
+            registry.candidate_budget().physical_bytes()==packed_charge;});
         assert(registry.fast_stats().published==before_cancel.published && codec(1,0)==16);
         // Registry commit bookkeeping must also exclude fast chunks. The
         // separate journal fixture tests the real GPU validation/merge; this
@@ -136,8 +186,8 @@ int main() {
                metrics.cached==fast.cached && metrics.cached_bytes==fast.cached_bytes);
         registry.shutdown_maintenance();
     }
-    // First IQ1 preparation must reclaim optional native overlays while the
-    // resident IQ2 fallback stays immediately usable.
+    // Resident native versions stay usable while IQ1 preparation is deferred;
+    // only actual extra admission can start an asynchronous lower tier.
     {
         auto owner=std::make_shared<Registry>(D,H,E,
             E*Storage::charged_size(source_sizes),
@@ -172,31 +222,54 @@ int main() {
         const auto loaded=registry.stats().loaded_bytes;
         assert(registry.fast_stats().cached==0);
         assert(registry.request_fast_expert(0,1));
-        await([&]{
+        // With no preparation room, an intent cannot restore a freed IQ2
+        // fallback or treat its promised retirement as allocation credit.
+        for(int i=0;i<32;++i) {
             sample=luce::common::LinuxPressureProbe{}.sample();
             registry.notify_pressure(reserve_only,&sample);tick();
-            assert(registry.candidate_budget().physical_bytes()<=footprint);
-            assert(codec(2,0)==16 && codec(2,1)==16);return codec(1,1)==1;});
-        assert(codec(0,0)==16 && codec(0,1)==16);
-        assert(codec(0,2)==4 && codec(0,3)==4); // no extra victims after refund
+            assert(registry.candidate_budget().physical_bytes()==footprint);
+            for(int expert=0;expert<E;++expert)assert(codec(0,expert)==4);
+        }
+        auto recovery=luce::common::LinuxPressureDecision{};
+        recovery.pause_promotions=false;
+        recovery.reason=luce::common::PressureReason::quiet;
+        recovery.optional_headroom=Storage::charged_size(source_sizes)+
+            2*packed_charge+Storage::charged_size(std::array<size_t,1>{part+luce::deepseek4::quantization::iq1_row_scratch_bytes(std::max(D,H))});
+        registry.notify_pressure(recovery);tick();
+        // Pressure may cancel optional profile hints; renew demand after recovery.
+        registry.request_demotion(0,0);
+        await([&]{registry.request_fast_expert(0,1);tick();return codec(0,0)==1 && codec(1,1)==1;});
+        for(int expert=0;expert<E;++expert)assert(codec(0,expert)==1 || codec(0,expert)==4);
+        assert(codec(2,0)==1 && codec(2,1)==4);
         assert(registry.stats().published==published && registry.stats().loaded_bytes==loaded);
-        assert(registry.fast_stats().published==1 && registry.fast_stats().failures==0);
-        const auto deferred_before=registry.fast_stats().deferrals;
-        assert(registry.request_fast_expert(0,0));
-        assert(registry.request_fast_expert(0,2));
-        // Do not tick the owner until one READY payload and a later capacity
-        // retry coexist. Publication must break this dependency cycle.
-        await([&]{return registry.fast_stats().ready &&
-            registry.fast_stats().deferrals>deferred_before;});
-        await([&]{
-            sample=luce::common::LinuxPressureProbe{}.sample();
-            registry.notify_pressure(reserve_only,&sample);tick();
-            assert(registry.candidate_budget().physical_bytes()<=footprint);
-            return codec(1,0)==1 && codec(1,2)==1;
-        });
-        assert(registry.fast_stats().cached==3 && registry.fast_stats().evicted==0);
-        assert(codec(1,0)==1 && codec(1,1)==1 && codec(1,2)==1);
+        assert(registry.fast_stats().failures==0);
+        assert(registry.ready_fast_expert_owner(0,0));
         registry.shutdown_maintenance();
+    }
+    // A native decision can win while cold source preparation is in flight.
+    // Cancelled cold work must not reappear later as a hidden fast cache.
+    {
+        std::atomic<int> loads=0;std::atomic<bool> entered=false,release=false;
+        const auto peak=Storage::charged_size(source_sizes)+packed_charge+
+            Storage::charged_size(std::array<size_t,1>{part+luce::deepseek4::quantization::iq1_row_scratch_bytes(D)});
+        auto owner=std::make_shared<Registry>(D,H,E,peak,[&](int,int,Budget &budget) {
+            const int load=++loads;
+            if(load==1) {entered=true;while(!release.load())std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+            return Storage::allocate_and_fill(budget,source_sizes,[](size_t p,void *out,size_t bytes) {
+                std::memset(out,p<3?0x21:121,bytes);
+            });
+        },0,false,true);
+        ok(hipMemset(formats,16,E));ok(hipMemcpy(table,pointers.data(),pointers.size()*8,hipMemcpyHostToDevice));
+        owner->bind_layer(0,table,formats,pointers);
+        auto tick=[&]{owner->before_graph(stream);owner->after_graph(stream);ok(hipStreamSynchronize(stream));};
+        tick();owner->request_demotion(0,0);tick();
+        await([&]{return entered.load();});
+        owner->request_upgrade(0,0);tick();release=true;
+        await([&]{tick();uint8_t value=0;ok(hipMemcpy(&value,formats,1,hipMemcpyDeviceToHost));return value==4;});
+        await([&]{tick();return owner->candidate_budget().physical_bytes()==Storage::charged_size(source_sizes);});
+        for(int i=0;i<16;++i)tick();
+        assert(loads==2 && owner->fast_stats().cached==0 && owner->fast_stats().cached_bytes==0);
+        assert(owner->fast_stats().ready==0 && !owner->ready_fast_expert_owner(0,0));
     }
     ok(hipFree(commit_journal));ok(hipFree(table));ok(hipFree(formats));ok(hipFree(baseline));ok(hipStreamDestroy(stream));
     std::puts("PASS asynchronous IQ1 preparation, exact codec bytes, independent full bank, pressure demotion and lease-safe retirement");

@@ -1,6 +1,7 @@
 #include "baseline_residency_policy.h"
 #include "baseline_catalog.h"
 #include "baseline_growth_admission.h"
+#include "cold_transition_admission.h"
 #include "expert_demand_queue.h"
 #include "deepseek4/mtp_memory_admission.h"
 #include <array>
@@ -193,7 +194,52 @@ static void independent_accounting_lifetime() {
   finish.set_value();
   assert(probe.get() == (16ull << 30));
 }
+static void cold_transition_reservation() {
+  using namespace luce::common;
+  const uint64_t quota=cold_pair_transition_reserve(18,7,3);
+  assert(quota==35); // First output remains while source/output/scratch prepare its sibling.
+  const auto admitted=admit_baseline_execution_startup(165,10+quota,100,20,20,20);
+  assert(!admitted.baseline.partial&&admitted.baseline.resident_limit==100);
+  assert(admit_baseline_execution_startup(164,10+quota,100,20,20,20).baseline.partial);
+  bool overflow=false;
+  try{(void)cold_pair_transition_reserve(UINT64_MAX,1,1);}catch(const std::overflow_error &){overflow=true;}
+  assert(overflow);
+  ColdTransitionAdmission permission;permission.configure(quota);
+  permission.observe(1,true,true,1000,0,0,0);
+  assert(permission.allowed()&&permission.payload_limit(1000)==quota&&permission.total_ceiling()==1035);
+  // Neither requested reclaim nor a source/scratch temporary increases the
+  // permission. Failed physical release leaves canonical ledger unchanged.
+  permission.observe(1,true,false,1000,35,7,0);
+  assert(permission.payload_limit(1000)==35);
+  permission.observe(2,true,false,1000,35,7,0);
+  assert(permission.total_ceiling()==1035&&permission.payload_limit(1000)==35);
+  // A quiet->paused episode while the first sibling still coexists with its
+  // original must subtract that materialized part of the reserved quota.
+  permission.observe(2,true,true,1000,7,7,0);
+  assert(permission.total_ceiling()==1035&&permission.payload_limit(1000)==35);
+  // Only the post-destructor canonical charge falling by100 transfers credit.
+  permission.observe(2,true,true,900,14,14,100);
+  assert(permission.payload_limit(900)==135);
+  permission.observe(2,true,true,900,14,14,100);
+  assert(permission.payload_limit(900)==135); // Credit does not accumulate per poll.
+  permission.observe(3,true,false,900,49,14,100);
+  assert(permission.total_ceiling()==1035); // Source/scratch cannot ratchet a new episode.
+  permission.observe(3,true,true,900,14,14,100);
+  assert(permission.total_ceiling()==949&&permission.payload_limit(900)==49);
+  permission.observe(3,false,false,900,49,14,100); // Severe/unavailable pressure cancels immediately.
+  assert(!permission.allowed()&&permission.payload_limit(900)==0);
+  permission.observe(4,true,false,900,49,14,100);
+  assert(permission.allowed()&&permission.total_ceiling()==949);
+  permission.observe(4,true,true,900,14,14,100);
+  assert(permission.total_ceiling()==949); // No quota/reclaim double count across episodes.
+  BaselineGrowthAdmission accounting;
+  accounting.future_mtp=11;accounting.future_optional=13;accounting.future_transition=quota;
+  assert(accounting.future_reserve()==59);
+  accounting.finish_owner_reservation(true,false);assert(accounting.future_reserve()==46);
+  accounting.finish_owner_reservation(false,false);assert(accounting.future_reserve()==quota);
+}
 int main() {
+  cold_transition_reservation();
   independent_accounting_lifetime();
   mtp_materialization_handoff();
   catalog_lifecycle();

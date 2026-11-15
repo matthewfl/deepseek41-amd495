@@ -61,11 +61,9 @@ static void check_stager_cone(DeepSeek4Weights &w, ggml_backend_t backend,
  const size_t stride=12+sizeof(ds41_sample_tail)/8;
  auto*global=ggml_new_tensor_1d(jctx,GGML_TYPE_I64,layers*stride);
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"coneglobaljournal");ggml_backend_buffer_clear(jbuf,0);
- std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
- for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"coneregisterpreferred");
  for(int il=0;il<layers;il++){
   registry->bind_layer(il,L.adaptive_expert_pointers->data,L.adaptive_expert_formats->data,ptr);
-  registry->bind_prefill_publication(il,[bases](void*device,uint64_t epoch,hipStream_t stream){const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
+
  }
  registry->bind_journal(global->data,layers,true);registry->initialize_paged_journal();registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
  setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","1",1);

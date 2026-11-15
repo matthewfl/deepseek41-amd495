@@ -1,9 +1,14 @@
 #include "expert_quantizer.h"
+#include "common/blocking_row_pool.h"
 #include "ggml-quants.h"
 #include "ggml.h"
 #include <algorithm>
 #include <cmath>
 #include <mutex>
+#include <atomic>
+#include <cstdlib>
+#include <exception>
+#include <string_view>
 #include <stdexcept>
 
 namespace luce::deepseek4::quantization {
@@ -58,7 +63,7 @@ void CompactProjection::decode_row(size_t row, std::span<float> out) const {
 }
 CompactProjection encode(const NativeProjection &source, int type,
                          std::span<const float> importance, const Checkpoint &alive,
-                         std::pmr::memory_resource *resource) {
+                         std::pmr::memory_resource *resource, unsigned row_workers) {
     checkpoint(alive);
     source.validate();
     if (importance.size() != source.cols ||
@@ -78,15 +83,54 @@ CompactProjection encode(const NativeProjection &source, int type,
     if (type == GGML_TYPE_IQ1_S)
         std::call_once(iq1_initialized, [] { ggml_quantize_init(GGML_TYPE_IQ1_S); });
     out.payload.resize(source.rows * bytes);
-    std::vector<float> row(source.cols);
-    for (size_t r = 0; r < source.rows; ++r) {
-        checkpoint(alive);
-        source.decode_row(r, row);
-        const size_t got =
-            ggml_quantize_chunk(ggml_type(type), row.data(), out.payload.data() + r * bytes, 0, 1,
-                                source.cols, importance.data());
-        if (got != bytes)
-            throw std::runtime_error("ggml encoder payload size mismatch");
+    if(!row_workers) {
+        static const unsigned configured=[] {
+            const char *value=std::getenv("LUCE_DS41_IQ1_ROW_WORKERS");
+            if(!value)return 16u;
+            if(std::string_view(value)=="1")return 1u;
+            if(std::string_view(value)=="8")return 8u;
+            if(std::string_view(value)=="16")return 16u;
+            throw std::invalid_argument("IQ1 row workers must be 1, 8 or 16");
+        }();
+        row_workers=type==GGML_TYPE_IQ1_S && source.rows>=32?configured:1;
+    }
+    if(row_workers<1 || row_workers>MaxIq1RowWorkers)
+        throw std::invalid_argument("expert row worker bound");
+    std::mutex checkpoint_mutex;
+    const auto encode_row=[&](size_t r,std::span<float> row) {
+        {std::lock_guard<std::mutex> lock(checkpoint_mutex);checkpoint(alive);}
+        source.decode_row(r,row);
+        const size_t got=ggml_quantize_chunk(ggml_type(type),row.data(),
+            out.payload.data()+r*bytes,0,1,source.cols,importance.data());
+        if(got!=bytes)throw std::runtime_error("ggml encoder payload size mismatch");
+    };
+    if(row_workers==1) {
+        std::vector<float> row(source.cols);
+        for(size_t r=0;r<source.rows;++r)encode_row(r,row);
+    } else {
+        const auto workers=std::min<size_t>(row_workers,source.rows);
+        std::pmr::vector<float> private_rows(resource);
+        private_rows.resize(workers*source.cols);
+        static common::BlockingRowPool pool(MaxIq1RowWorkers);
+        std::atomic<bool> failed=false;
+        std::exception_ptr failure;
+        std::mutex failure_mutex;
+        // Pool callbacks cannot throw. Drain every borrowed callback before
+        // propagating cancellation/errors or returning the output allocation.
+        pool.run_custom(int(workers),[&](int worker) noexcept {
+            try {
+                std::span<float> row(private_rows.data()+size_t(worker)*source.cols,source.cols);
+                const auto begin=source.rows*size_t(worker)/workers;
+                const auto end=source.rows*(size_t(worker)+1)/workers;
+                for(size_t r=begin;r<end && !failed.load(std::memory_order_relaxed);++r)
+                    encode_row(r,row);
+            } catch(...) {
+                std::lock_guard<std::mutex> lock(failure_mutex);
+                if(!failure)failure=std::current_exception();
+                failed.store(true,std::memory_order_relaxed);
+            }
+        });
+        if(failure)std::rethrow_exception(failure);
     }
     checkpoint(alive);
     return out;

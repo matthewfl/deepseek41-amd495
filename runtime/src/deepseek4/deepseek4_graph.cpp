@@ -5723,6 +5723,8 @@ static ggml_tensor * build_moe_ffn(
         ggml_tensor * adaptive_rows, ggml_tensor * capture_journal,
         ggml_tensor ** capture_node,
         const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
+    if (w.adaptive_runtime && (!L.adaptive_expert_pointers || !L.adaptive_expert_formats))
+        throw std::logic_error("adaptive routed FFN requires resident expert bindings");
     auto captured=[&](ggml_tensor* result,ggml_tensor* ids,ggml_tensor* weights){
         if(capture_journal){
             if(!capture_node)throw std::logic_error("prefill capture requires graph completion root");
@@ -8074,6 +8076,8 @@ static ggml_tensor * ds4_build_hash_routed_ffn(
         ggml_tensor * hash_ids,
         int n_tokens, ggml_tensor *adaptive_rows, ggml_tensor **routing_out,
         const luce::deepseek4::AdaptiveFfnGraphBindings *cohort_binding) {
+    if (w.adaptive_runtime && (!L.adaptive_expert_pointers || !L.adaptive_expert_formats))
+        throw std::logic_error("adaptive hash FFN requires resident expert bindings");
     ggml_tensor * shared_out = build_shared_ffn(ctx, ffn_normed, w, L,cohort_binding?4:0,cohort_binding != nullptr);
     const int n_used = int(hash_ids->ne[0]);
     const int n_ff_exp = w.n_ff_exp;

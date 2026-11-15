@@ -1178,15 +1178,7 @@ int main() {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers, size_t(1) << 30, selected=="cache-pressure"?size_t(2)<<30:transition_only ? size_t(8) << 30 : size_t(4) << 30,
             selected=="cache-pressure"?size_t(256)<<20:0);
         if(pressure_engram)pressure_engram->bind(adaptive);
-        const auto &layer = Access::weights(backend).layers[0];
-        std::array<const void *, 3> bases{layer.ffn_gate_exps->data, layer.ffn_up_exps->data, layer.ffn_down_exps->data};
-        for (auto *tensor : {layer.ffn_gate_exps, layer.ffn_up_exps, layer.ffn_down_exps})
-            assert(ggml_cuda_ds41_register_expert_pointers(tensor->data, tensor->nb[2], 6));
-        for (int il = 0; il < 2; ++il)
-            adaptive.registry->bind_prefill_publication(il, [bases](void *device, uint64_t epoch, hipStream_t stream) {
-                const void *tables[3]{device, static_cast<uintptr_t *>(device) + 6, static_cast<uintptr_t *>(device) + 12};
-                return ggml_cuda_ds41_publish_expert_triple(bases.data(), tables, 6, epoch, stream);
-            });
+        // Typed active/profile descriptors cover all adaptive tiers.
         Access::bind_activity(backend);
         for (bool reject : {false, true}) {
             if ((lifecycle_only||selected=="cache-pressure") && reject) break;
@@ -1221,7 +1213,6 @@ int main() {
             } else check(backend, adaptive, gpu, reject, false, false, 0, true);
             Access::release_draft(backend);
         }
-        for (auto *base : bases) ggml_cuda_ds41_unregister_expert_pointers(base);
     }
     if (lru_only) {
         ds41_fixture::AdaptiveFixture adaptive(gpu, Access::weights(backend), pointers,

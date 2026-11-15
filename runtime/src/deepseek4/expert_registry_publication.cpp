@@ -2,6 +2,7 @@
 // Expert registry implementation: publication.
 // Behavior moved from adaptive_mixed_registry.h without changing execution order.
 #include "adaptive_mixed_registry.h"
+#include "ggml-quants.h"
 
 namespace luce::deepseek4 {
 
@@ -47,9 +48,9 @@ void AdaptiveMixedRegistry::release_owner_freeze(OwnerFreezeState *state) noexce
 void AdaptiveMixedRegistry::validate(const Version &v) const {
     if (!v.storage)
         throw std::invalid_argument("owned expert version required");
-    if (v.format == 16) {
+    if (v.format == 16 || v.format == 1) {
         for (int j = 0; j < 3; ++j) {
-            const size_t expected = size_t(dim_) * inter_ * (j < 2 ? 66 : 84) / 256;
+            const size_t expected = size_t(dim_) * inter_ * (v.format == 1 ? sizeof(block_iq1_s) : (j < 2 ? 66 : 84)) / 256;
             if (!v.pointers[j] || v.storage->payload_bytes(j) != expected)
                 throw std::invalid_argument("compact candidate geometry mismatch");
         }
@@ -91,14 +92,26 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         validate(version);
     else if (version.format != 16)
         throw std::invalid_argument("unsupported mixed version");
+    // Original addresses are only valid while the canonical group remains
+    // resident. A covered group may already have been physically unmapped.
+    std::shared_ptr<const common::VmmBaselineCatalog::Group> canonical_owner;
+    if (!version.storage) {
+        if (auto catalog = std::atomic_load(&baseline_catalog_)) {
+            canonical_owner = catalog->group_lease(key.layer,
+                size_t(key.expert) / baseline_group_experts_);
+            if (!canonical_owner || !canonical_owner->resident())
+                throw CapacityDeferred("canonical tier no longer resident; prepare a replacement");
+        }
+        if (version.pointers != layer.baseline[key.expert].pointers)
+            throw std::invalid_argument("unowned expert does not match canonical addresses");
+    }
     const auto pending = hipEventQuery(layer.copied);
     if (pending == hipErrorNotReady)
         return false;
     check(pending);
     const bool compact_publication =
-        version.format == 16 && version.storage && !demotion && !preferred_restore;
-    const bool preferred_change = compact_publication || preferred_restore ||
-                                  (demotion && layer.active[key.expert].format == 16);
+        (version.format == 16 || version.format == 1) && version.storage && !demotion && !preferred_restore;
+    const bool preferred_change = true; // Every tier publication replaces the resident version.
     if (global_quality_enabled_ && compact_publication &&
         (!global_quality_baseline_ready_ || global_quality_pending_))
         return false;
@@ -127,10 +140,12 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
                     throw CapacityDeferred("global quality previous baseline absent");
             }
     }
-    const bool fallback_only =
-        (compact_publication || preferred_restore) && layer.active[key.expert].format == 4;
-    const Version &chosen = fallback_only ? layer.active[key.expert] : version;
+    // One resident payload per expert. The previous owner is retained only by
+    // in-flight invocation leases, retirement fences and bounded quality checks.
+    const Version &chosen = version;
     retired_.reserve(retired_.size() + 1); // no allocation after mutating device tables
+    if (version.format == 4 && layer.active[key.expert].format != 4)
+        active_hot_keys_.reserve(active_hot_keys_.size() + 1);
     hipEvent_t done = nullptr;
     check(hipEventCreateWithFlags(&done, hipEventDisableTiming));
     auto *pointers = static_cast<uintptr_t *>(layer.staging);
@@ -141,17 +156,14 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
             pointers[slot * experts_ + expert] = selected.pointers[slot];
         formats[expert] = selected.format;
     }
-    // Publish full and compact banks in the same owner-stream transaction.
-    // Fast1 starts with the resident IQ2/Q2 fallback until an IQ1 payload is
-    // prepared; neither compact bank inherits a native FP4 promotion.
+    // Publish all banks atomically on the owner stream. A profile without its
+    // own prepared low-bit payload uses the current ready resident version.
     const size_t bank_experts = size_t(3) * experts_;
     auto *bank_pointers = static_cast<uintptr_t *>(layer.profile_staging);
     auto *bank_formats = reinterpret_cast<uint8_t *>(bank_pointers + 6*bank_experts);
     for (int expert=0; expert<experts_; ++expert) {
         const auto &full = expert==key.expert ? chosen : layer.active[expert];
-        const auto &compact = expert==key.expert && preferred_change
-            ? ((compact_publication || preferred_restore) ? version : layer.baseline[expert])
-            : layer.preferred[expert];
+        const auto &compact = expert==key.expert ? chosen : layer.preferred[expert];
         for (size_t bank=0; bank<3; ++bank) {
             const auto fast=fast_versions_.find({key.layer,expert});
             const auto &selected = bank==0 ? full : bank==1 && fast!=fast_versions_.end()
@@ -161,21 +173,9 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
             bank_formats[bank*experts_ + expert] = selected.format;
         }
     }
-    if (preferred_change && layer.prefill_publish) {
-        auto *stage = static_cast<uintptr_t *>(layer.prefill_staging);
-        for (int expert = 0; expert < experts_; ++expert) {
-            const auto &source = expert == key.expert ? ((compact_publication || preferred_restore)
-                                                             ? version
-                                                             : layer.baseline[expert])
-                                                      : layer.preferred[expert];
-            for (int slot = 0; slot < 3; ++slot) {
-                if (!source.pointers[slot]) {
-                    (void)hipEventDestroy(done);
-                    throw std::logic_error("preferred prefill descriptor missing");
-                }
-                stage[slot * experts_ + expert] = source.pointers[slot];
-            }
-        }
+    if (layer.prefill_publish) {
+        (void)hipEventDestroy(done);
+        throw std::logic_error("legacy IQ2-only prefill binding cannot publish adaptive tiers");
     }
     try {
         // Both copies are ordered before the next whole graph. Background
@@ -187,13 +187,6 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
                              6*bank_experts*sizeof(uintptr_t),hipMemcpyHostToDevice,stream_));
         check(hipMemcpyAsync(layer.profile_formats,bank_formats,bank_experts,
                              hipMemcpyHostToDevice,stream_));
-        if (preferred_change && layer.prefill_publish) {
-            check(hipMemcpyAsync(layer.prefill_device, layer.prefill_staging,
-                                 size_t(3) * experts_ * sizeof(uintptr_t), hipMemcpyHostToDevice,
-                                 stream_));
-            if (!layer.prefill_publish(layer.prefill_device, layer.prefill_epoch, stream_))
-                throw std::runtime_error("preferred prefill table publication rejected");
-        }
         if (journal_stride_ > size_t(2 * experts_)) {
             const size_t epoch_offset =
                 (size_t(6) * experts_ * sizeof(uintptr_t) + experts_ + 7) / 8 * 8;
@@ -224,17 +217,12 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
     active_owned_bytes_ -= charge(active);
     if (preferred.storage && preferred.storage != active.storage)
         fallback_hidden_bytes_ -= charge(preferred);
-    const bool was_hot = bool(active.storage);
-    auto previous = fallback_only ? preferred.storage : active.storage;
+    const bool was_hot = active.format == 4 && bool(active.storage);
+    auto previous = active.storage;
     if (compact_publication && published_id[0])
         layer.rollback_history[key.expert].publication(published_id);
-    if (compact_publication || preferred_restore) {
-        preferred = version;
-        ++layer.versions[key.expert];
-    } else if (demotion && active.format == 16) {
-        preferred = layer.baseline[key.expert];
-        ++layer.versions[key.expert];
-    }
+    preferred = version;
+    ++layer.versions[key.expert];
     if (preferred_change) {
         auto &measurement = layer.usage[key.expert].promotion;
         measurement.publication(layer.versions[key.expert],
@@ -252,12 +240,11 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
                                              : 0;
         publish_global_quality_metrics();
     }
-    if (!fallback_only)
-        active = std::move(version);
+    active = std::move(version);
     active_owned_bytes_ += charge(active);
     if (preferred.storage && preferred.storage != active.storage)
         fallback_hidden_bytes_ += charge(preferred);
-    const bool is_hot = bool(active.storage);
+    const bool is_hot = active.format == 4 && bool(active.storage);
     if (is_hot && !was_hot) {
         ++active_hot_;
         active_hot_keys_.push_back(key);
@@ -288,8 +275,8 @@ bool AdaptiveMixedRegistry::install(const Key &key, Version version, bool demoti
         ++published_;
         if (compact_publication)
             ++compact_published_;
-        published_bytes_ += fallback_only ? preferred.storage->charged_bytes()
-                                          : layer.active[key.expert].storage->charged_bytes();
+        published_bytes_ += layer.active[key.expert].storage
+            ? layer.active[key.expert].storage->charged_bytes() : 0;
     }
     (void)publish_owner_stats_locked();
     return true;
@@ -316,6 +303,7 @@ void AdaptiveMixedRegistry::collect() {
         release_on_worker(std::move(it->storage));
         it = retired_.erase(it);
     }
+    publish_baseline_replacements();
 }
 
 void AdaptiveMixedRegistry::publish_ready_versions() {

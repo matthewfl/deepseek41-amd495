@@ -108,14 +108,17 @@ private:
       original.reset(); // Physical retirement belongs to this worker only.
       {
         std::lock_guard<std::mutex> lock(mutex_);
-        resident_bytes_ -= bytes;
-        status_.replacement_pending_bytes -= bytes;
-        status_.replacement_reclaimed_bytes += bytes;
-        ++status_.generation;
         if (!health->load()) {
+          // A failed driver unmap/free is not transferable physical headroom.
+          // Keep its ledger charge and fail closed even though the owner died.
           fatal_ = true;
           status_.ready = false;
           status_.reason = Reason::source_failure;
+        } else {
+          resident_bytes_ -= bytes;
+          status_.replacement_pending_bytes -= bytes;
+          status_.replacement_reclaimed_bytes += bytes;
+          ++status_.generation;
         }
         wake_.notify_all();
       }

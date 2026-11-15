@@ -122,6 +122,9 @@ int main() {
   assert(episode.ceiling() == 32 * MiB && episode.permits(payload.used));
   assert(!payload.reserve(32 * MiB)); // No ratchet from a replacement allocation.
   assert(ready_publication_allowed(16, true, true, false));
+  assert(ready_publication_allowed(1, true, true, false));
+  assert(!ready_publication_allowed(1, true, false, false));
+  assert(!ready_publication_allowed(1, true, true, true));
   assert(!ready_publication_allowed(16, true, true, true)); // Quality gate remains strict.
   assert(!ready_publication_allowed(4, true, true, false)); // Native growth remains paused.
   assert(!ready_publication_allowed(16, true, false, false));

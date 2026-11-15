@@ -120,8 +120,9 @@ struct WorkerBridge {
         try {
             incumbent = provider(batch.layer, batch.expert);
         } catch (const AdaptiveMixedRegistry::CapacityDeferred &error) {
-            // A selected native tier already matches the official source. Do not
-            // monopolize the bounded focus bank while no compact target is available.
+            // IQ1/native tiers and sources without a CPU/FD lease cannot use
+            // this IQ2/Q2 evaluator. Do not retain the bounded focus bank while
+            // no supported incumbent is available.
             std::fprintf(stderr, "[ds41-requantize] layer=%d expert=%d focus deferred: %s\n",
                          batch.layer, batch.expert, error.what());
             return true;

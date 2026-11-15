@@ -1,6 +1,7 @@
 #pragma once
 // Worker-only adapters to existing ggml IQ2_XXS, Q2_K and IQ1_S encoders.
 // A codec's availability here does not establish runtime kernel qualification.
+#include "expert_quantizer_policy.h"
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -46,9 +47,11 @@ struct CompactProjection {
     void validate() const;
     void decode_row(size_t row, std::span<float> out) const;
 };
+// Cancellation callbacks stay serialized even when IQ1 rows run in parallel.
 // Importance is E[x_k^2] from CALIBRATION requests only. Existing encoders
 // receive the exact vector without custom codebook or integer reinterpretation.
 CompactProjection encode(const NativeProjection &source, int ggml_type,
                          std::span<const float> importance, const Checkpoint &alive,
-                         std::pmr::memory_resource *resource = std::pmr::get_default_resource());
+                         std::pmr::memory_resource *resource = std::pmr::get_default_resource(),
+                         unsigned row_workers = 0);
 } // namespace luce::deepseek4::quantization

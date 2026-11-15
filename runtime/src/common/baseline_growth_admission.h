@@ -17,12 +17,16 @@ struct BaselineGrowthAdmission {
   std::atomic<uint64_t> future_mtp{0};
   // On-demand model owners (currently vision), charged before allocation.
   std::atomic<uint64_t> future_optional{0};
+  // Permanently admitted overlap room for one whole-group cold migration.
+  // Ordinary growth cannot borrow it, even while no encoder is running.
+  std::atomic<uint64_t> future_transition{0};
 
   explicit BaselineGrowthAdmission(bool startup_mtp = false,uint64_t startup_bytes = 8ull << 30)
       : future_mtp(startup_mtp ? startup_bytes : 0) {}
 
   uint64_t future_reserve() const noexcept {
-    return future_mtp.load() + future_optional.load();
+    const auto add=[](uint64_t a,uint64_t b){return b>UINT64_MAX-a?UINT64_MAX:a+b;};
+    return add(add(future_mtp.load(),future_optional.load()),future_transition.load());
   }
   // Called only after the corresponding owner has drained allocation/free.
   // Optional owners never consume or cancel the independent draft promise.

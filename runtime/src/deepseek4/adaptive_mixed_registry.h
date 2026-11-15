@@ -7,6 +7,7 @@
 // quality, maintenance and shutdown without introducing a second execution path.
 #include "../common/linux_memory_pressure.h"
 #include "../common/baseline_growth_admission.h"
+#include "../common/cold_transition_admission.h"
 #include "../common/mandatory_workspace_bank.h"
 #include "../common/pinned_expert_storage.h"
 #include "../common/pinned_owner_pool.h"
@@ -18,6 +19,7 @@
 #include "adaptive_hot_policy.h"
 #include "expert_promotion_policy.h"
 #include "expert_route_frequency.h"
+#include "../common/expert_usage_snapshot.h"
 #include <cstdlib>
 #include <cstring>
 #include "../common/reserve_only_replacement.h"
@@ -65,6 +67,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     };
     struct Usage {
         uint64_t count = 0, hot_count = 0, last_window = 0;
+        // Published by the journal consumer, not read from owner-only tables
+        // by HTTP telemetry threads.
+        uint64_t observed_version = 0;
+        int observed_format = 16;
         double frequency = 0;
         ExpertPromotionEvidence promotion;
     };
@@ -77,6 +83,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         uint64_t sequence = 0, reclaimed_before = 0;
         size_t optional_booked = 0, optional_physical = 0, requested_bytes = 0;
     };
+    common::ExpertUsageSnapshot expert_usage_snapshot() const;
     struct FastStats {
         uint64_t prepared=0,published=0,evicted=0,deferrals=0,failures=0,dropped=0,hints=0;
         size_t queued=0,ready=0,cached=0,cached_bytes=0;
@@ -96,6 +103,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         common::NativeReplacementReceipt::Stats native_replacement{};
         ExpertChurnTestPolicy test_churn{};
         FastStats fast{};
+        // Resident payloads only. Legacy hot_bytes is the charged allocation
+        // budget (all tiers, preparation and retirement), not native residency.
+        size_t native_resident_bytes = 0, resident_owned_bytes = 0;
     };
 
     // Nonblocking demand hint. No source access, allocation of expert payloads
@@ -194,6 +204,12 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     double promotion_score(const AdaptiveExpertKey &) const;
     double promotion_score_locked(const AdaptiveExpertKey &) const;
     void publish_global_quality_metrics(bool confirmed = false, bool rolled_back = false);
+    // One immutable, whole-group ownership proof published only after the
+    // layer descriptor copy is complete. Shared with the baseline catalog.
+    struct BaselineGroupCoverage {
+        std::pmr::vector<Version> versions;
+        explicit BaselineGroupCoverage(std::pmr::memory_resource *r) : versions(r) {}
+    };
     struct Layer {
         void *pointers = nullptr, *formats = nullptr;
         // Separate tables, never aliases of the full model's published roster.
@@ -202,11 +218,12 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         void *profile_staging = nullptr;
         bool owns_profile_tables = false;
         std::pmr::vector<Version> baseline, preferred, active;
+        std::pmr::vector<std::shared_ptr<const BaselineGroupCoverage>> baseline_coverage;
         std::pmr::vector<Usage> usage;
         std::pmr::vector<uint64_t> versions;
         std::pmr::vector<ExpertRollbackHistory> rollback_history;
         explicit Layer(std::pmr::memory_resource *r)
-            : baseline(r), preferred(r), active(r), usage(r), versions(r), rollback_history(r) {}
+            : baseline(r), preferred(r), active(r), baseline_coverage(r), usage(r), versions(r), rollback_history(r) {}
         void *staging = nullptr;
         hipEvent_t copied = nullptr;
         uint64_t epoch = 0, profile_epoch = 0;
@@ -347,11 +364,17 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     std::pmr::set<Key> fast_outstanding_;
     std::pmr::map<Key,std::chrono::steady_clock::time_point> fast_retry_until_;
     std::pmr::map<Key,FastEntry> fast_versions_;
+    // Owner-requested resident demotions share IQ1 preparation, not its cache.
+    std::pmr::map<Key,uint64_t> cold_demotions_;
+    std::weak_ptr<common::VmmExpertArena::Group> cold_pair_original_;
+    uint64_t cold_pair_reclaimed_before_=0;
+    size_t cold_pair_bytes_=0;
     FastStats fast_counters_;
     uint64_t fast_clock_=0;
     size_t fast_cached_bytes_=0,fast_capacity_need_=0;
     bool fast_work_allowed_locked() const {
-        return !paused_ || (reserve_only_replacement_.active() && compact_replacement_allowed_locked());
+        return !paused_ || cold_transition_allowed_locked() ||
+            (reserve_only_replacement_.active() && compact_replacement_allowed_locked());
     }
     bool fast_work_due_locked() const {
         if(!fast_work_allowed_locked() || fast_requests_.empty() || fast_ready_.size()>=2)return false;
@@ -360,6 +383,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     }
     size_t fast_preparation_bytes() const;
     bool process_fast_worker();
+    bool lower_tier(const Key &);
+    void schedule_cold_pairs();
     size_t maintain_fast_experts(size_t reclaim=0);
     bool publish_fast_version(const Key &,Version,bool evict=false);
     std::pmr::set<Key> outstanding_, pending_demotions_, retry_pending_;
@@ -375,6 +400,10 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         return value && std::strcmp(value,"1")==0;
     }();
     common::ReserveOnlyReplacement reserve_only_replacement_;
+    common::ColdTransitionAdmission cold_transition_;
+    void refresh_cold_transition_admission_locked(bool owner_boundary=false);
+    bool cold_transition_allowed_locked() const;
+    uint64_t cold_transition_limit_locked() const;
     common::NativeReplacementReceipt native_replacement_;
     Key native_candidate_{-1,-1}, native_victim_{-1,-1};
     uint64_t native_candidate_version_=0, native_victim_version_=0;
@@ -425,6 +454,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     size_t journal_count_ = 0, journal_stride_ = 0;
     bool sampling_ = false;
     uint64_t snapshot_sequence_ = 0, snapshot_request_ = 0, snapshot_generation_ = 0;
+    uint64_t usage_snapshot_sequence_ = 0; // mutex_ protects telemetry copy
+    std::chrono::steady_clock::time_point usage_snapshot_at_{};
     uint64_t routed_total_ = 0, hot_total_ = 0, window_routes_ = 0, window_hot_ = 0;
     static constexpr uint64_t host_reserve = 8ull << 30;
     uint64_t mtp_reserve = 8ull << 30;
@@ -446,6 +477,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     bool layer_has_owned_version(const Key &key) const;
     bool install(const Key &key, Version version, bool demotion, bool preferred_restore = false, uint64_t native_replacement = 0);
     void collect();
+    void publish_baseline_replacements();
     void consume_journal();
     // Owner boundary only. A compact intent may displace a native overlay,
     // never a learned preferred fallback. Keep one demotion pending and wait
@@ -502,7 +534,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
           releases_(owner_pool_->resource()), fast_requests_(owner_pool_->resource()),
           fast_ready_(owner_pool_->resource()),fast_outstanding_(owner_pool_->resource()),
           fast_retry_until_(owner_pool_->resource()),
-          fast_versions_(owner_pool_->resource()),outstanding_(owner_pool_->resource()),
+          fast_versions_(owner_pool_->resource()),cold_demotions_(owner_pool_->resource()),outstanding_(owner_pool_->resource()),
           pending_demotions_(owner_pool_->resource()), retry_pending_(owner_pool_->resource()),
           retry_until_(owner_pool_->resource()), retry_attempts_(owner_pool_->resource()),
           wanted_(owner_pool_->resource()), retired_(owner_pool_->resource()) {
@@ -755,8 +787,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                                                                     owner_pool_->resource());
         state->leases.reserve(size_t(experts_) + size_t(experts_) / baseline_group_experts_ + 1);
         for (const auto &version : layer.preferred) {
-            if (version.format != 16)
-                throw std::logic_error("prefill snapshot requires IQ2/IQ2/Q2 preferred versions");
+            if (version.format != 1 && version.format != 4 && version.format != 16)
+                throw std::logic_error("prefill snapshot requires a supported current expert tier");
             if (version.storage)
                 state->leases.emplace_back(version.storage);
         }
@@ -764,7 +796,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
             std::vector<std::pair<int, size_t>> groups;
             for (size_t first = 0; first < size_t(experts_); first += baseline_group_experts_)
                 groups.emplace_back(layer_id, first / baseline_group_experts_);
-            for (auto &group : catalog->acquire_groups(groups, [this] {
+            for (auto &group : catalog->acquire_coverage_groups(groups, [this] {
                      return maintenance_state_->stopping.load() || inference_poisoned(); }))
                 state->leases.emplace_back(std::move(group));
         }
@@ -786,20 +818,20 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
                                                                     owner_pool_->resource());
         state->leases.reserve(size_t(experts_) + size_t(experts_) / baseline_group_experts_ + 1);
         for (const auto &version : layer.active) {
-            if (version.format != 4 && version.format != 16)
+            if (version.format != 1 && version.format != 4 && version.format != 16)
                 throw std::logic_error("unsupported active prefill expert format");
             for (int slot = 0; slot < (version.format == 4 ? 6 : 3); ++slot)
                 if (!version.pointers[size_t(slot)])
                     throw std::logic_error("active prefill expert address missing");
-            if (version.format == 4 && !version.storage)
-                throw std::logic_error("active native prefill version has no immutable owner");
+            if (version.format != 16 && !version.storage)
+                throw std::logic_error("active replacement prefill version has no immutable owner");
             if (version.storage) state->leases.emplace_back(version.storage);
         }
         if (auto catalog = std::atomic_load(&baseline_catalog_)) {
             std::vector<std::pair<int,size_t>> groups;
             for (size_t first=0; first<size_t(experts_); first+=baseline_group_experts_)
                 groups.emplace_back(layer_id,first/baseline_group_experts_);
-            for (auto &group : catalog->acquire_groups(groups,[this] {
+            for (auto &group : catalog->acquire_coverage_groups(groups,[this] {
                     return maintenance_state_->stopping.load() || inference_poisoned(); }))
                 state->leases.emplace_back(std::move(group));
         }
@@ -816,7 +848,8 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
         state->leases.reserve(1+size_t(experts_)*2);
         state->leases.emplace_back(std::move(active.lease));
         for(const auto &version:layer.preferred) {
-            if(version.format!=16)throw std::logic_error("profile prefill requires IQ2 fallback");
+            if(version.format!=1&&version.format!=4&&version.format!=16)
+                throw std::logic_error("profile prefill requires a supported current expert tier");
             if(version.storage)state->leases.emplace_back(version.storage);
         }
         for(const auto &entry:fast_versions_)
@@ -828,6 +861,9 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     void bind_baseline_catalog(std::shared_ptr<common::VmmBaselineCatalog> catalog,
                                size_t group_experts = 2,
                                std::shared_ptr<const common::CanonicalExpertFile> canonical_file = {});
+    // Startup-only, after the loader reserved these exact bytes before weight
+    // allocation. This is a protected transition promise, never ordinary cap.
+    void configure_cold_transition_reservation(uint64_t bytes);
     void set_optional_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     void set_quality_workspace_loans(std::shared_ptr<common::OptionalWorkspaceLoans> loans);
     std::shared_ptr<common::OptionalWorkspaceLoans> quality_workspace_loans() const noexcept {

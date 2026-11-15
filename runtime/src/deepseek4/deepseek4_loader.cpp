@@ -61,6 +61,7 @@
 #if defined(LUCE_BACKEND_HIP)
 #include "adaptive_mixed_registry.h"
 #include "expert_maintenance_bridge.h"
+#include "expert_quantizer_policy.h"
 #include "common/official_fp4_index.h"
 #include "ds41/hash.hpp"
 #include "common/vmm_baseline_source.h"
@@ -2711,6 +2712,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
         std::strcmp(std::getenv("LUCE_DS41_BASELINE_VMM"),"1")==0;
     size_t baseline_resident_limit = SIZE_MAX;
     uint64_t startup_mtp_bytes=luce::deepseek4::mtp_startup_reserve(plan.ds41_startup_mtp);
+    uint64_t startup_expert_transition_bytes=0;
     size_t baseline_vmm_bytes=0,baseline_vmm_guards=0,baseline_group_experts=2,baseline_vmm_granularity=4096;
 #if defined(__linux__) && defined(LUCE_BACKEND_HIP)
     std::shared_ptr<luce::common::VmmBaselineSource> baseline_source;
@@ -3101,11 +3103,25 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             if(quality.inside_mandatory_bank&&!adaptive_enabled("LUCE_DS41_ADAPTIVE_MIXED_FFN"))
                 throw std::runtime_error("quality mandatory parent requires adaptive mixed FFN");
             if(quality.workspace_bytes>workspace_and_io)throw std::runtime_error("quality private ceiling exceeds mandatory workspace");
+#if defined(LUCE_BACKEND_HIP)
+            if (baseline_vmm_enabled) {
+                const size_t elements=size_t(out.n_embd)*size_t(out.n_ff_exp);
+                const std::array<size_t,6> source_sizes{elements/2,elements/2,elements/2,
+                    elements/32,elements/32,elements/32};
+                const size_t part=elements/256*ggml_type_size(GGML_TYPE_IQ1_S);
+                startup_expert_transition_bytes=luce::common::cold_pair_transition_reserve(
+                    luce::common::PinnedExpertStorage::charged_size(source_sizes),
+                    luce::common::PinnedExpertStorage::charged_size(std::array<size_t,3>{part,part,part}),
+                    luce::common::PinnedExpertStorage::charged_size(std::array<size_t,1>{part+
+                        luce::deepseek4::quantization::iq1_row_scratch_bytes(
+                            size_t(std::max(out.n_embd,out.n_ff_exp)))}));
+            }
+#endif
             uint64_t admitted_weights = weights;
             uint64_t required = 0;
             for (uint64_t bytes : {weights, mtp_reserve, workspace_and_io, host_reserve,
                                   session_quota, uint64_t(quality.teacher_bytes),
-                                  uint64_t(quality.additional_workspace_bytes())})
+                                  uint64_t(quality.additional_workspace_bytes()),startup_expert_transition_bytes})
                 required = luce::deepseek4::workspace_add(required, bytes);
             if (baseline_vmm_enabled) {
                 // A routed bulk operation may need all experts of one layer.
@@ -3161,8 +3177,9 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     std::fprintf(stderr,"[ds41-vision-workspace] additive_bank_bytes=%llu external_future_bytes=0\n",
                         (unsigned long long)out.admitted_vision_workspace_bytes);
                 out.admitted_future_nonworkspace_bytes = luce::deepseek4::workspace_add(
-                    session_quota, luce::deepseek4::workspace_add(quality.teacher_bytes,
-                        quality.additional_workspace_bytes()));
+                    startup_expert_transition_bytes,luce::deepseek4::workspace_add(
+                        session_quota,luce::deepseek4::workspace_add(quality.teacher_bytes,
+                            quality.additional_workspace_bytes())));
                 baseline_resident_limit = size_t(admission.baseline.resident_limit);
                 const uint64_t mandatory = luce::deepseek4::workspace_add(
                     fixed_nonworkspace, workspace_and_io);
@@ -3202,6 +3219,8 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
             std::fprintf(stderr,"[ds41-adaptive-admission] cpu_embedding=%.3fGiB source_index_helpers=%.3fGiB pinned_owner_metadata=%.3fGiB included in weights ledger\n",cpu_embedding/1073741824.,helper_reserve/1073741824.,owner_metadata/1073741824.);
             std::fprintf(stderr,"[ds41-adaptive-admission] binary_vocab_reserved=%llu included in weights ledger\n",
                 (unsigned long long)binary_vocab_reserve);
+            std::fprintf(stderr,"[ds41-adaptive-admission] expert_pair_transition_reserved=%llu separate_from_host_and_workspace=1\n",
+                (unsigned long long)startup_expert_transition_bytes);
             out.admitted_serving_profiles=workspace.derived_execution_complete;
             const char * hot_index=std::getenv("LUCE_DS41_NATIVE_HOT_INDEX");
             if(hot_index&&*hot_index){
@@ -3712,21 +3731,19 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
 #if defined(LUCE_BACKEND_HIP)
             if(out.adaptive_runtime)out.adaptive_runtime->bind_layer(int(&layer-out.layers.data()),layer.adaptive_expert_pointers->data,layer.adaptive_expert_formats->data,pointers,
                 layer.adaptive_profile_pointers->data,layer.adaptive_profile_formats->data);
-            if(out.adaptive_runtime&&capture_samples){
-                std::array<const void*,3> bases{};
-                for(int j=0;j<3;++j){bases[j]=projections[j]->data;if(!ggml_cuda_ds41_register_expert_pointers(bases[j],projections[j]->nb[2],out.n_expert))throw std::runtime_error("preferred compact prefill registration failed");}
-                const int experts=out.n_expert;
-                out.adaptive_runtime->bind_prefill_publication(int(&layer-out.layers.data()),[bases,experts](void*device,uint64_t epoch,hipStream_t stream){
-                    const void* tables[3]={device,static_cast<uintptr_t*>(device)+experts,static_cast<uintptr_t*>(device)+2*experts};
-                    return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,experts,epoch,stream);
-                });
-            }
+            // Adaptive prefill reads the live typed registry tables directly.
+            // The legacy compact-only pointer registration cannot represent IQ1
+            // or native tiers and must not retain old canonical addresses.
+
 #endif
         }
 #if defined(__linux__) && defined(LUCE_BACKEND_HIP)
         if(baseline_catalog){
             if(!out.adaptive_runtime){set_last_error("baseline catalog requires native runtime coverage guard");free_deepseek4_weights(out);return false;}
-            try{out.adaptive_runtime->bind_baseline_catalog(baseline_catalog,baseline_group_experts,baseline_source->canonical_file());}
+            try{
+                out.adaptive_runtime->bind_baseline_catalog(baseline_catalog,baseline_group_experts,baseline_source->canonical_file());
+                out.adaptive_runtime->configure_cold_transition_reservation(startup_expert_transition_bytes);
+            }
             catch(const std::exception&error){set_last_error(std::string("baseline coverage binding failed: ")+error.what());free_deepseek4_weights(out);return false;}
         }
 #endif
@@ -3744,7 +3761,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                         if(source.cpu_readable)part.data=reinterpret_cast<const void*>(source.pointers[j]);
                         else {
                             const auto file=source.canonical_file;
-                            if(!file)throw std::runtime_error("canonical expert FD source is absent");
+                            if(!file)throw luce::deepseek4::AdaptiveMixedRegistry::CapacityDeferred("IQ2/Q2 incumbent has no CPU payload or canonical FD source");
                             part.read=[file,layer,expert,j](void*dest,size_t bytes){file->read(layer,size_t(expert),size_t(j),dest,bytes);};
                         }
                     }

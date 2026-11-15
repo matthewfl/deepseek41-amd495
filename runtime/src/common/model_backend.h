@@ -11,6 +11,7 @@
 #pragma once
 
 #include "pflash_types.h"
+#include "expert_usage_snapshot.h"
 #include "deepseek4/expert_rollback.h"
 
 #include <algorithm>
@@ -707,6 +708,9 @@ struct ModelBackend {
         throw ExpertRollbackUnsupported();
     }
     virtual std::optional<deepseek4::RollbackStatus> expert_rollback_status(uint64_t) const {
+        throw ExpertRollbackUnsupported();
+    }
+    virtual ExpertUsageSnapshot expert_usage_snapshot() const {
         throw ExpertRollbackUnsupported();
     }
     virtual deepseek4::ExpertRollbackInfo expert_rollback_info(int, int) const {

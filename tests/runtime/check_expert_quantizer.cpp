@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <atomic>
 using namespace luce::deepseek4::quantization;
 int main() {
   constexpr size_t rows = 3, cols = 512;
@@ -48,6 +49,33 @@ int main() {
     }
     assert(stopped);
   }
+  // Parallel jobs retain the exact per-row ggml codec and disjoint output
+  // slices. Errors/cancellation drain all borrowed callbacks before returning.
+  {
+    constexpr size_t parallel_rows=64;
+    std::vector<uint8_t> weights(parallel_rows*cols/2),scales(parallel_rows*cols/32,125);
+    for(size_t i=0;i<weights.size();++i)weights[i]=uint8_t(i*31+i/17);
+    NativeProjection source{parallel_rows,cols,weights,scales};
+    auto serial=encode(source,GGML_TYPE_IQ1_S,importance,[]{return true;},std::pmr::get_default_resource(),1);
+    for(unsigned workers:{8u,16u}) {
+      auto parallel=encode(source,GGML_TYPE_IQ1_S,importance,[]{return true;},std::pmr::get_default_resource(),workers);
+      assert(serial.payload==parallel.payload);
+      std::atomic<int> checkpoints=0;
+      bool cancelled=false;
+      try {encode(source,GGML_TYPE_IQ1_S,importance,[&]{return checkpoints.fetch_add(1)<7;},std::pmr::get_default_resource(),workers);}
+      catch(const Cancelled &){cancelled=true;}
+      assert(cancelled);
+      checkpoints=0;bool propagated=false;
+      try {encode(source,GGML_TYPE_IQ1_S,importance,[&]{
+        if(checkpoints.fetch_add(1)>=7)throw std::runtime_error("parallel checkpoint failure");
+        return true;
+      },std::pmr::get_default_resource(),workers);}
+      catch(const std::runtime_error &error){propagated=std::strcmp(error.what(),"parallel checkpoint failure")==0;}
+      assert(propagated);
+      auto reused=encode(source,GGML_TYPE_IQ1_S,importance,[]{return true;},std::pmr::get_default_resource(),workers);
+      assert(serial.payload==reused.payload);
+    }
+  }
   s[0] = 255;
   bool rejected = false;
   try {
@@ -57,5 +85,5 @@ int main() {
   }
   assert(rejected);
   std::puts("PASS native FP4 decode, ggml IQ2/Q2 byte equivalence, finite "
-            "decode, row cancellation, invalid source");
+            "decode, serial/8/16-row-worker identity, drained cancellation/errors, invalid source");
 }

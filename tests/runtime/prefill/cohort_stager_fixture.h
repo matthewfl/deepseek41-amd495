@@ -94,9 +94,6 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
  const auto clear_journal=[&]{std::vector<uint64_t>zero(layers*stride,0);ggml_backend_tensor_set(global,zero.data(),0,zero.size()*8);};
  clear_journal();
  auto &L=w.layers[0];
- std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
- for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})
-  need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"cohortregistercompact");
  std::vector<uint64_t>baseline(36,0);
  for(int j=0;j<3;++j){auto*t=j==0?L.ffn_gate_exps:j==1?L.ffn_up_exps:L.ffn_down_exps;
   for(int e=0;e<6;++e)baseline[j*6+e]=use_engram?engram_pointers[j*6+e]:reinterpret_cast<uintptr_t>(t->data)+size_t(e)*t->nb[2];}
@@ -104,9 +101,7 @@ static void check_prefill_coordinator(DeepSeek4Weights &w,ggml_backend_t backend
   ggml_backend_tensor_set(w.layers[il].adaptive_expert_pointers,baseline.data(),0,36*8);
   const uint8_t compact[6]={16,16,16,16,16,16};ggml_backend_tensor_set(w.layers[il].adaptive_expert_formats,compact,0,6);
   registry->bind_layer(il,w.layers[il].adaptive_expert_pointers->data,w.layers[il].adaptive_expert_formats->data,baseline);
-  registry->bind_prefill_publication(il,[bases](void*device,uint64_t epoch,hipStream_t stream){
-   const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};
-   return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
+
  }
  registry->bind_journal(global->data,layers,true);registry->initialize_paged_journal();
  if(engram){registry->bind_baseline_catalog(engram->catalog,2);registry->require_baseline_ready();

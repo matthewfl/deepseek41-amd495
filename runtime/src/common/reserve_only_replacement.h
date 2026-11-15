@@ -45,6 +45,6 @@ inline bool compact_replacement_allowed(bool paused, const LinuxPressureDecision
 }
 inline bool ready_publication_allowed(uint8_t format, bool paused, bool compact_allowed,
                                       bool compact_quality_blocked) {
-  return format == 16 ? compact_allowed && !compact_quality_blocked : !paused;
+  return (format == 16 || format == 1) ? compact_allowed && !compact_quality_blocked : !paused;
 }
 } // namespace luce::common

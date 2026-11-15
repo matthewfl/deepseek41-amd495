@@ -1,6 +1,7 @@
 // Expert registry implementation: policy.
 // Behavior moved from adaptive_mixed_registry.h without changing execution order.
 #include "adaptive_mixed_registry.h"
+#include "ggml.h"
 
 namespace luce::deepseek4 {
 
@@ -43,6 +44,8 @@ void AdaptiveMixedRegistry::consume_journal() {
     routed_total_ = hot_total_ = window_routes_ = window_hot_ = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        usage_snapshot_sequence_ = snapshot_sequence_;
+        usage_snapshot_at_ = std::chrono::steady_clock::now();
         for (auto &entry : layers_) {
             auto &layer = *entry.second;
             double observed_routes=0;
@@ -55,6 +58,8 @@ void AdaptiveMixedRegistry::consume_journal() {
                 }
             for (int expert = 0; expert < experts_; ++expert) {
                 auto &usage = layer.usage[expert];
+                usage.observed_format = layer.active[expert].format;
+                usage.observed_version = layer.versions[expert];
                 const uint64_t count = snapshot_[size_t(entry.first) * journal_stride_ + expert];
                 const uint64_t hot =
                     snapshot_[size_t(entry.first) * journal_stride_ + experts_ + expert];
@@ -123,59 +128,67 @@ void AdaptiveMixedRegistry::schedule_compact_capacity() {
 void AdaptiveMixedRegistry::schedule_native_replacement() {
     const char *enabled=std::getenv("LUCE_DS41_RESERVE_NATIVE_REPLACEMENT");
     if(!enabled || std::strcmp(enabled,"1"))return;
+    throw std::logic_error("reserve native overlay replacement is incompatible with single-resident expert tiers");
+}
+
+// Evict original groups only as complete cold pairs: replacing one sibling
+// cannot release their shared VMM allocation. The next bounded pair waits for
+// measured retirement, using the existing preparation peak without future credit.
+void AdaptiveMixedRegistry::schedule_cold_pairs() {
+    auto catalog=std::atomic_load(&baseline_catalog_);
+    if(baseline_group_experts_!=2 || !catalog)return;
+    const auto status=catalog->poll_status();
     std::lock_guard<std::mutex> lock(mutex_);
-    if(native_replacement_.id()) {
-        if(!native_replacement_valid_locked(native_candidate_,native_replacement_.id())) {
-            native_replacement_.cancel();cancel_pending_upgrades_locked(true);return;
+    if(cold_pair_bytes_) {
+        if(!cold_pair_original_.expired() || status.replacement_reclaimed_bytes<
+                cold_pair_reclaimed_before_+cold_pair_bytes_)return;
+        cold_pair_bytes_=0;
+    }
+    if(!usage_snapshot_sequence_ ||
+       !fast_work_allowed_locked() || !pending_demotions_.empty() || !cold_demotions_.empty() ||
+       !outstanding_.empty() || pending_reserved_ || !fast_outstanding_.empty())return;
+    const auto physical=budget_.stats()[0];
+    const auto cap=std::max<uint64_t>(hot_cap_.load(),cold_transition_limit_locked());
+    const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
+    const auto output=Storage::charged_size(std::array<size_t,3>{part,part,part});
+    const auto peak=fast_preparation_bytes();
+    if(physical>cap || peak>cap-physical)return;
+    Key pair{-1,-1};double weakest=0;int best_missing=3;
+    for(const auto &entry:layers_)for(int first=0;first+1<experts_;first+=2) {
+        const auto &layer=*entry.second;
+        bool cold=true;double frequency=0;int missing=0;
+        for(int e=first;e<first+2;++e) {
+            const auto &active=layer.active[e];const auto &usage=layer.usage[e];
+            if(active.storage)continue; // Keep an owned hot sibling unchanged.
+            ++missing;
+            cold &= active.format==16 &&
+                (!usage.last_window || usage_snapshot_sequence_>=usage.last_window+2);
+            frequency+=usage.frequency;
         }
-        if(native_replacement_.stage()!=common::NativeReplacementReceipt::Stage::waiting)return;
-        auto &victim=*layers_.at(native_victim_.layer);
-        if(!native_victim_demoted_ || victim.versions[native_victim_.expert]!=native_victim_version_ || victim.active[native_victim_.expert].format==4)return;
-        if(!outstanding_.empty()||pending_reserved_||!pending_demotions_.empty())return;
-        if(!native_replacement_.claim(reserve_only_replacement_.generation(),budget_.stats()[0],0,version_bytes_,true,true,compact_capacity_.bytes!=0))return;
-        try {
-            outstanding_.insert(native_candidate_);
-            requests_.push_back({native_candidate_,native_replacement_.id()});
-            pending_reserved_+=version_bytes_;
-        } catch(...) {outstanding_.erase(native_candidate_);native_replacement_.cancel();throw;}
-        wanted_.erase(native_candidate_);wake_.notify_one();return;
+        if(!missing || (missing==2 && output>cap-physical-peak))continue;
+        // Completing a partly replaced group reclaims the same original with
+        // one preparation. It takes priority over preparing two cold siblings.
+        if(cold && (pair.layer<0 || missing<best_missing ||
+                (missing==best_missing && frequency<weakest))) {
+            pair={entry.first,first};weakest=frequency;best_missing=missing;
+        }
     }
-    if(!paused_||!reserve_only_replacement_.active()||!compact_replacement_allowed_locked()||
-       compact_capacity_.bytes||!outstanding_.empty()||pending_reserved_||!pending_demotions_.empty())return;
-    Key candidate{-1,-1},victim{-1,-1};double best=0,worst=0;
-    for(const auto &entry:wanted_) {
-        const auto &layer=*layers_.at(entry.first.layer);
-        if(layer.active[entry.first.expert].format==4)continue;
-        const auto retry=retry_until_.find(entry.first);
-        if(retry!=retry_until_.end() && std::chrono::steady_clock::now()<retry->second)continue;
-        const double score=promotion_score_locked(entry.first);
-        if(score>best){best=score;candidate=entry.first;}
-    }
-    for(const auto &key:active_hot_keys_) {
-        const auto &layer=*layers_.at(key.layer);
-        if(layer.active[key.expert].format!=4||!layer.active[key.expert].storage)continue;
-        const double score=promotion_score_locked(key);
-        if(victim.layer<0||score<worst||(score==worst&&key<victim)){victim=key;worst=score;}
-    }
-    if(candidate.layer<0||victim.layer<0||best<=worst*1.2)return;
-    auto &source=*layers_.at(victim.layer);
-    auto fence=common::pinned_shared_owner<std::atomic<bool>>(owner_pool_,false);
-    auto retired=source.active[victim.expert].storage->observe_physical_retirement(std::move(fence));
-    if(!native_replacement_.begin(reserve_only_replacement_.generation(),reserve_only_replacement_.ceiling(),
-          source.active[victim.expert].storage->charged_bytes(),std::move(retired)))return;
-    native_candidate_=candidate;native_victim_=victim;
-    native_candidate_version_=layers_.at(candidate.layer)->versions[candidate.expert];
-    native_victim_version_=source.versions[victim.expert];
-    native_victim_storage_=source.active[victim.expert].storage;
-    native_victim_demoted_=false;
-    native_replacement_until_=std::chrono::steady_clock::now()+std::chrono::seconds(10);
-    pending_demotions_.insert(victim);
+    if(pair.layer<0)return;
+    auto original=catalog->group_lease(pair.layer,size_t(pair.expert)/2);
+    if(!original || !original->resident())return;
+    for(int expert=pair.expert;expert<pair.expert+2;++expert)
+        if(!layers_.at(pair.layer)->active[expert].storage)
+            pending_demotions_.insert({pair.layer,expert});
+    cold_pair_original_=original;
+    cold_pair_bytes_=original->charged_bytes();
+    cold_pair_reclaimed_before_=status.replacement_reclaimed_bytes;
 }
 
 void AdaptiveMixedRegistry::schedule_wanted() {
     { std::lock_guard<std::mutex> lock(mutex_);
       if(native_replacement_.id() && !native_replacement_valid_locked(native_candidate_,native_replacement_.id())) {native_replacement_.cancel();cancel_pending_upgrades_locked(true);}
     }
+    schedule_cold_pairs();
     std::pmr::set<Key> retry(owner_pool_->resource());
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -276,7 +289,7 @@ void AdaptiveMixedRegistry::consume_pressure() {
                 ? common::ExpertMemoryAllowance{reserve_only_replacement_.ceiling(), 0}
                 : common::expert_memory_allowance(budget_.stats()[0], decision);
             hot_cap_.store(size_t(allowance.limit));
-            budget_.set_limit(size_t(allowance.limit));
+            budget_.set_limit(size_t(std::max<uint64_t>(allowance.limit,cold_transition_limit_locked())));
             maintenance_state_->pressure.store(common::blocks_admitted_maintenance(decision) ||
                                                    mtp_transition_.load(),
                                                std::memory_order_seq_cst);
@@ -301,7 +314,7 @@ void AdaptiveMixedRegistry::consume_pressure() {
     std::pmr::vector<Candidate> candidates(owner_pool_->resource());
     for (auto &entry : layers_)
         for (int expert = 0; expert < experts_; ++expert)
-            if (entry.second->active[expert].storage) {
+            if (entry.second->active[expert].storage && entry.second->active[expert].format!=1) {
                 const auto &use = entry.second->usage[expert];
                 candidates.push_back({{entry.first, expert}, use.frequency, use.last_window});
             }
@@ -311,8 +324,12 @@ void AdaptiveMixedRegistry::consume_pressure() {
     size_t selected = 0;
     for (const auto &candidate : candidates) {
         const auto &active = layers_.at(candidate.key.layer)->active[candidate.key.expert];
-        if (pending_demotions_.insert(candidate.key).second)
-            selected += active.storage->charged_bytes();
+        if (pending_demotions_.insert(candidate.key).second) {
+            const size_t part=size_t(dim_)*inter_/256*ggml_type_size(GGML_TYPE_IQ1_S);
+            const auto low=Storage::charged_size(std::array<size_t,3>{part,part,part});
+            const auto old=active.storage->charged_bytes();
+            selected += old>low?old-low:0; // Intent only; credit follows physical retirement.
+        }
         if (selected >= allowance.reclaim)
             break;
     }
@@ -341,22 +358,12 @@ void AdaptiveMixedRegistry::inject_test_expert_churn() {
         ++test_churn_.upgrade_requests;
         return;
     }
-    auto &layer = *layers_.at(selected.layer);
-    const auto fallback = layer.preferred[selected.expert];
-    if (fallback.format != 16) return;
-    // Never evict the last usable representation. group_lease() is a
-    // non-loading lookup; no request_resident()/NVMe wait is permitted here.
-    auto catalog = std::atomic_load(&baseline_catalog_);
-    auto resident = (!fallback.storage && catalog)
-        ? catalog->group_lease(selected.layer, size_t(selected.expert) / baseline_group_experts_)
-        : nullptr;
-    if (!expert_churn_can_demote(layer.active[selected.expert].format, fallback.format,
-            bool(fallback.storage) || (resident && resident->resident()))) return;
-    const size_t bytes = layer.active[selected.expert].storage->charged_bytes();
-    if (install(selected, fallback, true)) {
+    const auto &active=layers_.at(selected.layer)->active[selected.expert];
+    const size_t bytes=active.storage->charged_bytes();
+    if(lower_tier(selected)) {
         ++test_churn_.demotions;
         test_churn_.retired_bytes += bytes;
-        request_upgrade(selected.layer, selected.expert);
+        request_upgrade(selected.layer,selected.expert);
         ++test_churn_.upgrade_requests;
     }
 }
@@ -364,18 +371,9 @@ void AdaptiveMixedRegistry::inject_test_expert_churn() {
 void AdaptiveMixedRegistry::apply_demotions() {
     inject_test_expert_churn();
     for (auto it = pending_demotions_.begin(); it != pending_demotions_.end();) {
-        auto &layer = *layers_.at(it->layer);
-        if (!layer.active[it->expert].storage) {
-            it = pending_demotions_.erase(it);
-            continue;
-        }
-        if (install(*it,
-                    layer.active[it->expert].format == 4 ? layer.preferred[it->expert]
-                                                         : layer.baseline[it->expert],
-                    true))
-            it = pending_demotions_.erase(it);
-        else
-            ++it;
+        if(lower_tier(*it))
+            it=pending_demotions_.erase(it);
+        else ++it;
     }
 }
 

@@ -31,6 +31,16 @@ int main() {
   assert(compact_incumbent_version_matches(captured_version, 5, 16));
   assert(!compact_incumbent_version_matches(captured_version, 6, 16));
   assert(!compact_incumbent_version_matches(captured_version, 5, 4));
+  assert(!compact_incumbent_version_matches(captured_version, 5, 1));
+  // A single-copy IQ1 canonical source cannot be read using the old IQ2/Q2
+  // decoder's byte geometry, even though its duplicated FD remains alive.
+  bool wrong_codec = false;
+  try {
+    incumbent->validate_geometry(2, 1, {66, 66, 84});
+  } catch (const std::invalid_argument &) {
+    wrong_codec = true;
+  }
+  assert(wrong_codec);
   bool failed = false;
   try {
     incumbent->read(2, 2, 1, scratch.data(), scratch.size());

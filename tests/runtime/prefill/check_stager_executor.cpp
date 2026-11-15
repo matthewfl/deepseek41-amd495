@@ -184,12 +184,10 @@ static void check(int ratio,int hot){
   layer.adaptive_profile_formats=ggml_new_tensor_1d(jctx,GGML_TYPE_I8,18);
  }
  auto*jbuf=ggml_backend_alloc_ctx_tensors(jctx,backend);need(jbuf,"globaljournal");ggml_backend_buffer_clear(jbuf,0);
- std::array<const void*,3>bases={L.ffn_gate_exps->data,L.ffn_up_exps->data,L.ffn_down_exps->data};
- for(auto*t:{L.ffn_gate_exps,L.ffn_up_exps,L.ffn_down_exps})need(ggml_cuda_ds41_register_expert_pointers(t->data,t->nb[2],6),"registerpreferred");
  for(int il=0;il<2;il++){
   registry->bind_layer(il,L.adaptive_expert_pointers->data,L.adaptive_expert_formats->data,ptr,
     w.layers[il].adaptive_profile_pointers->data,w.layers[il].adaptive_profile_formats->data);
-  registry->bind_prefill_publication(il,[bases](void*device,uint64_t epoch,hipStream_t stream){const void*tables[3]={device,static_cast<uintptr_t*>(device)+6,static_cast<uintptr_t*>(device)+12};return ggml_cuda_ds41_publish_expert_triple(bases.data(),tables,6,epoch,stream);});
+
  }
  registry->bind_journal(global->data,2,true);registry->initialize_paged_journal();
  registry->maintenance_state()->foreground=1;w.adaptive_runtime=registry;
@@ -348,7 +346,6 @@ static void check(int ratio,int hot){
  printf("PASS actual Fast1/Fast2 single-request bulk prefill: compact fallback KV exact; full journal/cadence unchanged\n");
  free_deepseek4_paged_cache(paged);executor.reset();
  registry->shutdown_maintenance();w.adaptive_runtime.reset();registry.reset();ggml_backend_buffer_free(jbuf);ggml_free(jctx);
- for(auto base:bases)ggml_cuda_ds41_unregister_expert_pointers(base);
  printf("PASS actual executor ratio%d cancel/rebegin/layer-yield/state/import/retire; synthetic-domain coverage only\n",ratio);
  band.pinned_hc_owner.reset();pinned_hc.reset();permit.reset();
  if(pinned_bank){pinned_bank->retire_opaque_after_context_destroy(std::move(opaque));need(pinned_bank->snapshot().used==0,"pinnedCPUledgerrefund");}

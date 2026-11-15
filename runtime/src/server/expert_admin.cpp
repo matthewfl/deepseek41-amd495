@@ -73,7 +73,24 @@ bool HttpServer::handle_expert_admin(SocketHandle fd, const HttpRequest & hr) {
             return true;
         }
         try {
-            if (hr.path == "/admin/experts/rollback" && hr.method == "POST") {
+            if (hr.path == "/admin/experts/usage" && hr.method == "GET") {
+                // The backend releases its registry lock before formatting or
+                // network IO. All counters come from completed journal copies.
+                const auto snapshot = backend_.expert_usage_snapshot();
+                json entries = json::array();
+                for (const auto & entry : snapshot.entries) {
+                    entries.push_back({{"layer", entry.layer}, {"expert", entry.expert},
+                        {"total", entry.total}, {"native", entry.native},
+                        {"frequency", entry.frequency}, {"last_window", entry.last_window},
+                        {"observed_format", entry.observed_format},
+                        {"observed_version", entry.observed_version}});
+                }
+                json body = {{"scope", "committed_journal_snapshot"},
+                    {"native_counter", "exact_committed_native_fp4"},
+                    {"sequence", snapshot.sequence}, {"age_ms", snapshot.age_ms},
+                    {"entries", std::move(entries)}};
+                send_response(fd, 200, "application/json", body.dump() + "\n");
+            } else if (hr.path == "/admin/experts/rollback" && hr.method == "POST") {
                 const auto body = json::parse(hr.body);
                 if (!body.is_object() || body.size() != 3 || !body.contains("layer") ||
                     !body.contains("expert") || !body.contains("expected_version"))

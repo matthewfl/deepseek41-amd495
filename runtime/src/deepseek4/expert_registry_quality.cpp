@@ -37,11 +37,16 @@ bool AdaptiveMixedRegistry::expose_global_quality_candidate(hipStream_t stream, 
     auto &layer = *layers_.at(pending.layer);
     if (layer.versions[pending.expert] != pending.published_version)
         throw std::logic_error("quality candidate changed before exposure");
-    if (layer.active[pending.expert].format == 4)
-        return install({pending.layer, pending.expert}, layer.preferred[pending.expert], true);
-    if (layer.active[pending.expert].storage != layer.preferred[pending.expert].storage)
-        throw std::logic_error("quality candidate not active after exposure");
-    return true;
+    const auto &active = layer.active[pending.expert];
+    const auto &preferred = layer.preferred[pending.expert];
+    // Single-tier native serving aliases the same preferred version. An
+    // identity match must not reinstall it and stale the pending check.
+    if (active.format == preferred.format && active.pointers == preferred.pointers &&
+        active.storage == preferred.storage)
+        return true;
+    if (active.format == 4)
+        return install({pending.layer, pending.expert}, preferred, true);
+    throw std::logic_error("quality candidate not active after exposure");
 }
 
 std::string AdaptiveMixedRegistry::frozen_roster_fingerprint() const {

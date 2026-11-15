@@ -6397,6 +6397,17 @@ std::optional<luce::deepseek4::RollbackStatus> DeepSeek4Backend::expert_rollback
 #endif
 }
 
+luce::common::ExpertUsageSnapshot DeepSeek4Backend::expert_usage_snapshot() const {
+#if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
+    auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
+    auto registry = handle ? handle->registry.lock() : nullptr;
+    if (!registry) throw std::logic_error("adaptive expert registry is unavailable");
+    return registry->expert_usage_snapshot();
+#else
+    throw ExpertRollbackUnsupported();
+#endif
+}
+
 luce::deepseek4::ExpertRollbackInfo DeepSeek4Backend::expert_rollback_info(int layer, int expert) const {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     auto handle = std::atomic_load_explicit(&foreground_handle_, std::memory_order_acquire);
@@ -6501,6 +6512,12 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         {"reason_code", static_cast<int>(coverage.reason)},
         {"missing_groups", coverage.missing_groups},
         {"total_groups", coverage.total_groups},
+        {"resident_bytes", coverage.resident_bytes},
+        {"covered_groups", coverage.covered_groups},
+        {"replacement_pending_bytes", coverage.replacement_pending_bytes},
+        {"pending_replacement_tokens", coverage.pending_replacement_tokens},
+        {"replacement_reclaimed_bytes", coverage.replacement_reclaimed_bytes},
+        {"retired_replacement_tokens", coverage.retired_replacement_tokens},
         {"reclaimed_bytes", coverage.reclaimed_bytes},
         {"reloaded_bytes", coverage.reloaded_bytes},
         {"demand_wait_count", coverage.demand_wait_count},
@@ -6523,6 +6540,8 @@ std::string DeepSeek4Backend::serving_metrics_json() const {
         out["owner"] = {{"steps", owner.steps}, {"published", owner.published},
             {"compact_published", owner.compact_published},
             {"hot_bytes", owner.hot_bytes}, {"hot_versions", owner.hot_versions},
+            {"native_resident_bytes", owner.native_resident_bytes},
+            {"resident_owned_bytes", owner.resident_owned_bytes},
             // These are committed journal observations, not all speculative
             // verifier routes. Version counts alone cannot measure traffic.
             {"route_observations", {

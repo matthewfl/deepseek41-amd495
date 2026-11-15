@@ -163,6 +163,14 @@ static void replacement_coverage_lifecycle() {
  failure_release.set_value();
  assert(failed_load->ready()&&!failed_load->has_missing_groups());
  failed_load->shutdown();assert(loads==2);
+ auto failed_free=CoveredCatalog::create_pinned(pool,[&](int,size_t){++loads;return std::make_shared<Original>(physical);});
+ auto unhealthy=std::make_shared<Original>(physical);auto health=unhealthy->health;
+ failed_free->adopt(0,0,std::move(unhealthy));failed_free->start();
+ health->store(false);assert(failed_free->set_group_replacement(0,0,replacement()));
+ await([&]{return failed_free->poll_status().reason==CoveredCatalog::Reason::source_failure;});
+ const auto failed_status=failed_free->poll_status();
+ assert(!failed_status.ready&&failed_status.resident_bytes==64&&failed_status.replacement_reclaimed_bytes==0);
+ failed_free->shutdown();
  puts("PASS replacement coverage, worker-only original/tier retirement, bounded publication and in-flight demand supersession");
 }
 int main(){

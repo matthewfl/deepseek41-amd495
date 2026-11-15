@@ -145,17 +145,83 @@ int main(int argc, char **argv) {
     std::filesystem::remove_all(directory);
     hipStream_t stream;H(hipStreamCreate(&stream));uint64_t*table;uint8_t*formats;int*out;H(hipMalloc(&table,48));H(hipMalloc(&formats,1));H(hipMalloc(&out,20));std::vector<uint64_t> baseline(6);std::vector<void*> owners;
  for(int j=0;j<3;++j){void*p;H(hipMalloc(&p,65536));H(hipMemset(p,1,65536));baseline[j]=(uintptr_t)p;owners.push_back(p);}H(hipMemcpy(table,baseline.data(),48,hipMemcpyHostToDevice));H(hipMemset(formats,16,1));
- {Registry registry(256,256,1,8<<20,[](int,int,auto&budget)->std::shared_ptr<Storage>{return Storage::allocate_and_fill(budget,std::array<size_t,6>{32768,32768,32768,2048,2048,2048},[](size_t j,void*p,size_t n){memset(p,j<3?44:127,n);});},0,false,true);registry.bind_layer(0,table,formats,baseline);uint64_t*prefill;H(hipMalloc(&prefill,24));H(hipMemcpy(prefill,baseline.data(),24,hipMemcpyHostToDevice));uint64_t prefill_epoch=0;
- registry.bind_prefill_publication(0,[&](void*device,uint64_t epoch,hipStream_t stream){assert(epoch==prefill_epoch++);return hipMemcpyAsync(prefill,device,24,hipMemcpyDeviceToDevice,stream)==hipSuccess;});registry.before_graph(stream);
- std::array<size_t,3> sizes{256*256*66/256,256*256*66/256,256*256*84/256};auto storage=Storage::allocate_and_fill(registry.candidate_budget(),sizes,[](size_t j,void*p,size_t n){memset(p,20+j,n);});assert(registry.submit_compact_candidate(0,0,storage));storage.reset();registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));int values[5];H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[0]==16&&values[1]==20&&values[2]==21&&values[3]==22&&values[4]==1);assert(registry.maintenance_snapshot().owner_valid);assert(registry.maintenance_snapshot().owner.compact_published==1);assert(registry.stats().compact_published==1);
- auto incumbent=registry.incumbent_snapshot(0,0);assert(incumbent.owner&&incumbent.version==1);
- auto replacement=Storage::allocate_and_fill(registry.candidate_budget(),sizes,[](size_t j,void*p,size_t n){memset(p,30+j,n);});assert(registry.submit_compact_candidate(0,0,replacement,incumbent.version));replacement.reset();{luce::deepseek4::maintenance::ForegroundActivity foreground(registry.maintenance_state(), [] {});assert(registry.pump_owner_idle(stream));}observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[1]==30&&values[2]==31&&values[3]==32);assert(registry.maintenance_snapshot().owner.compact_published==2);assert(registry.stats().compact_published==2);
- auto stale=Storage::allocate_and_fill(registry.candidate_budget(),sizes,[](size_t j,void*p,size_t n){memset(p,40+j,n);});assert(registry.submit_compact_candidate(0,0,stale,incumbent.version));stale.reset();registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[1]==30&&registry.stats().compact_published==2);
- registry.request_upgrade(0,0);bool hot=false;for(int i=0;i<1000&&!hot;++i){registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));hot=values[0]==4;if(!hot)std::this_thread::sleep_for(std::chrono::milliseconds(1));}assert(hot&&values[1]==44);
- auto preferred=registry.incumbent_snapshot(0,0);assert(preferred.owner&&preferred.version==2&&*(const uint8_t*)preferred.pointers[0]==30);
- auto improved=Storage::allocate_and_fill(registry.candidate_budget(),sizes,[](size_t j,void*p,size_t n){memset(p,50+j,n);});assert(registry.submit_compact_candidate(0,0,improved,preferred.version));improved.reset();registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[0]==4&&values[1]==44);uint64_t prefptrs[3];H(hipMemcpy(prefptrs,prefill,24,hipMemcpyDeviceToHost));assert(*(const uint8_t*)prefptrs[0]==50);
- registry.request_demotion(0,0);registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[0]==16&&values[1]==50&&values[2]==51&&values[3]==52);assert(registry.maintenance_snapshot().owner.demoted>0);
- registry.request_demotion(0,0);registry.before_graph(stream);observe<<<1,32,0,stream>>>(table,formats,out);registry.after_graph(stream);H(hipStreamSynchronize(stream));H(hipMemcpy(values,out,20,hipMemcpyDeviceToHost));assert(values[0]==16&&values[1]==1);H(hipFree(prefill));
- // Wrong shapes are rejected before device publication.
- auto bad=Storage::allocate_and_fill(registry.candidate_budget(),std::array<size_t,3>{256,256,256},[](size_t,void*p,size_t n){memset(p,0,n);});bool rejected=false;try{registry.submit_compact_candidate(0,0,bad);}catch(const std::invalid_argument&){rejected=true;}assert(rejected);
- }for(void*p:owners)H(hipFree(p));H(hipFree(table));H(hipFree(formats));H(hipFree(out));H(hipStreamDestroy(stream));puts("owned compact16 atomic table publication and bounds PASS");}
+ {
+ Registry registry(256,256,1,8<<20,[](int,int,auto&budget)->std::shared_ptr<Storage>{
+     return Storage::allocate_and_fill(budget,
+         std::array<size_t,6>{32768,32768,32768,2048,2048,2048},
+         [](size_t j,void*p,size_t n){memset(p,j<3?44:127,n);});
+ },0,false,true);
+ registry.bind_layer(0,table,formats,baseline);
+ registry.before_graph(stream);
+ auto read_resident=[&] {
+     registry.before_graph(stream);
+     observe<<<1,32,0,stream>>>(table,formats,out);
+     registry.after_graph(stream);
+     assert(hipStreamSynchronize(stream)==hipSuccess);
+     std::array<int,5> values{};
+     assert(hipMemcpy(values.data(),out,20,hipMemcpyDeviceToHost)==hipSuccess);
+     return values;
+ };
+ std::array<size_t,3> sizes{256*256*66/256,256*256*66/256,256*256*84/256};
+ auto make=[&](int value){return Storage::allocate_and_fill(registry.candidate_budget(),sizes,
+     [=](size_t j,void*p,size_t n){memset(p,value+j,n);});};
+ auto storage=make(20);
+ assert(registry.submit_compact_candidate(0,0,storage));storage.reset();
+ auto values=read_resident();
+ assert(values[0]==16&&values[1]==20&&values[2]==21&&values[3]==22&&values[4]==1);
+ assert(registry.maintenance_snapshot().owner_valid);
+ assert(registry.stats().compact_published==1);
+ auto incumbent=registry.incumbent_snapshot(0,0);
+ assert(incumbent.owner&&incumbent.cpu_readable&&incumbent.version==1);
+ auto replacement=make(30);std::weak_ptr<Storage> learned=replacement;
+ assert(registry.submit_compact_candidate(0,0,replacement,incumbent.version));replacement.reset();
+ {
+     luce::deepseek4::maintenance::ForegroundActivity foreground(registry.maintenance_state(), [] {});
+     assert(registry.pump_owner_idle(stream));
+ }
+ values=read_resident();assert(values[1]==30&&values[2]==31&&values[3]==32);
+ assert(registry.stats().compact_published==2);
+ auto stale=make(40);
+ assert(registry.submit_compact_candidate(0,0,stale,incumbent.version));stale.reset();
+ values=read_resident();assert(values[1]==30&&registry.stats().compact_published==2);
+ const auto compact_version=registry.expert_rollback_info(0,0).version;
+ registry.request_upgrade(0,0);
+ bool hot=false;
+ for(int i=0;i<1000&&!hot;++i){values=read_resident();hot=values[0]==4;
+     if(!hot)std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+ assert(hot&&values[1]==44);
+ const auto native_version=registry.expert_rollback_info(0,0).version;
+ assert(native_version>compact_version);
+ bool deferred=false;
+ try{(void)registry.incumbent_snapshot(0,0);}catch(const Registry::CapacityDeferred&){deferred=true;}
+ assert(deferred); // There is no learned IQ2 incumbent beneath native FP4.
+ auto improved=make(50);
+ assert(registry.submit_compact_candidate(0,0,improved,compact_version));improved.reset();
+ values=read_resident();assert(values[0]==4&&values[1]==44);
+ assert(registry.stats().compact_published==2);
+ auto native_refresh=make(60);
+ assert(registry.submit_compact_candidate(0,0,native_refresh,native_version));native_refresh.reset();
+ values=read_resident();assert(values[0]==4&&values[1]==44);
+ assert(registry.stats().compact_published==2);
+ // Completed retirement drops the prior IQ2 owner, rather than retaining it
+ // as an implicit fallback. External snapshots do not own this second payload.
+ for(int i=0;i<1000&&!learned.expired();++i){values=read_resident();
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+ assert(learned.expired());
+ registry.request_demotion(0,0);
+ bool cold=false;
+ for(int i=0;i<10000&&!cold;++i){values=read_resident();cold=values[0]==1;
+     if(!cold)std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+ assert(cold); // Async official FP4 -> IQ1 worker, never the old canonical IQ2.
+ assert(registry.expert_rollback_info(0,0).version>native_version);
+ deferred=false;
+ try{(void)registry.incumbent_snapshot(0,0);}catch(const Registry::CapacityDeferred&){deferred=true;}
+ assert(deferred); // The existing maintenance quantizer is IQ2/Q2-only.
+ const auto cold_version=registry.expert_rollback_info(0,0).version;
+ registry.request_demotion(0,0);values=read_resident();
+ assert(values[0]==1&&registry.expert_rollback_info(0,0).version==cold_version);
+ auto bad=Storage::allocate_and_fill(registry.candidate_budget(),std::array<size_t,3>{256,256,256},
+     [](size_t,void*p,size_t n){memset(p,0,n);});
+ bool rejected=false;try{registry.submit_compact_candidate(0,0,bad);}catch(const std::invalid_argument&){rejected=true;}
+ assert(rejected);
+ }for(void*p:owners)H(hipFree(p));H(hipFree(table));H(hipFree(formats));H(hipFree(out));H(hipStreamDestroy(stream));puts("single-tier compact/native/IQ1 atomic publication and bounds PASS");}
