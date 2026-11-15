@@ -59,6 +59,12 @@ With both corrections, the next cold retry (`pi-9`) was stopped early below targ
 
 Pi-9 locality gives a sharper bound for that cold result: the busiest 1% / 5% / 10% of experts covered **21.20% / 49.81% / 64.51%** of selections; 776 experts were sufficient for 50% in hindsight. Even a perfect fixed roster of 749 experts would cover only 49.31% of that workload, while an optimal 1,600-expert roster would cover 65.40%. The actual cold roster started much smaller and adapted online, so its measured 31.95% cannot be replaced by those hindsight percentages. These data support warming more resident capacity; they do not prove the next workload will exceed 50%. Evidence: Pi-9 `locality-final.json`.
 
+## Warmed Pi-10 — in progress
+
+The same server began the unchanged Pi script after **2717.45 seconds** of idle adaptation, with **1,424 native experts**. It started at the declared time cap rather than the missed 1,600-expert count trigger. A fresh recorder excludes prior cold and idle work.
+
+An interim snapshot after 21.9 minutes measured **5,515,979 / 9,734,073 = 56.67% FP4 selections**, with 1,976 native experts resident. The catalog and transition pool were healthy, with zero expert demand waits, missing groups and process swap. This is a partial result; Pi's review and completion marker are still pending. Throughput is variable and has not been established as an improvement over prior configurations. Evidence: Pi-10 `interim-warmed.json`; final counters must supersede this snapshot.
+
 ## Evidence and limits
 
 Small-test artifacts: `state/qualification/adaptive-tiers-20261115-small-5/`, including `requests.json`, `precision.json`, `final-metrics.json`, `final-usage.json` and `locality-midrun.json`. Focused CPU and GPU regression logs are under `state/qualification/single-tier-integration-20261115/`. The chronological investigation, including failed runs, is in [the work log](adaptive-expert-tier-work.md).
