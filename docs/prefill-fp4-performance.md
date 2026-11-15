@@ -26,6 +26,25 @@ admission, followed by a short geometry check before another long request.
 No user/root action is required. The vision encoder remains unloaded, with
 zero encoder workspace reservation; first-image admission stays mandatory.
 
+A subsequent bounded idle observation continued freeing original storage, without
+missing groups or demand waits. A metadata-only128K/4096-row proof using the live
+LUCE flags gives a14.169GB text execution allowance after removing the absent
+encoder and normalizing to the installed2.290GB kernel pool. Adding the current
+6.350GB fixed allowance requires20.519GB bank capacity,5.716GB above the current
+14.803GB bank. These are admission bounds, not measured resident peaks.
+
+The fixed allowance includes5.919GB for the full configured paged pool, although
+physical adaptive KV already starts smaller and grows. Demand-driven funding of
+that allowance is therefore a material architecture direction. It must fund the
+old-plus-new migration peak, preserve prefix/page ownership, and rebase cached
+proofs; dropping the bound without these changes would be incorrect. This change
+is being developed separately and is not deployed or counted as a speedup.
+
+Current cumulative route observations need the840 most-used experts to cover
+more than50% of selections (1043 for55%). This ideal placement estimate includes
+the cancelled diagnostic and is not a prospective FP4 qualification. Artifact:
+`demand-funding-analysis.json`.
+
 Controlled FFN replay shows **1.82x rows/s** at8192vs2048, with fixed weights and
 common input/route prefixes and zero BF16 batch-reference NMSE. This is not a
 network TPS result. The small IQ2 selector gives only about3% full-FFN gain and
