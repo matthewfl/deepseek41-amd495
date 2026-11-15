@@ -358,3 +358,15 @@ The run also recovered naturally from a valid client output-token limit while
 writing its review. An auxiliary request disconnected after a long prefill;
 therefore this attempt is not evidence that all HTTP requests met latency
 requirements. No new throughput target is claimed here.
+
+
+## Completed Pi task qualification — 14 November
+
+The exact Pi agent script has now completed its review task and exited naturally
+with status 0 against `8e8bb5c9`. The review reached a 293,551-token input prompt
+and exercised concurrent auxiliary requests, cache reuse, and workspace growth.
+See [the qualification record](pi-agent-qualification-2026-11-14.md) for evidence,
+expert precision distribution, rates, and limitations. Two auxiliary first-token
+deadlines were missed, so this is task-completion evidence, not an all-requests
+latency pass or a new throughput-target result. Earlier incomplete attempt
+records above remain historical evidence rather than the final status.
