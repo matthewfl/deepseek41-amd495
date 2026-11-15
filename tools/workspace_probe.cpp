@@ -11,10 +11,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <string>
 using namespace luce::common;
 int main(int argc, char **argv) {
-    if (argc != 7 && argc != 8 && argc != 9) {
-        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]]\n",argv[0]);
+    const bool tiers = argc == 10 && std::string(argv[9]) == "--startup-tiers";
+    if (argc != 7 && argc != 8 && argc != 9 && !tiers) {
+        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF [--startup-tiers]]]\n",argv[0]);
         return 2;
     }
     try {
@@ -31,7 +33,7 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("invalid paged pool geometry");
         request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
         std::unique_ptr<PreparedDSparkDescriptors> draft;
-        if(argc==9){
+        if(argc>=9){
             draft=PreparedDSparkDescriptors::load(argv[8],argv[2],PlacementBackend::Hip);
             request.capture_layers=draft->drafter().capture_layer_ids;
         }
@@ -42,6 +44,17 @@ int main(int argc, char **argv) {
             const auto history=uint32_t(integer(argv[7],rows,request.max_context));
             // Use exactly the server's target/draft/attention/capture union,
             // rather than a partial prefill-only scratch estimate.
+            if (tiers) {
+                const auto proofs=size_startup_execution_tiers(*target,*draft,buft,history,rows);
+                for (const auto &p:proofs) {
+                    std::printf("{\"proof_mode\":\"startup_tier\",\"complete\":%s,\"rows\":%d,"
+                        "\"floor\":%llu,\"kernel_pool\":%llu}\n",
+                        p.complete?"true":"false",p.maximum_prefill_rows,
+                        (unsigned long long)p.execution_floor,(unsigned long long)p.kernel_pool_bytes);
+                    if (!p.complete) return 1;
+                }
+                return 0;
+            }
             const auto p=size_startup_execution_working_set(*target,*draft,buft,rows,false,history);
             std::printf("{\"proof_mode\":\"full_startup\",\"complete\":%s,\"context\":%u,\"history\":%u,"
                 "\"rows\":%d,\"physical_blocks\":%u,\"floor\":%llu,\"kernel_pool\":%llu,"

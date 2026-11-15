@@ -317,3 +317,17 @@ conservative history-dependent kernel-pool envelope at startup/readmission,
 without retaining full-context KV or prefill arenas. The current cold matrix
 may exercise fallback only and must not be reported as an 8192-row result
 without checking the actual journal quanta.
+
+
+Commit `c7588e2f` fixes the history dimension for the opt-in wider batch. The
+existing sizing producer enumerates intermediate attention threshold regimes;
+its configured-history envelope retains only the scalar scratch allowance,
+not full-history KV/arenas. A new `ds41-workspace-probe` trailing
+`--startup-tiers` option exercises the exact startup-tier policy without model
+weight loading. At configured context 460800 and warm history 8192 it passes:
+all three tiers (8192/4096/1280) retain kernel pool **2290434048 bytes**, covering
+the 128K requirement of 705101824. Warm execution floors are respectively
+21481570304, 12883070976 and 9683472384 bytes. Artifact:
+`8192-startup-tiers-full-history.jsonl` and its status/stderr. Full server and
+probe build successfully. This correction is built but not yet deployed in
+PID1772004; cold diagnostics still refer to the preceding `6b31eee3` binary.
