@@ -26,6 +26,7 @@ struct StartupExecutionSizingCache {
 };
 struct StartupExecutionWorkingSet {
     bool complete = false;
+    bool image_prefill_topologies = false; // true receipt covers text and image graph owners
     std::string reason;
     uint64_t execution_floor = 0, kernel_pool_bytes = 0;
     uint64_t vision_workspace_bytes = 0;
@@ -65,7 +66,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures,
-    uint32_t history_ceiling = 0, StartupExecutionSizingCache *cache = nullptr);
+    uint32_t history_ceiling = 0, StartupExecutionSizingCache *cache = nullptr,
+    bool include_image_topologies = true);
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);
@@ -101,5 +103,6 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 using StartupExecutionTiers = std::array<StartupExecutionWorkingSet, 3>;
 StartupExecutionTiers size_startup_execution_tiers(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &, ggml_backend_buffer_type_t,
-    uint32_t history_ceiling = 0, int requested_prefill_rows = 4096);
+    uint32_t history_ceiling = 0, int requested_prefill_rows = 4096,
+    bool include_image_topologies = true);
 } // namespace luce::common

@@ -2947,6 +2947,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     luce::deepseek4::workspace_add(execution.execution_floor,
                         quality.inside_mandatory_bank?quality.workspace_bytes:0)});
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
+                out.admitted_prefill_image_topologies=execution.image_prefill_topologies;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
                 out.admitted_vision_workspace_bytes=execution.vision_workspace_bytes;
                 out.admitted_cohort_rows=execution.cohort_rows;
@@ -2979,7 +2980,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                 auto target = PreparedModelDescriptors::load(path,
                     plan.ds41_checkpoint_catalog, request);
                 execution_tiers = size_startup_execution_tiers(*target, *draft, buft,
-                    std::min(paged_workspace.max_ctx, uint32_t(8192)), plan.ds41_requested_prefill_rows);
+                    std::min(paged_workspace.max_ctx, uint32_t(8192)), plan.ds41_requested_prefill_rows, false);
                 const auto &execution = execution_tiers.front();
                 if (!execution.complete)
                     throw std::runtime_error("normal execution sizing incomplete: " + execution.reason);
@@ -2987,6 +2988,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     workspace, {true, luce::deepseek4::workspace_add(execution.execution_floor,
                         quality.inside_mandatory_bank ? quality.workspace_bytes : 0)});
                 out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+                out.admitted_prefill_image_topologies=execution.image_prefill_topologies;
                 out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;
                 out.admitted_vision_workspace_bytes = execution.vision_workspace_bytes;
                 std::fprintf(stderr,
@@ -3029,6 +3031,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     luce::deepseek4::workspace_add(execution.execution_floor,
                         quality.inside_mandatory_bank?quality.workspace_bytes:0)});
                 out.admitted_prefill_max_rows=execution.maximum_prefill_rows;
+                out.admitted_prefill_image_topologies=execution.image_prefill_topologies;
                 out.admitted_kernel_pool_bytes=execution.kernel_pool_bytes;
                 out.admitted_vision_workspace_bytes=execution.vision_workspace_bytes;
                 out.admitted_prefill_cohort_members = execution.prefill_cohort_members;
@@ -3152,6 +3155,7 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     workspace = luce::deepseek4::with_derived_execution_workspace(workspace,
                         {true, floors[selected]});
                     out.admitted_prefill_max_rows = execution.maximum_prefill_rows;
+                    out.admitted_prefill_image_topologies=execution.image_prefill_topologies;
                     out.admitted_history_ceiling = execution.history_ceiling;
                     out.admitted_cohort_phase_handoff = execution.phase_exclusive_saved > 0;
                     out.admitted_kernel_pool_bytes = execution.kernel_pool_bytes;

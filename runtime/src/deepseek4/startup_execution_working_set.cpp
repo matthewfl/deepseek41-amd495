@@ -27,7 +27,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
 StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
         ggml_backend_buffer_type_t buft, int maximum_prefill_rows,
-        bool preserve_concurrent_captures, uint32_t history_ceiling, StartupExecutionSizingCache *cache) {
+        bool preserve_concurrent_captures, uint32_t history_ceiling, StartupExecutionSizingCache *cache,
+        bool include_image_topologies) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -55,6 +56,8 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         DeepSeek4PrefillOwnerRequest request;
         request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
+        request.include_image_topologies=include_image_topologies;
+        result.image_prefill_topologies=request.images && include_image_topologies;
         request.max_context = int(target.cache().plan.max_ctx);
         // Select among producer-sized topology families; each tier
         // retains its complete producer-derived ownership allowance.
@@ -225,6 +228,7 @@ StartupExecutionWorkingSet size_startup_ar_execution_working_set(
         DeepSeek4PrefillOwnerRequest request;
         request.profiled_experts=facts.profiled_experts;
         request.images = !w.layers.empty() && w.layers[0].ffn_gate_bias_vl;
+        result.image_prefill_topologies=request.images;
         request.max_context=int(target.cache().plan.max_ctx);
         request.maximum_chunk_rows=rows;request.backend_capabilities=facts.backend_capabilities;
         const auto prefill=deepseek4_size_prefill_owner_envelope(w,buft,request);
@@ -314,6 +318,7 @@ StartupPrefillCohortWorkingSet size_startup_prefill_cohort_working_set(
         // bank is ready_for_staging. No pointer/phase-label credit substitutes
         // for that physical retirement. Gathered fallback can coexist below.
         const bool choose_cohort=proof.cohort_prefill_bytes>=proof.ordinary_prefill_bytes;
+        out.image_prefill_topologies=ordinary_request.images;
         out.prefill_native=choose_cohort?proof.cohort_native:page(ordinary.native_bytes);
         out.prefill_host=choose_cohort?proof.cohort_host:page(ordinary.host_bytes);
         out.prefill_metadata=choose_cohort?proof.cohort_metadata:page(ordinary.metadata_bytes);
@@ -386,14 +391,15 @@ ArKernelPoolWorkingSet size_ar_kernel_pool_working_set(
 }
 StartupExecutionTiers size_startup_execution_tiers(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &draft,
-        ggml_backend_buffer_type_t buft, uint32_t history_ceiling, int requested_prefill_rows) {
+        ggml_backend_buffer_type_t buft, uint32_t history_ceiling, int requested_prefill_rows,
+        bool include_image_topologies) {
     StartupExecutionTiers tiers;
     const auto &w = target.weights();
     const auto rows = luce::deepseek4::startup_execution_tier_rows(target.cache().plan.slots,
         !w.layers.empty() && w.layers[0].ffn_gate_bias_vl, target.cache().plan.max_ctx, requested_prefill_rows);
     StartupExecutionSizingCache sizing{target, draft, buft, {}, {}};
     for (size_t i = 0; i < tiers.size(); ++i) {
-        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling, &sizing);
+        tiers[i] = size_startup_execution_working_set(target, draft, buft, rows[i], false, history_ceiling, &sizing, include_image_topologies);
         if (!tiers[i].complete)
             throw std::runtime_error("startup execution tier sizing incomplete: " + tiers[i].reason);
     }

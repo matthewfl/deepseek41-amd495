@@ -9,9 +9,10 @@ namespace ds41_fixture {
 struct PagedEngineFixtureAccess {
     using Backend=luce::common::DeepSeek4Backend;
     using Profile=Backend::OperatingWorkspaceProfile;
-    static Profile proof(uint32_t history,int rows,uint64_t capacity) {
+    static Profile proof(uint32_t history,int rows,uint64_t capacity,bool images=false) {
         Profile p;p.history=history;p.rows=rows;p.capacity=capacity;
         p.execution.complete=true;p.execution.execution_floor=capacity;
+        p.execution.image_prefill_topologies=images;
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
@@ -76,6 +77,12 @@ struct PagedEngineFixtureAccess {
         b.w_.admitted_workspace_capacity=capacity;b.w_.admitted_execution_floor=capacity;
         b.operating_profiles_={proof(131072,2048,capacity+(1u<<20))};
         assert(b.workspace_execution_ready(8192));
+        b.w_.admitted_vision_workspace_bytes=luce::common::DS41_VISION_WORKSPACE_BYTES;
+        b.w_.admitted_prefill_image_topologies=false;
+        assert(!b.workspace_execution_ready(8192,true)); // encoder allowance is not an image graph proof
+        b.w_.admitted_prefill_image_topologies=true;
+        assert(b.workspace_execution_ready(8192,true));
+        b.w_.admitted_prefill_image_topologies=false;b.w_.admitted_vision_workspace_bytes=0;
         b.forecast_prefill_workspace(131072,false);
         assert(registry->baseline_ready() && !registry->mtp_transition_quiescent());
         assert(b.workspace_execution_ready(8192)); // existing inference is never frozen

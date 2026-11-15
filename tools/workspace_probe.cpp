@@ -14,9 +14,18 @@
 #include <string>
 using namespace luce::common;
 int main(int argc, char **argv) {
-    const bool tiers = argc == 10 && std::string(argv[9]) == "--startup-tiers";
-    if (argc != 7 && argc != 8 && argc != 9 && !tiers) {
-        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF [--startup-tiers]]]\n",argv[0]);
+    bool tiers=false, text_phase=false;
+    int positional_argc=argc;
+    while(positional_argc>1) {
+        const std::string flag=argv[positional_argc-1];
+        if(flag=="--startup-tiers")tiers=true;
+        else if(flag=="--text-phase")text_phase=true;
+        else break;
+        --positional_argc;
+    }
+    if ((positional_argc!=7 && positional_argc!=8 && positional_argc!=9) ||
+        (tiers && positional_argc!=9)) {
+        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]] [--startup-tiers] [--text-phase]\n",argv[0]);
         return 2;
     }
     try {
@@ -33,19 +42,23 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("invalid paged pool geometry");
         request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
         std::unique_ptr<PreparedDSparkDescriptors> draft;
-        if(argc>=9){
+        if(positional_argc>=9){
             draft=PreparedDSparkDescriptors::load(argv[8],argv[2],PlacementBackend::Hip);
             request.capture_layers=draft->drafter().capture_layer_ids;
         }
         auto target=PreparedModelDescriptors::load(argv[1],argv[2],request);
         auto *buft=ggml_backend_cuda_buffer_type(0);
+        size_t vl_biases=0;
+        for(const auto &layer:target->weights().layers)vl_biases+=layer.ffn_gate_bias_vl!=nullptr;
+        std::fprintf(stderr,"workspace_probe descriptor_images=%d vl_biases_bound=%zu image_prefill_topologies=%d\n",
+            int(request.images),vl_biases,int(!text_phase));
         if (draft) {
             const int rows=integer(argv[4],128,8192);
             const auto history=uint32_t(integer(argv[7],rows,request.max_context));
             // Use exactly the server's target/draft/attention/capture union,
             // rather than a partial prefill-only scratch estimate.
             if (tiers) {
-                const auto proofs=size_startup_execution_tiers(*target,*draft,buft,history,rows);
+                const auto proofs=size_startup_execution_tiers(*target,*draft,buft,history,rows,!text_phase);
                 for (const auto &p:proofs) {
                     std::printf("{\"proof_mode\":\"startup_tier\",\"complete\":%s,\"rows\":%d,"
                         "\"floor\":%llu,\"kernel_pool\":%llu}\n",
@@ -55,7 +68,7 @@ int main(int argc, char **argv) {
                 }
                 return 0;
             }
-            const auto p=size_startup_execution_working_set(*target,*draft,buft,rows,false,history);
+            const auto p=size_startup_execution_working_set(*target,*draft,buft,rows,false,history,nullptr,!text_phase);
             std::printf("{\"proof_mode\":\"full_startup\",\"complete\":%s,\"context\":%u,\"history\":%u,"
                 "\"rows\":%d,\"physical_blocks\":%u,\"floor\":%llu,\"kernel_pool\":%llu,"
                 "\"prefill_native\":%llu,\"prefill_host\":%llu,\"prefill_metadata\":%llu,"
@@ -71,9 +84,10 @@ int main(int argc, char **argv) {
         }
         DeepSeek4PrefillOwnerRequest prefill;
         prefill.images=request.images;prefill.max_context=request.max_context;
+        prefill.include_image_topologies=!text_phase;
         prefill.maximum_chunk_rows=integer(argv[4],128,8192);
         prefill.backend_capabilities=request.backend_capabilities;
-        if(argc>=8)prefill.history_ceiling=integer(argv[7],prefill.maximum_chunk_rows,request.max_context);
+        if(positional_argc>=8)prefill.history_ceiling=integer(argv[7],prefill.maximum_chunk_rows,request.max_context);
         auto p=deepseek4_size_prefill_owner_envelope(target->weights(),buft,prefill);
         const auto verifier=size_paged_verifier_working_set(*target,buft,false,
             uint32_t(prefill.history_ceiling));

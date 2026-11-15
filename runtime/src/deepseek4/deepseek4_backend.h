@@ -32,6 +32,7 @@
 #include "ggml-backend.h"
 
 #include <atomic>
+#include <tuple>
 #include <condition_variable>
 #include <chrono>
 #include <deque>
@@ -218,9 +219,9 @@ private:
     void publish_workspace_profile(const OperatingWorkspaceProfile &, uint64_t actual_capacity);
     OperatingWorkspaceProfile growing_workspace_;
     std::future<std::vector<OperatingWorkspaceProfile>> workspace_proof_job_;
-    std::vector<std::pair<uint32_t,int>> workspace_failed_proofs_;
+    std::vector<std::tuple<uint32_t,int,bool>> workspace_failed_proofs_;
     bool poll_workspace_profiles();
-    bool request_workspace_profiles(const std::vector<uint32_t> &, const std::vector<int> &);
+    bool request_workspace_profiles(const std::vector<uint32_t> &, const std::vector<int> &, bool images = false);
     std::optional<OperatingWorkspaceProfile> cached_workspace_profile(uint32_t required, int maximum_rows,
         bool images,uint64_t current,uint64_t headroom,uint64_t deficit,uint64_t optional) const;
     uint64_t workspace_fixed_bytes_ = 0;
@@ -235,7 +236,7 @@ private:
     uint32_t workspace_growth_history_ceiling_ = 0;
     std::chrono::steady_clock::time_point workspace_growth_started_{};
     OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows,
-        StartupExecutionSizingCache *sizing = nullptr);
+        StartupExecutionSizingCache *sizing = nullptr, bool images = false);
     WorkspaceReadiness ensure_workspace_history(uint32_t required, bool image_block = false,
                                                 bool recover_prefill_rows = false, bool existing_bank_only = false);
     bool workspace_execution_ready(uint32_t required, bool image_block = false) const;

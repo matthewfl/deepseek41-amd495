@@ -20,7 +20,10 @@ struct DeepSeek4PrefillOwnerRequest {
     bool retain_diagnostics = true;
     std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
     std::optional<DeepSeek4PagedTargetCapturePlan> capture;
-    bool images = false;
+    bool images = false; // envelope capability, or the concrete schedule's image phase
+    // Envelope phase ownership only. VL descriptors and the complete kernel
+    // union stay bound even when an actual text phase needs smaller arenas.
+    bool include_image_topologies = true;
     bool profiled_experts = false;
 };
 struct DeepSeek4PrefillOwnerInterval {

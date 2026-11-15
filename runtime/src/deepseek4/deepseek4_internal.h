@@ -330,6 +330,7 @@ struct DeepSeek4Weights {
     uint64_t admitted_future_nonworkspace_bytes = 0;
     // Internal startup-plan ceiling; never an independent user memory knob.
     int admitted_prefill_max_rows = 8192;
+    bool admitted_prefill_image_topologies = true;
     // Separate authority for synchronized fresh-prefill execution. Only a
     // complete owner/kernel proof and physical readmission may populate these.
     // A zero member count disables it; the serial row ceiling grants no authority.

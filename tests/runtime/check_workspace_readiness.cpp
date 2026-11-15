@@ -12,9 +12,10 @@ namespace ds41_fixture {
 struct PagedEngineFixtureAccess {
     using Backend=luce::common::DeepSeek4Backend;
     using Profile=Backend::OperatingWorkspaceProfile;
-    static Profile proof(uint32_t history,int rows,uint64_t capacity,uint64_t vision=0) {
+    static Profile proof(uint32_t history,int rows,uint64_t capacity,uint64_t vision=0,bool images=false) {
         Profile p;p.history=history;p.rows=rows;p.capacity=capacity;
         p.execution.complete=true;p.execution.execution_floor=capacity;
+        p.execution.image_prefill_topologies=images;
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         p.execution.vision_workspace_bytes=vision;return p;
     }
@@ -28,6 +29,22 @@ struct PagedEngineFixtureAccess {
         assert(!b.shrink_idle_workspace());
         assert(b.w_.admitted_history_ceiling==16384);
         assert(b.w_.admitted_prefill_max_rows==1280);
+    }
+    static void check_image_only_cancellation() {
+        constexpr uint64_t GiB=uint64_t(1)<<30;
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;
+        Backend b(config);
+        auto pool=luce::common::PinnedOwnerPool::create(1u<<20);
+        auto bank=luce::common::MandatoryWorkspaceBank::create_pinned(pool,10*GiB);
+        b.mandatory_workspace_provider_=std::make_shared<luce::common::MandatoryWorkspaceCudaProvider>(bank,4096,pool);
+        b.w_.admitted_history_ceiling=8192;b.w_.admitted_prefill_max_rows=1280;
+        b.operating_profiles_={proof(8192,1280,10*GiB,3*GiB,true)};
+        b.workspace_growth_required_=16384;b.workspace_growth_images_=true;
+        // Cancellation can retain the conservative committed image union if
+        // no smaller text receipt exists. It must still release ownership.
+        assert(b.abort_workspace_growth()==luce::common::WorkspaceReadiness::ready);
+        assert(!b.workspace_growth_pending() && b.w_.admitted_prefill_image_topologies);
+        assert(b.w_.admitted_vision_workspace_bytes==0);
     }
     static void check_optional_row_upgrade() {
         constexpr uint64_t GiB=uint64_t(1)<<30;
@@ -97,7 +114,7 @@ struct PagedEngineFixtureAccess {
     static void check_publication(Backend &b) {
         auto state=[&] {
             const auto &w=b.w_;
-            return std::make_tuple(w.admitted_history_ceiling,w.admitted_prefill_max_rows,
+            return std::make_tuple(w.admitted_history_ceiling,w.admitted_prefill_max_rows,w.admitted_prefill_image_topologies,
                 w.admitted_workspace_capacity,w.admitted_execution_floor,w.admitted_kernel_pool_bytes,
                 w.admitted_vision_workspace_bytes,w.admitted_cohort_phase_handoff,w.admitted_cohort_rows,
                 w.admitted_cohort_min_context,w.admitted_cohort_context,w.admitted_cohort_mxfp8_hilo_allocation,
@@ -178,10 +195,18 @@ struct PagedEngineFixtureAccess {
         assert(!b.cached_workspace_profile(150000,128,false,10*GiB,0,0,0));
         b.vision_resident_bytes_.store(0);
         // Image encoding needs the actual full image profile and1280rows.
-        b.operating_profiles_.push_back(proof(163840,1280,14*GiB,3*GiB));
+        b.operating_profiles_.push_back(proof(163840,1280,14*GiB,3*GiB,true));
         assert(!b.cached_workspace_profile(150000,1280,true,10*GiB,0,0,0));
         auto image=b.cached_workspace_profile(150000,1280,true,14*GiB,0,0,0);
         assert(image && image->execution.vision_workspace_bytes==3*GiB);
+        assert(image->execution.image_prefill_topologies);
+        auto text=proof(163840,1280,10*GiB,3*GiB,false);
+        b.operating_profiles_.push_back(text);
+        auto selected_text=b.cached_workspace_profile(150000,1280,false,14*GiB,0,0,0);
+        assert(selected_text && !selected_text->execution.image_prefill_topologies);
+        bool phase_rejected=false;
+        try{(void)b.workspace_profile_for_phase(text,true);}catch(const std::logic_error &){phase_rejected=true;}
+        assert(phase_rejected);
         // Authenticated proof failure is terminal in the mailbox, not repeated
         // automatic descriptor construction on every scheduler poll.
         std::promise<std::vector<Profile>> failed;
@@ -285,5 +310,6 @@ int main() {
     ds41_fixture::PagedEngineFixtureAccess::check_phase_qualification();
     ds41_fixture::PagedEngineFixtureAccess::check_quiet_idle_workspace();
     ds41_fixture::PagedEngineFixtureAccess::check_optional_row_upgrade();
+    ds41_fixture::PagedEngineFixtureAccess::check_image_only_cancellation();
     std::cout<<"PASS asynchronous proof mailbox, cached covering profiles, phase vision and failed proof lifecycle\n";
 }

@@ -79,6 +79,7 @@ struct PagedEngineFixtureAccess {
             assert(!b.mandatory_workspace_provider_ && provider);
             b.mandatory_workspace_provider_=std::move(provider);
             b.w_.admitted_history_ceiling=admitted_history;
+            b.w_.admitted_prefill_image_topologies=false;
             b.warm_workspace_history_=admitted_history;
             b.warm_workspace_rows_=b.w_.admitted_prefill_max_rows;
             // A cached, deliberately unadmittable proof. No huge allocation

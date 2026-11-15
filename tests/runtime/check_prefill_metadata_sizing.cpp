@@ -20,6 +20,17 @@ static void check_vision_envelope_text_scratch(ggml_backend_t backend) {
     for(int cap:{2048,4096}) {
         request.maximum_chunk_rows=cap;
         const auto envelope=deepseek4_size_prefill_owner_envelope(w,ggml_backend_get_default_buffer_type(backend),request);
+        auto *const vl_bias=w.layers[0].ffn_gate_bias_vl;
+        request.include_image_topologies=false;
+        const auto text=deepseek4_size_prefill_owner_envelope(w,ggml_backend_get_default_buffer_type(backend),request);
+        request.include_image_topologies=true;
+        assert(w.layers[0].ffn_gate_bias_vl==vl_bias && w.layers[1].ffn_gate_bias_vl==vl_bias);
+        assert(text.native_bytes<=envelope.native_bytes && text.host_bytes<=envelope.host_bytes);
+        assert(text.kernel_scratch.total_charge==envelope.kernel_scratch.total_charge);
+        assert(text.kernel_scratch.complete==envelope.kernel_scratch.complete);
+        assert(text.cache_and_selection_bytes==envelope.cache_and_selection_bytes);
+        assert(text.native_transport_bytes==envelope.native_transport_bytes);
+        assert(text.native_bytes<envelope.native_bytes || text.host_bytes<envelope.host_bytes);
         // Production's text two-pass payload alone is 503840768 bytes at
         // 2048 rows, before page charge and visibility/selection buffers.
         assert(envelope.kernel_scratch.transient_charge>=503840768);
