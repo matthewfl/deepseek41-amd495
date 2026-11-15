@@ -113,6 +113,12 @@ target_sources(ds41-concurrent-slots PRIVATE
 ds41_cpu_test(ds41-sample-handoff tests/runtime/check_sample_handoff.cpp)
 
 ds41_cpu_test(ds41-http-framing tests/runtime/check_http_framing.cpp)
+ds41_cpu_test(ds41-serving-environment tests/runtime/check_serving_environment.cpp)
+if(UNIX)
+    ds41_cpu_test(ds41-status-subscribers tests/runtime/check_status_subscribers.cpp)
+    ds41_cpu_test(ds41-http-transport tests/runtime/check_http_transport.cpp)
+    target_sources(ds41-http-transport PRIVATE runtime/src/server/http_transport.cpp)
+endif()
 
 ds41_cpu_test(ds41-worker-boundary tests/runtime/check_worker_boundary.cpp)
 ds41_cpu_test(ds41-fixed-signature-resource tests/runtime/check_fixed_signature_resource.cpp)
@@ -256,7 +262,7 @@ if(DS41_BUILD_SERVER AND UNIX)
     add_test(NAME ds41-workspace-readiness COMMAND ds41-workspace-readiness)
     set_tests_properties(ds41-workspace-readiness PROPERTIES LABELS cpu TIMEOUT 30)
     add_executable(ds41-http-lifecycle tests/runtime/check_http_lifecycle.cpp
-        runtime/src/server/http_server.cpp runtime/src/server/expert_admin.cpp runtime/src/server/scheduler.cpp
+        runtime/src/server/http_server.cpp runtime/src/server/prompt_preparer.cpp runtime/src/server/expert_admin.cpp runtime/src/server/scheduler.cpp
         runtime/src/server/model_card.cpp runtime/src/server/prompt_normalize.cpp)
     target_compile_features(ds41-http-lifecycle PRIVATE cxx_std_17)
     target_compile_options(ds41-http-lifecycle PRIVATE -UNDEBUG)
@@ -402,3 +408,6 @@ target_sources(ds41-disk-kv-block-store PRIVATE runtime/src/server/disk_kv_block
 target_link_libraries(ds41-disk-kv-block-store PRIVATE OpenSSL::Crypto)
 
 ds41_cpu_test(ds41-prefix-token-trie tests/runtime/check_prefix_token_trie.cpp)
+
+ds41_cpu_test(ds41-compiled-grammar-cache tests/runtime/check_compiled_grammar_cache.cpp)
+target_sources(ds41-compiled-grammar-cache PRIVATE runtime/src/common/gbnf.cpp)

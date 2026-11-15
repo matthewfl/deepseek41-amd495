@@ -143,6 +143,7 @@ public:
     static constexpr int MAX_SLOTS = 64;
     // The HTTP server owns the final backend slot for disk-cache staging.
     static constexpr int MAX_CACHE_SLOTS = MAX_SLOTS - 1;
+    static constexpr int DISK_STAGING_SLOT = MAX_CACHE_SLOTS;
 
     // cap = number of prefix-cache slots (0 disables).
     PrefixCache(int cap, const Tokenizer & tokenizer,

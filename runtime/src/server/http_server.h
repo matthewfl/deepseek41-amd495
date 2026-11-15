@@ -13,7 +13,10 @@
 
 #pragma once
 
+#include "status_subscribers.h"
+
 #include "socket_handle.h"
+#include "http_transport.h"
 #include "client_send_buffer.h"
 #include "common/model_backend.h"
 #include "common/concurrency/paged_kv_offload.h"
@@ -114,6 +117,7 @@ struct ServerConfig {
     static constexpr size_t kPrefixCacheBudgetAuto = (size_t)-1;
     static constexpr size_t kConcurrentPrefixBudgetFloor = (size_t)4 * 1024 * 1024 * 1024;
     size_t      prefix_cache_max_bytes = kPrefixCacheBudgetAuto;
+    std::optional<size_t> resolved_prefix_cache_bytes;
     // Resident system-memory budget for copied paged checkpoints. The
     // scheduler enforces it only when concurrent prefix storage is
     // active. kPrefixCacheBudgetAuto sizes it when the scheduler starts, from
@@ -132,6 +136,9 @@ struct ServerConfig {
     // See docs/PIN_FRIENDLY_PROMPT.md. Env: LUCE_PPP=0|1,
     // LUCE_PPP_REARRANGE=0|1, LUCE_PPP_LCP_WINDOW=N,
     // LUCE_PPP_MIN_PIN_TOKENS=N, LUCE_PPP_MAX_EPHEMERAL=N.
+    bool        serving_environment_resolved = false;
+    bool        stall_tool_prefix = false;
+    bool        trace_requests = false;
     bool        ppp_enabled = true;
     bool        ppp_rearrange = false;
     int         ppp_lcp_window = 8;
@@ -313,6 +320,7 @@ bool ends_with_tool_result(const std::vector<ChatMessage> & messages);
 // output_format (messages); null when it asks for none. Read from the body
 // text as ordered JSON, so the grammar keeps the schema's property order.
 nlohmann::ordered_json request_output_format(const std::string & body);
+nlohmann::ordered_json request_output_format(const nlohmann::ordered_json & body);
 // The JSON schema a format object asks for. False with `error` set for an
 // unsupported format type; true with a null schema for plain text.
 bool output_format_schema(const nlohmann::ordered_json & format,
@@ -985,7 +993,7 @@ private:
     // Client thread: read HTTP request, parse, enqueue job, wait.
     void handle_client(SocketHandle fd);
 
-    struct HttpRequest;
+    using HttpRequest = http_transport::Request;
     bool handle_expert_admin(SocketHandle fd, const HttpRequest & request);
     bool start_worker();
     bool route_model_request(SocketHandle fd, ParsedRequest & req, bool count_only);
@@ -1001,6 +1009,8 @@ private:
     bool inner_chat_completion(const json & request, RoutingAdmission * admission,
                                int & status, std::string & body);
     json model_routing_status();
+    json props_json();
+    json model_list_json(bool codex_schema);
 
     // Worker thread: process jobs sequentially. process_job owns the
     // lifecycle of one dequeued request, including signaling completion.
@@ -1246,13 +1256,7 @@ private:
         int status, const std::string & content_type,
         const std::string & body);
     // Parse HTTP request from socket.
-    struct HttpRequest {
-        std::string method;
-        std::string path;
-        std::string query;  // raw query string (after '?')
-        std::string body;
-    };
-    bool read_http_request(SocketHandle fd, HttpRequest & out);
+
 
     // Route request to appropriate parser.
     bool route_request(SocketHandle fd, const HttpRequest & hr);
@@ -1311,6 +1315,8 @@ private:
     Tokenizer &      tokenizer_;
     Tokenizer *      drafter_tokenizer_ = nullptr;  // pflash drafter (optional)
     ServerConfig     config_;
+    std::array<std::once_flag, 2> model_list_once_;
+    std::array<json, 2> model_list_cache_;
     ChatFormat       chat_format_;
     std::once_flag   constraint_vocab_once_;
     std::shared_ptr<const ConstraintVocab> constraint_vocab_;
@@ -1346,8 +1352,7 @@ private:
     ServerStatus status_;
 
     // SSE client connections for /status/events push.
-    std::mutex             sse_mu_;
-    std::vector<SocketHandle> sse_fds_;
+    StatusSubscribers status_subscribers_;
 
     // Broadcast current status to all SSE clients. Removes dead fds.
     void broadcast_status();
@@ -1360,6 +1365,7 @@ private:
 
     // Resolve and cache path to share/status.html.
     std::string status_html_path_;
+    std::string status_html_;
     std::string resolve_status_html();
 
     // Disk key of each RAM snapshot slot (written on eviction/shutdown).
@@ -1373,11 +1379,13 @@ private:
     std::vector<int> request_session_slots_;
 
     // Memory held by the live cache and saved snapshots, rebuilt on the
-    // generation thread after each request and read by /props (see
+    // execution owner on demand (at most once/second) and read by /props (see
     // publish_memory_report and memory_json).
     mutable std::mutex memory_report_mu_;
     json memory_report_;
     uint64_t memory_report_requests_ = 0;
+    mutable std::atomic<bool> memory_report_requested_{true};
+    std::chrono::steady_clock::time_point last_memory_report_at_{};
     void publish_memory_report();
     json memory_json() const;
     std::vector<std::vector<int32_t>> recent_disk_prompts_;

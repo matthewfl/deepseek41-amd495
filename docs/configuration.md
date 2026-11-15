@@ -105,3 +105,17 @@ Memory residency adapts to Linux pressure; there is no fixed expert-memory
 budget to tune. The baseline remains pinned while memory allows. Under extreme
 pressure, demand loading can make a request slow instead of silently using an
 unavailable expert. The optional [user service](systemd.md) is installed for manual starts on this machine; automatic startup is not enabled.
+
+## Serving diagnostics and transport limits
+
+`DS41_TRACE_REQUESTS=1` enables expensive serial message inspection and draft
+token-string observation. It is off by default. Supported `LUCE_PPP*` and
+`LUCE_STALL_TOOL_PREFIX` values are validated once at startup; invalid values
+fail before native model loading. These legacy environment names remain for
+compatibility.
+
+HTTP request reads have a 60-second total deadline, independent of inference
+duration. Synchronous transport writes have a 30-second total deadline; the
+native scheduler uses buffered non-blocking output. The listener caps active
+HTTP handlers at 128. Dashboard event subscribers are separate, capped at 32
+with at most 256 KiB of pending output each.

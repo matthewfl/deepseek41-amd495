@@ -34,6 +34,7 @@ struct FakeServingBackend final : ModelBackend {
     std::atomic<bool> wait_for_cancel{false};
     std::atomic<bool> resource_exhausted{false};
     std::atomic<int> throw_execution{0};
+    std::atomic<int> max_emitted_tokens{1}, emitted_tokens{0};
     std::atomic<bool> invalid_metrics{false};
     std::atomic<bool> spec_decode_ran{false};
     std::atomic<double> accept_rate{0.0};
@@ -124,10 +125,13 @@ struct FakeServingBackend final : ModelBackend {
             result.fail(GenerateErrorCode::ResourceExhausted, "injected capacity failure");
             return result;
         }
-        if (!io.is_cancelled()) {
+        emitted_tokens.store(0);
+        for (int i = 0; i < max_emitted_tokens.load() && !io.is_cancelled(); ++i) {
             const int token = emitted_token.load();
             io.emit(token);
             result.tokens.push_back(token);
+            ++emitted_tokens;
+            if (io.is_cancelled()) break;
         }
         result.spec_decode_ran = spec_decode_ran.load();
         result.accept_rate = accept_rate.load();

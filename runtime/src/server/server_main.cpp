@@ -451,6 +451,7 @@ static int load_model(ModelOptions &model, LoadedModel &loaded) {
         std::fprintf(stderr, "[server] %s\n", prefix_ram.error.c_str());
         return 2;
     }
+    sconfig.resolved_prefix_cache_bytes = prefix_ram.bytes;
     if (sconfig.concurrent_prefix_cache &&
         sconfig.prefix_cache_max_bytes != ServerConfig::kPrefixCacheBudgetAuto) {
         std::fprintf(stderr, "[server] --prefix-cache-max-mib has no effect with concurrent "

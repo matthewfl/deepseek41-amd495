@@ -12,6 +12,7 @@
 
 - [Design](design.md) and [implementation architecture](ARCHITECTURE.md)
 - [Serving acceptance: fairness, cache reuse and coding](serving-acceptance.md)
+- [Serving code review and cleanup](server-review-resolution.md)
 - [Real coding-client test](pi-acceptance.md) and [expert-churn test](expert-churn-test.md)
 - [Benchmarks and quality limits](benchmarks.md)
 - [Precision and source provenance](native-source-hash.md)

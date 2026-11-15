@@ -1001,6 +1001,93 @@ void completion_cache_http_lifecycle(Tokenizer &tokenizer, const ServerConfig &b
     std::fprintf(stderr, "PASS HTTP completion-prefix publication/restore; pending excluded; unsafe stop/disconnect skipped\n");
 }
 
+// Throw outside engine.step's local boundary while one request owns a slot
+// and another already waits in AdmissionRetryQueue. Both clients must finish
+// even for allocation and non-standard exceptions.
+static void scheduler_failure_http(Tokenizer &tokenizer, ServerConfig config) {
+    struct FailingSchedulerFixture final : SeqEngine {
+        std::atomic<int> admissions{0}, retries{0}, retirements{0}, cancellations{0};
+        std::atomic<int> fault{0};
+        mutable std::atomic<bool> failing_plan_entered{false};
+        std::atomic<bool> release_failure{false};
+        bool active = false;
+        int slot_count() const override { return 2; }
+        int max_context() const override { return 1024; }
+        AdmitResult admit(uint64_t, const std::vector<int32_t> &, const SamplerCfg &) override {
+            AdmitResult result;
+            if (active) { ++retries; result.status = AdmitResult::Status::busy; }
+            else { active = true; ++admissions; result.status = AdmitResult::Status::admitted; result.slot = 0; }
+            return result;
+        }
+        StepPlanLimits step_plan_limits(int) const override {
+            if (fault != 0) {
+                failing_plan_entered = true;
+                while (!release_failure) std::this_thread::sleep_for(1ms);
+                if (fault == 1) throw std::bad_alloc();
+                throw 17;
+            }
+            return {2,64,128,1};
+        }
+        StepResult step(const StepPlan &plan) override {
+            StepResult result;
+            for (const auto &row : plan.prefills) {
+                PrefillOutput out; out.slot = row.slot; result.prefills.push_back(out);
+            }
+            std::this_thread::sleep_for(1ms);
+            return result;
+        }
+        void retire(int slot) override {
+            if (slot == 0 && active) { active = false; ++retirements; }
+        }
+        void cancel_pending_admission(uint64_t) override { ++cancellations; }
+        bool token_is_eos(int32_t) const override { return false; }
+    };
+    for (int fault : {1,2}) {
+        FailingSchedulerFixture fixture;
+        auto backend = std::make_unique<test::FakeServingBackend>();
+        backend->concurrent_engine = &fixture;
+        luce::engine::LuceEngine engine(std::move(backend));
+        config.port = unused_port();
+        config.concurrent_prefix_cache = false;
+        HttpServer server(engine, tokenizer, config);
+        std::thread listener([&] { assert(server.run() == 0); });
+        bool ready = false;
+        for (int i = 0; i < 500; ++i) {
+            const int fd = connect_to(config.port);
+            if (fd >= 0) { close(fd); ready = true; break; }
+            std::this_thread::sleep_for(2ms);
+        }
+        assert(ready);
+        const std::string body = R"({"model":"fixture","messages":[{"role":"user","content":"a"}],"max_tokens":4,"stream":false})";
+        const std::string wire = "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+            std::to_string(body.size()) + "\r\n\r\n" + body;
+        auto first = std::async(std::launch::async, [&] { return request(config.port, wire); });
+        for (int i = 0; i < 500 && fixture.admissions == 0; ++i) std::this_thread::sleep_for(2ms);
+        assert(fixture.admissions == 1);
+        auto waiting = std::async(std::launch::async, [&] { return request(config.port, wire); });
+        for (int i = 0; i < 500 && fixture.retries == 0; ++i) std::this_thread::sleep_for(2ms);
+        assert(fixture.retries > 0);
+        fixture.fault = fault;
+        for (int i = 0; i < 500 && !fixture.failing_plan_entered; ++i) std::this_thread::sleep_for(2ms);
+        assert(fixture.failing_plan_entered);
+        auto queued = std::async(std::launch::async, [&] { return request(config.port, wire); });
+        for (int i = 0; i < 500 && !HttpServerTestAccess::has_pending(server); ++i) std::this_thread::sleep_for(2ms);
+        assert(HttpServerTestAccess::has_pending(server));
+        fixture.release_failure = true;
+        assert(first.wait_for(5s) == std::future_status::ready);
+        assert(waiting.wait_for(5s) == std::future_status::ready);
+        assert(queued.wait_for(5s) == std::future_status::ready);
+        for (const auto &response : {first.get(), waiting.get(), queued.get()}) {
+            contains(response, "500 Internal Server Error");
+            contains(response, "execution_failed");
+        }
+        server.request_stop();
+        listener.join();
+        assert(fixture.retirements == 1 && fixture.cancellations == 1);
+    }
+    std::fprintf(stderr, "PASS scheduler allocation/unknown failure releases live, deferred and raw queued clients\n");
+}
+
 static void deepseek_thinking_levels() {
     ServerConfig config;config.arch="deepseek41";
     for(const auto &[effort,budget]:std::vector<std::pair<std::string,int>>{{"low",50},{"high",75},{"max",100},{"1",1},{"37",37},{"100",100}}) {
@@ -1190,6 +1277,15 @@ int main() {
         contains(response, "400 Bad Request");
         contains(response, "invalid_request_error");
     }
+    // Type validation remains a client error; it must not reach tokenization
+    // or become an internal server error after request-boundary changes.
+    const std::string invalid_thinking = R"({"messages":[{"role":"user","content":"abc"}],"chat_template_kwargs":{"enable_thinking":42}})";
+    const auto thinking_error = request(config.port,
+        "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(invalid_thinking.size()) + "\r\n\r\n" + invalid_thinking);
+    contains(thinking_error, "400 Bad Request");
+    contains(thinking_error, "enable_thinking must be a boolean");
+
     // This previously escaped the detached handler and terminated the process.
     observer->invalid_metrics = true;
     contains(request(config.port, "GET /metrics HTTP/1.1\r\n\r\n"), "server_error");
@@ -1227,6 +1323,18 @@ int main() {
         std::to_string(unrelated_body.size()) + "\r\n\r\n" + unrelated_body), "data: [DONE]");
     assert(observer->restores.load() == 1);
     assert(observer->snapshot_copies.load() == 0);
+
+    // Non-streaming requests must stop during inference, not replay all
+    // generated tokens after spending the whole generation budget.
+    observer->max_emitted_tokens.store(8);
+    const std::string stopped_body = R"({"model":"fixture","messages":[{"role":"user","content":"abc"}],"max_tokens":8,"stream":false,"stop":["a"]})";
+    const auto stopped = request(config.port,
+        "POST /v1/chat/completions HTTP/1.1\r\nContent-Length: " +
+        std::to_string(stopped_body.size()) + "\r\n\r\n" + stopped_body);
+    contains(stopped, "200 OK");
+    contains(stopped, "\"finish_reason\":\"stop\"");
+    assert(observer->emitted_tokens.load() == 1);
+    observer->max_emitted_tokens.store(1);
 
     for (int fault : {1, 2}) {
         observer->throw_execution.store(fault);
@@ -1353,4 +1461,5 @@ int main() {
     assert(concurrent.pool.active_sequence_count()==0);
     working_server.request_stop();working_listener.join();
     completion_cache_http_lifecycle(tokenizer, parallel_config);
+    scheduler_failure_http(tokenizer, parallel_config);
 }

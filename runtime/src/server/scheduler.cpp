@@ -29,6 +29,7 @@
 #include <optional>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace luce::common {
 
@@ -101,6 +102,12 @@ struct PflashStageQueue {
 }  // namespace
 
 void HttpServer::scheduler_loop(SeqEngine & engine) {
+    // Client threads own these jobs on their stacks. Keep one ownership ledger
+    // across admission, compression, live slots and socket drains, including
+    // the gap between dequeue and an allocating container insertion.
+    std::unordered_set<ServerJob *> owned_jobs;
+    ServerJob * dequeued_job = nullptr;
+    const bool completed = run_worker_task("concurrent scheduler", [&] {
     const int n_slots = engine.slot_count();
     if (config_.concurrent_prefix_cache &&
         config_.concurrent_prefix_cache_max_bytes == ServerConfig::kPrefixCacheBudgetAuto) {
@@ -125,6 +132,16 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     // Identity belongs to the queued request, not to an admission attempt.
     // Busy jobs can be interleaved with successful independent admissions.
     std::unordered_map<ServerJob *, uint64_t> pending_admission_ids;
+    auto cancel_remaining_admissions = [&]() {
+        for (const auto &entry : pending_admission_ids)
+            run_worker_task("scheduler pending admission cleanup", [&] {
+                engine.cancel_pending_admission(entry.second);
+            });
+    };
+    struct CancelAdmissionsOnExit {
+        decltype(cancel_remaining_admissions) & cancel;
+        ~CancelAdmissionsOnExit() { cancel(); }
+    } pending_admissions_guard{cancel_remaining_admissions};
     auto cancel_pending_admission = [&](ServerJob *job) {
         auto it = pending_admission_ids.find(job);
         if (it == pending_admission_ids.end()) return;
@@ -170,8 +187,19 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     };
     std::optional<DiskLoad> disk_load;
     std::vector<DiskLoad> finished_readers;
+    // Join before either container unwinds: destroying a joinable std::thread
+    // terminates the process even when the enclosing worker catches errors.
+    auto join_readers = [&]() {
+        if (disk_load && disk_load->reader.joinable()) disk_load->reader.join();
+        for (auto & reader : finished_readers)
+            if (reader.reader.joinable()) reader.reader.join();
+    };
+    struct JoinReadersOnExit {
+        decltype(join_readers) & join;
+        ~JoinReadersOnExit() { join(); }
+    } readers_guard{join_readers};
     // Staging checkpoint for a disk restore: PrefixCache never uses it.
-    constexpr int kDiskStagingIndex = PrefixCache::MAX_CACHE_SLOTS;
+    constexpr int kDiskStagingIndex = PrefixCache::DISK_STAGING_SLOT;
     // A completed disk read belongs to the waiting job until admission can
     // consume it. Capacity retries must not turn into repeated NVMe reads.
     ServerJob * disk_staging_job = nullptr;
@@ -250,12 +278,13 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     auto finish_job = [&](ServerJob * job) {
         cancel_pending_admission(job);
         stop_job_stream(job);
+        owned_jobs.erase(job);
         {
             std::lock_guard<std::mutex> lk(job->mu);
             job->done = true;
             job->cv.notify_one();
         }
-        publish_memory_report();
+        run_worker_task("serving metrics", [&] { publish_memory_report(); });
     };
     publish_memory_report();
 
@@ -837,6 +866,8 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 req.serving_profile,req.images,prefix_supported ? &requested_plan : nullptr);
             })) {
             prepared_capture.cancel();
+            cancel_pending_admission(job);
+            owned_jobs.erase(job);
             fail_job_exception(job);
             return AdmissionDisposition::Retired;
         }
@@ -1120,8 +1151,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     };
     std::thread pflash_thread;
     if (pflash_concurrent) {
-        pflash_thread = std::thread([&pflash_stage, pflash_prepare,
+        pflash_thread = std::thread([this, &pflash_stage, pflash_prepare,
                                      requeue_prepared] {
+            if (!run_worker_task("prompt preparation worker", [&] {
             for (;;) {
                 ServerJob * job = nullptr;
                 {
@@ -1141,6 +1173,10 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                 }
                 job->pflash_prepared = true;
                 requeue_prepared(job);
+            }
+            })) {
+                stopping_.store(true);
+                queue_cv_.notify_all();
             }
         });
     }
@@ -1200,6 +1236,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
             // One bounded round. Requeue a blocked request with its deadline
             // and continue admitting unrelated work; no busy request owns FIFO.
             ServerJob *job=deferred_admissions.pop_ready(std::chrono::steady_clock::now());
+            dequeued_job = job;
             bool woke_from_idle = false;
             if (!job) {
                 if (live_slots == 0 && drains.empty() && deferred_admissions.empty()) {
@@ -1214,6 +1251,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     const bool periodic_idle=idle_enabled||prefix_cache_.stats().in_use>0;
                     job = finished_readers.empty() && !periodic_idle ? dequeue()
                         : dequeue_for(std::chrono::milliseconds(periodic_idle?100:5));
+                    dequeued_job = job;
                     if(!job && idle_enabled && !stopping_.load() && !has_pending_jobs()) {
                         try {
                             if(backend_.run_idle_maintenance([this]{return stopping_.load()||has_pending_jobs();}))
@@ -1222,6 +1260,7 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                             std::fprintf(stderr,"[scheduler] idle maintenance error: %s\n",error.what());
                         }
                     }
+                    dequeued_job = job;
                     woke_from_idle = job != nullptr;
                 } else {
                     // A fresh idle transition may spend its bounded batching
@@ -1229,13 +1268,17 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
                     const auto now = std::chrono::steady_clock::now();
                     if (idle_admission_deadline > now) {
                         job = dequeue_for(idle_admission_deadline - now);
+                        dequeued_job = job;
                         if (!job) idle_admission_deadline = {};
                     } else {
                         job = try_dequeue();
+                        dequeued_job = job;
                     }
                 }
             }
             if (!job) break;  // queue empty: go decode what is already live
+            owned_jobs.insert(job);
+            dequeued_job = nullptr;
             if(woke_from_idle && backend_.has_idle_maintenance()) {
                 try {backend_.run_idle_maintenance([]{return true;});}
                 catch(const std::exception&error) {
@@ -1789,6 +1832,9 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
     // its client-shutdown timeout and the destructor never has to wake threads
     // after the server/backend teardown has already started.
     while (ServerJob * queued = try_dequeue()) {
+        dequeued_job = queued;
+        owned_jobs.insert(queued);
+        dequeued_job = nullptr;
         const ParsedRequest & req = queued->req;
         const ResponseError error = ResponseError::unavailable(
             "server_shutting_down", "server shutting down");
@@ -1797,6 +1843,34 @@ void HttpServer::scheduler_loop(SeqEngine & engine) {
         send_response(queued->fd, response_error_http_status(error),
                       "application/json", body.dump() + "\n");
         finish_job(queued);
+    }
+    });
+    if (!completed) {
+        // Stop new admissions before releasing the clients. The backend may
+        // have failed midway through a step; retirement is best effort, while
+        // notifying the client is unconditional and never uses model code.
+        stopping_.store(true);
+        queue_cv_.notify_all();
+        run_worker_task("scheduler slot cleanup", [&] {
+            for (int slot = 0; slot < engine.slot_count(); ++slot)
+                run_worker_task("scheduler slot retirement", [&] { engine.retire(slot); });
+        });
+    }
+    // A prepared PFlash job can be both tracked and linked in the raw
+    // queue. Detach queued jobs before notifying anyone: notification lets
+    // the client destroy its stack job, including the queue's next pointer.
+    // The compression worker has already joined, so it cannot requeue again.
+    while (ServerJob * job = try_dequeue()) {
+        owned_jobs.erase(job);
+        fail_job_exception(job);
+    }
+    if (dequeued_job && owned_jobs.find(dequeued_job) == owned_jobs.end())
+        fail_job_exception(dequeued_job);
+    while (!owned_jobs.empty()) {
+        const auto it = owned_jobs.begin();
+        ServerJob * job = *it;
+        owned_jobs.erase(it); // publish completion last: the job may disappear
+        fail_job_exception(job);
     }
 }
 

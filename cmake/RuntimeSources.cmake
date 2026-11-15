@@ -105,6 +105,8 @@ set(DS41_RUNTIME_SOURCES
     src/server/tool_checks.cpp
     src/server/pflash_unified.cpp
     src/server/response_error.cpp
+    src/server/http_transport.cpp
+    src/server/response_writer.cpp
     src/server/sse_emitter.cpp
     src/server/prefix_cache.cpp
     src/server/pin_friendly_prompt.cpp

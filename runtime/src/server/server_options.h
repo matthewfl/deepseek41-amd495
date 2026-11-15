@@ -1,6 +1,7 @@
 #pragma once
 // Shared native CLI parser: tested without constructing a backend or loading a model.
 #include "http_server.h"
+#include "serving_environment.h"
 #include "common/backend_factory.h"
 #include "common/paged_attention_config.h"
 #include "placement/device_select.h"
@@ -130,6 +131,11 @@ static int parse_model_options(int argc, char **argv, ModelOptions &model) {
         return 2;
     }
     server.agent_turn_cache = !backend.paged_attention && server.prefix_cache_cap > 0;
+    std::string environment_error;
+    if (!resolve_serving_environment(server, environment_error)) {
+        std::fprintf(stderr, "[server] %s\n", environment_error.c_str());
+        return 2;
+    }
     return 0;
 }
 
