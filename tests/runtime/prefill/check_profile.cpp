@@ -35,16 +35,19 @@ int main(){
  assert(ds41_workspace_preferred_rows(128,128,2048,false,false)==128);
  assert(ds41_workspace_preferred_rows(128,128,0,true,false)==128);
 
- // Dormant vision can release its role without giving away the admitted
- // capacity needed by the next text prefill. A cached smaller row fallback
- // also keeps a funded bank; real pressure/deficit still allows shrinking.
- assert(ds41_workspace_retain_capacity(8192,1280,8192,1280,false));
- assert(ds41_workspace_retain_capacity(8192,1280,32768,2048,false));
- assert(!ds41_workspace_retain_capacity(16384,1280,8192,1280,false));
- assert(ds41_workspace_retain_capacity(16384,2048,32768,1280,false,0));
- assert(!ds41_workspace_retain_capacity(16384,2048,32768,1280,false,1));
- assert(!ds41_workspace_retain_capacity(16384,2048,32768,1280,true,0));
- assert(!ds41_workspace_retain_capacity(8192,1280,8192,1280,true));
+ // Keep the affordable portion of an existing bank, including across a
+ // cached smaller-row fallback. Release only the measured deficit unless
+ // actual pressure or deliberate history reduction requires the minimum.
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,32768,false,0)==14000);
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,32768,false,100)==13900);
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,32768,false,3000)==12000);
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,32768,false,UINT64_MAX)==12000);
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,32768,true,100)==12000);
+ assert(ds41_workspace_fallback_capacity(14000,12000,16384,8192,false,0)==12000);
+ bool invalid_fallback=false;
+ try {(void)ds41_workspace_fallback_capacity(12000,14000,16384,32768,false,0);}
+ catch(const std::invalid_argument &){invalid_fallback=true;}
+ assert(invalid_fallback);
 
  // Two simultaneous cold agent prompts: once A's bulk work finishes, its
  // final row must run while B remains in bulk, even before a decoder exists.

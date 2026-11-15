@@ -34,14 +34,20 @@ struct PagedEngineFixtureAccess {
         b.operating_profiles_={proof(16384,2048,131072),proof(32768,1280,262144)};
         assert((registry->workspace_growth_room().deficit==0)==funded);
         // The next decode token has only a smaller cached row proof. Quiet
-        // funding retains its bank; a real deficit surrenders excess first.
-        assert(b.ensure_workspace_history(16385)==luce::common::WorkspaceReadiness::ready);
+        // funding retains its bank; a deficit releases only the amount needed.
+        auto readiness=b.ensure_workspace_history(16385);
+        for(int poll=0;readiness!=luce::common::WorkspaceReadiness::ready && poll<100;++poll) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            readiness=b.ensure_workspace_history(16385);
+        }
+        assert(readiness==luce::common::WorkspaceReadiness::ready);
         assert(b.w_.admitted_history_ceiling==32768 && b.w_.admitted_prefill_max_rows==1280);
-        assert(bank->snapshot().capacity==(funded?capacity:262144));
+        const auto retained=bank->snapshot().capacity;
+        assert(funded ? retained==capacity : (retained<capacity && retained>524288));
         b.operating_profiles_.push_back(proof(32768,2048,524288));
         assert(b.ensure_workspace_history(8192,false,true,true)==luce::common::WorkspaceReadiness::ready);
-        assert(b.w_.admitted_prefill_max_rows==(funded?2048:1280));
-        assert(bank->snapshot().capacity==(funded?capacity:262144));
+        assert(b.w_.admitted_prefill_max_rows==2048);
+        assert(bank->snapshot().capacity==retained);
         assert(!b.workspace_growth_pending() && !registry->mtp_transition_quiescent());
     }
     // Opt-in: real registry owner transitions and backend publication, no

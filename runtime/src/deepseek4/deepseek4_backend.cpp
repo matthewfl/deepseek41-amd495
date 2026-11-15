@@ -1979,14 +1979,19 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
         // Release an unfunded old promise before materialization so it cannot
         // deadlock admission. A quiet, funded bank stays reserved for later
         // preferred-row proofs instead of being surrendered to experts.
-        if (!existing_bank_only && growing_workspace_.capacity < bank->snapshot().capacity &&
-            !ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
-                growing_workspace_.history,growing_workspace_.rows,idle_cache_under_memory_pressure(),
-                registry->workspace_growth_room().deficit)) {
-            deepseek4_release_runtime_graphs(w_);
-            if (!bank->resize_after_admission(growing_workspace_.capacity)) return WorkspaceReadiness::owner_draining;
-            w_.admitted_workspace_capacity = growing_workspace_.capacity;
-            w_.admitted_execution_floor = growing_workspace_.capacity - workspace_fixed_bytes_;
+        if (!existing_bank_only && growing_workspace_.capacity < bank->snapshot().capacity) {
+            const auto current=bank->snapshot().capacity;
+            const auto room=registry->workspace_growth_room();
+            const bool pressure=idle_cache_under_memory_pressure();
+            const auto retained=ds41_workspace_fallback_capacity(current,growing_workspace_.capacity,
+                w_.admitted_history_ceiling,growing_workspace_.history,pressure,room.deficit);
+            if (retained<current) {
+                if (!bank->resize_after_admission(retained)) return WorkspaceReadiness::owner_draining;
+                w_.admitted_workspace_capacity=retained;
+                w_.admitted_execution_floor=retained-workspace_fixed_bytes_;
+                std::fprintf(stderr,"[ds41-workspace-release] phase=selected old=%zu minimum=%zu retained=%zu deficit=%llu pressure=%d\n",
+                    current,growing_workspace_.capacity,retained,(unsigned long long)room.deficit,int(pressure));
+            }
         }
         const auto capacity = bank->snapshot().capacity;
         const auto delta = growing_workspace_.capacity > capacity ? growing_workspace_.capacity - capacity : 0;
@@ -1999,13 +2004,18 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
     // Funding may change while background owners drain. Do not demote experts
     // just to defend excess retained capacity: shed it to the selected complete
     // proof first. Geometry remains unpublished until the normal handoff.
-    if (!workspace_growth_existing_bank_only_ &&
-            growing_workspace_.capacity < bank->snapshot().capacity &&
-            registry->workspace_growth_room().deficit) {
-        if (!bank->resize_after_admission(growing_workspace_.capacity))
-            return WorkspaceReadiness::owner_draining;
-        w_.admitted_workspace_capacity=growing_workspace_.capacity;
-        w_.admitted_execution_floor=growing_workspace_.capacity-workspace_fixed_bytes_;
+    if (!workspace_growth_existing_bank_only_ && growing_workspace_.capacity < bank->snapshot().capacity) {
+        const auto current=bank->snapshot().capacity;
+        const auto room=registry->workspace_growth_room();
+        const auto retained=ds41_workspace_fallback_capacity(current,growing_workspace_.capacity,
+            w_.admitted_history_ceiling,growing_workspace_.history,false,room.deficit);
+        if (retained<current) {
+            if (!bank->resize_after_admission(retained)) return WorkspaceReadiness::owner_draining;
+            w_.admitted_workspace_capacity=retained;
+            w_.admitted_execution_floor=retained-workspace_fixed_bytes_;
+            std::fprintf(stderr,"[ds41-workspace-release] phase=drained old=%zu minimum=%zu retained=%zu deficit=%llu\n",
+                current,growing_workspace_.capacity,retained,(unsigned long long)room.deficit);
+        }
     }
     // A row-only upgrade changes geometry within an existing reservation.
     // Drain the same owner/loan lifecycle as mandatory growth, but never
@@ -2096,10 +2106,11 @@ bool DeepSeek4Backend::shrink_idle_workspace() {
     ggml_backend_synchronize(backend_);
     deepseek4_release_paged_gathered_runtime(paged_cache_);
     deepseek4_release_runtime_graphs(w_);
-    if (!ds41_workspace_retain_capacity(w_.admitted_history_ceiling,w_.admitted_prefill_max_rows,
-            profile.history,profile.rows,pressure,
-            w_.adaptive_runtime ? w_.adaptive_runtime->workspace_growth_room().deficit : 0) &&
-        !bank->resize_after_admission(profile.capacity)) return false;
+    const auto current=bank->snapshot().capacity;
+    const auto retained=profile.capacity<current ? ds41_workspace_fallback_capacity(current,profile.capacity,
+        w_.admitted_history_ceiling,profile.history,pressure,
+        w_.adaptive_runtime ? w_.adaptive_runtime->workspace_growth_room().deficit : 0) : profile.capacity;
+    if (retained!=current && !bank->resize_after_admission(retained)) return false;
     publish_workspace_profile(profile,bank->snapshot().capacity);
     std::fprintf(stderr, "[ds41-workspace-shrink] history=%u rows=%d capacity=%zu baseline_preserved=1\n",
         profile.history, profile.rows, bank->snapshot().capacity);
