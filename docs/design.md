@@ -160,6 +160,15 @@ complete and validated does the registry publish it. Existing GPU work retains
 its original version until completion; new work may use the new version. A failed
 or cancelled upgrade leaves the previous usable version intact.
 
+The ordinary steady state needs one resident payload per expert, not a compact
+copy underneath every FP4 version. After publication, the previous payload is
+released once its GPU readers finish. Downgrading follows the same order: prepare
+a lower-bit replacement while FP4 remains usable, publish the replacement, then
+retire FP4. Temporary overlap is explicitly budgeted. Grouped storage can retire
+only after every expert in the group has a ready independent replacement; the
+policy must finish partially replaced groups rather than leave unused original
+allocations resident indefinitely.
+
 The foreground path obtains ready resident versions. It does not synchronously
 read an expert from NVMe because a preferred version is missing. Background
 promotion is an optimization of quality and placement, not a prerequisite for
@@ -182,9 +191,8 @@ the score is frequency times `1 + error/(error + reference_error)`, divided by
 `1 + load_time/reference_load_time`. A missing reference omits that factor;
 a missing individual measurement uses its reference. The same score ranks promotion
 candidates and native victims while retaining the existing replacement hysteresis.
-Native overlays retain the compact fallback's error; a preferred-version change
-invalidates that error unless the exact published candidate carries its own
-measurement. None of these estimates weaken candidate quality or memory guards.
+A resident-tier change invalidates the previous tier's approximation error
+unless the exact published candidate carries its own measurement. None of these estimates weaken candidate quality or memory guards.
 The existing expert GET response exposes `promotion_policy` with the measured
 error/version, load time/bytes, frequency/recency, reference averages and score.
 
@@ -229,8 +237,9 @@ limits/events, with hysteresis. There is no single kernel callback that chooses
 which expert to evict: the server interprets these signals and adjusts residency.
 It should respond promptly to pressure and grow back cautiously after recovery.
 
-Ordinary pressure first stops optional work, cancels pending upgrades, and releases
-higher-tier versions while retaining baseline coverage. Admission must reserve
+Ordinary pressure first stops optional work and cancels pending upgrades.
+Releasing a higher-tier version requires a ready lower-tier replacement; it must
+not assume a second compact copy already exists underneath it. Admission must reserve
 room before starting an upgrade; allocating first and discovering pressure later
 is not a sound policy. Reclamation becomes effective only once the last user and
 GPU operation have released the old allocation.
@@ -238,9 +247,9 @@ GPU operation have released the old allocation.
 Severe pressure must not unload the last runnable version of an expert.
 Release optional versions and shrink temporary workspaces at safe boundaries;
 reduce legal text chunk sizes or defer for memory when necessary. Never turn
-memory pressure into a foreground expert read from NVMe. A higher-precision
-copy can be absent, but its resident fallback remains runnable throughout
-loading, publication and retirement. Engram reads remain a separate disk-backed
+memory pressure into a foreground expert read from NVMe. The currently resident
+version remains runnable throughout preparation, publication and retirement of
+a replacement; coverage does not require permanent duplicate payloads. Engram reads remain a separate disk-backed
 operation. The [live churn regression](expert-churn-test.md) enforces complete
 fallback coverage, zero expert disk waits and an interactive decode TPS floor.
 
