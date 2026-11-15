@@ -238,6 +238,10 @@ private:
     WorkspaceReadiness ensure_workspace_history(uint32_t required, bool image_block = false,
                                                 bool recover_prefill_rows = false);
     bool workspace_execution_ready(uint32_t required, bool image_block = false) const;
+    bool discover_prefill_workspace_rows(uint32_t required, bool images);
+    std::optional<OperatingWorkspaceProfile> cached_prefill_workspace_row_upgrade(
+        uint32_t required, uint64_t capacity) const;
+    bool upgrade_prefill_workspace_rows(uint32_t required);
     WorkspaceReadiness abort_workspace_growth();
     bool workspace_growth_pending() const noexcept { return workspace_growth_active_ || workspace_growth_required_!=0; }
     bool shrink_idle_workspace();

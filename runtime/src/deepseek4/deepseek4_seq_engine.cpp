@@ -1010,10 +1010,14 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
         const int endpoint=pending.staged.images?pending.staged.prefix:
             ds41_prefill_quantum_endpoint(pending.resume_tokens,pending.staged.prefix,quantum);
         Ds41WorkspaceDemand demand;demand.include(uint32_t(endpoint+1),bool(pending.staged.images));
+        candidates.consider_upgrade(pending.slot,demand,
+            b_.discover_prefill_workspace_rows(demand.history,demand.images));
         consider(pending.slot,demand,true);
     }
     if(candidates.service_growth(peers_ready,workspace_growth_service_due_))
         prepare_step_workspace(candidates.growth,candidates.growth_bulk,candidates.growth_slot);
+    else if(candidates.service_upgrade(peers_ready,workspace_growth_service_due_))
+        (void)b_.upgrade_prefill_workspace_rows(candidates.upgrade.history);
 }
 
 void DeepSeek4SeqEngine::cancel_pending_admission(uint64_t request_id) {

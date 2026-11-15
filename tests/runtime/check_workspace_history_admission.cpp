@@ -99,6 +99,22 @@ int main() {
     Ds41WorkspaceDemand shorter;shorter.include(1024,false);
     only_blocked.consider(1,shorter,false,false);
     assert(only_blocked.growth_slot==1 && !only_blocked.growth_bulk);
+    // Optional row discovery is separate from execution readiness. Missing
+    // or unfunded proofs never defer a ready decoder/bulk producer.
+    Ds41BulkWorkspaceSelection upgrade;
+    upgrade.consider(0,shorter,true);
+    upgrade.consider(1,blocked_demand,true,true);
+    upgrade.consider_upgrade(1,blocked_demand,false);
+    assert(upgrade.ready_slot==0 && upgrade.growth_slot<0);
+    assert(!upgrade.service_upgrade(false,true));
+    upgrade.consider_upgrade(1,blocked_demand,true);
+    assert(upgrade.ready_slot==0 && upgrade.growth_slot<0);
+    assert(upgrade.service_upgrade(false,false));
+    assert(!upgrade.service_upgrade(true,false));
+    assert(upgrade.service_upgrade(true,true));
+    upgrade.consider(2,shorter,false);
+    assert(upgrade.service_growth(true,true));
+    assert(!upgrade.service_upgrade(false,true)); // Mandatory work wins.
     std::mt19937 rng(20261113);
     for (int i=0;i<10000;++i) {
         uint32_t maximum=128+rng()%460673;

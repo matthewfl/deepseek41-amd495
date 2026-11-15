@@ -10,6 +10,13 @@ struct Ds41BulkWorkspaceSelection {
     int growth_slot = -1;
     bool growth_bulk = false;
     Ds41WorkspaceDemand growth;
+    int upgrade_slot = -1;
+    Ds41WorkspaceDemand upgrade;
+    void consider_upgrade(int slot,const Ds41WorkspaceDemand &demand,bool proved_and_funded) {
+        if (proved_and_funded && (upgrade_slot<0 || demand.history<upgrade.history)) {
+            upgrade_slot=slot;upgrade=demand;
+        }
+    }
     void consider(int slot, const Ds41WorkspaceDemand &demand, bool ready, bool bulk = false) {
         if (ready) {
             if (ready_slot < 0) ready_slot = slot;
@@ -26,6 +33,9 @@ struct Ds41BulkWorkspaceSelection {
     }
     bool service_growth(bool peers_ready, bool due) const {
         return growth_slot >= 0 && (due || (ready_slot < 0 && !peers_ready));
+    }
+    bool service_upgrade(bool peers_ready,bool due) const {
+        return growth_slot<0 && upgrade_slot>=0 && (due || !peers_ready);
     }
 };
 // The outer plan remains the protocol contract. Only ready rows may mutate

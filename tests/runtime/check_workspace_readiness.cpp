@@ -29,6 +29,25 @@ struct PagedEngineFixtureAccess {
         assert(b.w_.admitted_history_ceiling==16384);
         assert(b.w_.admitted_prefill_max_rows==1280);
     }
+    static void check_optional_row_upgrade() {
+        constexpr uint64_t GiB=uint64_t(1)<<30;
+        luce::common::DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
+        Backend b(config);
+        b.w_.admitted_history_ceiling=65536;b.w_.admitted_prefill_max_rows=512;
+        // A short bulk producer shares the engine with longer-context decode.
+        // Never trade that covering history for more rows, or use future
+        // expert demotions to select an otherwise unfunded larger profile.
+        b.operating_profiles_={proof(8192,2048,3*GiB),proof(65536,1280,4*GiB),proof(65536,2048,5*GiB)};
+        const auto funded=b.cached_prefill_workspace_row_upgrade(8192,4*GiB);
+        assert(funded && funded->history==65536 && funded->rows==1280);
+        assert(!b.cached_prefill_workspace_row_upgrade(8192,3*GiB));
+        assert(b.w_.admitted_history_ceiling==65536 && b.w_.admitted_prefill_max_rows==512);
+        assert(!b.workspace_growth_pending());
+        const auto larger=b.cached_prefill_workspace_row_upgrade(8192,5*GiB);
+        assert(larger && larger->history==65536 && larger->rows==2048);
+        b.operating_profiles_.clear(); // Pending/failed discovery has no upgrade.
+        assert(!b.cached_prefill_workspace_row_upgrade(8192,5*GiB));
+    }
     static void check_phase_qualification() {
         constexpr uint64_t GiB=uint64_t(1)<<30;
         luce::common::DeepSeek4BackendConfig config;config.max_ctx=460800;config.mmproj_path="configured-vision-artifact";
@@ -265,5 +284,6 @@ int main() {
     ds41_fixture::PagedEngineFixtureAccess::check();
     ds41_fixture::PagedEngineFixtureAccess::check_phase_qualification();
     ds41_fixture::PagedEngineFixtureAccess::check_quiet_idle_workspace();
+    ds41_fixture::PagedEngineFixtureAccess::check_optional_row_upgrade();
     std::cout<<"PASS asynchronous proof mailbox, cached covering profiles, phase vision and failed proof lifecycle\n";
 }

@@ -1736,6 +1736,55 @@ bool DeepSeek4Backend::workspace_execution_ready(uint32_t required,bool images) 
         (!w_.adaptive_runtime || !w_.adaptive_runtime->severe_request_cancel());
 }
 
+bool DeepSeek4Backend::discover_prefill_workspace_rows(uint32_t required,bool images) {
+    // Metadata discovery never enters an owner transition or changes current
+    // execution readiness. Ready bulk must be able to discover larger rows
+    // without first overflowing its already-admitted history.
+    if (!w_.adaptive_runtime || !w_.admitted_history_ceiling || images ||
+            workspace_growth_pending() || idle_cache_under_memory_pressure()) return false;
+    const int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ : w_.admitted_prefill_max_rows,
+        w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
+    if (preferred<=w_.admitted_prefill_max_rows) return false;
+    const auto history=std::max(required,w_.admitted_history_ceiling);
+    const auto histories=ds41_workspace_history_candidates(history,
+        w_.admitted_history_ceiling,uint32_t(cfg_.max_ctx));
+    (void)request_workspace_profiles(histories,{preferred});
+    const auto bank=mandatory_workspace_bank();
+    if (!bank) return false;
+    return bool(cached_prefill_workspace_row_upgrade(history,bank->snapshot().capacity));
+}
+
+std::optional<DeepSeek4Backend::OperatingWorkspaceProfile>
+DeepSeek4Backend::cached_prefill_workspace_row_upgrade(uint32_t required,uint64_t capacity) const {
+    const int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ : w_.admitted_prefill_max_rows,
+        w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
+    // Optional publication uses only the already-admitted bank. It neither
+    // shrinks covering history nor reclaims experts to fund another shape.
+    auto proof=cached_workspace_profile(std::max(required,w_.admitted_history_ceiling),
+        preferred,false,capacity,0,0,0);
+    if (!proof || proof->rows<=w_.admitted_prefill_max_rows) return std::nullopt;
+    return proof;
+}
+
+bool DeepSeek4Backend::upgrade_prefill_workspace_rows(uint32_t required) {
+    if (!w_.adaptive_runtime || workspace_growth_pending() || idle_cache_under_memory_pressure() ||
+            !w_.adaptive_runtime->mtp_transition_quiescent()) return false;
+    const auto bank=mandatory_workspace_bank();
+    if (!bank) return false;
+    const auto proof=cached_prefill_workspace_row_upgrade(required,bank->snapshot().capacity);
+    if (!proof) return false;
+    // Called only at the scheduler's canonical ownership boundary. Revalidate
+    // the exact funded geometry here; never feed a boolean discovery result
+    // into unrestricted mandatory growth with prospective demotion credit.
+    ggml_backend_synchronize(backend_);
+    deepseek4_release_paged_gathered_runtime(paged_cache_);
+    deepseek4_release_runtime_graphs(w_);
+    publish_workspace_profile(*proof,bank->snapshot().capacity);
+    std::fprintf(stderr,"[ds41-workspace-row-upgrade] history=%u rows=%d capacity=%zu reclaimed_experts=0\n",
+        proof->history,proof->rows,bank->snapshot().capacity);
+    return true;
+}
+
 void DeepSeek4Backend::publish_workspace_profile(const OperatingWorkspaceProfile &profile,
                                                 uint64_t actual_capacity) {
     // The execution owner publishes one complete proof after fencing old
