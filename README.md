@@ -2,7 +2,7 @@
 
 A Linux inference server for **DeepSeek-V4.1-Flash-1017 on AMD gfx1151**, built for a 192 GB unified-memory machine. One repository owns checkpoint preparation, HIP execution, HTTP serving, expert residency and background refinement.
 
-The ordinary `ds41` profile keeps one ready resident version per expert: less-used experts can use IQ1_S, while frequently selected experts receive native checkpoint FP4. Replacements prepare asynchronously, publish at execution boundaries, and release the previous payload after GPU readers finish. Linux memory pressure controls the available residency budget. [Adaptive-tier qualification and limits](docs/adaptive-expert-tier-results.md) records the current work; full Pi qualification is in progress.
+The ordinary `ds41` profile keeps one ready resident version per expert: less-used experts can use IQ1_S, while frequently selected experts receive native checkpoint FP4. Replacements prepare asynchronously, publish at execution boundaries, and release the previous payload after GPU readers finish. Linux memory pressure controls the available residency budget. [Adaptive-tier qualification and limits](docs/adaptive-expert-tier-results.md) records the current work; bounded Pi qualification is complete.
 
 | Earlier four-sequence 64K qualification | Result |
 | --- | ---: |
