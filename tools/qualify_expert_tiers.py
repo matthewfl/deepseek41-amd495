@@ -90,7 +90,8 @@ def main():
                         if first is None:
                             first = time.monotonic()
                         content.append(text)
-        current = observation(get(args.url, '/metrics'))
+        current_metrics = get(args.url, '/metrics')
+        current = observation(current_metrics)
         samples.append(current)
         if current['missing'] or current['waits'] != initial['waits']:
             raise RuntimeError('normal serving lost resident coverage or waited for expert disk I/O')
@@ -98,7 +99,8 @@ def main():
             raise RuntimeError('request produced no visible content or reasoning')
         row = dict(index=index, seconds=time.monotonic()-begin,
                    ttft_seconds=first-begin if first else None, text=''.join(content),
-                   observations=current, routes=fraction(samples[-2], current))
+                   observations=current, routes=fraction(samples[-2], current),
+                   server_perf=(current_metrics.get('server', {}).get('perf_history') or [None])[-1])
         report['requests'].append(row)
         report['whole_run'] = fraction(initial, current)
         if len(report['requests']) > args.window:
