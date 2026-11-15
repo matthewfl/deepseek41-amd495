@@ -1,5 +1,9 @@
 #pragma once
 #include "ds41-sample-layout.h"
+// Full serving uses one resident IQ1, compact IQ2/Q2, or native FP4 tier.
+static __device__ __forceinline__ bool ds41_prefill_format_valid(uint8_t format) {
+    return format==1 || format==4 || format==16;
+}
 // Tentative prefill evidence is isolated from the journal of interleaved
 // committed decoders. No model arithmetic or host route readback occurs here.
 // Caller initializes each local layer header and fences its source version.
@@ -13,7 +17,7 @@ static __global__ void ds41_capture_prefill_slice(
     __syncthreads();
     for(int i=int(threadIdx.x);i<rows*DS41_SAMPLE_ROUTES;i+=int(blockDim.x)) {
         const int expert=ids[i];
-        if(expert<0||expert>=experts||(formats[expert]!=4&&formats[expert]!=16))
+        if(expert<0||expert>=experts||!ds41_prefill_format_valid(formats[expert]))
             atomicExch(&invalid,1);
     }
     __syncthreads();
@@ -90,7 +94,7 @@ static __global__ void ds41_validate_prefill_journal(
              record.precision_epoch!=tail->epoch))atomicExch(invalid,1);
         for(const auto&record:tail->records)if(record.sequence)
             for(int route=0;route<DS41_SAMPLE_ROUTES;++route)
-                if(record.formats[route]!=16&&record.formats[route]!=4)atomicExch(invalid,1);
+                if(!ds41_prefill_format_valid(record.formats[route]))atomicExch(invalid,1);
         uint64_t all=0;
         const auto*counts=local+size_t(layer)*stride;
         for(int expert=0;expert<experts;++expert) {

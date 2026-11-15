@@ -47,13 +47,13 @@ int main(){
  for(int layer=0;layer<L;++layer){auto*base=read.data()+layer*stride;for(int e=0;e<E;++e){assert(base[e]==20+N);assert(base[E+e]==uint64_t(e%2?0:9));}auto*tail=reinterpret_cast<ds41_sample_tail*>(base+2*E);assert(tail->counter==20+N);for(auto&record:tail->records){assert(record.position>=64&&record.position<128&&record.position%32==0);assert(record.sequence==20+(record.position-64)+1);assert(record.precision_epoch==uint64_t(100+layer));assert(record.values[0]==float(record.position-64));for(auto format:record.formats)assert(format==16);}}
  // Actual mixed tables: native observations and sampled precision follow
  // the executing expert format, not an assumed compact-only snapshot.
- for(int e=0;e<E;++e)format_values[e]=e%2?16:4;
+ for(int e=0;e<E;++e)format_values[e]=(e%3==0?1:e%3==1?4:16);
  OK(hipMemcpy(formats,format_values.data(),E,hipMemcpyHostToDevice));
  OK(hipMemcpy(global,initial.data(),bytes,hipMemcpyHostToDevice));
  reset();capture(0);capture(1);merge();OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==0);
  OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));
  for(int layer=0;layer<L;++layer){auto*base=read.data()+layer*stride;
-  for(int e=0;e<E;++e){assert(base[e]==initial[layer*stride+e]+N);assert(base[E+e]==initial[layer*stride+E+e]+uint64_t(e%2?0:N));}
+  for(int e=0;e<E;++e){assert(base[e]==initial[layer*stride+e]+N);assert(base[E+e]==initial[layer*stride+E+e]+uint64_t(format_values[e]==4?N:0));}
   auto*tail=reinterpret_cast<ds41_sample_tail*>(base+2*E);
   for(const auto&record:tail->records)for(int r=0;r<E;++r)assert(record.formats[r]==format_values[record.ids[r]]);
  }
@@ -62,8 +62,7 @@ int main(){
  OK(hipMemcpyAsync(local,temporary.data(),bytes,hipMemcpyHostToDevice,stream));
  auto before=read;merge();OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==1);
  OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==before);
- std::fill(format_values.begin(),format_values.end(),16);OK(hipMemcpy(formats,format_values.data(),E,hipMemcpyHostToDevice));
- puts("PASS mixed4/16 actual-format nativehistograms/samples; native>total rejects atomically");
+ puts("PASS mixed1/4/16 actual-format nativehistograms/samples; native>total rejects atomically");
  // Honest pruned manifests: layer1 has a suffix interval or no FFN work.
  uint64_t *ranges; OK(hipMalloc(&ranges,L*16));
  for(int kept : {16,0}) {
@@ -89,6 +88,32 @@ int main(){
    OK(hipStreamSynchronize(stream)); OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost)); assert(flag==1);
   }
  }
+ // Minimum bulk continuation band: six rows in a mixed resident table.
+ // Every precision counts as a route; only actual FP4 contributes native.
+ reset();OK(hipMemcpyAsync(global,initial.data(),bytes,hipMemcpyHostToDevice,stream));
+ for(int layer=0;layer<L;++layer) {
+  auto*base=local+layer*stride;
+  ds41_capture_prefill_slice<<<1,256,0,stream>>>(base,
+      reinterpret_cast<ds41_sample_tail*>(base+2*E),input,ids,weight,formats,E,6,invalid);
+  OK(hipGetLastError());OK(hipStreamSynchronize(stream));
+  OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==1);
+ }
+ uint64_t six_intervals[]={64,6,64,6};
+ OK(hipMemcpyAsync(ranges,six_intervals,sizeof(six_intervals),hipMemcpyHostToDevice,stream));
+ OK(hipMemsetAsync(invalid,0,4,stream));
+ ds41_validate_prefill_journal<<<1,256,0,stream>>>(local,stride,E,L,6,epochs,invalid,ranges);
+ ds41_merge_prefill_journal<<<L,256,0,stream>>>(global,local,stride,E,invalid);
+ OK(hipStreamSynchronize(stream));OK(hipMemcpy(&flag,invalid,4,hipMemcpyDeviceToHost));assert(flag==0);
+ OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));
+ for(int layer=0;layer<L;++layer)for(int e=0;e<E;++e) {
+  assert(read[layer*stride+e]==initial[layer*stride+e]+6);
+  assert(read[layer*stride+E+e]==initial[layer*stride+E+e]+uint64_t(format_values[e]==4?6:0));
+ }
+ // Unsupported payloads still fail before any local counter or sample write.
+ format_values[0]=7;OK(hipMemcpy(formats,format_values.data(),E,hipMemcpyHostToDevice));
+ reset();capture(0);OK(hipStreamSynchronize(stream));
+ OK(hipMemcpy(read.data(),local,bytes,hipMemcpyDeviceToHost));assert(read==temporary);
+ format_values[0]=1;OK(hipMemcpy(formats,format_values.data(),E,hipMemcpyHostToDevice));
  // Fast chunks execute numerical FFNs but contribute zero full-model
  // observations. Every layer validates before the no-op journal merge.
  reset();
@@ -109,6 +134,6 @@ int main(){
  OK(hipMemcpy(read.data(),global,bytes,hipMemcpyDeviceToHost));assert(read==initial);
  OK(hipFree(ranges));
  puts("PASS GPU prunedprefill interval manifest: suffix and zero-FFN layers accepted; falsecounts/outofchunk rejected");
- puts("PASS GPU tentativeprefill: partial/cancel nevererase interleaveddecode; wholechunk validation+merge exactusage/counters/sourceepoch/positions/activation/actual4or16precision; no FFNreplay");
+ puts("PASS GPU tentativeprefill: partial/cancel nevererase interleaveddecode; wholechunk validation+merge exactusage/counters/sourceepoch/positions/activation/actual1or4or16precision; no FFNreplay");
  for(void*p:{static_cast<void*>(epochs),static_cast<void*>(local),static_cast<void*>(global),static_cast<void*>(input),static_cast<void*>(weight),static_cast<void*>(ids),static_cast<void*>(invalid),static_cast<void*>(formats)})OK(hipFree(p));OK(hipStreamDestroy(stream));
 }
