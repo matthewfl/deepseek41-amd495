@@ -8,12 +8,23 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
-The corrected server is **starting as PID1777387** with the scheduler forecast,
-text/image phase separation and deferred dormant-encoder fixes. Fresh16K/128K
-qualification is queued after readiness; no new serving gain is established.
-The preceding full-history8192 startup failed physical fit by797,204,480 bytes;
-its automatic retry was stopped before further work. Metadata completeness
-alone did not prove fit. No user/root action is required.
+The corrected server is live as PID1777387 with scheduler forecast,
+text/image phase separation and deferred dormant-encoder accounting. Startup
+successfully admitted4096 rows, but the fresh16K request fell back to512 rows
+when its larger-history workspace could not be funded. It measured201.99TPS
+with a conservative7.37% FP4 share: neither gate passes.
+
+The subsequent128K diagnostic was deliberately cancelled after roughly four
+minutes because it still used512-row batches. It is not a valid throughput
+qualification. Its forecast was active (14.81GB), and baseline retirement did
+progress: covered groups28→57, actual original bytes retired1.135GB. Preparation
+was spending much of its limited foreground throughput on pressure demotions;
+all60 native versions had been demoted by cancellation. This is a funding and
+adaptation problem, not evidence against the larger-batch kernel opportunity.
+The next step is bounded idle preparation with observed retirement and native
+admission, followed by a short geometry check before another long request.
+No user/root action is required. The vision encoder remains unloaded, with
+zero encoder workspace reservation; first-image admission stays mandatory.
 
 Controlled FFN replay shows **1.82x rows/s** at8192vs2048, with fixed weights and
 common input/route prefixes and zero BF16 batch-reference NMSE. This is not a

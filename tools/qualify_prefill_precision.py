@@ -75,6 +75,8 @@ def main():
     started=time.time();save('command.json', dict(command=command,start=started))
     with (args.output/'benchmark.log').open('w') as log:
         child=subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
+    if child.returncode:
+        raise RuntimeError(f"benchmark client failed with exit {child.returncode}; see {args.output/'benchmark.log'}")
     # Journals are consumed asynchronously. Wait for an idle, stable tail.
     previous=None;stable=0
     for _ in range(15):

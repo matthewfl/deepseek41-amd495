@@ -165,8 +165,8 @@ def main():
                         help="continue a saved conversation and require actual prefix reuse")
     parser.add_argument("--output", type=Path, required=True, help="JSON result file outside tracked source")
     args = parser.parse_args()
-    if args.context_tokens < 1 or args.output_tokens < 2 or not 0 < args.deadline <= 600:
-        parser.error("positive context, at least two output tokens, and deadline <=600s required")
+    if args.context_tokens < 1 or args.output_tokens < 2 or not math.isfinite(args.deadline) or args.deadline <= 0:
+        parser.error("positive context, at least two output tokens, and a finite positive deadline required")
     corpus = args.prompt_file.read_text() if args.prompt_file else (
         "This is a systems engineering notebook. Memory ownership, asynchronous disk reads, "
         "attention state, numerical precision and request scheduling interact during inference. "
