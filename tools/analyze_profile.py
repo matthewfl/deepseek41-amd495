@@ -79,7 +79,7 @@ FAMILY_RULES = [
     ('moe_ffn', 'DS41 grouped compact/native expert projection', r'(?:mmb_(?:iq2_selector_)?routed_(?:glu_)?kernel|ds41_bulk_native_(?:project|gate_up))'),
     ('moe_ffn', 'ds41 IQ1 route GEMV', r'ds41_iq1::route_gemv'),
     ('moe_ffn', 'explicit MoE/expert kernel', r'(?:_moe|\bmoe|expert)'),
-    ('attention', 'flash/indexed attention kernel', r'(?:flash_attn|ds4_?indexed_?attn)'),
+    ('attention', 'flash/indexed attention kernel', r'(?:flash_attn|ds4_?indexed_?attn|ds4_prefill_two_pass::)'),
     ('hc', 'HC kernel namespace/prefix', r'(?:hc_boundary|(?:^|::|[ <])hc_)'),
     ('copy_fill', 'copy/fill kernel', r'(?:copybuffer|fillbuffer|concat_outer1_uint4|(?:^|::|[ <])(?:copy|cpy|fill)[_<])'),
     ('quantization', 'quantize/dequantize kernel', r'(?:dequant|quantize)'),
