@@ -25,6 +25,7 @@
 #include "deepseek4_image_admission.h"
 #include "deepseek4_seq_engine.h"
 #include "startup_execution_working_set.h"
+#include "prefill_interval_permit.h"
 #include "../common/optional_workspace_loans.h"
 #include "../common/execution_admission.h"
 
@@ -215,6 +216,26 @@ private:
         uint64_t capacity = 0;
     };
     std::vector<OperatingWorkspaceProfile> operating_profiles_;
+    struct IntervalWorkspaceProfile {
+        luce::deepseek4::PrefillIntervalKey key;
+        StartupExecutionWorkingSet execution;
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> receipt;
+    };
+    std::vector<std::shared_ptr<const IntervalWorkspaceProfile>> interval_workspace_profiles_;
+    std::future<std::shared_ptr<const IntervalWorkspaceProfile>> interval_workspace_job_;
+    luce::deepseek4::PrefillIntervalPermit interval_workspace_permit_;
+    luce::deepseek4::PrefillIntervalOwner interval_workspace_owner_;
+    std::shared_ptr<const IntervalWorkspaceProfile> interval_workspace_selected_;
+    bool interval_workspace_active_=false;
+    std::weak_ptr<MandatoryWorkspaceBank> interval_workspace_bank_;
+    bool poll_interval_workspace();
+    void request_interval_workspace(const luce::deepseek4::PrefillIntervalKey &);
+    WorkspaceReadiness prepare_prefill_interval(luce::deepseek4::PrefillIntervalOwner,
+        const luce::deepseek4::PrefillIntervalKey &);
+    WorkspaceReadiness service_prefill_interval();
+    std::shared_ptr<const DeepSeek4PrefillOwnerPlan> prefill_interval_receipt(
+        luce::deepseek4::PrefillIntervalOwner,const luce::deepseek4::PrefillIntervalKey &);
+
     OperatingWorkspaceProfile workspace_profile_for_phase(OperatingWorkspaceProfile, bool images, bool retain_kernel_pool = true) const;
     bool resize_workspace_kernel_pool(uint64_t bytes);
     void publish_workspace_profile(const OperatingWorkspaceProfile &, uint64_t actual_capacity);
@@ -253,7 +274,7 @@ private:
     std::optional<OperatingWorkspaceProfile> cached_prefill_workspace_row_upgrade(
         uint32_t required, uint64_t capacity) const;
     WorkspaceReadiness abort_workspace_growth();
-    bool workspace_growth_pending() const noexcept { return paged_workspace_growth_blocks_ || workspace_growth_active_ || workspace_growth_required_!=0; }
+    bool workspace_growth_pending() const noexcept { return paged_workspace_growth_blocks_ || workspace_growth_active_ || interval_workspace_active_ || workspace_growth_required_!=0; }
     bool shrink_idle_workspace();
 
     void configure_sequence_quality();

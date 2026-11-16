@@ -1640,6 +1640,128 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::workspace_profile_
     return profile;
 }
 
+bool DeepSeek4Backend::poll_interval_workspace() {
+    if(!interval_workspace_job_.valid())return true;
+    if(interval_workspace_job_.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return false;
+    auto profile=interval_workspace_job_.get();
+    if(profile) {
+        // Bounded immutable sidecar; never append exact receipts to broad
+        // operating_profiles_ or give them global history/row authority.
+        constexpr size_t cache_limit=16;
+        if(interval_workspace_profiles_.size()>=cache_limit)interval_workspace_profiles_.erase(interval_workspace_profiles_.begin());
+        interval_workspace_profiles_.push_back(std::move(profile));
+    }
+    return true;
+}
+
+void DeepSeek4Backend::request_interval_workspace(const luce::deepseek4::PrefillIntervalKey &key) {
+    if(!poll_interval_workspace())return;
+    if(std::any_of(interval_workspace_profiles_.begin(),interval_workspace_profiles_.end(),
+        [&](const auto &p){return p->key==key;}))return;
+    const auto model=cfg_.model_path,draft_path=cfg_.draft_path;
+    const char *env=std::getenv("LUCE_DS41_CHECKPOINT_CATALOG");const std::string catalog=env?env:"";
+    PreparedModelDescriptorRequest descriptor;
+    descriptor.images=!cfg_.mmproj_path.empty();descriptor.slots=key.slots;
+    descriptor.max_context=uint32_t(cfg_.max_ctx);descriptor.physical_blocks=key.physical_blocks;
+    descriptor.backend_capabilities=luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
+    const auto buft=ggml_backend_get_default_buffer_type(backend_);
+    interval_workspace_job_=std::async(std::launch::async,[key,model,draft_path,catalog,descriptor,buft]() mutable {
+        auto profile=std::make_shared<IntervalWorkspaceProfile>();profile->key=key;
+        try {
+            auto draft=PreparedDSparkDescriptors::load(draft_path,catalog,PlacementBackend::Hip);
+            descriptor.capture_layers=draft->drafter().capture_layer_ids;
+            auto target=PreparedModelDescriptors::load(model,catalog,descriptor);
+            DeepSeek4PrefillOwnerRequest interval;
+            interval.max_context=int(descriptor.max_context);interval.prefix_tokens=int(key.end);
+            interval.true_prompt_tokens=int(key.prompt_tokens);
+            interval.first_token=int(key.start);interval.end_token=int(key.end);
+            interval.maximum_chunk_rows=int(key.rows);interval.history_ceiling=int(key.execution_history);
+            interval.bounded_cache=true;interval.images=false;interval.include_image_topologies=false;
+            interval.checkpoint=int(key.checkpoint);interval.decoders_present=key.decoders_present;
+            interval.allocator_max_chunk_bytes=size_t(key.allocator_policy);interval.retain_diagnostics=true;
+            auto receipt=std::make_shared<DeepSeek4PrefillOwnerPlan>();
+            profile->execution=size_startup_execution_working_set(*target,*draft,buft,int(key.rows),false,
+                key.execution_history,nullptr,false,&interval,receipt.get());
+            if(profile->execution.complete)profile->receipt=std::move(receipt);
+        }catch(const std::exception &error){profile->execution.complete=false;profile->execution.reason=error.what();}
+        std::fprintf(stderr,"[ds41-interval-proof] first=%u end=%u prompt=%u history=%u rows=%u complete=%d floor=%llu reason=%s\n",
+            key.start,key.end,key.prompt_tokens,key.execution_history,key.rows,int(profile->execution.complete),
+            (unsigned long long)profile->execution.execution_floor,profile->execution.reason.c_str());
+        return std::shared_ptr<const IntervalWorkspaceProfile>(std::move(profile));
+    });
+}
+
+std::shared_ptr<const DeepSeek4PrefillOwnerPlan> DeepSeek4Backend::prefill_interval_receipt(
+        luce::deepseek4::PrefillIntervalOwner owner,const luce::deepseek4::PrefillIntervalKey &key) {
+    if(!interval_workspace_permit_.matches(owner,key)||!interval_workspace_selected_)return {};
+    const auto bank=mandatory_workspace_bank();
+    if(!bank||bank!=interval_workspace_bank_.lock())return {};
+    const auto state=bank->snapshot();
+    if(state.capacity<interval_workspace_permit_.capacity()||state.stager_generation||state.pending||state.prepaid||
+            state.coverage!=MandatoryWorkspaceBank::Required||!state.opaque||state.paused||state.stopped||state.poisoned||
+            interval_workspace_selected_->execution.kernel_pool_bytes>w_.admitted_kernel_pool_bytes)return {};
+    // One-shot metadata handoff; the stager must acquire its real bank ticket.
+    auto receipt=interval_workspace_selected_->receipt;interval_workspace_permit_.reset();return receipt;
+}
+
+WorkspaceReadiness DeepSeek4Backend::service_prefill_interval() {
+    if(!interval_workspace_active_)return WorkspaceReadiness::ready;
+    auto registry=w_.adaptive_runtime;
+    if(!registry||!registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
+    const auto bank=mandatory_workspace_bank();
+    const auto &profile=*interval_workspace_selected_;
+    if(profile.execution.kernel_pool_bytes>w_.admitted_kernel_pool_bytes) {
+        registry->finish_optional_owner_control_transition();interval_workspace_active_=false;
+        interval_workspace_permit_.reset();return WorkspaceReadiness::profile_exhausted;
+    }
+    const auto quality=w_.admitted_quality_inside_mandatory_bank?w_.admitted_quality_workspace_bytes:0;
+    auto floor=luce::deepseek4::workspace_add(profile.execution.execution_floor,quality);
+    floor=luce::deepseek4::workspace_add(floor,vision_owners_live()?DS41_VISION_WORKSPACE_BYTES:0);
+    floor=luce::deepseek4::workspace_add(floor,w_.admitted_kernel_pool_bytes-profile.execution.kernel_pool_bytes);
+    const auto required=luce::deepseek4::workspace_add(workspace_fixed_bytes_,floor);
+    const bool funded=bank&&bank->snapshot().capacity>=required;
+    registry->finish_optional_owner_control_transition();interval_workspace_active_=false;
+    if(!funded){interval_workspace_permit_.reset();return WorkspaceReadiness::profile_exhausted;}
+    interval_workspace_bank_=bank;
+    if(!interval_workspace_permit_.publish(interval_workspace_owner_,profile.key,required))
+        return WorkspaceReadiness::profile_exhausted;
+    return WorkspaceReadiness::ready;
+}
+
+WorkspaceReadiness DeepSeek4Backend::prepare_prefill_interval(luce::deepseek4::PrefillIntervalOwner owner,
+        const luce::deepseek4::PrefillIntervalKey &key) {
+    if(!key.valid()||!owner.valid()||!key.execution_history||key.decoders_present||cfg_.draft_path.empty())
+        return WorkspaceReadiness::profile_exhausted;
+    if(interval_workspace_active_)return service_prefill_interval();
+    if(workspace_growth_pending())return WorkspaceReadiness::owner_draining;
+    if(!workspace_fixed_bytes_)
+        workspace_fixed_bytes_=w_.admitted_workspace_capacity-w_.admitted_execution_floor;
+    interval_workspace_permit_.reset(); // Never reuse a previous invocation's permit.
+    interval_workspace_permit_.select(owner,key);interval_workspace_owner_=owner;
+    (void)poll_interval_workspace();
+    auto found=std::find_if(interval_workspace_profiles_.begin(),interval_workspace_profiles_.end(),
+        [&](const auto &p){return p->key==key;});
+    if(found==interval_workspace_profiles_.end()){request_interval_workspace(key);return WorkspaceReadiness::proof_pending;}
+    const auto &profile=**found;
+    if(!profile.execution.complete||!profile.receipt||profile.execution.kernel_pool_bytes>w_.admitted_kernel_pool_bytes)
+        return WorkspaceReadiness::profile_exhausted;
+    const auto bank=mandatory_workspace_bank();auto registry=w_.adaptive_runtime;
+    const auto quality=w_.admitted_quality_inside_mandatory_bank?w_.admitted_quality_workspace_bytes:0;
+    auto floor=luce::deepseek4::workspace_add(profile.execution.execution_floor,quality);
+    floor=luce::deepseek4::workspace_add(floor,vision_owners_live()?DS41_VISION_WORKSPACE_BYTES:0);
+    floor=luce::deepseek4::workspace_add(floor,w_.admitted_kernel_pool_bytes-profile.execution.kernel_pool_bytes);
+    if(!bank||!registry||bank->snapshot().stager_generation||
+            bank->snapshot().capacity<luce::deepseek4::workspace_add(workspace_fixed_bytes_,floor))
+        return WorkspaceReadiness::profile_exhausted;
+    // Existing funded bank only. No resize, expert reclaim, or relaxed broad
+    // authority. Old peer graphs retire before the scoped receipt is issued.
+    ggml_backend_synchronize(backend_);
+    deepseek4_release_paged_gathered_runtime(paged_cache_);deepseek4_release_runtime_graphs(w_);
+    registry->begin_optional_owner_control_transition(0);
+    interval_workspace_selected_=*found;interval_workspace_active_=true;
+    return service_prefill_interval();
+}
+
 bool DeepSeek4Backend::poll_workspace_profiles() {
     // The owner only transfers immutable results. The metadata worker never
     // accesses live model weights, graph caches, bank tickets or HIP streams.
@@ -1752,7 +1874,7 @@ Ds41WorkspaceDemand DeepSeek4Backend::workspace_transition_demand(uint32_t requi
 
 bool DeepSeek4Backend::workspace_execution_ready(uint32_t required,bool images) const {
     if(!w_.adaptive_runtime || !w_.admitted_history_ceiling) return true;
-    return !paged_workspace_growth_blocks_ && !workspace_growth_active_ && !workspace_growth_required_ && required<=w_.admitted_history_ceiling &&
+    return !paged_workspace_growth_blocks_ && !workspace_growth_active_ && !interval_workspace_active_ && !workspace_growth_required_ && required<=w_.admitted_history_ceiling &&
         (!images || (w_.admitted_prefill_image_topologies && w_.admitted_prefill_max_rows>=1280 &&
             (cfg_.mmproj_path.empty() || w_.admitted_vision_workspace_bytes>=DS41_VISION_WORKSPACE_BYTES))) &&
         (!w_.adaptive_runtime || !w_.adaptive_runtime->severe_request_cancel());
@@ -1846,6 +1968,7 @@ bool DeepSeek4Backend::resize_workspace_kernel_pool(uint64_t bytes) {
 
 void DeepSeek4Backend::publish_workspace_profile(const OperatingWorkspaceProfile &profile,
                                                 uint64_t actual_capacity) {
+    interval_workspace_permit_.reset();
     // The execution owner publishes one complete proof after fencing old
     // graphs and resizing the bank. Validate every derived value first: a
     // rejected proof must not leave a mixture of old and new authority.
@@ -1900,6 +2023,7 @@ void DeepSeek4Backend::publish_workspace_profile(const OperatingWorkspaceProfile
 // Rebase cached receipts after a real KV migration; async receipts are rebased
 // on owner mailbox consumption too, never trusted with an old fixed charge.
 void DeepSeek4Backend::rebase_workspace_fixed(uint64_t bytes) {
+    interval_workspace_permit_.reset();
     workspace_fixed_bytes_=bytes;
     const uint64_t quality=w_.admitted_quality_inside_mandatory_bank?w_.admitted_quality_workspace_bytes:0;
     auto rebase=[&](OperatingWorkspaceProfile &p) {
@@ -1911,6 +2035,7 @@ void DeepSeek4Backend::rebase_workspace_fixed(uint64_t bytes) {
 }
 
 WorkspaceReadiness DeepSeek4Backend::resize_paged_workspace(uint32_t blocks) {
+    if(interval_workspace_active_)return WorkspaceReadiness::owner_draining;
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     auto registry=w_.adaptive_runtime;
     auto bank=mandatory_workspace_bank();
@@ -1997,6 +2122,14 @@ WorkspaceReadiness DeepSeek4Backend::resize_paged_workspace(uint32_t blocks) {
 }
 
 WorkspaceReadiness DeepSeek4Backend::abort_workspace_growth() {
+    interval_workspace_permit_.reset();
+    if(interval_workspace_active_) {
+        auto registry=w_.adaptive_runtime;
+        if(!registry||!registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
+        registry->finish_optional_owner_control_transition();interval_workspace_active_=false;
+    }
+    interval_workspace_selected_.reset();
+
     if(paged_workspace_growth_blocks_) {
         auto registry=w_.adaptive_runtime;
         if(!registry || !registry->mtp_transition_quiescent())return WorkspaceReadiness::owner_draining;
@@ -2047,7 +2180,7 @@ WorkspaceReadiness DeepSeek4Backend::ensure_workspace_history(uint32_t required,
                                                bool recover_prefill_rows, bool existing_bank_only) {
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
     if (!w_.adaptive_runtime || !w_.admitted_history_ceiling) return WorkspaceReadiness::ready;
-    if(paged_workspace_growth_blocks_)return WorkspaceReadiness::owner_draining;
+    if(interval_workspace_active_||paged_workspace_growth_blocks_)return WorkspaceReadiness::owner_draining;
     if (!warm_workspace_history_) {
         workspace_fixed_bytes_ = w_.admitted_workspace_capacity - w_.admitted_execution_floor;
         warm_workspace_history_ = w_.admitted_history_ceiling;
@@ -8095,6 +8228,9 @@ void DeepSeek4Backend::maybe_save_routing_stats() {
 void DeepSeek4Backend::shutdown() {
     // Metadata descriptors must retire before their buffer-type backend.
     if(workspace_proof_job_.valid()) (void)workspace_proof_job_.get();
+    if(interval_workspace_job_.valid()) (void)interval_workspace_job_.get();
+    interval_workspace_permit_.reset();interval_workspace_selected_.reset();
+    interval_workspace_profiles_.clear();
     cancel_sequence_quality();
     sequence_quality_.reset();
     invalidate_live_session();

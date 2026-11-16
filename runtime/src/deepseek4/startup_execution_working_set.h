@@ -3,6 +3,7 @@
 #include "common/vision_workspace_policy.h"
 #include "paged_verifier_working_set.h"
 #include "mtp_graph_working_set.h"
+#include "deepseek4_prefill_owners.h"
 #include <map>
 #include <optional>
 #include <cstdint>
@@ -78,7 +79,11 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t, int maximum_prefill_rows, bool preserve_concurrent_captures,
     uint32_t history_ceiling = 0, StartupExecutionSizingCache *cache = nullptr,
-    bool include_image_topologies = true);
+    bool include_image_topologies = true,
+    // Optional exact serial-text quantum. This produces an interval-scoped
+    // receipt only; callers must never publish it as a broad row/history proof.
+    const DeepSeek4PrefillOwnerRequest *exact_interval = nullptr,
+    DeepSeek4PrefillOwnerPlan *interval_receipt = nullptr);
 StartupExecutionWorkingSet size_startup_cohort_execution_working_set(
     PreparedModelDescriptors &, const PreparedDSparkDescriptors &,
     ggml_backend_buffer_type_t);

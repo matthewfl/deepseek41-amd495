@@ -35,6 +35,7 @@ endforeach()
 ds41_cpu_test(ds41-spec-width-convergence tests/runtime/check_spec_width_convergence.cpp)
 
 ds41_cpu_test(ds41-prefill-generation tests/runtime/check_prefill_generation.cpp)
+ds41_cpu_test(ds41-prefill-interval-permit tests/runtime/check_prefill_interval_permit.cpp)
 ds41_cpu_test(ds41-prefill-phase-policy tests/runtime/check_prefill_phase_policy.cpp)
 ds41_cpu_test(ds41-image-attention-policy tests/runtime/check_image_attention_policy.cpp)
 target_sources(ds41-image-attention-policy PRIVATE runtime/src/deepseek4/deepseek4_image_policy.cpp)

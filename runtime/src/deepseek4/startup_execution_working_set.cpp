@@ -28,7 +28,9 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         PreparedModelDescriptors &target, const PreparedDSparkDescriptors &prepared_draft,
         ggml_backend_buffer_type_t buft, int maximum_prefill_rows,
         bool preserve_concurrent_captures, uint32_t history_ceiling, StartupExecutionSizingCache *cache,
-        bool include_image_topologies) {
+        bool include_image_topologies,
+        const DeepSeek4PrefillOwnerRequest *exact_interval,
+        DeepSeek4PrefillOwnerPlan *interval_receipt) {
     StartupExecutionWorkingSet result;
     try {
         using luce::deepseek4::workspace_add;
@@ -70,7 +72,43 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
         request.bounded_cache = history_ceiling != 0;
         request.backend_capabilities = facts.backend_capabilities;
         request.capture = DeepSeek4PagedTargetCapturePlan{facts.capture_layers, size_t(window)};
-        const auto prefill = deepseek4_size_prefill_owner_envelope(w, buft, request);
+        DeepSeek4PrefillOwnerEnvelope prefill;
+        if(exact_interval) {
+            if(!interval_receipt || include_image_topologies || exact_interval->images ||
+                    exact_interval->include_image_topologies ||
+                    exact_interval->max_context!=request.max_context ||
+                    exact_interval->maximum_chunk_rows!=maximum_prefill_rows ||
+                    exact_interval->history_ceiling!=int(history_ceiling))
+                throw std::invalid_argument("invalid exact interval execution geometry");
+            // Bind provenance/capture/backend facts from immutable descriptors;
+            // only request-owned interval geometry comes from the caller.
+            request.images=false;request.include_image_topologies=false;
+            request.prefix_tokens=exact_interval->prefix_tokens;
+            request.true_prompt_tokens=exact_interval->true_prompt_tokens;
+            request.first_token=exact_interval->first_token;
+            request.end_token=exact_interval->end_token;
+            request.checkpoint=exact_interval->checkpoint;
+            request.decoders_present=exact_interval->decoders_present;
+            request.allocator_max_chunk_bytes=exact_interval->allocator_max_chunk_bytes;
+            request.retain_diagnostics=true;
+            auto plan=deepseek4_size_prefill_interval(w,buft,request);
+            if(!plan.concrete_interval || plan.intervals.empty())
+                throw std::runtime_error("incomplete concrete interval receipt");
+            prefill.native_bytes=plan.peak_stager_native_bytes;
+            prefill.host_bytes=plan.peak_stager_host_bytes;
+            prefill.metadata_bytes=plan.peak_stager_metadata_bytes;
+            prefill.shared_hc_native_bytes=plan.shared_hc_native_bytes;
+            prefill.shared_hc_host_bytes=plan.shared_hc_host_bytes;
+            prefill.shared_hc_metadata_bytes=plan.shared_hc_metadata_bytes;
+            prefill.cache_and_selection_bytes=workspace_add(page(plan.cache_native_bytes),page(plan.selection_native_bytes));
+            for(const auto &chunk:plan.chunks)
+                prefill.native_transport_bytes=std::max(prefill.native_transport_bytes,size_t(page(chunk.native_transport_bytes)));
+            prefill.kernel_scratch=plan.kernel_scratch;
+            *interval_receipt=std::move(plan);
+            result.image_prefill_topologies=false;
+        } else {
+            prefill=deepseek4_size_prefill_owner_envelope(w,buft,request);
+        }
         // Verifier topology depends on history/capture ownership, not prefill
         // rows. Each row class still sizes its own uncached prefill envelope.
         const auto verifier_key = std::make_pair(history_ceiling, preserve_concurrent_captures);

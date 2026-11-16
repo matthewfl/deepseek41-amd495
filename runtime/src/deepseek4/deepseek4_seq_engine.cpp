@@ -1052,6 +1052,18 @@ void DeepSeek4SeqEngine::refresh_workspace_forecast() {
 // discovery must not depend on which executor happens to observe retirement.
 void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
     if(!workspace_control_boundary())return;
+    if(b_.interval_workspace_active_) {
+        const auto owner=b_.interval_workspace_owner_;
+        if(owner.slot<0 || !slots_.is_active(owner.slot) ||
+                adaptive_slot_generation_[size_t(owner.slot)]!=owner.generation)
+            workspace_abort_pending_=true;
+        if(service_workspace_abort()!=WorkspaceReadiness::ready)return;
+        workspace_wait_=b_.service_prefill_interval();
+        if(workspace_wait_!=WorkspaceReadiness::ready)return;
+        if(!b_.workspace_growth_pending()) {
+            workspace_growth_owner_slot_=-1;workspace_growth_owner_generation_=0;workspace_growth_owner_request_=0;
+        }
+    }
     if(b_.paged_workspace_growth_blocks_) {
         if(workspace_growth_owner_slot_>=0 &&
                 (!slots_.is_active(workspace_growth_owner_slot_) ||
@@ -1244,13 +1256,40 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         const int checkpoint=requested_checkpoint.valid() &&
             requested_checkpoint.checkpoint.tokens>pending->resume_tokens &&
             requested_checkpoint.checkpoint.tokens<=endpoint-6 ? requested_checkpoint.checkpoint.tokens : 0;
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt;
+        if(!pending->staged.images && !decoding && endpoint-pending->resume_tokens>=6) {
+            luce::deepseek4::PrefillIntervalOwner owner{pending->slot,
+                adaptive_slot_generation_.at(size_t(pending->slot)),
+                adaptive_request_hash_.at(size_t(pending->slot))};
+            luce::deepseek4::PrefillIntervalKey key;
+            key.start=uint32_t(pending->resume_tokens);key.end=uint32_t(endpoint);
+            key.prompt_tokens=uint32_t(pending->staged.prefix);key.rows=8192;
+            key.physical_blocks=b_.paged_cache_.plan.physical_blocks;key.slots=uint32_t(b_.cfg_.max_concurrency);
+            key.allocator_policy=deepseek4_serial_prefill_arena_chunk_bytes();
+            key.execution_history=b_.workspace_transition_demand(uint32_t(endpoint+1),false).history;
+            key.checkpoint=uint32_t(checkpoint);key.decoders_present=decoding;
+            const auto readiness=b_.prepare_prefill_interval(owner,key);
+            if(b_.interval_workspace_active_) {
+                workspace_growth_owner_slot_=owner.slot;workspace_growth_owner_generation_=owner.generation;
+                workspace_growth_owner_request_=0;
+            }
+            if(readiness==WorkspaceReadiness::proof_pending || readiness==WorkspaceReadiness::owner_draining) {
+                workspace_wait_=readiness;workspace_wait_history_=key.execution_history;return;
+            }
+            if(readiness==WorkspaceReadiness::ready)interval_receipt=b_.prefill_interval_receipt(owner,key);
+            if(!b_.workspace_growth_pending()) {
+                workspace_growth_owner_slot_=-1;workspace_growth_owner_generation_=0;workspace_growth_owner_request_=0;
+            }
+            // Unsupported or unfunded exact receipts retain the existing broad
+            // execution profile and its original row cap.
+        }
         if (!adaptive_stager_->begin(
                 adaptive_request_hash_.at(size_t(pending->slot)), pending->staged.prompt.data(),
                 endpoint, decoding, error, checkpoint,
                 capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input),
                 {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
                  host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
-                 pending->resume_features},slots_.slot(pending->slot).serving_profile)) {
+                 pending->resume_features},slots_.slot(pending->slot).serving_profile,std::move(interval_receipt))) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d quantum_end=%d prompt_prefix=%d slot=%d\n",
@@ -2071,6 +2110,13 @@ void DeepSeek4SeqEngine::retire(int slot) {
             workspace_forecast_owner_.matches(slot,adaptive_slot_generation_[size_t(slot)])) {
         b_.forecast_prefill_workspace(0,false);
         workspace_forecast_owner_.select(-1,0);
+    }
+    if(adaptive_paged_ && slot>=0 && size_t(slot)<adaptive_slot_generation_.size()) {
+        luce::deepseek4::PrefillIntervalOwner owner{slot,adaptive_slot_generation_[size_t(slot)],
+            adaptive_request_hash_[size_t(slot)]};
+        b_.interval_workspace_permit_.cancel(owner);
+        if(b_.interval_workspace_owner_==owner && !b_.interval_workspace_active_)
+            b_.interval_workspace_selected_.reset();
     }
     const bool cancelled_growth_owner=adaptive_paged_ && slot==workspace_growth_owner_slot_ &&
         slot>=0 && size_t(slot)<adaptive_slot_generation_.size() &&
