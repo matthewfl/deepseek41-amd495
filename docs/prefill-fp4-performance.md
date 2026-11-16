@@ -19,8 +19,8 @@ The actual startup receipt reduced canonical paged allowance5.919GB→0.126GB
 and initially admitted8192 rows. Fresh physical re-admission after weight load
 selected4096 rows and a9.010GB bank at30.735GB available. Thus the metadata-only
 8192 selection did not survive the loaded footprint. No context or activation
-precision was changed. A separate instrumented diagnostic16K profile is queued
-only after transient memory PSI settles; it cannot certify clean throughput.
+precision was changed. The separate instrumented diagnostic16K completed at345.07TPS and a
+conservative>=23.80% FP4 share. It cannot certify clean throughput.
 
 The first deployment had a real loader-order defect: it tested the selected
 history before selection populated that field and silently retained the full
@@ -44,6 +44,48 @@ retains the owner freeze through copying/fencing, then updates the steady KV
 allowance after old storage retires. Cancellation, bounded unfunded retries,
 regular idle shrinking and cached/asynchronous proof rebasing are included.
 Physical context/concurrency limits and activation precision are unchanged.
+
+### Profile findings and demand-funded scratch follow-up
+
+The completed diagnostic contains a10.228-second trace window with9.729 seconds
+of GPU kernel execution (95.12% busy). Dispatch-marker attribution assigns
+3.823 seconds (39.29%) to routed expert FFN,2.999 seconds (30.82%) to linear
+matrix operations, and1.794 seconds (18.44%) to attention. These use the same
+summed GPU-time denominator; they are not whole-request wall-time percentages.
+The trace is `demand-paged-profiled-16k-snapshot/`; diagnostic result is
+`demand-paged-profiled-16k/result.json`. No qualifying128K result exists.
+
+The linear total includes one398.744-ms attention output projection GEMM
+outlier; comparable calls have a20.24-ms median. Do not project that outlier
+onto every layer. The current MXFP8 linear path dequantizes exactly to BF16 and
+uses rocBLAS default GEMM with F32 accumulation. An exact-shape hipBLASLt
+comparison is a potential library experiment, not an established speedup.
+
+Compact IQ2 gate/up and Q2_K down kernels account for77.87% of routed FFN
+GPU time in this window; native FP4 accounts for15.37%. Route fraction and
+runtime fraction are different quantities. The384 experts receive a mean64
+routes per4096-row call, but per-expert occupancy was not captured: this mean
+is not proof of padding waste. Controlled earlier4096-to8192-row replay gives
+1.229x rows/s, not2x.
+
+An idle live snapshot (`workspace-followup-live.json`) shows11.040GB workspace
+capacity,2.834GB physical workspace and8.206GB unallocated allowance. Memory
+admission still protects that unallocated allowance, leaving only0.094GB
+optional headroom with16.897GB host availability and zero process swap.
+The8.206GB is the whole bank's unused allowance, **not** all kernel scratch.
+The configured-history kernel limit is separately about2.290GB. Reducing a
+scalar reserve alone would permit unsafe overcommit on the next request.
+
+Vision weights are already lazy and text startup carries no encoder allowance.
+Paged KV funding now follows admitted history, preserving configured slots and
+context limits. Kernel scratch still binds an immutable startup ceiling:
+`configure_mandatory_workspace()` rejects changed limits, operating proofs
+normalize to that ceiling, and asynchronous proofs reject larger ones. The next
+coherent change needs an idle-owner pool resize plus funded graph/history
+transitions and proof-cache rebasing. Unused slots should retain bookkeeping,
+not dedicated worst-case scratch; serialized execution should share scratch.
+Growth must be admitted before allocations, and shrinking must wait for owners
+and GPU work to retire. No production scratch-resize change is deployed yet.
 
 ### Pre-deployment diagnosis
 
