@@ -1,0 +1,191 @@
+{
+  "scope": "Read-only historical/current comparison; confirmed work and configuration differences, no calibrated causal allocation of runtime gap",
+  "old_run": {
+    "path": "/home/llm-server/.cache/ds41-runs/decode17-b2-blockwalk-diverse64k-v1",
+    "commit": "b10fc57d00c21790be0f51097bc3f38723ba6d1c",
+    "date": "2026-10-24T22:27:23.948011+00:00",
+    "pooled_prefill_tps": 506.33830701627323,
+    "minimum_prefill_tps": 503.014896412826,
+    "first_cold_prefill_tps": 514.9047870840106,
+    "first_cold_prefill_s": 127.27789999999999,
+    "slots": 2,
+    "max_context": 73728,
+    "configured_chunk": 8192,
+    "actual_internal_rows": 4096,
+    "full_prompt_cone_evidence": [
+      "gdb.log340 layer20 pos0 rows4096 KV-only",
+      "gdb.log362 layer20 pos4096 rows4096 KV-only",
+      "gdb.log713 layer20 pos57344 rows4096 KV-only",
+      "git b10fc57d deepseek4_seq_engine.cpp586 passes pending.staged.prefix unchanged into stager begin",
+      "git b10fc57d adaptive_prefill_stager.cpp474 cone endpoint checkpoint or prefix_"
+    ],
+    "native_precision": "Not established: ready hot_versions0; timed/final hot_versions65, hot_bytes1222041600. No committed per-route FP4 counts in cited result evidence. Cannot convert resident count to route share.",
+    "power_policy": "Observed balanced; CPU governor powersave; EPP balance_performance; chassis unknown/untouched. No matched historical GPU clock/power samples."
+  },
+  "current_run": {
+    "path": "wrapup-scenarios/compact-dominant-64k",
+    "prefill_tps": 317.14169850052605,
+    "prefill_s": 206.64579999999998,
+    "native_fp4_lower_bound": 0.08865374784985981,
+    "native_selections": 846295,
+    "selections": 9540657,
+    "slots": 4,
+    "max_context": 460800,
+    "owner_quantum_tokens": 8192,
+    "logged_global_rows": [
+      8192,
+      4096,
+      4096,
+      4096,
+      4096,
+      4096,
+      4096,
+      4096
+    ],
+    "row_log_caution": "Scoped exact receipt can authorize8192 over the global4096 label; observed9540657 nonzero selections closely matches pure8K-owner/8K-internal scheduled9541392, not pure4K scheduled9344784. Do not treat logged global rows as proven actual per-chunk execution.",
+    "interval_planning_s": [
+      8.03238,
+      10.208886,
+      0.040116,
+      15.199423000000001,
+      0.040544,
+      0.04238,
+      0.034572000000000006,
+      0.028215
+    ],
+    "sum_interval_planning_s": 33.626516,
+    "planning_caution": "Sum of worker durations, not a measured additive critical-path delay. Under maximally favorable zero-overlap subtraction, TPS would be378.78, still below old503\u2013515; this is an optimistic arithmetic bound, not a measured result.",
+    "hardware_samples_within_prefill": 35,
+    "hardware_sampled_span_s": 34.06355690956116,
+    "hardware_partial_summary": {
+      "gpu_sclk_mhz": {
+        "min": 1001,
+        "median": 1895,
+        "max": 2003
+      },
+      "gpu_ppt_microwatts": {
+        "min": 42260000,
+        "median": 53960000,
+        "max": 54084000
+      },
+      "gpu_busy_percent": {
+        "min": 32,
+        "median": 99,
+        "max": 100
+      },
+      "gpu_temperature_millicelsius": {
+        "min": 39000,
+        "median": 46000,
+        "max": 47000
+      }
+    }
+  },
+  "confirmed_same_launch_policy": {
+    "LUCE_DS41_STATIC_NORM_MIRRORS": "1",
+    "GGML_CUDA_EAGER_POOL_ARENA": "1",
+    "GGML_CUDA_EAGER_REPLAY": "1",
+    "LUCE_DS41_CAUSAL_DECODER_TAIL": "1",
+    "LUCE_DS41_KV_ONLY_SOURCE_PREFIX": "1",
+    "LUCE_DS41_BATCHED_VOCAB": "1",
+    "LUCE_DS4_FUSE_ROUTER": "1",
+    "LUCE_DS41_PREFILL_SHARED_ARENA": "1",
+    "LUCE_DS41_HC_PRE_BORROW_INPUT": "1",
+    "LUCE_DS41_HC_POST_BORROW_BOUNDARY": "1",
+    "LUCE_DS41_INDEXER_BINARY_CANDIDATES": "0"
+  },
+  "causal_schedule_comparison": [
+    {
+      "ffn_layer_rows": 1341528,
+      "scheduled_routed_selections": 8049168,
+      "routed_ffn_tflops": 569.71109597184,
+      "kv_only_skipped_ffn_layer_rows": 61440,
+      "late_decoder_layer_rows": 26733,
+      "nonempty_ffn_phases": 340,
+      "dense_q_output_shared_router_subset_tflops": 432.910098235392,
+      "prompt_tokens": 65536,
+      "mode": "old_full_prompt_cone_4k",
+      "owner_endpoint_width": 65535,
+      "internal_rows": 4096,
+      "ffn_work_ratio_vs_old_full_prompt": 1.0
+    },
+    {
+      "ffn_layer_rows": 1557464,
+      "scheduled_routed_selections": 9344784,
+      "routed_ffn_tflops": 661.41334536192,
+      "kv_only_skipped_ffn_layer_rows": 32768,
+      "late_decoder_layer_rows": 213997,
+      "nonempty_ffn_phases": 480,
+      "dense_q_output_shared_router_subset_tflops": 502.592486506496,
+      "prompt_tokens": 65536,
+      "mode": "current_8k_owner_4k_internal",
+      "owner_endpoint_width": 8192,
+      "internal_rows": 4096,
+      "ffn_work_ratio_vs_old_full_prompt": 1.160962723103804
+    },
+    {
+      "ffn_layer_rows": 1590232,
+      "scheduled_routed_selections": 9541392,
+      "routed_ffn_tflops": 675.32903940096,
+      "kv_only_skipped_ffn_layer_rows": 0,
+      "late_decoder_layer_rows": 213997,
+      "nonempty_ffn_phases": 320,
+      "dense_q_output_shared_router_subset_tflops": 513.166695989248,
+      "prompt_tokens": 65536,
+      "mode": "current_8k_owner_8k_internal",
+      "owner_endpoint_width": 8192,
+      "internal_rows": 8192,
+      "ffn_work_ratio_vs_old_full_prompt": 1.185388601654233
+    },
+    {
+      "ffn_layer_rows": 2652248,
+      "scheduled_routed_selections": 15913488,
+      "routed_ffn_tflops": 1126.33885753344,
+      "kv_only_skipped_ffn_layer_rows": 126976,
+      "late_decoder_layer_rows": 26733,
+      "nonempty_ffn_phases": 660,
+      "dense_q_output_shared_router_subset_tflops": 855.878477545472,
+      "prompt_tokens": 131072,
+      "mode": "old_full_prompt_cone_4k",
+      "owner_endpoint_width": 131071,
+      "internal_rows": 4096,
+      "ffn_work_ratio_vs_old_full_prompt": 1.0
+    },
+    {
+      "ffn_layer_rows": 3114968,
+      "scheduled_routed_selections": 18689808,
+      "routed_ffn_tflops": 1322.84367765504,
+      "kv_only_skipped_ffn_layer_rows": 65536,
+      "late_decoder_layer_rows": 428013,
+      "nonempty_ffn_phases": 960,
+      "dense_q_output_shared_router_subset_tflops": 1005.197880983552,
+      "prompt_tokens": 131072,
+      "mode": "current_8k_owner_4k_internal",
+      "owner_endpoint_width": 8192,
+      "internal_rows": 4096,
+      "ffn_work_ratio_vs_old_full_prompt": 1.17446332318848
+    },
+    {
+      "ffn_layer_rows": 3180504,
+      "scheduled_routed_selections": 19083024,
+      "routed_ffn_tflops": 1350.67506573312,
+      "kv_only_skipped_ffn_layer_rows": 0,
+      "late_decoder_layer_rows": 428013,
+      "nonempty_ffn_phases": 640,
+      "dense_q_output_shared_router_subset_tflops": 1026.346299949056,
+      "prompt_tokens": 131072,
+      "mode": "current_8k_owner_8k_internal",
+      "owner_endpoint_width": 8192,
+      "internal_rows": 8192,
+      "ffn_work_ratio_vs_old_full_prompt": 1.199172928021814
+    }
+  ],
+  "limits": [
+    "Old506 is four sequential fresh64K repeated-corpus requests, current317 is one fresh source/code prompt; routes and locality differ. Same prompt length does not establish same work/caching.",
+    "Both use the same prepared target/draft model paths, dense prefill, causal tail and native activations; old506 did not establish >50% FP4 routing.",
+    "Slots2\u21924 and max_context73728\u2192460800 increase capacity/admission responsibilities, but do not multiply active-sequence arithmetic by2 or6.25. No timed attribution assigned.",
+    "Owner-quantum cone reset adds16\u201320% nominal routed/dense layer-row work at64/128K and repeats late-layer attention. Those ratios are operation counts, not calibrated time ratios.",
+    "Per-quantum cache/graph/replay ownership retirement, metadata planning and prefix restoration are additional changed execution mechanisms; current vs old aggregate logs do not isolate their costs.",
+    "Old replay execution is independently evidenced (e.g cold64K delta121 replays), so absence of replay/static norms cannot explain the gap.",
+    "No matched power-clock or hardware-counter experiment exists between these runs; do not claim a thermal or clock cause."
+  ]
+}

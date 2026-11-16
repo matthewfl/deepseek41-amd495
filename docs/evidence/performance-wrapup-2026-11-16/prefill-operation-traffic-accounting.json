@@ -1,0 +1,431 @@
+{
+  "scope": "CPU-derived operation and logical payload accounting; no hardware throughput or physical DDR traffic claim",
+  "matmul_convention": "one multiply-add = two FLOPs; excludes quant decode, activations, normalization, routing selection, HC, Engram, softmax, masks and padding",
+  "geometry": {
+    "layers": 40,
+    "hidden": 5120,
+    "expert_intermediate": 2304,
+    "experts_per_layer": 384,
+    "selected_experts_per_ffn_row": 6,
+    "swa": 128,
+    "kv_sources": [
+      2,
+      8,
+      14,
+      20
+    ],
+    "kv_source_cutoff": 20
+  },
+  "routed_ffn": {
+    "formula": "2 * (gate + up + down) = 2 * 3 * D * H per nonzero expert selection",
+    "parameters_per_expert": 35389440,
+    "matmul_flops_per_selection": 70778880,
+    "payload_bytes_per_expert": {
+      "ideal_two_bit": 8847360,
+      "ideal_four_bit": 17694720,
+      "resident_iq2_q2k": 9953280,
+      "resident_native_fp4_with_e8m0_scales": 18800640,
+      "resident_iq1_s": 6912000
+    },
+    "full_unpruned_phase_mean_rows_per_expert_if_uniform": {
+      "rows4096": 64.0,
+      "rows8192": 128.0
+    },
+    "important_count_limit": "Committed counters omit zero routing weights; scheduled selected rows can be slightly larger. Format4 fraction is exact native evidence; remaining routes may be IQ1 or IQ2/Q2, not uniformly two-bit."
+  },
+  "dense_known_per_ffn_layer_row": {
+    "q_a": [
+      5120,
+      1280
+    ],
+    "q_b": [
+      1280,
+      32768
+    ],
+    "output_a_grouped_total_weight_shape": [
+      4096,
+      8192
+    ],
+    "output_b": [
+      8192,
+      5120
+    ],
+    "q_and_output_projection_flops": 247988224,
+    "shared_ffn_flops": 70778880,
+    "router_projection_flops": 3932160,
+    "sum_subset_flops": 322699264,
+    "kv_source_projection_flops_per_source_row": 5242880
+  },
+  "attention_indexer_limits": {
+    "attention_matmuls_formula": "4 * n_heads * head_dim * sum(actual query-key pairs) for QK + AV; n_heads=64, head_dim=512. Actual selected/raw/compressed spans, padding and masks must be supplied by concrete graph; not derivable from expert counters.",
+    "indexer_query_projection_formula": "2 * 1280 * (32*128) per queried index-source row",
+    "indexer_head_weight_projection_formula": "2 * 5120 * 32 per queried index-source row",
+    "indexer_key_projection_formula": "2 * 512 * 128 per produced compressed index key",
+    "not_aggregated": "Indexer source reuse/candidate thresholds, compressor row counts and selected attention spans require exact per-layer concrete graphs. No invented total included."
+  },
+  "scenarios": [
+    {
+      "prompt_tokens": 65536,
+      "bulk_tokens": 65535,
+      "owner_quantum_max_tokens": 8192,
+      "internal_chunk_max_rows": 4096,
+      "ffn_layer_rows": 1557464,
+      "scheduled_routed_selections": 9344784,
+      "kv_only_skipped_ffn_layer_rows": 32768,
+      "nonempty_ffn_phases": 480,
+      "routed_ffn_matmul_flops": 661413345361920,
+      "routed_ffn_matmul_flops_per_prompt_token": 10092366720.0,
+      "dense_q_o_shared_router_subset_flops": 502592486506496,
+      "kv_source_projection_flops": 1374368563200,
+      "per_layer_ffn_rows": [
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        32767,
+        20479,
+        19455,
+        18431,
+        17407,
+        16383,
+        15359,
+        14335,
+        13311,
+        12287,
+        11263,
+        10239,
+        9215,
+        8191,
+        7167,
+        6143,
+        5119,
+        4095,
+        3071,
+        2047
+      ],
+      "ideal_once_per_expert_per_phase_logical_weight_bytes_bounds": {
+        "ideal_two_bit": {
+          "minimum_six_distinct_experts": 25480396800,
+          "maximum_384_distinct_experts": 1630745395200
+        },
+        "ideal_four_bit": {
+          "minimum_six_distinct_experts": 50960793600,
+          "maximum_384_distinct_experts": 3261490790400
+        },
+        "resident_iq2_q2k": {
+          "minimum_six_distinct_experts": 28665446400,
+          "maximum_384_distinct_experts": 1834588569600
+        },
+        "resident_native_fp4_with_e8m0_scales": {
+          "minimum_six_distinct_experts": 54145843200,
+          "maximum_384_distinct_experts": 3465333964800
+        },
+        "resident_iq1_s": {
+          "minimum_six_distinct_experts": 19906560000,
+          "maximum_384_distinct_experts": 1274019840000
+        }
+      }
+    },
+    {
+      "prompt_tokens": 65536,
+      "bulk_tokens": 65535,
+      "owner_quantum_max_tokens": 8192,
+      "internal_chunk_max_rows": 8192,
+      "ffn_layer_rows": 1590232,
+      "scheduled_routed_selections": 9541392,
+      "kv_only_skipped_ffn_layer_rows": 0,
+      "nonempty_ffn_phases": 320,
+      "routed_ffn_matmul_flops": 675329039400960,
+      "routed_ffn_matmul_flops_per_prompt_token": 10304703360.0,
+      "dense_q_o_shared_router_subset_flops": 513166695989248,
+      "kv_source_projection_flops": 1374368563200,
+      "per_layer_ffn_rows": [
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        65535,
+        20479,
+        19455,
+        18431,
+        17407,
+        16383,
+        15359,
+        14335,
+        13311,
+        12287,
+        11263,
+        10239,
+        9215,
+        8191,
+        7167,
+        6143,
+        5119,
+        4095,
+        3071,
+        2047
+      ],
+      "ideal_once_per_expert_per_phase_logical_weight_bytes_bounds": {
+        "ideal_two_bit": {
+          "minimum_six_distinct_experts": 16986931200,
+          "maximum_384_distinct_experts": 1087163596800
+        },
+        "ideal_four_bit": {
+          "minimum_six_distinct_experts": 33973862400,
+          "maximum_384_distinct_experts": 2174327193600
+        },
+        "resident_iq2_q2k": {
+          "minimum_six_distinct_experts": 19110297600,
+          "maximum_384_distinct_experts": 1223059046400
+        },
+        "resident_native_fp4_with_e8m0_scales": {
+          "minimum_six_distinct_experts": 36097228800,
+          "maximum_384_distinct_experts": 2310222643200
+        },
+        "resident_iq1_s": {
+          "minimum_six_distinct_experts": 13271040000,
+          "maximum_384_distinct_experts": 849346560000
+        }
+      }
+    },
+    {
+      "prompt_tokens": 131072,
+      "bulk_tokens": 131071,
+      "owner_quantum_max_tokens": 8192,
+      "internal_chunk_max_rows": 4096,
+      "ffn_layer_rows": 3114968,
+      "scheduled_routed_selections": 18689808,
+      "kv_only_skipped_ffn_layer_rows": 65536,
+      "nonempty_ffn_phases": 960,
+      "routed_ffn_matmul_flops": 1322843677655040,
+      "routed_ffn_matmul_flops_per_prompt_token": 10092496320.0,
+      "dense_q_o_shared_router_subset_flops": 1005197880983552,
+      "kv_source_projection_flops": 2748758097920,
+      "per_layer_ffn_rows": [
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        65535,
+        40959,
+        38911,
+        36863,
+        34815,
+        32767,
+        30719,
+        28671,
+        26623,
+        24575,
+        22527,
+        20479,
+        18431,
+        16383,
+        14335,
+        12287,
+        10239,
+        8191,
+        6143,
+        4095
+      ],
+      "ideal_once_per_expert_per_phase_logical_weight_bytes_bounds": {
+        "ideal_two_bit": {
+          "minimum_six_distinct_experts": 50960793600,
+          "maximum_384_distinct_experts": 3261490790400
+        },
+        "ideal_four_bit": {
+          "minimum_six_distinct_experts": 101921587200,
+          "maximum_384_distinct_experts": 6522981580800
+        },
+        "resident_iq2_q2k": {
+          "minimum_six_distinct_experts": 57330892800,
+          "maximum_384_distinct_experts": 3669177139200
+        },
+        "resident_native_fp4_with_e8m0_scales": {
+          "minimum_six_distinct_experts": 108291686400,
+          "maximum_384_distinct_experts": 6930667929600
+        },
+        "resident_iq1_s": {
+          "minimum_six_distinct_experts": 39813120000,
+          "maximum_384_distinct_experts": 2548039680000
+        }
+      }
+    },
+    {
+      "prompt_tokens": 131072,
+      "bulk_tokens": 131071,
+      "owner_quantum_max_tokens": 8192,
+      "internal_chunk_max_rows": 8192,
+      "ffn_layer_rows": 3180504,
+      "scheduled_routed_selections": 19083024,
+      "kv_only_skipped_ffn_layer_rows": 0,
+      "nonempty_ffn_phases": 640,
+      "routed_ffn_matmul_flops": 1350675065733120,
+      "routed_ffn_matmul_flops_per_prompt_token": 10304832960.0,
+      "dense_q_o_shared_router_subset_flops": 1026346299949056,
+      "kv_source_projection_flops": 2748758097920,
+      "per_layer_ffn_rows": [
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        131071,
+        40959,
+        38911,
+        36863,
+        34815,
+        32767,
+        30719,
+        28671,
+        26623,
+        24575,
+        22527,
+        20479,
+        18431,
+        16383,
+        14335,
+        12287,
+        10239,
+        8191,
+        6143,
+        4095
+      ],
+      "ideal_once_per_expert_per_phase_logical_weight_bytes_bounds": {
+        "ideal_two_bit": {
+          "minimum_six_distinct_experts": 33973862400,
+          "maximum_384_distinct_experts": 2174327193600
+        },
+        "ideal_four_bit": {
+          "minimum_six_distinct_experts": 67947724800,
+          "maximum_384_distinct_experts": 4348654387200
+        },
+        "resident_iq2_q2k": {
+          "minimum_six_distinct_experts": 38220595200,
+          "maximum_384_distinct_experts": 2446118092800
+        },
+        "resident_native_fp4_with_e8m0_scales": {
+          "minimum_six_distinct_experts": 72194457600,
+          "maximum_384_distinct_experts": 4620445286400
+        },
+        "resident_iq1_s": {
+          "minimum_six_distinct_experts": 26542080000,
+          "maximum_384_distinct_experts": 1698693120000
+        }
+      }
+    }
+  ],
+  "observed_historical_counter_bounds": [
+    {
+      "source": "live-demand-recovery-cold-64k/result.json",
+      "prompt_tokens": 65536,
+      "committed_nonzero_selections_including_possible_decode": 9368920,
+      "maximum_decode_selections": 480,
+      "useful_nonzero_prefill_routed_ffn_flops_bounds": [
+        663087690547200,
+        663121664409600
+      ],
+      "useful_nonzero_prefill_routed_ffn_flops_per_prompt_token_bounds": [
+        10117915200.0,
+        10118433600.0
+      ],
+      "precision_fraction_lower_bound": 0.29503923611259353,
+      "reported_prefill_tps": 261.005701932731
+    },
+    {
+      "source": "live-demand-warm128k/result.json",
+      "prompt_tokens": 131072,
+      "committed_nonzero_selections_including_possible_decode": 18713161,
+      "maximum_decode_selections": 480,
+      "useful_nonzero_prefill_routed_ffn_flops_bounds": [
+        1324462602977280,
+        1324496576839680
+      ],
+      "useful_nonzero_prefill_routed_ffn_flops_per_prompt_token_bounds": [
+        10104847740.0,
+        10105106940.0
+      ],
+      "precision_fraction_lower_bound": 0.5082733483669595,
+      "reported_prefill_tps": 307.9206546133008
+    }
+  ],
+  "scenario_limits": [
+    "Scenarios use current 8K owner quantum endpoint as cone endpoint, causal tail ON, KV-only source prefix ON, no peer decoder/checkpoint/images, fresh bulk prefix N-1. They are schedules, not measurements.",
+    "The final canonical prompt token is separate: at most 40*6=240 additional routed selections (16,986,931,200 routed GEMM FLOPs), before generated-token decode.",
+    "Historical run128K starts with8K internal rows then4K; pure4K/pure8K scenarios must not be substituted for its exact counter result.",
+    "Ideal logical bytes count a resident expert payload once per nonempty FFN phase. Actual WMMA row/column tiles can reread it; caches can reuse it across tiles/phases. Neither bound is a physical DDR estimate.",
+    "Native route share cannot be multiplied into distinct-expert payload bytes without per-phase unique expert/format counts."
+  ],
+  "source_paths": [
+    "runtime/src/deepseek4/deepseek4_prefill_plan.h:15 (cone and suffix intersections)",
+    "runtime/src/deepseek4/adaptive_prefill_policy.h:156 (internal chunk rows and tail repair)",
+    "runtime/src/deepseek4/deepseek4_graph.cpp:13101 (cutoff, KV-only and owner scheduling)",
+    "runtime/deps/llama.cpp/ggml/src/ggml-cuda/ds41-prefill-journal.cuh:27 (nonzero route counting)",
+    "runtime/src/deepseek4/expert_registry_publication.cpp:53 (IQ2/Q2 payload geometry)",
+    "runtime/src/deepseek4/adaptive_mixed_registry.h:504 (native payload and scales)",
+    "prepared GGUF metadata/tensor table: e5df.../ds41-iq2-iq2-q2k-native-row264-v1/model.gguf (actual geometry and matrix shapes)"
+  ],
+  "validation": "Schedule totals independently crosschecked using actual C++ ds4_prefill_layer_rows, ds4_prefill_bulk_suffix_slice, ds4_prefill_kv_only_band, ds41_stager_chunk_rows headers; see prefill-operation-schedule-cpu-check.txt. No GPU or service actions."
+}

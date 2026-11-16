@@ -1,6 +1,8 @@
 # Prefill performance wrap-up: expert precision and execution workload
 
-This report is being completed after correcting a scheduling regression. The tables below preserve the observations made before that correction; corrected measurements will be added after real-request validation. No corrected throughput is claimed yet.
+The corrected runtime measured **422 TPS at 64K** and **460 TPS at 128K** after a bounded warm-up, with conservative native FP4 selection shares of **30.6%** and **33.2%**. The 128K lower-native run measured 423 TPS; the earlier pre-correction lower-native run measured 325 TPS. Activation precision and power mode were not changed. These are single-request prefill results, not four-stream aggregate rates.
+
+The scheduling regression is fixed and tested. The report preserves both the earlier measurements and the corrected observations, including a slower cold run whose admission costs must not be hidden.
 
 The approximately 200 TPS difference between an older 506 TPS result and a recent 308 TPS result was not a controlled measurement of 2-bit versus 4-bit weights. A new mostly compact-expert run also measured only 317 TPS at 64K. Comparing precision requires the same execution workload and the measured fraction of selections using each representation.
 
@@ -99,6 +101,7 @@ The production build and four focused CPU tests passed, including the checkpoint
 | Fresh request with cold memory funding | 64K | 234.378 | 279.62 | ≥12.75% | 2.439 |
 | Following fresh request | 128K | 309.616 | 423.34 | ≥15.14% | 3.644 |
 | Native-enriched after bounded warm-up | 64K | 155.303 | 421.99 | ≥30.63% | 3.680 |
+| Following native-enriched request | 128K | 285.009 | 459.89 | ≥33.21% | 3.958 |
 
 The 128K result is 30.2% faster than the pre-correction 325.05 TPS observation, while its native FP4 share rose. Routed nonzero selections fell from 19,081,826 to 15,938,358, a 16.5% reduction. This supports removing redundant work; it is not a controlled allocation of the entire gain to one cause, because residency and workspace state also changed.
 
@@ -112,7 +115,21 @@ Admission also requested one fewer spare page than the immediately following exe
 | 64K with funding | 15.94 | 166.82 | 0 | 4.53 |
 | 128K following request | 13.03 | 168.66 | 0 | 7.05 |
 | 64K native-enriched | 16.02 | 157.74 | 0 | 3.48 |
+| 128K native-enriched | 13.06 | 159.74 | 0 | 4.45 |
 
 Memory and storage observations cover the entire benchmark-tool interval, including fitting, prefill, decode and concurrent background work. GTT is a system allocation observation, not per-process unique physical memory; storage reads are process I/O, not GPU DDR traffic. No swap was observed. Power mode remained unchanged. Mean observed GPU power was 50.5 W and 52.5 W for the 64K and 128K intervals respectively; interval-average clocks include admission idle time.
 
-Native enrichment and its final 64K/128K measurements are still pending. No completion notification has been sent.
+The final warmed pair completed successfully. The 128K run reached 459.89 TPS with a higher native share than the preceding 423.34 TPS observation. This does not mean native FP4 is faster: metadata, memory funding and residency were warmer, and the non-native remainder is not separated into IQ1 and IQ2. Likewise, the higher 128K rate does not establish that longer context is cheaper. Matching those state variables is necessary for a causal precision or context comparison.
+
+The native set grew during the bounded ten-minute enrichment period; the resulting 31–33% selection shares did not reach the earlier 50% target. Native payload cannot all reside in memory. The retained workspace allowance was about 12.94 GB beyond its physical backing at one observation, limiting promotion headroom; cold preparation continued to retire payload and make room. This is a real capacity promise, not a duplicate forecast charge. The reported tests therefore describe the adaptive server actually running, not hypothetical all-FP4 serving.
+
+The corrected binary's SHA-256 and source receipt, compact benchmark results, operation accounting and hardware summaries are archived in [the evidence directory](evidence/performance-wrapup-2026-11-16/README.md). The separately CPU-tested spare-page admission patch is not in that measured binary. No new kernel prototype is part of these results.
+
+## Where to resume later
+
+1. Keep request computation endpoints separate from scheduling boundaries and public checkpoints. The new invariance, partial-feature and checkpoint-boundary tests protect that contract.
+2. Measure a controlled precision comparison with a fixed prompt and residency policy, actual chunk traces and exact IQ1/IQ2/native selection counters. Keep admission/funding and steady execution timings separate. Qualify the spare-page admission patch on a cold service restart before assigning it performance credit.
+3. Profile the remaining compact SMALL projection inefficiency and evaluate the preserved four-wave prototype with correctness and replay checks. Charge conversion, gather and combine to any proposed replacement. Validate physical DDR counters before claiming bandwidth saturation.
+4. Rerun the four-stream workload independently when performance work resumes. The existing 569.63 aggregate TPS result remains the established concurrent baseline; this investigation does not demonstrate the 1,000 TPS goal.
+
+No further performance implementation or benchmark is scheduled as part of this wrap-up.

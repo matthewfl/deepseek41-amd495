@@ -1,0 +1,105 @@
+{
+  "measurement": {
+    "prefill_tokens_per_second": 325.0537284013811,
+    "observed_expert_selections": 19081826,
+    "native_fp4_selections": 2193612,
+    "maximum_decode_selections": 480,
+    "prefill_fp4_fraction_lower_bound": 0.11493302580161878,
+    "throughput_pass": false,
+    "precision_pass": false,
+    "passed": false,
+    "scope": "single fresh HTTP prefill; conservative FP4 lower bound excludes maximum decode contribution",
+    "child_exit": 0,
+    "wall_seconds": 411.1424720287323,
+    "qualification_requires_exclusive_server": true
+  },
+  "benchmark": {
+    "started_utc": "2026-11-16T04:47:08.576092+00:00",
+    "url": "http://127.0.0.1:8142",
+    "concurrency": 1,
+    "deadline_s": 1800.0,
+    "speculation_required": false,
+    "continuation_requested": false,
+    "requested_context_tokens": 131072,
+    "actual_prompt_tokens": 131072,
+    "committed_output_tokens": 2,
+    "spec_decode_ran": false,
+    "speculation_accept_rate": 0.0,
+    "speculation_accepted_tokens": null,
+    "speculation_proposed_tokens": null,
+    "requested_output_tokens": 2,
+    "uncached_prompt": true,
+    "prefilled_tokens": 131072,
+    "cached_prefix_tokens": 0,
+    "prefill_s": 403.23179999999996,
+    "decode_s": 3.4174,
+    "prefill_tokens_per_s": 325.0537284013811,
+    "decode_tokens_per_s": 0.5852402411189793,
+    "decode_sample_complete": true,
+    "cold_prefill_sample_complete": true,
+    "performance_sample_complete": true,
+    "usage": {
+      "accept_rate": 0.0,
+      "completion_tokens": 2,
+      "prompt_tokens": 131072,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "spec_decode_ran": false,
+      "timings": {
+        "agent_turn_cache_hit": false,
+        "cache_hit": false,
+        "cached_prefix_tokens": 0,
+        "decode_ms": 3417.4,
+        "decode_tokens_per_sec": 0.6,
+        "effective_prompt_tokens": 131072,
+        "prefill_ms": 403231.8,
+        "prefilled_tokens": 131072
+      },
+      "total_tokens": 131074
+    },
+    "time_to_first_token_s": 403.30955286102835,
+    "wall_s": 406.71823724906426,
+    "response_id": "chatcmpl_0000000000000043",
+    "count_endpoint_prompt_tokens": 131072
+  },
+  "precision_summary": {
+    "observed_expert_selections": 19081826,
+    "native_fp4": 2193612,
+    "non_native": 16888214,
+    "native_fp4_percent": 11.49581806269484,
+    "roster_experts": 15360,
+    "used_experts": 14989,
+    "concentration": [
+      {
+        "expert_percent": 1,
+        "experts": 154,
+        "selection_percent": 19.677320189378104
+      },
+      {
+        "expert_percent": 5,
+        "experts": 768,
+        "selection_percent": 47.489469823275826
+      },
+      {
+        "expert_percent": 10,
+        "experts": 1536,
+        "selection_percent": 64.13877267301358
+      },
+      {
+        "expert_percent": 20,
+        "experts": 3072,
+        "selection_percent": 81.32291951514493
+      },
+      {
+        "expert_percent": 50,
+        "experts": 7680,
+        "selection_percent": 97.00696882992226
+      }
+    ],
+    "excluded_entry_intervals": 0,
+    "excluded_snapshot_intervals": 0
+  },
+  "raw_directory": "state/qualification/prefill-fp4-20261115/wrapup-scenarios/compact-dominant-128k",
+  "raw_result_sha256": "862161e3f4df24efb78136b04edc8d906ea97c9654fe540db432e2cf11d0b99d"
+}
