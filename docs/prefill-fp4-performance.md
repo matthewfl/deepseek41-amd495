@@ -11,6 +11,14 @@ or38.42% less prefill time. The conservative precision calculation excludes
 up to480 native selections from its two output tokens. Activation precision
 and balanced power mode are unchanged.
 
+The engine had already measured506.34TPS on an older four-prompt64K suite
+(one active request at a time; `docs/benchmarks.md`). That suite lacks the
+paired >50% native FP4 qualification. The58.34TPS initial measurement in this
+investigation was a later128-row admission failure, not the engine's previous
+best. Recovery from that failure must not be described as a fivefold gain over
+the previous best engine performance. No improvement over the older506TPS
+result has yet been demonstrated under the new precision/context requirements.
+
 | Evidence | Prefill TPS | Conservative FP4 share | Status |
 |---|---:|---:|---|
 | Warm128K, validated previous runtime |307.92|50.827%|Precision passes; throughput fails|
