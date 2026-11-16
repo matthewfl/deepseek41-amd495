@@ -1159,3 +1159,28 @@ recorded in `partial-pool-deployment.json`; readiness and the next fresh16K
 smoke are tracked by `run-partial-pool-smoke.py` and its status file. The first
 candidate's cold314TPS result is retained, not overwritten. Throughput and
 precision at128K remain unqualified for this corrected candidate.
+
+
+### Expected limit of larger batches and next profiling target
+
+Existing controlled complete-FFN replay measures 1.229x per-token throughput
+for 4096→8192 rows; the independent BF16 replay gives 1.253x. These are
+component measurements, not new server results. Even applying 1.253x to the
+entire clean307.92TPS baseline would give only386TPS. The batch change is
+therefore insufficient evidence of a path to500TPS by itself.
+
+The retained late64K trace contains2.144s in SMALL compact IQ2 gate/up plus
+Q2 down,52.0% of4.120s routed-projection time and20.9% of10.261s captured wall
+time. Current SMALL code decodes full weight tiles even when only a small
+number of routed columns is active; the active-column check skips WMMA
+fragments, rather than the weight codec. In the existing synthetic4096-row
+replay,223 SMALL IQ2 experts average23.64 routes and issued16-row fragments
+exceed useful rows by34.8%. Combining equal work into8192 rows reduces IQ2
+weight-tile decodes564→340. Those are synthetic weighted marginals, not a
+captured live route histogram or measured physical DDR traffic.
+
+The next profiling question is whether raw/codebook delivery, LDS transport,
+or WMMA dependencies dominate this SMALL population. An independent-payload
+replay is needed; alias-heavy microbench counters cannot answer it. The
+previous SMALL-selector, native register-LUT and direct-BF16 candidates remain
+rejected. No new kernel candidate has been selected from this analysis.
