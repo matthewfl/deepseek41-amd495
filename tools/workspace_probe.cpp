@@ -9,23 +9,25 @@
 #include "deepseek4/startup_execution_working_set.h"
 #include "deepseek4/deepseek4_paged_cache.h"
 #include <cstdio>
+#include <chrono>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
 using namespace luce::common;
 int main(int argc, char **argv) {
-    bool tiers=false, text_phase=false;
+    bool tiers=false, text_phase=false, interval_samples=false;
     int positional_argc=argc;
     while(positional_argc>1) {
         const std::string flag=argv[positional_argc-1];
         if(flag=="--startup-tiers")tiers=true;
+        else if(flag=="--interval-samples")interval_samples=true;
         else if(flag=="--text-phase")text_phase=true;
         else break;
         --positional_argc;
     }
     if ((positional_argc!=7 && positional_argc!=8 && positional_argc!=9) ||
-        (tiers && positional_argc!=9)) {
-        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]] [--startup-tiers] [--text-phase]\n",argv[0]);
+        ((tiers||interval_samples) && positional_argc!=9)) {
+        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]] [--startup-tiers] [--text-phase] [--interval-samples]\n",argv[0]);
         return 2;
     }
     try {
@@ -55,6 +57,45 @@ int main(int argc, char **argv) {
         if (draft) {
             const int rows=integer(argv[4],128,8192);
             const auto history=uint32_t(integer(argv[7],rows,request.max_context));
+            if(interval_samples) {
+                StartupExecutionSizingCache cache{*target,*draft,buft,{}, {}};
+                bool complete=true;
+                for(uint32_t verifier_history:{131072u,262144u}) {
+                    if(verifier_history>request.max_context)continue;
+                    for(const auto interval:std::array<std::pair<int,int>,3>{{{0,8192},{57344,65536},{122880,131071}}}) {
+                        DeepSeek4PrefillOwnerRequest exact;
+                        exact.max_context=int(request.max_context);exact.maximum_chunk_rows=rows;
+                        exact.prefix_tokens=interval.second;exact.true_prompt_tokens=131071;
+                        exact.first_token=interval.first;exact.end_token=interval.second;
+                        exact.history_ceiling=interval.second+1;exact.bounded_cache=true;
+                        exact.images=false;exact.include_image_topologies=false;
+                        exact.allocator_max_chunk_bytes=deepseek4_serial_prefill_arena_chunk_bytes();
+                        exact.retain_diagnostics=true;
+                        DeepSeek4PrefillOwnerPlan receipt;
+                        const auto started=std::chrono::steady_clock::now();
+                        const auto proof=size_startup_execution_working_set(*target,*draft,buft,rows,false,
+                            verifier_history,&cache,false,&exact,&receipt);
+                        const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+                        std::printf("{\"proof_mode\":\"exact_interval\",\"complete\":%s,\"first\":%d,\"end\":%d,"
+                            "\"true_prompt\":%d,\"cache_history\":%d,\"verifier_history\":%u,\"rows\":%d,\"planning_ms\":%.3f,"
+                            "\"floor\":%llu,\"prefill_native\":%llu,\"prefill_host\":%llu,\"prefill_metadata\":%llu,"
+                            "\"shared_hc\":%llu,\"verifier\":%llu,\"kernel_pool\":%llu,\"mtp\":%llu,\"opaque\":%llu,"
+                            "\"phase_saved\":%llu,\"resumable_native\":%llu,\"shared_phase_arena\":%zu,\"intervals\":%zu}\n",
+                            proof.complete?"true":"false",interval.first,interval.second,exact.true_prompt_tokens,
+                            exact.history_ceiling,verifier_history,rows,ms,
+                            (unsigned long long)proof.execution_floor,(unsigned long long)proof.prefill_native,
+                            (unsigned long long)proof.prefill_host,(unsigned long long)proof.prefill_metadata,
+                            (unsigned long long)proof.shared_hc,(unsigned long long)proof.verifier,
+                            (unsigned long long)proof.kernel_pool_bytes,(unsigned long long)proof.mtp,
+                            (unsigned long long)(proof.opaque_platform+proof.opaque_replay),
+                            (unsigned long long)proof.phase_exclusive_saved,(unsigned long long)proof.prefill_resumable_native,
+                            receipt.peak_shared_phase_arena_bytes,receipt.intervals.size());
+                        if(!proof.complete){complete=false;std::fprintf(stderr,"interval failure: %s\n",proof.reason.c_str());}
+                        std::fflush(stdout);
+                    }
+                }
+                return complete?0:1;
+            }
             // Use exactly the server's target/draft/attention/capture union,
             // rather than a partial prefill-only scratch estimate.
             if (tiers) {
