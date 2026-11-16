@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <iostream>
+#include <iomanip>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -107,14 +108,14 @@ struct LtDescriptors {
 static void run_shape(const Shape&s,int algorithms,int repeats,bool plan){
  constexpr size_t workspace_bytes=64u<<20;
  const auto input_bytes=2*(s.a_count()+s.b_count()),output_bytes=2*s.c_count();
- std::cout<<"{\"shape\":\""<<s.name<<"\",\"m\":"<<s.m<<",\"n\":"<<s.n<<",\"k\":"<<s.k
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"m\":"<<s.m<<",\"n\":"<<s.n<<",\"k\":"<<s.k
   <<",\"batch\":"<<s.batches<<",\"lda\":"<<s.k<<",\"ldb\":"<<s.ldb()<<",\"stride_a\":"<<s.sa()<<",\"stride_b\":"<<s.sb()
   <<",\"stride_c\":"<<s.sc()<<",\"gemm_device_bytes\":"<<input_bytes+2*output_bytes+workspace_bytes
   <<",\"conversion_device_bytes\":"<<input_bytes+3*output_bytes<<",\"host_input_bytes\":"<<input_bytes<<",\"plan_only\":"<<(plan?"true":"false")<<"}\n";
  if(plan)return;
  Libraries lib;hipDeviceProp_t properties{};hip(hipGetDeviceProperties(&properties,0));
  int lt_version=0;blas(hipblasLtGetVersion(lib.lt,&lt_version));
- std::cout<<"{\"device_arch\":\""<<properties.gcnArchName<<"\",\"hipblas_compile_version\":\""<<hipblasVersionMajor<<"."<<hipblasVersionMinor<<"."<<hipblasVersionPatch<<"\",\"hipblaslt_version\":"<<lt_version<<",\"input_output\":\"BF16\",\"accumulation\":\"F32\"}\n";
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"device_arch\":\""<<properties.gcnArchName<<"\",\"hipblas_compile_version\":\""<<hipblasVersionMajor<<"."<<hipblasVersionMinor<<"."<<hipblasVersionPatch<<"\",\"hipblaslt_version\":"<<lt_version<<",\"input_output\":\"BF16\",\"accumulation\":\"F32\"}\n";
  Buffer a(2*s.a_count()),b(2*s.b_count()),reference(output_bytes),c(output_bytes),workspace(workspace_bytes),stats(sizeof(Compare));
  std::vector<BF16> ha(s.a_count()),hb(s.b_count());std::mt19937 rng(58111);std::uniform_real_distribution<float> random(-1,1);
  for(auto &v:ha)v=BF16(random(rng)/std::sqrt(float(s.k)));for(auto &v:hb)v=BF16(random(rng));
@@ -128,21 +129,21 @@ static void run_shape(const Shape&s,int algorithms,int repeats,bool plan){
    &alpha,a.p,HIP_R_16BF,s.k,s.sa(),b.p,HIP_R_16BF,s.ldb(),s.sb(),&beta,reference.p,HIP_R_16BF,s.m,s.sc(),s.batches,HIPBLAS_COMPUTE_32F,HIPBLAS_GEMM_DEFAULT));};
  hip(hipMemset(reference.p,0xff,reference.n));baseline();hip(hipStreamSynchronize(lib.stream));
  const auto baseline_error=validate_golden(reference,oracle);const auto baseline_ms=time_ms(baseline,lib.stream,repeats);
- std::cout<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblas_default_rocblas\",\"gemm_ms\":"<<baseline_ms<<",\"cpu_golden_max_abs\":"<<baseline_error<<",\"samples\":"<<oracle.size()<<"}\n";
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblas_default_rocblas\",\"gemm_ms\":"<<baseline_ms<<",\"cpu_golden_max_abs\":"<<baseline_error<<",\"samples\":"<<oracle.size()<<"}\n";
  LtDescriptors desc(s,workspace.n);std::vector<hipblasLtMatmulHeuristicResult_t> choices(algorithms);int returned=0;
  const auto query=hipblasLtMatmulAlgoGetHeuristic(lib.lt,desc.op,desc.a,desc.b,desc.c,desc.c,desc.pref,algorithms,choices.data(),&returned);
- std::cout<<"{\"shape\":\""<<s.name<<"\",\"heuristic_status\":"<<int(query)<<",\"heuristics\":"<<returned<<"}\n";
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"heuristic_status\":"<<int(query)<<",\"heuristics\":"<<returned<<"}\n";
  for(int i=0;i<returned;++i){auto &choice=choices[i];if(choice.state!=HIPBLAS_STATUS_SUCCESS || choice.workspaceSize>workspace.n)continue;
   auto candidate=[&]{return hipblasLtMatmul(lib.lt,desc.op,&alpha,a.p,desc.a,b.p,desc.b,&beta,c.p,desc.c,c.p,desc.c,&choice.algo,workspace.p,workspace.n,lib.stream);};
-  hip(hipMemset(c.p,0xff,c.n));auto status=candidate();if(status!=HIPBLAS_STATUS_SUCCESS){std::cout<<"{\"shape\":\""<<s.name<<"\",\"heuristic\":"<<i<<",\"unsupported_status\":"<<int(status)<<"}\n";continue;}
+  hip(hipMemset(c.p,0xff,c.n));auto status=candidate();if(status!=HIPBLAS_STATUS_SUCCESS){std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"heuristic\":"<<i<<",\"unsupported_status\":"<<int(status)<<"}\n";continue;}
   hip(hipStreamSynchronize(lib.stream));auto error=validate_golden(c,oracle);auto comparison=compare(c,reference,stats,s.c_count(),lib.stream);
   auto ms=time_ms([&]{blas(candidate());},lib.stream,repeats);
-  std::cout<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblaslt\",\"heuristic\":"<<i<<",\"algorithm_index\":"<<hipblaslt_ext::getIndexFromAlgo(choice.algo)<<",\"workspace_bytes\":"<<choice.workspaceSize
+  std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblaslt\",\"heuristic\":"<<i<<",\"algorithm_index\":"<<hipblaslt_ext::getIndexFromAlgo(choice.algo)<<",\"workspace_bytes\":"<<choice.workspaceSize
    <<",\"gemm_ms\":"<<ms<<",\"speedup_vs_default\":"<<baseline_ms/ms<<",\"nmse\":"<<comparison.error/comparison.signal
    <<",\"different_elements\":"<<comparison.different<<",\"cpu_golden_max_abs\":"<<error<<"}\n";
  }
  const auto baseline_tail=time_ms(baseline,lib.stream,repeats);
- std::cout<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblas_default_recheck\",\"gemm_ms\":"<<baseline_tail<<",\"ratio_to_initial\":"<<baseline_tail/baseline_ms<<"}\n";
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"library\":\"hipblas_default_recheck\",\"gemm_ms\":"<<baseline_tail<<",\"ratio_to_initial\":"<<baseline_tail/baseline_ms<<"}\n";
  // Separate output conversion, not silently included in one library's GEMM.
  // Recompute validated baseline into C, release reference/workspace, then allocate
  // full F32 output. No chunked surrogate/extrapolation of the real conversion.
@@ -151,7 +152,7 @@ static void run_shape(const Shape&s,int algorithms,int repeats,bool plan){
  for(const auto &e:oracle){float converted;hip(hipMemcpy(&converted,static_cast<float*>(fp32.p)+e.index,sizeof(converted),hipMemcpyDeviceToHost));
   BF16 original;hip(hipMemcpy(&original,static_cast<BF16*>(c.p)+e.index,sizeof(original),hipMemcpyDeviceToHost));
   if(converted!=float(original))throw std::runtime_error("output conversion mismatch");}
- std::cout<<"{\"shape\":\""<<s.name<<"\",\"operation\":\"bf16_to_f32_output_conversion\",\"ms\":"<<conversion<<",\"epilogue\":\"none_alpha1_beta0\"}\n";
+ std::cout<<std::defaultfloat<<std::setprecision(9)<<"{\"shape\":\""<<s.name<<"\",\"operation\":\"bf16_to_f32_output_conversion\",\"ms\":"<<conversion<<",\"epilogue\":\"none_alpha1_beta0\"}\n";
 }
 int main(int argc,char**argv){try{
  std::string selection="all";int algorithms=8,repeats=5;bool plan=false;
