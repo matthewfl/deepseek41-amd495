@@ -845,3 +845,38 @@ The remaining unused-slot reservation audit is in
 identified three-slot logical savings total215,150,592 bytes, while large
 prefill arenas are serialized/shared. Physically lazy buffers and admission
 budgets are distinguished. No unsupported verifier/platform credit was taken.
+
+
+### Hardware counters enabled for fast isolated FFN investigations
+
+The installed SDK actually returns nonzero gfx1151 per-dispatch counters.
+`current-counter-availability.log` records supported names; WaveDepWait and
+WaveIssueWait are not supported on this architecture. An isolated attention
+smoke test collected SQ_INSTS_VALU/LDS, followed by real FFN fixtures at
+5120 embedding /2304 intermediate, eight experts and64/128 input rows.
+The server was idle, group-stopped and hardware-drained while retaining its
+GPU lease, then resumed as the same PID. Each FFN counter fixture took about
+2.23s including GDB and correctness tests, preserving warmed server residency.
+Artifacts: `ffn-counter-{small,large}-trace`, `ffn-cache-small-trace`,
+`ffn-occupancy-small-trace`, and their receipts/logs.
+
+At64 rows, all-native versus all-compact scenarios use identical routes with
+48 columns per expert. Native small gate/up records73,435,392 VALU instructions,
+versus74,401,920 for IQ2. Their active-CU occupancy metric is approximately
+31.7 versus31.4 waves; these are waves, not percent. Counter-instrumented
+times are about2.7 versus1.7ms. FETCH_SIZE reaches roughly285,644KiB native
+versus69,237KiB IQ2. These are separate counter passes with aliased random
+expert payloads, not a production DDR-traffic census or unprofiled speedup.
+The metric is based on GL2C external read requests; do not equate its totals
+with independently calibrated physical DDR-controller bytes. Nevertheless the
+matched-occupancy fixture disproves an assumption that native FP4 must always
+be cheaper per route merely because its share of time is smaller in a hot
+server trace. Native and compact both use BF16 WMMA after weight decoding.
+
+The bounded serial histogram diagnostic is integrated in75ffc160 and the full
+server/CPU-fixture build passed. It is default-off and not deployed in the
+live server. It captures at most one quantum's bounds and formats with the
+version lease retained, validating scratch lifetimes, without graph output
+marks or activation/weight dumps. Real GPU readback qualification remains
+required. It enables choosing padding/layout/decoding work using actual
+per-format expert occupancy rather than whole-request averages.
