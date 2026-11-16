@@ -1,3 +1,4 @@
+#include "verifier_sizing_pages.h"
 #include "adaptive_prefill_stager.h"
 #include "selected_id_capture.h"
 #include "raw_ring_tail_graph.h"
@@ -9074,7 +9075,8 @@ PagedVerifierWorkingSet size_paged_verifier_working_set(
                             else positions[size_t(t)] += t;
                             for (uint32_t p = 0; p < cache.plan.max_blocks_per_sequence; ++p)
                                 tables[size_t(t) * cache.plan.max_blocks_per_sequence + p] =
-                                    int32_t(p + slots[size_t(t)] * cache.plan.max_blocks_per_sequence);
+                                    verifier_sizing_page_id(p, slots[size_t(t)],
+                                        cache.plan.max_blocks_per_sequence,cache.plan.physical_blocks);
                         }
                         std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(layers);
                         for (size_t il = 0; il < layers; ++il) {

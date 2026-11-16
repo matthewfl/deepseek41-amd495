@@ -1,3 +1,4 @@
+#include "verifier_sizing_pages.h"
 #include "paged_mtp_cohort_working_set.h"
 #include "ggml-cuda/eager-replay-limits.h"
 #include "prepared_model_descriptors.h"
@@ -76,7 +77,8 @@ PagedMtpCohortWorkingSet size_paged_mtp_cohort_working_set(
             for(size_t row=0;row<q;++row) {
                 slots[row]=manifest.row_slots[row];positions[row]=manifest.identities[row].position;
                 for(uint32_t block=0;block<cache.plan.max_blocks_per_sequence;++block)
-                    tables[row*cache.plan.max_blocks_per_sequence+block]=int32_t(block+slots[row]*cache.plan.max_blocks_per_sequence);
+                    tables[row*cache.plan.max_blocks_per_sequence+block]=verifier_sizing_page_id(block,slots[row],
+                        cache.plan.max_blocks_per_sequence,cache.plan.physical_blocks);
             }
             std::vector<std::vector<DeepSeek4GatheredLaneRows>> rows(layers);
             for(size_t layer=0;layer<layers;++layer)

@@ -330,6 +330,10 @@ ds41_cpu_test(ds41-mxfp8-hilo-allocation tests/runtime/check_mxfp8_hilo_allocati
 target_sources(ds41-mxfp8-hilo-allocation PRIVATE runtime/src/deepseek4/mxfp8_hilo_allocation_proof.cpp)
 target_link_libraries(ds41-mxfp8-hilo-allocation PRIVATE ggml-base ggml-cpu)
 
+ds41_cpu_test(ds41-verifier-sizing-pages tests/runtime/check_verifier_sizing_pages.cpp)
+target_sources(ds41-verifier-sizing-pages PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
+target_compile_definitions(ds41-verifier-sizing-pages PRIVATE LUCE_DS4_PLAN_ONLY)
+
 ds41_cpu_test(ds41-paged-mtp-memory tests/runtime/check_paged_mtp_memory.cpp)
 target_sources(ds41-paged-mtp-memory PRIVATE runtime/src/deepseek4/deepseek4_paged_cache.cpp)
 target_compile_definitions(ds41-paged-mtp-memory PRIVATE LUCE_DS4_PLAN_ONLY)
