@@ -166,6 +166,32 @@ baseline retirement/native route growth, not merely wait for a count to rise.
 The unused allowance cannot be discarded while the next execution still relies
 on it; smaller fallback admission or a funded re-expansion is required.
 
+### Warmed route share and geometry regression investigation
+
+A fresh warmed16K request measured **356.62TPS with>=33.61% FP4**. Both bulk
+quanta used4096 rows, despite the14.142GB bank remaining unchanged. Native
+residency was403 before the request and418 afterward. Artifact:
+`demand-kernel-warm-16k/result.json`. Neither gate passes. This cannot isolate
+FP4's speed effect: its execution batch differs from the cold8192-row sample.
+
+The prior request's decode raised admitted history to32K with4096 rows. Source
+inspection finds optional row recovery requires a proof covering the larger of
+current demand and that retained history. Thus an existing16K/8192-row proof
+may fit the retained bank while32K/8192 does not. Forecast/discovery also yield
+under reserve-only pressure, even with zero PSI. A focused review is checking
+whether history inherited from a completed decode is unnecessarily constraining
+the next prefill. Any correction must preserve other active streams' bounds and
+normal readmission for genuinely longer work; no unsafe history truncation or
+pool reduction is justified by the smaller benchmark.
+
+The bounded idle observer completed606 seconds of measurements: native142→374,
+actual original retirement2.528→10.590GB. Preparation continued afterward.
+Read-only policy review confirms independent cold-pair replacement; no funding
+stall or missing proactive demotion mechanism was found. Current seed locality
+needs about875 ideally chosen native experts for50% route coverage (16.45GB
+native payload). That estimate is not measured future routing. Observation:
+`demand-kernel-native-observations.jsonl`.
+
 ### Exact-shape BF16 library comparison
 
 The three dominant projection shapes were tested with random BF16 inputs,
