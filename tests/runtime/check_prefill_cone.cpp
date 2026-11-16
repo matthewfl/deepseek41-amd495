@@ -50,6 +50,26 @@ int main() {
  // A peer decoder still bounds chronological chunks independently of the cone.
  assert(ds41_stager_chunk_rows(8192,16384,0,true,8192)==512);
 
+    // Sweep checkpoint residues across multiple fairness quantum sizes.
+    // Every promised checkpoint must be reachable without a sub-six-row
+    // segment, and service intervals must stay inside the fairness ceiling.
+    for (int quantum : {12,64,1024,8192})
+      for (int checkpoint=6;checkpoint<=16378;checkpoint+=7) {
+        int position=0; bool reached=false;
+        while(position<16384) {
+          const int nominal=ds41_prefill_quantum_endpoint(position,16384,quantum);
+          const int stop=ds4_prefill_checkpoint_scheduling_stop(position,16384,nominal,checkpoint);
+          assert(stop-position>=6 && stop<=nominal);
+          if(checkpoint>position && checkpoint<=stop) {
+            assert(checkpoint-position>=6);
+            assert(checkpoint==stop || stop-checkpoint>=6);
+            reached=true;
+          }
+          position=stop;
+        }
+        assert(reached);
+      }
+
     for (int n : {6, 1024, 65536, 65553}) {
         int64_t full = 0, reduced = 0;
         for (int il = 0; il < 40; ++il) {
