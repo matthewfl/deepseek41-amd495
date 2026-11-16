@@ -20,6 +20,8 @@
 
 ## Performance work
 
+- [Current prefill wrap-up: scheduling, precision and memory](performance-wrapup-2026-11-16.md)
+
 - [Optimizations](optimizations.md)
 - [Current four-stream profile](current-four-stream-profile.md)
 - [Performance handoff and next steps](performance-handoff.md)

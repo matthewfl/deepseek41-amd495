@@ -12,6 +12,8 @@ The ordinary `ds41` profile keeps one ready resident version per expert: less-us
 
 Each sequence had 65,536 freshly prefilled tokens and 256 outputs. Decode pools 1,020 post-prefill outputs over 59.9136 seconds. Two slots were configured, with one active request. The margin above 17 is only 0.14%; this is a workload result, not a guarantee for every prompt or concurrent stream. [Benchmark details](docs/benchmarks.md).
 
+The latest warmed single-request tests reached **422 prefill tokens/s at 64K** and **460 at 128K**, with native FP4 selection shares of 30.6% and 33.2%. These adaptive-mixture results follow a scheduling correction; they are not pure 2-bit versus pure 4-bit comparisons. [Current measurements, memory costs and limitations](docs/performance-wrapup-2026-11-16.md).
+
 A separate **four-stream 400K-context test** passed with MTP disabled: **10.264
 aggregate sustained decode tokens/s** (about **2.567 per stream**), with retained
 KV and no swap or expert-load waits. Fresh cold prefill was serialized and took

@@ -12,7 +12,7 @@ The older implementation planned the dependency cone for the entire prompt. The 
 
 Commits `8bc0c00d` and `8b4ea648`, with checkpoint boundary corrections `b279f0d7` and `4794e141`, separate the request dependency endpoint from the scheduling stop. An internal continuation retains the full request cone and may carry a partial final feature window. It is never published as a reusable prefix. Explicit cache checkpoints and final completion still compute the state needed for their own endpoint. History allocation remains incremental, and scheduling still yields to peers. The same endpoint policy applies to both native and compact experts.
 
-At fixed internal chunk width, CPU tests establish that splitting execution into 8K service intervals now leaves the FFN work count unchanged. This removes redundant work; it does not change expert precision or activation precision. Four focused CPU tests and the production build passed. The tests also sweep checkpoint positions across multiple scheduling quanta. GPU and HTTP validation are pending below. See [the continuation design note](request-prefill-cone.md) for the state and publication contracts.
+At fixed internal chunk width, CPU tests establish that splitting execution into 8K service intervals now leaves the FFN work count unchanged. This removes redundant work; it does not change expert precision or activation precision. Four focused CPU tests and the production build passed. The tests also sweep checkpoint positions across multiple scheduling quanta. GPU and HTTP validation are reported below. See [the continuation design note](request-prefill-cone.md) for the state and publication contracts.
 
 ## Observed single-request prefill before correction
 
@@ -103,7 +103,7 @@ The production build and four focused CPU tests passed, including the checkpoint
 | Native-enriched after bounded warm-up | 64K | 155.303 | 421.99 | ≥30.63% | 3.680 |
 | Following native-enriched request | 128K | 285.009 | 459.89 | ≥33.21% | 3.958 |
 
-The 128K result is 30.2% faster than the pre-correction 325.05 TPS observation, while its native FP4 share rose. Routed nonzero selections fell from 19,081,826 to 15,938,358, a 16.5% reduction. This supports removing redundant work; it is not a controlled allocation of the entire gain to one cause, because residency and workspace state also changed.
+The first corrected 128K run (423.34 TPS) is 30.2% faster than the pre-correction 325.05 TPS observation, while its native FP4 share rose. Routed nonzero selections fell from 19,081,826 to 15,938,358, a 16.5% reduction. This supports removing redundant work; it is not a controlled allocation of the entire gain to one cause, because residency and workspace state also changed.
 
 At 64K, selections fell from 9,540,657 to 8,076,738, a 15.3% reduction, but end-to-end TPS worsened. Journal inspection found roughly a minute of admission funding before compute, including 50 distinct cold IQ1 preparations with 64.34 seconds summed preparation time. This is real memory preparation, not slower expert matmul. Worker-time sums are not automatically additive elapsed delays, so the table retains the measured 234.378 seconds rather than publishing a hypothetical corrected TPS.
 

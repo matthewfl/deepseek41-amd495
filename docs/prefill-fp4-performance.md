@@ -1,8 +1,10 @@
-# Adaptive FP4 prefill performance investigation
+# Adaptive FP4 prefill performance investigation — historical log
 
-Goal: exceed 500 uncached prefill tokens/s while more than 50% of routed expert selections use native FP4, on sequences through 128K context. Measure the two properties over the same prefill interval; a historical whole-session precision share is insufficient.
+The investigation below is archived. For the completed scheduling correction, current measurements and precision caveats, see [the November 16 wrap-up](performance-wrapup-2026-11-16.md). Process IDs and queued work below describe the earlier investigation, not current jobs.
 
-## Current status
+Historical goal: exceed 500 uncached prefill tokens/s while more than 50% of routed expert selections use native FP4, on sequences through 128K context. Measure the two properties over the same prefill interval; a historical whole-session precision share is insufficient.
+
+## Archived status before the wrap-up
 
 The joint goal is **not met**. The clean, exclusive, uncached128K benchmark
 measured **307.9207 TPS with at least50.8273% native FP4 routing**
