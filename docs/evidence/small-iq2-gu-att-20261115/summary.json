@@ -1,0 +1,475 @@
+{
+  "capture_complete": false,
+  "reason": "tool explicitly reports cutoff before all waves ended",
+  "raw_bytes": 66850784,
+  "capacity": 67108864,
+  "target_dispatches": [
+    {
+      "Kind": "KERNEL_DISPATCH",
+      "Agent_Id": "Agent 1",
+      "Queue_Id": "2",
+      "Stream_Id": "1",
+      "Thread_Id": "1813882",
+      "Dispatch_Id": "8",
+      "Kernel_Id": "46",
+      "Kernel_Name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "Correlation_Id": "8",
+      "Start_Timestamp": "1042027550737863",
+      "End_Timestamp": "1042027591809444",
+      "LDS_Block_Size": "27648",
+      "Scratch_Size": "0",
+      "VGPR_Count": "176",
+      "Accum_VGPR_Count": "0",
+      "SGPR_Count": "128",
+      "Workgroup_Size_X": "256",
+      "Workgroup_Size_Y": "1",
+      "Workgroup_Size_Z": "1",
+      "Grid_Size_X": "9216",
+      "Grid_Size_Y": "769",
+      "Grid_Size_Z": "1"
+    },
+    {
+      "Kind": "KERNEL_DISPATCH",
+      "Agent_Id": "Agent 1",
+      "Queue_Id": "2",
+      "Stream_Id": "1",
+      "Thread_Id": "1813882",
+      "Dispatch_Id": "9",
+      "Kernel_Id": "46",
+      "Kernel_Name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "Correlation_Id": "9",
+      "Start_Timestamp": "1042027591854139",
+      "End_Timestamp": "1042027633834693",
+      "LDS_Block_Size": "27648",
+      "Scratch_Size": "0",
+      "VGPR_Count": "176",
+      "Accum_VGPR_Count": "0",
+      "SGPR_Count": "128",
+      "Workgroup_Size_X": "256",
+      "Workgroup_Size_Y": "1",
+      "Workgroup_Size_Z": "1",
+      "Grid_Size_X": "9216",
+      "Grid_Size_Y": "769",
+      "Grid_Size_Z": "1"
+    },
+    {
+      "Kind": "KERNEL_DISPATCH",
+      "Agent_Id": "Agent 1",
+      "Queue_Id": "2",
+      "Stream_Id": "1",
+      "Thread_Id": "1813882",
+      "Dispatch_Id": "29922",
+      "Kernel_Id": "46",
+      "Kernel_Name": "void (anonymous namespace)::mmb_routed_glu_kernel<64, 64, 16, 32, 48, true>(unsigned char const*, unsigned char const*, void const* const*, void const* const*, unsigned long, unsigned short const*, float*, unsigned short*, bool, int const*, int const*, int const*, unsigned int const*, int, int, float, unsigned char const*)",
+      "Correlation_Id": "29922",
+      "Start_Timestamp": "1042027968359355",
+      "End_Timestamp": "1042028006894184",
+      "LDS_Block_Size": "27648",
+      "Scratch_Size": "0",
+      "VGPR_Count": "176",
+      "Accum_VGPR_Count": "0",
+      "SGPR_Count": "128",
+      "Workgroup_Size_X": "256",
+      "Workgroup_Size_Y": "1",
+      "Workgroup_Size_Z": "1",
+      "Grid_Size_X": "9216",
+      "Grid_Size_Y": "769",
+      "Grid_Size_Z": "1"
+    }
+  ],
+  "observed_counts": {
+    "complete_no_WMMA": 195,
+    "complete_math": 311,
+    "incomplete": 8
+  },
+  "wmma_histogram": {
+    "complete_no_WMMA:0": 195,
+    "complete_math:1280": 166,
+    "complete_math:640": 145,
+    "incomplete:496": 2,
+    "incomplete:504": 1,
+    "incomplete:0": 2,
+    "incomplete:464": 1,
+    "incomplete:176": 2
+  },
+  "complete_math_instruction_categories": {
+    "SALU_control_other": [
+      2592997,
+      840684,
+      3524154
+    ],
+    "WAIT_LDS_scalar": [
+      481680,
+      16819833,
+      17301513
+    ],
+    "otherVALU": [
+      9738523,
+      46152807,
+      56227083
+    ],
+    "VMEM_load": [
+      432564,
+      529568,
+      1195345
+    ],
+    "WAIT_VMEM": [
+      150379,
+      14021470,
+      14171849
+    ],
+    "WAIT_VMEM_LDS": [
+      51004,
+      23357288,
+      23408292
+    ],
+    "LDS_store": [
+      151188,
+      66028,
+      818152
+    ],
+    "barrier": [
+      51315,
+      9805,
+      17716354
+    ],
+    "LDS_load": [
+      704314,
+      4551453,
+      5255767
+    ],
+    "WMMA": [
+      305280,
+      4081045,
+      4386325
+    ]
+  },
+  "top_complete_math_stall_PCs": [
+    {
+      "codeobj": 1,
+      "pc": "0x526e90",
+      "instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "count": 24569,
+      "stall_raw": 20750163,
+      "latency_raw": 20774732
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5271e0",
+      "instruction": "s_waitcnt vmcnt(1)",
+      "count": 24569,
+      "stall_raw": 5624661,
+      "latency_raw": 5649230
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527b7c",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 4026783,
+      "latency_raw": 4051663
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527b20",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 4001483,
+      "latency_raw": 4026363
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527bd8",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 3412247,
+      "latency_raw": 3437127
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5276a4",
+      "instruction": "s_waitcnt vmcnt(1)",
+      "count": 24569,
+      "stall_raw": 2777744,
+      "latency_raw": 2802313
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527c34",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 2490859,
+      "latency_raw": 2515739
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527778",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "count": 24569,
+      "stall_raw": 2191700,
+      "latency_raw": 2216269
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5272b4",
+      "instruction": "s_waitcnt vmcnt(0)",
+      "count": 24569,
+      "stall_raw": 2168830,
+      "latency_raw": 2193399
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x52714c",
+      "instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 1660190,
+      "latency_raw": 1685070
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x526db4",
+      "instruction": "s_waitcnt lgkmcnt(0)",
+      "count": 24880,
+      "stall_raw": 1380397,
+      "latency_raw": 1405277
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527168",
+      "instruction": "v_bfe_u32 v33, v77, v92, 8",
+      "count": 24569,
+      "stall_raw": 542710,
+      "latency_raw": 567279
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x526738",
+      "instruction": "s_waitcnt vmcnt(3) lgkmcnt(0)",
+      "count": 311,
+      "stall_raw": 488798,
+      "latency_raw": 489109
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527c38",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[25:32], v[49:56], v[41:48], v[25:32]",
+      "count": 24880,
+      "stall_raw": 465383,
+      "latency_raw": 490263
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x525ed8",
+      "instruction": "s_waitcnt vmcnt(0) lgkmcnt(0)",
+      "count": 311,
+      "stall_raw": 454951,
+      "latency_raw": 455262
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5272b8",
+      "instruction": "v_cvt_f32_ubyte0_e32 v56, v41",
+      "count": 24569,
+      "stall_raw": 446351,
+      "latency_raw": 470920
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527130",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[57:64], v[41:48], v[9:16]",
+      "count": 13280,
+      "stall_raw": 439962,
+      "latency_raw": 453242
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x52777c",
+      "instruction": "v_cvt_f32_ubyte0_e32 v56, v41",
+      "count": 24569,
+      "stall_raw": 427284,
+      "latency_raw": 451853
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527ae8",
+      "instruction": "ds_load_b128 v[49:52], v100 offset:18432",
+      "count": 24880,
+      "stall_raw": 426825,
+      "latency_raw": 451705
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x526f84",
+      "instruction": "ds_load_b128 v[41:44], v104",
+      "count": 24880,
+      "stall_raw": 406192,
+      "latency_raw": 431072
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527258",
+      "instruction": "s_waitcnt vmcnt(1)",
+      "count": 24569,
+      "stall_raw": 375378,
+      "latency_raw": 399947
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5270bc",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[9:16], v[57:64], v[41:48], v[9:16]",
+      "count": 13280,
+      "stall_raw": 371325,
+      "latency_raw": 384605
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x526f94",
+      "instruction": "ds_load_b128 v[33:36], v107",
+      "count": 24880,
+      "stall_raw": 364522,
+      "latency_raw": 389402
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5276e4",
+      "instruction": "v_lshrrev_b32_e32 v33, 28, v82",
+      "count": 24569,
+      "stall_raw": 357937,
+      "latency_raw": 382506
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527bdc",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[25:32], v[49:56], v[41:48], v[25:32]",
+      "count": 24880,
+      "stall_raw": 357696,
+      "latency_raw": 382576
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527720",
+      "instruction": "v_cvt_f32_ubyte0_e32 v58, v39",
+      "count": 24569,
+      "stall_raw": 354020,
+      "latency_raw": 378589
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x52725c",
+      "instruction": "v_cvt_f32_ubyte0_e32 v58, v39",
+      "count": 24569,
+      "stall_raw": 349574,
+      "latency_raw": 374143
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527220",
+      "instruction": "v_lshrrev_b32_e32 v33, 28, v78",
+      "count": 24569,
+      "stall_raw": 333371,
+      "latency_raw": 357940
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5272c8",
+      "instruction": "v_cvt_f32_ubyte0_e32 v111, v42",
+      "count": 24569,
+      "stall_raw": 323200,
+      "latency_raw": 347769
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527010",
+      "instruction": "ds_load_b128 v[37:40], v107 offset:48",
+      "count": 24880,
+      "stall_raw": 318122,
+      "latency_raw": 343002
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x526f9c",
+      "instruction": "ds_load_b128 v[37:40], v107 offset:16",
+      "count": 24880,
+      "stall_raw": 317873,
+      "latency_raw": 342753
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5271e4",
+      "instruction": "v_mov_b16_e32 v45.h, 0",
+      "count": 24569,
+      "stall_raw": 316458,
+      "latency_raw": 341027
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5273f0",
+      "instruction": "v_and_b32_e32 v49, 1, v49",
+      "count": 24569,
+      "stall_raw": 309772,
+      "latency_raw": 334341
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x52778c",
+      "instruction": "v_cvt_f32_ubyte0_e32 v111, v42",
+      "count": 24569,
+      "stall_raw": 308344,
+      "latency_raw": 332913
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5275c8",
+      "instruction": "v_add3_u32 v40, v40, v45, 0x7fff",
+      "count": 24569,
+      "stall_raw": 302237,
+      "latency_raw": 326806
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5276a8",
+      "instruction": "v_mov_b16_e32 v45.h, 0",
+      "count": 24569,
+      "stall_raw": 300365,
+      "latency_raw": 324934
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527c40",
+      "instruction": "v_wmma_f32_16x16x16_bf16 v[17:24], v[49:56], v[33:40], v[17:24]",
+      "count": 24880,
+      "stall_raw": 296812,
+      "latency_raw": 321692
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5278b4",
+      "instruction": "v_and_b32_e32 v49, 1, v49",
+      "count": 24569,
+      "stall_raw": 293658,
+      "latency_raw": 318227
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x527af0",
+      "instruction": "ds_load_b128 v[53:56], v100 offset:18448",
+      "count": 24880,
+      "stall_raw": 292553,
+      "latency_raw": 317433
+    },
+    {
+      "codeobj": 1,
+      "pc": "0x5273dc",
+      "instruction": "v_mov_b16_e32 v49.l, v43.h",
+      "count": 24569,
+      "stall_raw": 289050,
+      "latency_raw": 313619
+    }
+  ],
+  "scope": "complete selected-function waves from captured prefix only; not whole dispatch/global scheduler/idle; raw tick units only",
+  "codeobject_sha256": "18a6c7e12b2677ebd31fcf837371c5156ef95c516e9b5a4453cd46d19540cb4f",
+  "zero_WMMA_subclasses": {
+    "decode_full_K80": 161,
+    "early_format_return": 34
+  }
+}
