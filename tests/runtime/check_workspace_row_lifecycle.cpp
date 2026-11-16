@@ -16,6 +16,69 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
+    static void check_kernel_pool_lifecycle() {
+        using namespace luce::common;
+        DeepSeek4BackendConfig config;config.max_ctx=32768;config.chunk=2048;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,PinnedExpertBudget &)->std::shared_ptr<PinnedExpertStorage>{
+                throw std::runtime_error("kernel policy fixture must not load experts");},0,false,false);
+        b.w_.adaptive_runtime=registry;
+        auto bank=MandatoryWorkspaceBank::create_pinned(registry->owner_metadata_pool(),1u<<20);
+        b.mandatory_workspace_provider_=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,4096,registry->owner_metadata_pool());
+        assert(ggml_backend_cuda_set_workspace_provider(b.backend_,b.mandatory_workspace_provider_));
+        b.mandatory_workspace_bound_=true;registry->bind_mandatory_workspace(bank);
+        assert(ggml_backend_cuda_set_eager_pool_budget(b.backend_,
+            std::make_shared<ggml_cuda_eager_pool_budget>(b.mandatory_workspace_provider_,4096)));
+        b.w_.admitted_kernel_pool_bytes=4096;
+        b.w_.admitted_workspace_capacity=1u<<20;b.w_.admitted_execution_floor=1u<<20;
+        b.w_.admitted_history_ceiling=8192;b.w_.admitted_prefill_max_rows=512;
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=512;
+        auto small=proof(8192,512,65536);small.execution.kernel_pool_bytes=4096;
+        auto large=proof(32768,2048,69632);large.execution.kernel_pool_bytes=8192;
+        b.operating_profiles_={small,large};
+        // The actual geometry transaction must fund/install the larger policy;
+        // the cached proof remains raw rather than adopting installed state.
+        assert(b.ensure_workspace_history(8193,false,true)==WorkspaceReadiness::ready);
+        ggml_cuda_eager_pool_stats stats{};
+        assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&stats) && stats.limit==8192);
+        assert(b.w_.admitted_history_ceiling==32768 && b.w_.admitted_kernel_pool_bytes==8192);
+        assert(b.operating_profiles_[0].execution.kernel_pool_bytes==4096);
+        auto same_geometry=large;same_geometry.execution.kernel_pool_bytes=12288;
+        same_geometry.execution.execution_floor+=4096;same_geometry.capacity+=4096;
+        b.operating_profiles_[1]=same_geometry;b.workspace_growth_required_=32768;
+        assert(b.ensure_workspace_history(32768,false,true)==WorkspaceReadiness::ready);
+        assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&stats) && stats.limit==12288);
+        auto retained=b.workspace_profile_for_phase(small,false);
+        assert(retained.execution.kernel_pool_bytes==12288 && retained.execution.execution_floor==73728);
+        // Late immutable receipts are consumed with current fixed charge,
+        // without treating a different pool as a permanent proof failure.
+        std::promise<std::vector<Backend::OperatingWorkspaceProfile>> promise;
+        b.workspace_proof_job_=promise.get_future();promise.set_value({small});
+        assert(b.poll_workspace_profiles());
+        assert(b.operating_profiles_.back().execution.kernel_pool_bytes==4096);
+        assert(b.workspace_failed_proofs_.empty());
+        // Explicit idle pressure shrink uses the same frozen commit lifecycle.
+        b.growing_workspace_=b.workspace_profile_for_phase(small,false,false);
+        b.workspace_growth_required_=8192;
+        registry->begin_optional_owner_control_transition(0);
+        b.workspace_growth_active_=true;b.workspace_growth_existing_bank_only_=true;b.workspace_growth_idle_shrink_=true;
+        assert(!b.workspace_execution_ready(1));
+        assert(b.ensure_workspace_history(8192,false,false,true)==WorkspaceReadiness::ready);
+        assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&stats) && stats.limit==4096);
+        assert(b.w_.admitted_history_ceiling==8192 && b.w_.admitted_kernel_pool_bytes==4096);
+        assert(bank->snapshot().capacity==65536 && !b.workspace_growth_pending());
+        // An uncommitted larger receipt cannot change policy on cancellation.
+        registry->begin_optional_owner_control_transition(0);
+        b.workspace_growth_active_=true;b.workspace_growth_required_=32768;b.growing_workspace_=large;
+        b.operating_profiles_.clear();
+        assert(b.abort_workspace_growth()==WorkspaceReadiness::profile_exhausted);
+        assert(!registry->execution_ready() && b.workspace_growth_pending());
+        b.operating_profiles_.push_back(small);
+        assert(b.abort_workspace_growth()==WorkspaceReadiness::ready);
+        assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&stats) && stats.limit==4096);
+        assert(b.workspace_execution_ready(8192) && !b.workspace_execution_ready(32768));
+    }
     static void check_paged_workspace_lifecycle(bool funded) {
         using namespace luce::common;
         DeepSeek4BackendConfig config;config.max_ctx=1024;config.max_concurrency=4;
@@ -185,8 +248,17 @@ struct PagedEngineFixtureAccess {
             b.forecast_prefill_workspace(131072,false); // never accumulates copies
             assert(registry->maintenance_snapshot().future_workspace_reserved==(1u<<20));
         }
+        // A committed row fallback bounds this owner's future full-history
+        // promise too; repeated refresh must not resurrect the rejected tier.
+        if(!funded) {
+            b.workspace_forecast_row_ceiling_=512;
+            b.operating_profiles_.push_back(proof(131072,512,capacity+4096));
+            b.forecast_prefill_workspace(131072,false);
+            assert(registry->maintenance_snapshot().future_workspace_reserved==4096);
+        }
         const auto retained=bank->snapshot().capacity;
         b.forecast_prefill_workspace(0,false);
+        assert(b.workspace_forecast_row_ceiling_==0);
         assert(registry->maintenance_snapshot().future_workspace_reserved==0);
         assert(bank->snapshot().capacity==retained);
         assert(b.workspace_execution_ready(8192) && !b.workspace_execution_ready(131072));
@@ -273,6 +345,7 @@ struct PagedEngineFixtureAccess {
  };
 }
 int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check_kernel_pool_lifecycle();
     ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(true);
     ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(false);
     ds41_fixture::PagedEngineFixtureAccess::check_forecast_after_mandatory_control();

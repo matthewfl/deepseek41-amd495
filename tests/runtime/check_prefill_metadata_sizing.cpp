@@ -26,7 +26,8 @@ static void check_vision_envelope_text_scratch(ggml_backend_t backend) {
         request.include_image_topologies=true;
         assert(w.layers[0].ffn_gate_bias_vl==vl_bias && w.layers[1].ffn_gate_bias_vl==vl_bias);
         assert(text.native_bytes<=envelope.native_bytes && text.host_bytes<=envelope.host_bytes);
-        assert(text.kernel_scratch.total_charge==envelope.kernel_scratch.total_charge);
+        assert(text.kernel_scratch.total_charge<=envelope.kernel_scratch.total_charge);
+        assert(text.kernel_scratch.transient_charge>=503840768); // text two-pass stays covered
         assert(text.kernel_scratch.complete==envelope.kernel_scratch.complete);
         assert(text.cache_and_selection_bytes==envelope.cache_and_selection_bytes);
         assert(text.native_transport_bytes==envelope.native_transport_bytes);

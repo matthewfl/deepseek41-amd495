@@ -7,6 +7,16 @@
 #include <stdexcept>
 
 namespace luce::deepseek4 {
+// Immutable geometry receipts include their own raw kernel requirement. The
+// owner may retain a larger installed policy, or explicitly shrink after its
+// physical borrowers retire. Replace that component exactly once.
+inline uint64_t execution_floor_with_kernel_pool(uint64_t floor,uint64_t proved,uint64_t installed) {
+    if(proved>floor)throw std::invalid_argument("kernel pool exceeds execution floor");
+    const auto rest=floor-proved;
+    if(installed>std::numeric_limits<uint64_t>::max()-rest)
+        throw std::overflow_error("kernel pool execution floor");
+    return rest+installed;
+}
 // Row fallback must not permanently discard the previously proved kernel
 // union. Charge retained pool bytes before checking the physical fit.
 inline uint64_t startup_execution_floor_with_pool(uint64_t floor,uint64_t pool,uint64_t retained) {

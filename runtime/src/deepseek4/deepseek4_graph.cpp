@@ -13211,8 +13211,8 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                         const auto phase = deepseek4_size_prefill_layer(w, owner.cache,
                             layer, position, rows, buft, inputs);
                         // Image-capable descriptors remain bound in a text proof.
-                        // Only phase-owned tensors differ; the kernel union below
-                        // still covers both families for later image readmission.
+                        // Both native owners and kernel scratch are phase demand.
+                        // A later image request proves and funds its own union.
                         if (!images || request.include_image_topologies) {
                             result.attention_only_bytes = std::max(result.attention_only_bytes, phase.attention.all_temporaries_bytes);
                             result.attention_arena_bytes = std::max(result.attention_arena_bytes, phase.attention.arena_bytes);
@@ -13247,6 +13247,7 @@ DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(
                             engram_metadata = std::max(engram_metadata, pinned(phase.engram.metadata_bytes));
                             attention_host = std::max(attention_host, std::max(phase.attention.host_input_bytes,phase.ffn.host_input_bytes));
                         }
+                        if (!images || request.include_image_topologies)
                         for (const auto *p : {&phase.attention, &phase.ffn, &phase.hc_pre,
                                               &phase.hc_post, &phase.engram}) {
                             auto &scratch = result.kernel_scratch;

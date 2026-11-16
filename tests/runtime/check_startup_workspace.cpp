@@ -1,4 +1,5 @@
 #include "deepseek4/startup_execution_profile.h"
+#include "deepseek4/startup_physical_readmission.h"
 #include "deepseek4/startup_workspace_plan.h"
 #include "deepseek4/paged_workspace_admission.h"
 #include "deepseek4/mtp_memory_admission.h"
@@ -7,6 +8,18 @@
 using namespace luce::common;
 using namespace luce::deepseek4;
 int main() {
+    // Raw receipts survive pool transitions; only owner-side effective copies
+    // replace the kernel component. Growth and pressure shrink are symmetric.
+    assert(execution_floor_with_kernel_pool(1000,300,700)==1400);
+    assert(execution_floor_with_kernel_pool(1000,300,300)==1000);
+    assert(execution_floor_with_kernel_pool(1400,700,300)==1000);
+    bool invalid_pool=false,overflow_pool=false;
+    try{(void)execution_floor_with_kernel_pool(299,300,700);}
+    catch(const std::invalid_argument&){invalid_pool=true;}
+    try{(void)execution_floor_with_kernel_pool(UINT64_MAX,0,1);}
+    catch(const std::overflow_error&){overflow_pool=true;}
+    assert(invalid_pool && overflow_pool);
+
     assert(typed_startup_execution_profile(2,4096));
     assert(typed_startup_execution_profile(2,73728));
     assert(typed_startup_execution_profile(4,401408));

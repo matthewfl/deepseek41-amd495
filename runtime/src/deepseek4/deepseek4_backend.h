@@ -215,7 +215,8 @@ private:
         uint64_t capacity = 0;
     };
     std::vector<OperatingWorkspaceProfile> operating_profiles_;
-    OperatingWorkspaceProfile workspace_profile_for_phase(OperatingWorkspaceProfile, bool images) const;
+    OperatingWorkspaceProfile workspace_profile_for_phase(OperatingWorkspaceProfile, bool images, bool retain_kernel_pool = true) const;
+    bool resize_workspace_kernel_pool(uint64_t bytes);
     void publish_workspace_profile(const OperatingWorkspaceProfile &, uint64_t actual_capacity);
     OperatingWorkspaceProfile growing_workspace_;
     std::future<std::vector<OperatingWorkspaceProfile>> workspace_proof_job_;
@@ -234,10 +235,12 @@ private:
     WorkspaceReadiness resize_paged_workspace(uint32_t blocks);
     bool workspace_growth_active_ = false;
     bool workspace_growth_existing_bank_only_ = false;
+    bool workspace_growth_idle_shrink_ = false;
     uint32_t workspace_growth_required_ = 0;
     bool workspace_growth_images_ = false;
     Ds41WorkspaceDemand workspace_transition_demand(uint32_t, bool) const;
     int workspace_growth_row_ceiling_ = 0;
+    int workspace_forecast_row_ceiling_ = 0;
     uint32_t workspace_growth_history_ceiling_ = 0;
     std::chrono::steady_clock::time_point workspace_growth_started_{};
     OperatingWorkspaceProfile size_operating_workspace(uint32_t history, int rows,
