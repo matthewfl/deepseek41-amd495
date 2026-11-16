@@ -743,3 +743,45 @@ history-envelope binary was deployed and the service restarted as PID1773234.
 A new bounded8K/16K controller is waiting for readiness. The global configuration
 and power mode remain unchanged; temporary qualification config remains8192.
 The original joint goal is unmet and no completion notification was sent.
+
+
+### 2026-11-15 warmed precision gate and bounded library scan
+
+The unchanged live process1788348 (production944b3044) completed another fresh
+16K HTTP request after925 native experts had become resident. Measured prefill
+was **334.7889 TPS** with a conservative **50.3215% FP4 selection lower bound**
+(1,176,055 native selections /2,336,129 observed selections, subtracting the
+maximum480 decode selections). Precision passes; throughput fails. This does
+not qualify128K. Evidence: `state/qualification/prefill-fp4-20261115/`
+`demand-kernel-warm925-16k/result.json`. The request still uses4096-row quanta;
+the tested live-demand row-recovery change remains undeployed. Closing the
+500 TPS gap from this sample requires1.494x throughput, before long-context cost.
+
+A separate warmed diagnostic profile was captured and immediately snapshotted
+to `warm925-profiled-16k-snapshot`, analyzed in `warm925-profile-analysis.json`.
+The10.4295s trace contains8,528 kernels totaling10.1683s (97.50% union busy).
+Dispatch-attributed GPU time: FFN4.6495s/45.73%, MUL_MAT2.6189s/25.76%,
+attention1.8011s/17.71%, HC0.3147s/3.10%. These are sampled-window categories,
+not a calibrated full-request or128K breakdown. Busy is not achieved compute
+utilization; CPU synchronization time overlaps GPU execution. Launch-gap removal
+alone cannot supply the required gain. The warmer mixture shifts the bottleneck
+further toward FFN compared with the preceding colder profile.
+
+The exact BF16-output hipBLASLt probe now enumerates all128 algorithms exposed
+for each tested descriptor family, support-checks all128, finds55 supported
+within64MiB, and locally brackets/refines the eight best coarse candidates.
+All three scans completed: output_b6.343s, q_b5.387s, grouped output_a7.631s.
+Best refined local speedups versus the existing default were respectively
+0.761x,0.761x,0.777x: no faster candidate, hence no runtime replacement.
+Raw samples and resumed-server receipts are `bf16-all-output-b`, `bf16-all-q-b`,
+and `bf16-all-output-a` `.log`/`-receipt.json` files. Each isolated GPU probe ran
+under GDB while the idle server was stopped, hardware drained, and the shared
+GPU lease retained; the original process resumed afterward. This negative
+result is limited to the installed library, exact layouts, workspace cap and
+bounded candidate refinement; it does not rule out alternate kernels/layouts.
+
+Next: use the warmed FFN breakdown, preserve best-ready residency, and deploy
+the already-tested live-demand row recovery in a coordinated restart rather
+than repeatedly losing the warmed tier state. Repeat paired fresh measurements
+through128K after any change. The joint goal remains unmet; no completion
+notification has been sent.
