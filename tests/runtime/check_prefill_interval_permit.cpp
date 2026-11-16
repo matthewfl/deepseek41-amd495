@@ -14,6 +14,8 @@ int main(){
     other=key;other.physical_blocks+=1;assert(!permit.matches(owner,other));
     other=key;other.checkpoint=128;assert(!permit.matches(owner,other));
     other=key;other.execution_history=140000;assert(!permit.matches(owner,other));
+    other=key;other.dependency_tokens=key.prompt_tokens;assert(!permit.matches(owner,other));
+    auto wrong_dependency=key;wrong_dependency.dependency_tokens=key.end-1;assert(!wrong_dependency.valid());
     other=key;other.decoders_present=true;assert(!permit.matches(owner,other));
     auto reused=owner;++reused.generation;
     permit.cancel(reused);assert(permit.matches(owner,key));

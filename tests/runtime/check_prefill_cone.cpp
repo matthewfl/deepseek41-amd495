@@ -1,9 +1,33 @@
 #include "deepseek4/deepseek4_prefill_plan.h"
+#include "deepseek4/adaptive_prefill_policy.h"
 #include <cassert>
 #include "prefill/cone_error_budget.h"
 #include <cstdint>
 using namespace luce::common;
 int main() {
+ // Fairness/ownership stops never restart the dependency cone. The concrete
+ // chunk schedule and incremental cache horizon remain bounded by each stop.
+ for(int prompt:{65535,131071})for(int rows:{4096,8192}){
+   const auto work=[&](int quantum){uint64_t total=0;int position=0;
+     while(position<prompt){const int stop=ds41_prefill_quantum_endpoint(position,prompt,quantum);
+       while(position<stop){const int count=ds41_stager_chunk_rows(position,stop,0,false,rows);
+         const int endpoint=ds4_prefill_dependency_endpoint(stop,prompt,0,position);
+         assert(endpoint==prompt && count<=rows && position+count<=stop);
+         for(int layer=0;layer<40;++layer){const auto cone=ds4_prefill_layer_rows(endpoint,40,layer,20,128,true);
+           const auto slice=ds4_prefill_bulk_suffix_slice(position,count,cone.first);
+           if(!ds4_prefill_kv_only_band(layer,20,position,count,cone))total+=slice.count;}
+         position+=count;}}
+     return total;};
+   assert(work(8192)==work(prompt));
+   assert(work(8192)==uint64_t(prompt==65535?(rows==4096?1341528:1345624):(rows==4096?2652248:2656344)));
+ }
+ assert(ds4_prefill_dependency_endpoint(8192,65535,4096,0)==4096);
+ assert(ds4_prefill_dependency_endpoint(8192,65535,4096,4096)==65535);
+ assert(ds4_prefill_completion_scope(8192,65535)==AdaptivePrefillCompletionScope::InternalContinuation);
+ assert(ds4_prefill_completion_scope(65535,65535)==AdaptivePrefillCompletionScope::ReusablePrefix);
+ // A peer decoder still bounds chronological chunks independently of the cone.
+ assert(ds41_stager_chunk_rows(8192,16384,0,true,8192)==512);
+
     for (int n : {6, 1024, 65536, 65553}) {
         int64_t full = 0, reduced = 0;
         for (int il = 0; il < 40; ++il) {

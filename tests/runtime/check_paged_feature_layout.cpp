@@ -102,4 +102,23 @@ int main() {
     float discontinuous[2] = {12, -12};
     tail = append_paged_target_feature(window, tail, 12, discontinuous);
     assert(tail.first_position == 12 && tail.rows == 1 && *paged_target_feature_end(tail) == 13);
+    // Final feature window straddles an ordinary scheduler boundary. Carry its
+    // committed prefix internally, without claiming a complete reusable tail.
+    std::vector<float> partial(128*2);
+    for(int row=0;row<64;++row){partial[row*2]=float(8128+row);partial[row*2+1]=-partial[row*2];}
+    std::vector<size_t> counts{64,64};
+    assert(ds4_prefill_continuation_feature_rows(counts,128)==64);
+    assert(ds4_prefill_continuation_feature_rows({64,63},128)==0);
+    assert(ds4_prefill_continuation_feature_rows({},128)==0);
+    assert(ds4_prefill_continuation_feature_rows({129,129},128)==0);
+    std::vector<float> resumed=partial;
+    // Same global endpoint/window: next begin restores exactly64 old rows.
+    assert(retain_paged_feature_overlap(resumed.data(),2,8128,64,8128)==64);
+    for(int row=64;row<128;++row){resumed[row*2]=float(8128+row);resumed[row*2+1]=-resumed[row*2];}
+    assert(ds4_prefill_continuation_feature_rows({128,128},128)==128);
+    for(int row=0;row<128;++row)assert(resumed[row*2]==float(8128+row));
+    // Cancellation/slot reuse discards internal evidence; mismatched partial
+    // capture must never become a public complete window.
+    partial.clear();counts.clear();assert(ds4_prefill_continuation_feature_rows(counts,128)==0);
+
 }
