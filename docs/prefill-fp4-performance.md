@@ -177,10 +177,13 @@ FP4's speed effect: its execution batch differs from the cold8192-row sample.
 The prior request's decode raised admitted history to32K with4096 rows. Source
 inspection finds optional row recovery requires a proof covering the larger of
 current demand and that retained history. Thus an existing16K/8192-row proof
-may fit the retained bank while32K/8192 does not. Forecast/discovery also yield
-under reserve-only pressure, even with zero PSI. A focused review is checking
-whether history inherited from a completed decode is unnecessarily constraining
-the next prefill. Any correction must preserve other active streams' bounds and
+may fit the retained bank while32K/8192 does not. The review confirms this
+admitted-history coupling. It also corrects the initial pressure suspicion:
+`pressure_requires_idle_cache_spill()` explicitly excludes reserve-only pressure
+unless workspace materialization is active; zero-PSI recovery alone does not
+veto ordinary discovery. Preserve that gate. The correction under development
+will use current caller and canonical live-peer demands rather than completed
+decode history when selecting a funded optional row upgrade. Any correction must preserve other active streams' bounds and
 normal readmission for genuinely longer work; no unsafe history truncation or
 pool reduction is justified by the smaller benchmark.
 
