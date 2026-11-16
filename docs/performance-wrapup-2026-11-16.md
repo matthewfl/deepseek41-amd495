@@ -14,7 +14,7 @@ At fixed internal chunk width, CPU tests establish that splitting execution into
 
 ## Observed single-request prefill before correction
 
-All fresh measurements use an uncached prompt and two output tokens without speculation. The percentages are conservative lower bounds on native FP4 selections after allowing for decode contributions, not percentages of experts resident in RAM.
+All fresh measurements use an uncached prompt and two output tokens without speculation. The percentages are conservative lower bounds on native FP4 selections after allowing for decode contributions, not percentages of experts resident in RAM. The exact non-native remainder combines compact IQ2/Q2 and any IQ1 fallback; current counters do not provide a trustworthy per-selection split between them. A last-observed format cannot reconstruct that history. Thus these are adaptive-mixture measurements, not all-2-bit versus all-4-bit runs.
 
 | Scenario | Context | Prefill TPS | Native FP4 selections | Routed FFN TFLOP/s averaged over prefill |
 |---|---:|---:|---:|---:|
