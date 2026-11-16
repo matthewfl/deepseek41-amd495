@@ -1,5 +1,6 @@
 // Random-data differential test of grouped mixed-codec FFN against independent
 // one-token dispatch. The production operator never falls back to token GEMVs.
+#include "ffn_exact_route_replay.h"
 #include "ggml.h"
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
@@ -32,7 +33,19 @@ int main(int argc,char **argv) {
     const int e=bank_test?384:8;
     constexpr int r=6;
     const char *replay_path=std::getenv("DS41_BULK_REPLAY_COUNTS");
+    const char *exact_path=std::getenv("DS41_BULK_REPLAY_HISTOGRAM");
+    if(replay_path&&exact_path)throw std::runtime_error("select one replay mode");
+    const bool replay=replay_path||exact_path;
+    std::vector<int32_t> exact_routes;
     std::vector<int> replay_formats;
+    if(exact_path) {
+        if(!bank_test||!independent_payloads||segment_test)throw std::runtime_error("exact replay requires independent profile fixture");
+        const auto histogram=ds41_ffn_replay::load(exact_path);
+        if(histogram.tokens!=t||histogram.counts.size()!=size_t(e))throw std::runtime_error("exact replay CLI geometry differs from capture");
+        // Complete CPU generation + count/uniqueness validation BEFORE backend init.
+        exact_routes=ds41_ffn_replay::routes(histogram);
+        replay_formats.assign(histogram.formats.begin(),histogram.formats.end());
+    }
     std::vector<uint64_t> replay_cumulative;
     if(replay_path) {
         assert(bank_test&&independent_payloads);
@@ -89,7 +102,7 @@ int main(int argc,char **argv) {
     ggml_build_forward_expand(reference,one);
     ggml_tensor *replay_x=nullptr,*replay_ids=nullptr,*replay_routing=nullptr,*replay_shared=nullptr,*replay_bulk=nullptr;
     ggml_cgraph *replay_graph=nullptr;
-    if(replay_path) {
+    if(replay) {
         assert(!segment_test);
         replay_x=ggml_new_tensor_2d(ctx,GGML_TYPE_F32,d,reference_tokens);
         replay_ids=ggml_new_tensor_2d(ctx,GGML_TYPE_I32,r,reference_tokens);
@@ -106,8 +119,8 @@ int main(int argc,char **argv) {
     std::mt19937 random(495),replay_weight_random(495);
     // Preserve the old 2048-row weight stream at every replay size. Inputs
     // use their own common prefix, so batch scaling does not change weights.
-    if(replay_path)replay_weight_random.discard(size_t(d)*2048);
-    auto &payload_random=replay_path?replay_weight_random:random;
+    if(replay)replay_weight_random.discard(size_t(d)*2048);
+    auto &payload_random=replay?replay_weight_random:random;
     std::vector<void*> allocations;
     std::vector<uint64_t> table(e*6);
     std::vector<float> inputs(d*t),shared_values(d*t),weights(r*t);
@@ -119,13 +132,19 @@ int main(int argc,char **argv) {
         weights[token*r+route]=route==5?0.f:.2f;
     }
     if(replay_path)for(size_t i=0;i<selected.size();++i) {
-        // Stratified marginals, permuted across tokens. This reproduces counts,
-        // not real token co-occurrence or model values; the reference uses the
+        // Approximate weighted marginals, permuted across tokens. Counts are
+        // sampled, not exact; no real co-occurrence/model values. Reference uses the
         // same routes. All six routes contribute in the traffic probe.
         const uint64_t master_routes=uint64_t(r)*std::max(t,8192);
         const uint64_t position=((i*7919)%master_routes)*replay_cumulative.back()/master_routes;
         selected[i]=int(std::upper_bound(replay_cumulative.begin(),replay_cumulative.end(),position)-replay_cumulative.begin());
         weights[i]=1.f/r;
+    }
+    if(exact_path) {
+        selected=exact_routes;
+        std::fill(weights.begin(),weights.end(),1.f/r);
+        std::cout<<"exact_occupancy_replay=1 tokens="<<t<<" experts="<<e
+                 <<" routes="<<selected.size()<<" distinct_per_token=1 activation_semantics=synthetic"<<std::endl;
     }
     if(bank_test&&!independent_payloads)for(int token=0;token<t;++token) {
         selected[token*r+3]=e-2;
@@ -209,7 +228,7 @@ int main(int argc,char **argv) {
     ggml_backend_tensor_set(ids,selected.data(),0,selected.size()*4);
     ggml_backend_tensor_set(routing,weights.data(),0,weights.size()*4);
     const auto profile_format=[&](int profile,int expert) {
-        if(replay_path&&profile==0)return replay_formats[expert];
+        if(replay&&profile==0)return replay_formats[expert];
         // FULL active residency mixes all three formats. Requested low tiers
         // may still alias native FP4 while their specific payload is pending.
         return profile==0 ? (expert%3==0?1:expert%3==1?16:4) :
@@ -218,7 +237,7 @@ int main(int argc,char **argv) {
     const auto payload_for=[&](int format)->const std::vector<uint64_t>& {
         return format==1?iq1:format==4?native:compact;
     };
-    for(int scenario=0;scenario<(replay_path?1:!bank_test&&iq1_test?4:3);++scenario) {
+    for(int scenario=0;scenario<(replay?1:!bank_test&&iq1_test?4:3);++scenario) {
       std::vector<float> first_compact_result;
       const auto expert_policies=bank_test?std::vector<int>{GGML_DS41_BULK_ALLOW_IQ1}:!iq1_test?std::vector<int>{0}:scenario==3?std::vector<int>{1}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
@@ -310,7 +329,7 @@ int main(int argc,char **argv) {
             ggml_backend_tensor_get(one,expected.data()+token*d,0,d*4);
         }
         double cross_policy_error=0,cross_policy_energy=0;
-        if(replay_path) {
+        if(replay) {
             // The legacy GEMV reference quantizes compact activations to Q8;
             // bulk uses BF16. Preserve that diagnostic, but compare batch-size
             // execution against the SAME production numerical policy.
@@ -332,7 +351,7 @@ int main(int argc,char **argv) {
             energy+=double(expected[i])*expected[i];
         }
         double nmse=error/std::max(energy,1e-20);
-        if(replay_path) {
+        if(replay) {
             std::cout<<"BF16_batch_reference_nmse="<<nmse
                      <<" gemv_cross_policy_nmse="<<cross_policy_error/std::max(cross_policy_energy,1e-20)<<std::endl;
             assert(nmse<1e-8);
