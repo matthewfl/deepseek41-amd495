@@ -32,6 +32,35 @@ This is diagnostic validation, not a production speedup or measured DDR traffic.
 Actual production capture remains pending a coordinated deployment; the running
 server does not include the histogram hook.
 
+## Next material change: fund the actual quantum
+
+The clean128K run exposes real funding failures rather than stale-history
+selection: the14,458,359,808-byte bank cannot admit an8K-row proof needing
+15,065,001,984 bytes at24,576 history (+606,642,176). Later proofs require
+16,216,403,968 bytes at40,960 and20,589,031,424 at57,344. The initial request
+had only220,082,176 bytes of optional headroom. Raising a scalar limit would
+therefore violate the existing memory policy.
+
+A source-backed opportunity is the serial owner's all-temporary tensor sum.
+The existing text8K sizing receipt reports15,396,372,480 bytes for that shared
+phase bound versus10,746,036,224 bytes for the attention allocator peak, a
+4,650,336,256-byte difference. FFN's actual arena is2,215,190,144 bytes.
+Attention and FFN already fence and reuse a shared arena; treating them as
+simultaneous allocations is not the missing optimization. Source: sizing in
+`deepseek4_graph.cpp`, runtime `serialSharedArena`, and artifact
+`prefill-owners-128k-8192-images0.json` (its context field describes the configured
+460800-token capacity, not a completed input benchmark).
+
+This difference is not yet reclaimable funding. The broad proof covers interior
+shapes using monotonic individual tensor dimensions; best-fit allocator holes
+make a sampled peak insufficient to prove every interior shape. The planned
+implementation instead sizes each actual quantum's layers and causal slices,
+uses matching sizing/runtime allocator policy, binds the proof to its schedule
+and topology, and funds the complete owner union before allocation. Host, kernel,
+MTP and retained cache owners remain charged. Unproven cases keep the existing
+conservative path. CPU tests precede small GPU allocation checks and a fresh
+paired128K throughput/precision measurement. No speedup is claimed yet.
+
 ## Earlier demand-paged baseline
 
 The joint serving target remains unmet. Corrected loader commit`e82209d9` runs
