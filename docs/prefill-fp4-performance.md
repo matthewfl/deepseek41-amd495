@@ -195,6 +195,30 @@ needs about875 ideally chosen native experts for50% route coverage (16.45GB
 native payload). That estimate is not measured future routing. Observation:
 `demand-kernel-native-observations.jsonl`.
 
+### Funded bulk row recovery fix, built but not deployed
+
+Commit`539d622b` aggregates the caller, in-flight transaction and current canonical
+live-peer demand. Recovery/discovery/forecast no longer force the historical
+admitted maximum. It retains the bank and installed pool, graph fence, owner
+freeze and all readiness checks. Completed decode history can therefore yield
+to a fully funded16K/8192-row profile; active longer peers still veto that change.
+Unfinished staging readmits separately; completed gathered tails remain covered.
+Independent read-only review found no remaining concrete blocker.
+
+The canonical server and both regressions build. The actual GPU row lifecycle
+passes under GDB, including peer veto and completed-memo retirement (exit0,
+1.68 seconds). The CPU engine fixture passes under GDB, including canonical
+prefill peers, unfinished staging, completed tails and retirement. Artifacts:
+`live-demand-recovery-gpu-receipt.json`, `live-demand-recovery-cpu-fixed-gdb.log`.
+The first build exposed a test enum typo; the first CPU execution exposed a
+missing CPU backend in the fixture destructor. Commit`624ad957` fixes both.
+Those failed fixture attempts are retained and are not production defects.
+
+PID1788348 still runs`944b3044`: this row-recovery change is **not deployed** and
+has no serving TPS result yet. Keep its background preparation while the next
+attention experiment is prepared, then batch the validated changes into one
+restart rather than repeatedly discarding the warmed expert placement.
+
 ### Exact-shape BF16 library comparison
 
 The three dominant projection shapes were tested with random BF16 inputs,
