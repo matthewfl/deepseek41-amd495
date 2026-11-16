@@ -166,6 +166,49 @@ baseline retirement/native route growth, not merely wait for a count to rise.
 The unused allowance cannot be discarded while the next execution still relies
 on it; smaller fallback admission or a funded re-expansion is required.
 
+### Exact-shape BF16 library comparison
+
+The three dominant projection shapes were tested with random BF16 inputs,
+F32 accumulation and BF16 outputs. The current hipBLAS/rocBLAS default beat all
+eight returned hipBLASLt heuristics in each shape. No runtime library switch is
+justified by this experiment. This is a bounded heuristic screen, not exhaustive
+autotuning or proof that all library solutions are inferior.
+
+| Projection | M × N × K; batches | Default initial / tail ms | Best of8 Lt ms | Default tail useful TF/s | BF16→F32 output ms |
+|---|---|---:|---:|---:|---:|
+| Output B |5120×4096×8192;1|20.83 /16.99|23.91|20.22|0.668|
+| Q B |32768×4096×1280;1|20.35 /14.65|20.70|23.45|4.255|
+| Grouped output A |1024×4096×4096;8|19.37 /18.63|33.64|14.76|1.052|
+
+Grouped B uses the runtime's interleaved layout (leading dimension8K, batch
+strideK), rather than a contiguous surrogate. Initial-to-tail default drift is
+material, particularly Q B; both measurements are retained. Useful TF/s counts
+only2MNK per batch divided by GEMM time; it is not measured instruction issue,
+physical DDR bandwidth or an advertised INT8 TOPS comparison. Conversion is
+separate from GEMM and does not include full graph packing/dequantization costs.
+
+Full-output NMSE of the best Lt cases versus the default was2.49e-8,2.50e-9
+and1.16e-8 respectively. Sampled CPU FP64 dot products rounded to BF16 also
+passed; these validate the probe, not model quantization quality. An initial
+logging issue rounded small errors to0.00 after library formatting changed;
+`61274294` forces sufficient precision and both affected shapes were rerun.
+Use`bf16-gemm-library-comparison.json` and its referenced precise logs.
+
+Tests preserved the loaded model: the idle server retained the shared GPU lease
+while all27 threads were group-stopped; the controller required five consecutive
+zero-busy samples before launching one isolated child, then resumed the same
+PID. A separate watchdog kills a lingering probe before resuming. Probe pauses
+were approximately3.6–6.4 seconds, not concurrent server execution or a reload.
+One drain check refused execution and resumed without a sample; its receipt is
+retained. This operational method is benchmark tooling, not serving scheduling.
+
+The completed-Q8-memo GPU regression now also passes under GDB with production
+executor defaults (`demand-kernel-memo-gpu-defaults-receipt.json`, exit0).
+An earlier attempt omitted those defaults and failed provider binding before
+memo construction; it does not demonstrate a production memo-retirement bug.
+The passing fixture first confirms direct resize rejects the real retained memo,
+then confirms production admission retires it and completes the transition.
+
 ### Pre-deployment diagnosis
 
 The corrected server is live as PID1777387 with scheduler forecast,
