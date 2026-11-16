@@ -21,6 +21,19 @@ inline AdaptivePrefillRequestEndpoint ds4_prefill_next_required_endpoint(
         return {checkpoint};
     return {request_end};
 }
+// Never strand a promised checkpoint1..5 rows from a fairness stop. Move
+// backwards only: either stop at the checkpoint or leave a six-row segment
+// for the next owner. The hard scheduling quantum ceiling is unchanged.
+inline int ds4_prefill_checkpoint_scheduling_stop(int position,int request_end,
+                                                int nominal_stop,int checkpoint) {
+    if(position<0 || nominal_stop<=position || nominal_stop>request_end)
+        throw std::invalid_argument("invalid prefill scheduling stop");
+    if(checkpoint-position<6 || request_end-checkpoint<6)return nominal_stop;
+    if(checkpoint<=nominal_stop && nominal_stop-checkpoint<6)return checkpoint;
+    if(checkpoint>nominal_stop && checkpoint-nominal_stop<6 && checkpoint-6-position>=6)
+        return checkpoint-6;
+    return nominal_stop;
+}
 inline int ds4_prefill_dependency_endpoint(int interval_end, int request_end,
                                          int checkpoint, int position) {
     if (interval_end <= 0 || request_end < interval_end)

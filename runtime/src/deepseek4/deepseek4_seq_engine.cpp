@@ -1091,8 +1091,11 @@ void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool pe
     const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
     for(const auto &pending:pending_images_) {
         if(!pending.adaptive_bulk || !pending.staged.error.empty() || pending.staged.done>=pending.staged.prefix)continue;
+        const auto checkpoint=slots_.slot(pending.slot).pending_capture;
         const int endpoint=pending.staged.images?pending.staged.prefix:
-            ds41_prefill_quantum_endpoint(pending.resume_tokens,pending.staged.prefix,quantum);
+            ds4_prefill_checkpoint_scheduling_stop(pending.resume_tokens,pending.staged.prefix,
+                ds41_prefill_quantum_endpoint(pending.resume_tokens,pending.staged.prefix,quantum),
+                checkpoint.valid()?checkpoint.checkpoint.tokens:0);
         Ds41WorkspaceDemand demand;demand.include(uint32_t(endpoint+1),bool(pending.staged.images));
         candidates.consider_upgrade(pending.slot,demand,
             b_.discover_prefill_workspace_rows(demand.history,demand.images));
@@ -1194,8 +1197,11 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         });
         const int quantum=waiting>1?std::min(adaptive_prefill_quantum_rows_,1024):adaptive_prefill_quantum_rows_;
         auto endpoint_for = [&](const PendingImage &candidate) {
+            const auto checkpoint=slots_.slot(candidate.slot).pending_capture;
             return candidate.staged.images ? candidate.staged.prefix :
-                ds41_prefill_quantum_endpoint(candidate.resume_tokens,candidate.staged.prefix,quantum);
+                ds4_prefill_checkpoint_scheduling_stop(candidate.resume_tokens,candidate.staged.prefix,
+                    ds41_prefill_quantum_endpoint(candidate.resume_tokens,candidate.staged.prefix,quantum),
+                    checkpoint.valid()?checkpoint.checkpoint.tokens:0);
         };
         auto demand_for = [&](const PendingImage &candidate) {
             Ds41WorkspaceDemand demand;

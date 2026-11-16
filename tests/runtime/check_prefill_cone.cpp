@@ -21,6 +21,18 @@ int main() {
    assert(work(8192)==work(prompt));
    assert(work(8192)==uint64_t(prompt==65535?(rows==4096?1341528:1345624):(rows==4096?2652248:2656344)));
  }
+ for(auto example:{std::pair<int,int>{8190,8190},{8192,8192},{8194,8188},{8200,8192}}){
+   const int checkpoint=example.first;
+   const int stop=ds4_prefill_checkpoint_scheduling_stop(0,65535,8192,checkpoint);
+   assert(stop==example.second && stop<=8192 && stop>=6);
+   const int required=ds4_prefill_next_required_endpoint(stop,65535,checkpoint,0).tokens;
+   assert(required==checkpoint);
+   if(stop<checkpoint)assert(checkpoint-stop>=6);
+ }
+ // A completed/earlier checkpoint and a checkpoint adjacent to the final
+ // bulk boundary do not rewrite the ordinary scheduler stop.
+ assert(ds4_prefill_checkpoint_scheduling_stop(8192,65535,16384,8190)==16384);
+ assert(ds4_prefill_checkpoint_scheduling_stop(0,65535,8192,65534)==8192);
  // A promised8200 checkpoint straddles the8192 scheduler boundary: the
  // preceding owner captures8072..8192, then the next adds its final8 rows.
  assert(ds4_prefill_next_required_endpoint(8192,65535,8200,0).tokens==8200);
