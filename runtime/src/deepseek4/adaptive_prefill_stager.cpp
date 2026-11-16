@@ -619,6 +619,8 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         band_.tentative_layer_journal = layer_journals_[layer_];
         band_.serving_profile=serving_profile_;
         band_.preferred_version_lease = snapshot.lease;
+        band_.route_histogram_request_hash=request_hash_;
+        band_.route_histogram_quantum_position=uint64_t(position_);
         band_.tentative_epoch = snapshot.epoch;
         band_.tentative_epoch_valid = true;
         cache_.engram_tokens = engram_before_;

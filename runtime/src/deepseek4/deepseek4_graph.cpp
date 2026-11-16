@@ -8,6 +8,7 @@
 #include "paged_attention_mask.h"
 #include "paged_indexer_mask.h"
 #include "ffn_route_capture.h"
+#include "serial_bulk_histogram.h"
 #include "fast_expert_demand.h"
 #include "deepseek4_indexer_policy.h"
 #include "deepseek4_vocab.h"
@@ -15746,6 +15747,10 @@ static bool ds4_step_layer_range_impl(
                     return false;
                 }
 #if defined(LUCE_BACKEND_HIP)
+                if(const auto*band=cache.layer_major_band;band && band->tentative_epoch_valid)
+                    luce::common::dump_serial_bulk_histogram(backend,cached.sg.gf,il,kv_start,n_tokens,
+                        band->route_histogram_request_hash,band->route_histogram_quantum_position,
+                        band->tentative_epoch,band->preferred_version_lease);
                 if(profile==ServingProfile::fast_1bit && w.adaptive_runtime) {
                     auto *ids=ffn_out->src[1];
                     offer_fast_expert_sample(profile,w.n_expert,int(ids->ne[1]),int(ids->ne[0]),uint64_t(kv_start),

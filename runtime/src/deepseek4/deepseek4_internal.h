@@ -628,6 +628,8 @@ struct Ds4PrefillPipeline;  // deepseek4_graph.cpp
 // selection lives at its own columns of the selection store.
 class AdaptivePrefillPhaseWorkspace;
 struct DeepSeek4LayerMajorBand {
+    // Diagnostic identity only; does not grant execution or retain owners.
+    uint64_t route_histogram_request_hash=0, route_histogram_quantum_position=0;
     std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;
     // Optional externally owned tentative journal for THIS layer slice only.
     // Caller retains its exact preferred versions through the compute fence.

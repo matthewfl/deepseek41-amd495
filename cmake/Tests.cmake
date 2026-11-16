@@ -437,3 +437,5 @@ add_test(NAME ds41-expert-tier-plan COMMAND ds41-expert-tier-plan)
 set_tests_properties(ds41-expert-tier-plan PROPERTIES LABELS cpu TIMEOUT 10)
 
 ds41_cpu_test(ds41-pinned-transition-pool tests/runtime/check_pinned_transition_pool.cpp)
+
+ds41_cpu_test(ds41-serial-bulk-histogram tests/runtime/check_serial_bulk_histogram.cpp)
