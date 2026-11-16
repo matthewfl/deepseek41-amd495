@@ -114,6 +114,32 @@ not dedicated worst-case scratch; serialized execution should share scratch.
 Growth must be admitted before allocations, and shrinking must wait for owners
 and GPU work to retire. No production scratch-resize change is deployed yet.
 
+### Demand-funded kernel scratch deployment
+
+Commit`944b3044` replaces the fixed configured-history scratch ceiling with
+complete per-shape requirements. Startup selects the warm tier's own pool;
+text proofs omit image-only kernel scratch without dropping vision descriptors.
+Cached and asynchronous receipts retain raw requirements. The execution owner
+normalizes them against the installed policy, funds the bank, retires graph and
+completed memo borrowers, installs the trimmed lazy pool and publishes geometry
+before releasing its allocation freeze. Pressure shrinking and cancellation
+retain that same authority ordering. A committed row fallback also limits the
+request-owned future forecast to its viable row class; the next forecast owner
+resets that limit.
+
+The canonical server/probe/lifecycle build passes. The actual backend lifecycle
+fixture passes under GDB (exit0,1.17 seconds), covering grow, immutable late
+receipts, same-geometry larger policy, explicit shrink, cancellation and missing
+fallback freeze retention. Artifact:`demand-kernel-integration-gpu-receipt.json`.
+The low-level pool and two-region arena tests also pass as recorded above.
+A dedicated regression constructing a retained Q8 memo is still being added;
+the production handoff explicitly retires completed memos already.
+
+The binary is deployed and PID1788348 is loading the model. Startup physical
+allowances, actual request batches and paired TPS/FP4 results remain unverified
+for this process. Artifact:`demand-kernel-deployment.json`. Previous measurements
+belong to PID1783816 and must not be relabeled as results of this change.
+
 ### Pre-deployment diagnosis
 
 The corrected server is live as PID1777387 with scheduler forecast,
