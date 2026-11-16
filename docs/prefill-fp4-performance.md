@@ -262,6 +262,31 @@ memo construction; it does not demonstrate a production memo-retirement bug.
 The passing fixture first confirms direct resize rejects the real retained memo,
 then confirms production admission retires it and completes the transition.
 
+### Streaming attention resource hypothesis: rejected by timing
+
+The actual streaming WMMA kernel was screened independently with D512/H64,
+512 selected compressed entries plus128 raw entries, a fragmented row map and
+explicit4:1 history compression. Baseline two head groups/sixteen waves uses
+33792B LDS; one group/eight waves uses25408B and no private memory. The two-group/
+eight-wave option has132B private memory and was excluded before GPU timing.
+These static resources suggested an occupancy experiment, not a proven stall.
+
+| Queries / logical history | Baseline2/16 median ms | Candidate1/8 median ms | Candidate slowdown |
+|---|---:|---:|---:|
+|4096 /16384|97.66|118.39|21.2%|
+|8192 /131072|247.20|307.28|24.3%|
+
+Each arm has six raw event samples in three ABBA blocks. Nine sampled token/head
+pairs pass the FP64 oracle and show candidate/reference NMSE below9e-15; this is
+not full-tensor or whole-model quality qualification. Neither arm includes
+indexer selection, RoPE, staging or an entire model. Smaller resources did not
+translate into speed: the experiment does not justify changing the default.
+Additional KV loads/reduced reuse are a plausible cost, but no hardware stall
+or physical DDR counter was collected to establish the cause. Artifacts:
+`attention-resource-comparison.json` and its raw logs/receipts. Each isolated
+probe completed in4.49 or9.29 seconds using the quiesced-server protocol, then
+resumed the same loaded server. Source/reproducer:`3377d554`.
+
 ### Pre-deployment diagnosis
 
 The corrected server is live as PID1777387 with scheduler forecast,
