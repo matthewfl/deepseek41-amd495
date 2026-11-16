@@ -81,7 +81,7 @@ static void model(const fs::path &path, const std::string &identity, bool omit_n
         auto full = std::string("blk.0.") + name;
         t(full.c_str(), type, a, b, c);
     };
-    l("attn_norm.weight", GGML_TYPE_F32, 256);
+    l("attn_norm.weight", GGML_TYPE_BF16, 256);
     l("attn_q_a.weight", GGML_TYPE_Q8_0, 256, 256);
     l("attn_q_a_norm.weight", GGML_TYPE_F32, 256);
     l("attn_q_b.weight", GGML_TYPE_Q8_0, 256, 2048);
@@ -177,10 +177,19 @@ int main(int argc, char **argv) {
     const std::string identity(64, 'a');
     catalog(root / "catalog.sqlite", root, identity);
     model(root / "model.gguf", identity);
-    {
+    for(bool mirrors:{false,true}) {
+        setenv("LUCE_DS41_STATIC_NORM_MIRRORS",mirrors?"1":"0",1);
         auto owner = PreparedModelDescriptors::load((root / "model.gguf").string(),
                                                     (root / "catalog.sqlite").string(), request);
         const auto &w = owner->weights();
+        auto*original=ggml_get_tensor(w.ctx,"blk.0.attn_norm.weight");
+        assert(original && original->type==GGML_TYPE_BF16);
+        assert(w.layers[0].attn_norm->type==(mirrors?GGML_TYPE_F32:GGML_TYPE_BF16));
+        assert((w.layers[0].attn_norm!=original)==mirrors);
+        assert(bool(w.static_norm_ctx)==mirrors);
+        assert(w.layers[0].ffn_norm->type==GGML_TYPE_F32);
+        if(w.static_norm_ctx)for(auto*t=ggml_get_first_tensor(w.static_norm_ctx);t;t=ggml_get_next_tensor(w.static_norm_ctx,t))
+            assert(!t->data && !t->buffer);
         for (auto *ctx : {w.ctx, w.adaptive_ctx, owner->cache().ctx})
             for (auto *tensor = ggml_get_first_tensor(ctx); tensor;
                  tensor = ggml_get_next_tensor(ctx, tensor))

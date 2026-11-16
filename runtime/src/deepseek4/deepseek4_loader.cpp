@@ -2353,6 +2353,8 @@ struct PreparedModelDescriptors::Impl {
         free_deepseek4_paged_cache(paged);
         if (model.adaptive_ctx)
             ggml_free(model.adaptive_ctx);
+        if (model.static_norm_ctx)
+            ggml_free(model.static_norm_ctx);
         if (model.ctx)
             ggml_free(model.ctx);
     }
@@ -2473,6 +2475,25 @@ PreparedModelDescriptors::load(const std::string &path, const std::string &catal
             throw std::runtime_error("prepared descriptor tensor exceeds model file");
         bind_deepseek4_model_tensor(w, ggml_get_tensor(metadata, gguf_get_tensor_name(raw, tensor)),
                                     request.images);
+    }
+    // Physical loading rebinds selected BF16 norms to exact F32 mirrors.
+    // Describe those same immutable owners before defining any sizing graph;
+    // retaining the BF16 binding would add casts absent from execution.
+    const char *norm_env=std::getenv("LUCE_DS41_STATIC_NORM_MIRRORS");
+    if(norm_env && !std::strcmp(norm_env,"1")){
+        size_t count=0;
+        for(auto*t=ggml_get_first_tensor(metadata);t;t=ggml_get_next_tensor(metadata,t))
+            if(ds41_static_norm_source(t))++count;
+        if(count){
+            w.static_norm_ctx=ggml_init({count*ggml_tensor_overhead(),nullptr,true});
+            if(!w.static_norm_ctx)throw std::bad_alloc();
+            for(auto*t=ggml_get_first_tensor(metadata);t;t=ggml_get_next_tensor(metadata,t)){
+                if(!ds41_static_norm_source(t))continue;
+                auto*mirror=ggml_new_tensor_1d(w.static_norm_ctx,GGML_TYPE_F32,t->ne[0]);
+                ggml_set_name(mirror,ggml_get_name(t));
+                bind_deepseek4_model_tensor(w,mirror,request.images);
+            }
+        }
     }
     validate_descriptor_tensors(w);
     // Match production's registry descriptor topology: one contiguous usage

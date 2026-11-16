@@ -12819,6 +12819,7 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
     };
     add_context(w.ctx);
     add_context(w.routing_ctx);
+    add_context(w.static_norm_ctx);
     add_context(w.adaptive_ctx);
     add_context(cache.ctx);
     for (const auto &binding : w.layers)
@@ -13763,7 +13764,7 @@ public:
                candidate.chunk_first==position-band->selection_first){interval=&candidate;break;}
         if(!interval)throw std::logic_error("concrete prefill interval changed");
         const auto add_context=[&](ggml_context*ctx){if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t))owners.push_back(t);};
-        for(auto*ctx:{w.ctx,w.routing_ctx,w.adaptive_ctx,cache.ctx})add_context(ctx);
+        for(auto*ctx:{w.ctx,w.routing_ctx,w.static_norm_ctx,w.adaptive_ctx,cache.ctx})add_context(ctx);
         if(band->tentative_layer_journal){
             owners.push_back(band->tentative_layer_journal);
             if(band->tentative_layer_journal->view_src)owners.push_back(band->tentative_layer_journal->view_src);
