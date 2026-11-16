@@ -51,7 +51,7 @@ struct PagedEngineFixtureAccess {
         b.seq_engine_=std::make_unique<DeepSeek4SeqEngine>(b,kv,32768,256);
         b.w_.adaptive_runtime=registry;
         auto &engine=*b.seq_engine_;engine.adaptive_paged_=true;
-        auto peer=engine.slots_.admit(781,{1},SamplerCfg{});assert(peer.status==SeqEngine::AdmitStatus::admitted);
+        auto peer=engine.slots_.admit(781,{1},SamplerCfg{});assert(peer.status==SeqEngine::AdmitResult::Status::admitted);
         engine.slots_.slot(peer.slot).phase=SeqSlotPhase::decode;
         engine.slots_.slot(peer.slot).cur_pos=20000;
         b.w_.admitted_history_ceiling=32768;b.w_.admitted_prefill_max_rows=4096;

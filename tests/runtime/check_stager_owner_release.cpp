@@ -11,6 +11,7 @@ struct PagedEngineFixtureAccess {
         using namespace luce::common;
         DeepSeek4BackendConfig cfg;cfg.max_ctx=32768;cfg.chunk=8192;
         DeepSeek4Backend backend(cfg);
+        backend.backend_=ggml_backend_cpu_init();assert(backend.backend_);
         PagedKvPool kv(512,4,128);
         backend.seq_engine_=std::make_unique<DeepSeek4SeqEngine>(backend,kv,32768,256);
         auto &engine=*backend.seq_engine_;engine.adaptive_paged_=true;
@@ -27,7 +28,7 @@ struct PagedEngineFixtureAccess {
         backend.operating_profiles_={proof(32768,4096,262144),proof(16384,8192,524288),proof(32768,8192,2u<<20)};
         assert(backend.cached_prefill_workspace_row_upgrade(16384,1u<<20));
         const auto peer=engine.slots_.admit(981,{1},SamplerCfg{});
-        assert(peer.status==SeqEngine::AdmitStatus::admitted);
+        assert(peer.status==SeqEngine::AdmitResult::Status::admitted);
         auto &slot=engine.slots_.slot(peer.slot);
         slot.phase=SeqSlotPhase::decode;slot.cur_pos=20000;
         assert(backend.workspace_transition_demand(16384,false).history==20016);
