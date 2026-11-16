@@ -25,6 +25,7 @@
 #include "adaptive_prefill_policy.h"
 #include "adaptive_paged_policy.h"
 #include "deepseek4_prefill_owners.h"
+#include "prefill_arena_guard.h"
 #include "adaptive_ffn_graph_bindings.h"
 #include "deepseek4_paged_prefix.h"
 #include "paged_gather_upload.h"
@@ -867,6 +868,16 @@ static bool ds4_define_prefill_ffn(DeepSeek4CachedDecodeFfnGraph &out,
     return true;
 }
 
+using Ds4PrefillAllocationCheck=std::function<bool(ggml_gallocr_t,ggml_cgraph*)>;
+static thread_local const Ds4PrefillAllocationCheck *ds4_interval_allocation_check=nullptr;
+static thread_local size_t ds4_interval_allocator_chunk=0;
+static bool ds4_prefill_alloc_graph(ggml_gallocr_t alloc,ggml_cgraph *graph){
+    return ds4_interval_allocation_check?(*ds4_interval_allocation_check)(alloc,graph):quality_alloc_graph(alloc,graph);
+}
+static ggml_gallocr_t ds4_prefill_new_allocator(ggml_backend_buffer_type_t buft){
+    return ds4_interval_allocator_chunk?ggml_gallocr_new_with_max_chunk_size(buft,ds4_interval_allocator_chunk):ggml_gallocr_new(buft);
+}
+
 static bool build_cached_decode_ffn_graph(
         DeepSeek4CachedDecodeFfnGraph & out,
         ggml_backend_t backend,
@@ -885,8 +896,8 @@ static bool build_cached_decode_ffn_graph(
     out.borrowed_alloc = borrowed_alloc;
     out.borrowed_epoch = borrowed_epoch;
     out.sg.alloc = borrowed_alloc ? borrowed_alloc
-        : ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+        : ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+    if (!ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -925,8 +936,8 @@ static bool build_cached_decode_output_graph(
     out.sg.gf = ggml_new_graph_custom(out.sg.ctx, 1024, false);
     ggml_build_forward_expand(out.sg.gf, out.sg.logits);
 
-    out.sg.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    out.sg.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+    if (!ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -4847,13 +4858,13 @@ static bool build_cached_decode_attn_graph(
     ggml_set_output(out.sg.hidden_states);
     ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
 
-    if (!out.sg.alloc) out.sg.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+    if (!out.sg.alloc) out.sg.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
     if (keep_alloc && !quality_reserve_graph_arena(out.sg.alloc,
             ggml_backend_get_default_buffer_type(backend), out.sg.gf, (size_t)16 << 20)) {
         out.free();
         return false;
     }
-    if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    if (!ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -5091,8 +5102,8 @@ static bool build_cached_decode_hc_pre_graph(
     ggml_build_forward_expand(out.sg.gf, out.post);
     ggml_build_forward_expand(out.sg.gf, out.comb);
 
-    out.sg.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    out.sg.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+    if (!ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -5148,8 +5159,8 @@ static bool build_cached_decode_hc_post_graph(
     ggml_set_output(out.sg.hidden_states);
     ggml_build_forward_expand(out.sg.gf, out.sg.hidden_states);
 
-    out.sg.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    if (!quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    out.sg.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+    if (!ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -6807,8 +6818,8 @@ static bool deepseek4_step_hybrid(
         ds4_publish_index_selection(ctx, gf, w, il, store_view, index_selection);
         // Output just attn_out (HC post handles the residual mixing)
         ggml_build_forward_expand(gf, attn_out);
-        ggml_gallocr_t attn_alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-        if (!quality_alloc_graph(attn_alloc, gf)) {
+        ggml_gallocr_t attn_alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+        if (!ds4_prefill_alloc_graph(attn_alloc, gf)) {
             quality_gallocr_free(attn_alloc);
             quality_ggml_free(ctx);
             if (hot_alloc) quality_gallocr_free(hot_alloc);
@@ -6908,8 +6919,8 @@ static bool deepseek4_step_hybrid(
             ggml_cgraph * ffn_gf = ggml_new_graph(ffn_ctx);
             ggml_build_forward_expand(ffn_gf, ffn_normed);
             ggml_build_forward_expand(ffn_gf, router_probs);
-            ggml_gallocr_t ffn_alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-            if (!quality_alloc_graph(ffn_alloc, ffn_gf)) {
+            ggml_gallocr_t ffn_alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+            if (!ds4_prefill_alloc_graph(ffn_alloc, ffn_gf)) {
                 quality_gallocr_free(ffn_alloc); quality_ggml_free(ffn_ctx);
                 if (hot_alloc) quality_gallocr_free(hot_alloc);
                 if (cold_alloc) quality_gallocr_free(cold_alloc);
@@ -7017,8 +7028,8 @@ static bool deepseek4_step_hybrid(
             ggml_build_forward_expand(ffn_gf, router_probs);
             ggml_tensor * probs_pair = build_ds4_next_layer_router(
                 ffn_ctx, ffn_gf, ffn_inp, router_probs, w, moe_hybrid, il);
-            ggml_gallocr_t ffn_alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-            if (!quality_alloc_graph(ffn_alloc, ffn_gf)) {
+            ggml_gallocr_t ffn_alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+            if (!ds4_prefill_alloc_graph(ffn_alloc, ffn_gf)) {
                 quality_gallocr_free(ffn_alloc); quality_ggml_free(ffn_ctx);
                 if (hot_alloc) quality_gallocr_free(hot_alloc);
                 if (cold_alloc) quality_gallocr_free(cold_alloc);
@@ -7173,8 +7184,8 @@ static bool deepseek4_step_hybrid(
     ggml_tensor * logits = ggml_mul_mat(ctx2, w.output, normed_out);
     ggml_cgraph * final_gf = ggml_new_graph(ctx2);
     ggml_build_forward_expand(final_gf, logits);
-    ggml_gallocr_t final_alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
-    if (!quality_alloc_graph(final_alloc, final_gf)) {
+    ggml_gallocr_t final_alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
+    if (!ds4_prefill_alloc_graph(final_alloc, final_gf)) {
         quality_gallocr_free(final_alloc);
         quality_ggml_free(ctx2);
         return false;
@@ -8457,10 +8468,10 @@ static bool build_prefill_hc_pre_graph(
 
     ds4_define_prefill_hc_pre(out, w, fn_weights, base, scale_data, n_tokens, staggered_pre);
     if (!out.sg.alloc) {
-        out.sg.alloc = ggml_gallocr_new(
+        out.sg.alloc = ds4_prefill_new_allocator(
             ggml_backend_get_default_buffer_type(backend));
     }
-    if (!out.sg.alloc || !quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    if (!out.sg.alloc || !ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -8621,9 +8632,9 @@ static bool build_prefill_hc_post_graph(
         }
     }
     ds4_define_prefill_hc_post_output(out, w, hc_block_out, inplace);
-    if (!out.sg.alloc) out.sg.alloc = ggml_gallocr_new(
+    if (!out.sg.alloc) out.sg.alloc = ds4_prefill_new_allocator(
         ggml_backend_get_default_buffer_type(backend));
-    if (!out.sg.alloc || !quality_alloc_graph(out.sg.alloc, out.sg.gf)) {
+    if (!out.sg.alloc || !ds4_prefill_alloc_graph(out.sg.alloc, out.sg.gf)) {
         out.free();
         return false;
     }
@@ -8839,9 +8850,9 @@ static bool ds4_build_fused_decode_graph(
     ggml_build_forward_expand(gf, fg.logits);
 
     if (!fg.sg.alloc) {
-        fg.sg.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        fg.sg.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
     }
-    if (!fg.sg.alloc || !quality_alloc_graph(fg.sg.alloc, fg.sg.gf)) {
+    if (!fg.sg.alloc || !ds4_prefill_alloc_graph(fg.sg.alloc, fg.sg.gf)) {
         std::fprintf(stderr, "[deepseek4] fused decode graph alloc failed\n");
         return false;
     }
@@ -9498,15 +9509,15 @@ static bool eval_ds4_layer_range_hybrid_ffn(
     ggml_gallocr_t alloc = nullptr;
     if (persistent_owner_alloc) {
         if (!hybrid.prefill_route_alloc) {
-            hybrid.prefill_route_alloc = ggml_gallocr_new(
+            hybrid.prefill_route_alloc = ds4_prefill_new_allocator(
                 ggml_backend_get_default_buffer_type(backend));
         }
         alloc = hybrid.prefill_route_alloc;
     } else {
-        alloc = ggml_gallocr_new(
+        alloc = ds4_prefill_new_allocator(
             ggml_backend_get_default_buffer_type(backend));
     }
-    if (!alloc || !quality_alloc_graph(alloc, gf)) {
+    if (!alloc || !ds4_prefill_alloc_graph(alloc, gf)) {
         if (persistent_owner_alloc) {
             if (hybrid.prefill_route_alloc) {
                 quality_gallocr_free(hybrid.prefill_route_alloc);
@@ -9890,12 +9901,12 @@ static bool ds4_run_exact_tokenwise_prefill_attention(
         if (!attn_alloc.valid() || attn_alloc.owner_ctx != w.ctx ||
             attn_alloc.backend != backend) {
             attn_alloc.free();
-            attn_alloc.alloc = ggml_gallocr_new(
+            attn_alloc.alloc = ds4_prefill_new_allocator(
                 ggml_backend_get_default_buffer_type(backend));
             attn_alloc.owner_ctx = w.ctx;
             attn_alloc.backend = backend;
         }
-        if (!attn_alloc.alloc || !quality_alloc_graph(attn_alloc.alloc, gf)) {
+        if (!attn_alloc.alloc || !ds4_prefill_alloc_graph(attn_alloc.alloc, gf)) {
             std::fprintf(stderr,
                          "[deepseek4] exact prefill attn alloc failed layer %d token %d\n",
                          il, ti);
@@ -10103,11 +10114,11 @@ static bool ds4_run_verify_attention(
 
     if (!attn_alloc.valid() || attn_alloc.owner_ctx != w.ctx || attn_alloc.backend != backend) {
         attn_alloc.free();
-        attn_alloc.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        attn_alloc.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
         attn_alloc.owner_ctx = w.ctx;
         attn_alloc.backend = backend;
     }
-    if (!attn_alloc.alloc || !quality_alloc_graph(attn_alloc.alloc, gf)) {
+    if (!attn_alloc.alloc || !ds4_prefill_alloc_graph(attn_alloc.alloc, gf)) {
         std::fprintf(stderr, "[deepseek4] verify attn graph alloc failed layer %d\n", il);
         quality_ggml_free(ctx);
         return false;
@@ -10346,7 +10357,7 @@ static ggml_gallocr_t ds4_layer_major_get_shared_alloc(
         ds4_layer_major_shared_alloc = nullptr;
     }
     if (!ds4_layer_major_shared_alloc) {
-        ds4_layer_major_shared_alloc = ggml_gallocr_new(
+        ds4_layer_major_shared_alloc = ds4_prefill_new_allocator(
             ggml_backend_get_default_buffer_type(backend));
         ds4_layer_major_shared_owner = w.ctx;
         ds4_layer_major_shared_backend = backend;
@@ -10672,7 +10683,7 @@ static int ds4_try_layer_major_prefill(
             }
             const auto alloc_t0 = Ds4TimingClock::now();
             if (!layer.ctx || !layer.gf ||
-                !quality_alloc_graph(alloc, layer.gf)) {
+                !ds4_prefill_alloc_graph(alloc, layer.gf)) {
                 return fail("cached scratch allocation failed", il);
             }
             if (telemetry) {
@@ -10906,7 +10917,7 @@ static int ds4_try_layer_major_prefill(
             tensors.erase(std::unique(tensors.begin(), tensors.end()),
                           tensors.end());
         }
-        if (!quality_alloc_graph(alloc, gf)) {
+        if (!ds4_prefill_alloc_graph(alloc, gf)) {
             if (!cached_layer) quality_ggml_free(ctx);
             return fail("scratch allocation failed", il);
         }
@@ -11231,7 +11242,7 @@ bool DeepSeek4PrefillPass::run_layers(int count, std::string & error) {
         ggml_set_output(state_copy);
         ggml_build_forward_expand(gf, state_copy);
 
-        if (!quality_alloc_graph(alloc, gf)) { quality_ggml_free(ctx); return fail("scratch allocation failed", il); }
+        if (!ds4_prefill_alloc_graph(alloc, gf)) { quality_ggml_free(ctx); return fail("scratch allocation failed", il); }
         for (const auto & b : i32_inputs) ggml_backend_tensor_set(b.tensor, &b.value, 0, sizeof(b.value));
         for (const auto & b : i32_array_inputs)
             ggml_backend_tensor_set(b.tensor, b.values.data(), 0, sizeof(int32_t) * b.values.size());
@@ -12716,10 +12727,19 @@ std::array<uint8_t,32> deepseek4_prefill_topology_identity(
         if(t->view_src && ids.emplace(t->view_src,ids.size()).second)tensors.push_back(t->view_src);
     }
     scalar(tensors.size());
-    for(auto*t:tensors){scalar(t->type);scalar(t->op);scalar(t->flags);
-        append(t->ne,sizeof(t->ne));append(t->nb,sizeof(t->nb));append(t->op_params,sizeof(t->op_params));
+    for(auto*t:tensors){
+        const bool admitted_external=std::find(external.begin(),external.end(),t)!=external.end();
+        scalar(t->type);scalar(t->op);scalar(admitted_external?int32_t(0):t->flags);
+        append(t->ne,sizeof(t->ne));append(t->nb,sizeof(t->nb));
+        auto params=std::array<int32_t,GGML_MAX_OP_PARAMS/sizeof(int32_t)>{};
+        std::memcpy(params.data(),t->op_params,sizeof(t->op_params));
+        // Uploaded HC coefficients change values, never allocation/dispatch.
+        // Metadata descriptors cannot read these payloads; preserve all shape
+        // and iteration fields while normalizing only the three math scalars.
+        if(t->op==GGML_OP_DS4_HC && params[0]==0)params[4]=params[5]=params[6]=0;
+        append(params.data(),sizeof(t->op_params));
         scalar(t->view_offs);scalar(t->view_src?ids.at(t->view_src):UINT64_MAX);
-        scalar(std::find(external.begin(),external.end(),t)!=external.end());
+        scalar(admitted_external);
         for(auto*src:t->src)scalar(src?ids.at(src):UINT64_MAX);
     }
     scalar(ggml_graph_n_nodes(graph));
@@ -12788,7 +12808,7 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         owners.insert(owners.end(), borrowed.begin(), borrowed.end());
         auto *alloc = inputs.allocator_max_chunk_bytes
             ? ggml_gallocr_new_with_max_chunk_size(buft,inputs.allocator_max_chunk_bytes)
-            : ggml_gallocr_new(buft);
+            : ds4_prefill_new_allocator(buft);
         if (!alloc) throw std::bad_alloc();
         DeepSeek4PrefillPhaseEstimate phase;
         ggml_gallocr_reserve_n_size_external(alloc, graph, nullptr, nullptr,
@@ -12916,17 +12936,31 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         const int chunk = deepseek4_engram_apply_chunk_tokens();
         if (!chunk) throw std::invalid_argument("invalid Engram chunk policy");
         const size_t bytes = deepseek4_engram_apply_metadata_bytes();
-        auto context = make_context(bytes);
-        // Production Engram borrows the independent residual transport owner,
-        // not an HC graph node (which would pull that phase into this graph).
+        // Production slices the residual into fixed chunks plus an exact tail.
+        // Enumerate those actual DAGs; one first=0 digest cannot authorize a
+        // later offset or shorter tail even when their arena cap is shared.
         auto *residual = ggml_new_tensor_2d(descriptors.get(), GGML_TYPE_F32,
             int64_t(w.n_embd) * w.n_hc, tokens);
-        auto definition = deepseek4_define_engram_apply_graph(context.get(), L,
-            w.n_embd, w.n_hc, w.rms_eps, residual, 0, std::min(tokens, chunk), inputs.images);
-        if (!definition.graph) throw std::runtime_error("Engram sizing definition failed");
-        result.engram = measure(context.get(), definition.graph, bytes, {residual});
-        result.engram.host_input_bytes = ggml_nbytes(definition.keys) +
-            (definition.text_mask ? ggml_nbytes(definition.text_mask) : 0);
+        const int measured_end=inputs.record_topology_identity?tokens:std::min(tokens,chunk);
+        for(int first=0;first<measured_end;first+=chunk){
+            auto context = make_context(bytes);
+            const int count=std::min(chunk,tokens-first);
+            auto definition=deepseek4_define_engram_apply_graph(context.get(),L,
+                w.n_embd,w.n_hc,w.rms_eps,residual,first,count,inputs.images);
+            if(!definition.graph)throw std::runtime_error("Engram sizing definition failed");
+            auto estimate=measure(context.get(),definition.graph,bytes,{residual});
+            estimate.host_input_bytes=ggml_nbytes(definition.keys)+
+                (definition.text_mask?ggml_nbytes(definition.text_mask):0);
+            if(!first)result.engram=estimate;
+            else {
+                merge_mtp_evaluation_scratch(result.engram.kernel_scratch,estimate.kernel_scratch,"Engram chunk");
+                result.engram.arena_bytes=std::max(result.engram.arena_bytes,estimate.arena_bytes);
+                result.engram.all_temporaries_bytes=std::max(result.engram.all_temporaries_bytes,estimate.all_temporaries_bytes);
+                result.engram.host_input_bytes=std::max(result.engram.host_input_bytes,estimate.host_input_bytes);
+            }
+            if(inputs.record_topology_identity)
+                result.engram.topology_variants.push_back({first,count,estimate.topology_identity});
+        }
     }
     result.reusable_attention_ffn_bytes = result.attention_ffn_share_arena
         ? std::max(result.attention.arena_bytes, result.ffn.arena_bytes) : 0;
@@ -13471,7 +13505,7 @@ DeepSeek4PackedPrefillPhaseEstimate deepseek4_size_packed_prefill_ffn(
         for(const auto &L:w.layers)for(auto*t:{L.adaptive_expert_pointers,L.adaptive_expert_formats,L.adaptive_expert_usage,
                 L.adaptive_profile_pointers,L.adaptive_profile_formats})
             if(t)external.push_back(t);
-        size_t arena=0;auto *alloc=ggml_gallocr_new(buft);if(!alloc)throw std::bad_alloc();
+        size_t arena=0;auto *alloc=ds4_prefill_new_allocator(buft);if(!alloc)throw std::bad_alloc();
         ggml_gallocr_reserve_n_size_external(alloc,graph,nullptr,nullptr,external.data(),external.size(),&arena);
         ggml_gallocr_free(alloc);
         size_t temporaries=0;
@@ -13647,6 +13681,99 @@ DeepSeek4PrefillCohortOwnerEnvelope deepseek4_size_prefill_cohort_owners(
     }
     return out;
 }
+
+class Ds4PrefillIntervalGuard {
+    const Ds4PrefillAllocationCheck *previous=nullptr;
+    size_t previous_chunk=0;
+    Ds4PrefillAllocationCheck check;
+    const DeepSeek4PrefillOwnerInterval *interval=nullptr;
+    const DeepSeek4PrefillOwnerPlan *plan=nullptr;
+    ggml_backend_buffer_type_t buft=nullptr;
+    ggml_backend_t backend=nullptr;
+    const DeepSeek4Weights *weights=nullptr;
+    std::vector<ggml_tensor*> owners;
+    int hc_dim=0;
+    size_t main_cap=0,pre_cap=0,post_cap=0,engram_cap=0;
+    std::vector<ggml_tensor*> bindings(ggml_cgraph *graph,bool borrow)const{
+        auto result=owners;
+        // Mirrors can be lazily published after this layer scope begins.
+        if(auto shared=std::atomic_load(&weights->shared_hc_mirrors)){
+            std::lock_guard<std::mutex> lock(shared->mutex);
+            if(auto i=shared->device.find(backend);i!=shared->device.end())
+                for(auto*t=ggml_get_first_tensor(i->second->ctx);t;t=ggml_get_next_tensor(i->second->ctx,t))result.push_back(t);
+        }
+        if(borrow){
+            std::vector<ggml_tensor*> pending;
+            for(int i=0;i<ggml_graph_n_nodes(graph);++i)pending.push_back(ggml_graph_node(graph,i));
+            std::unordered_map<ggml_tensor*,bool> seen;
+            for(size_t i=0;i<pending.size();++i){auto*t=pending[i];if(!seen.emplace(t,true).second)continue;
+                if(t->op==GGML_OP_NONE && t->ne[0]==hc_dim && t->ne[1]==interval->rows)result.push_back(t);
+                for(auto*src:t->src)if(src)pending.push_back(src);
+            }
+        }
+        return result;
+    }
+    bool matches(ggml_cgraph *graph,const DeepSeek4PrefillPhaseEstimate &phase,bool borrow)const{
+        return phase.topology_identity_complete && deepseek4_prefill_topology_identity(graph,buft,
+            plan->interval_identity.allocator_max_chunk_bytes,bindings(graph,borrow))==phase.topology_identity;
+    }
+public:
+    Ds4PrefillIntervalGuard(ggml_backend_t backend,const DeepSeek4Weights&w,
+            DeepSeek4Cache&cache,int layer,int position,int rows){
+        const auto*band=cache.layer_major_band;
+        if(!band || !band->interval_receipt)return;
+        plan=band->interval_receipt.get();this->backend=backend;weights=&w;buft=ggml_backend_get_default_buffer_type(backend);hc_dim=w.n_embd*w.n_hc;
+        if(!plan->concrete_interval || sequence_quality_allocation ||
+           plan->allocator_alignment!=ggml_backend_buft_get_alignment(buft) ||
+           plan->interval_identity.allocator_max_chunk_bytes!=deepseek4_serial_prefill_arena_chunk_bytes())
+            throw std::logic_error("concrete prefill allocator receipt changed");
+        for(const auto &candidate:plan->intervals)
+            if(candidate.layer==layer && candidate.first==position && candidate.rows==rows &&
+               candidate.chunk_first==position-band->selection_first){interval=&candidate;break;}
+        if(!interval)throw std::logic_error("concrete prefill interval changed");
+        const auto add_context=[&](ggml_context*ctx){if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t))owners.push_back(t);};
+        for(auto*ctx:{w.ctx,w.routing_ctx,w.adaptive_ctx,cache.ctx})add_context(ctx);
+        if(band->tentative_layer_journal)owners.push_back(band->tentative_layer_journal);
+        if(cache.layer_range_cache && cache.layer_range_cache->index_selection.rows)
+            owners.push_back(cache.layer_range_cache->index_selection.rows);
+        for(const auto&l:w.layers)for(auto*t:{l.adaptive_expert_pointers,l.adaptive_expert_formats,l.adaptive_expert_usage})if(t)owners.push_back(t);
+        if(auto shared=std::atomic_load(&w.shared_hc_mirrors)){
+            std::lock_guard<std::mutex> lock(shared->mutex);
+            if(auto i=shared->device.find(backend);i!=shared->device.end())add_context(i->second->ctx);
+        }
+        for(const auto&chunk:plan->chunks){main_cap=std::max(main_cap,chunk.shared_attention_ffn_bytes);
+            pre_cap=std::max(pre_cap,chunk.hc_pre_bytes);post_cap=std::max(post_cap,chunk.hc_post_bytes);
+            engram_cap=std::max(engram_cap,chunk.engram_apply_bytes);}
+        check=[this](ggml_gallocr_t arena,ggml_cgraph*graph){return allocate(arena,graph);};
+        previous=ds4_interval_allocation_check;previous_chunk=ds4_interval_allocator_chunk;
+        ds4_interval_allocation_check=&check;ds4_interval_allocator_chunk=plan->interval_identity.allocator_max_chunk_bytes;
+    }
+    ~Ds4PrefillIntervalGuard(){if(plan){ds4_interval_allocation_check=previous;ds4_interval_allocator_chunk=previous_chunk;}}
+    bool allocate(ggml_gallocr_t arena,ggml_cgraph*graph)const{
+        if(!plan)return quality_alloc_graph(arena,graph);
+        const auto&p=interval->phases;size_t cap=0;
+        if(matches(graph,p.attention,false)||matches(graph,p.ffn,false))cap=main_cap;
+        else if(matches(graph,p.hc_pre,p.hc_pre_borrowed))cap=pre_cap;
+        else if(matches(graph,p.hc_post,p.hc_post_borrowed))cap=post_cap;
+        else throw std::logic_error("concrete prefill graph topology changed before allocation");
+        return allocate_prefill_arena_checked(arena,buft,graph,plan->interval_identity.allocator_max_chunk_bytes,cap);
+    }
+    DeepSeek4EngramAllocationGuard engram()const{
+        DeepSeek4EngramAllocationGuard guard;
+        if(!plan)return guard;
+        guard.cap=interval->phases.engram_share_arena?main_cap:engram_cap;
+        guard.max_chunk_bytes=plan->interval_identity.allocator_max_chunk_bytes;
+        guard.validate=[this](ggml_cgraph*graph,int first,int count){
+            const auto actual=deepseek4_prefill_topology_identity(graph,buft,
+                plan->interval_identity.allocator_max_chunk_bytes,bindings(graph,true));
+            for(const auto&v:interval->phases.engram.topology_variants)
+                if(v.first==first && v.count==count && v.identity==actual)return true;
+            return false;
+        };
+        return guard;
+    }
+    bool active()const{return plan!=nullptr;}
+};
 
 static bool ds4_step_layer_range_impl(
         ggml_backend_t backend,
@@ -14117,14 +14244,16 @@ static bool ds4_step_layer_range_impl(
                      "[deepseek4] released prior decode/tail arenas before "
                      "new layer-major prefill\n");
     }
+    Ds4PrefillIntervalGuard interval_guard(backend,w,cache,layer_begin,kv_start,n_tokens);
     Ds4PrefillPhaseBorrow phase_borrow(layer_major_band?layer_major_band->phase_workspace:nullptr,
         backend,w,cache,true);
     // Small (6..8-row) and other legacy paths allocate their own contexts.
     // Their metadata envelope is a maximum, not additive with a retained large
     // mapping. Retire the idle generation mapping before entering that path.
-    if(layer_major_band && layer_major_band->phase_workspace && !serial_metadata_reuse){
+    if(layer_major_band && (layer_major_band->phase_workspace || layer_major_band->interval_receipt) && !serial_metadata_reuse){
         ds4_prefill_metadata_owner(cache).reset();
-        if(layer_major_band && layer_major_band->phase_workspace && w.admitted_prefill_cohort_phase_arena_bytes){
+        if(layer_major_band && (layer_major_band->interval_receipt ||
+                (layer_major_band->phase_workspace && w.admitted_prefill_cohort_phase_arena_bytes))){
             // Legacy small attention does not borrow main. Retire its old
             // physical backing before the independent small graph exists.
             ggml_backend_synchronize(backend);
@@ -14666,9 +14795,11 @@ static bool ds4_step_layer_range_impl(
                 if (!shared_prefill_attn_alloc.alloc) return false;
                 engram_arena = shared_prefill_attn_alloc.alloc;
             }
+            auto interval_engram_guard=interval_guard.engram();
             if (!ds4_engram_apply_device(backend, w, il,
                                          engram_key_view, prefill_hc_post_graph.residual_hc,
-                                         n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena, image_spans, kv_start)) {
+                                         n_tokens, layer_range_cache.engram_apply, telemetry, engram_arena, image_spans, kv_start,
+                                         interval_guard.active()?&interval_engram_guard:nullptr)) {
                 return false;
             }
             if(engram_arena && layer_major_band && layer_major_band->phase_workspace)
@@ -15098,7 +15229,7 @@ static bool ds4_step_layer_range_impl(
                         ? ggml_gallocr_new_with_max_chunk_size(
                               ggml_backend_get_default_buffer_type(backend),
                               shared_prefill_max_chunk)
-                        : ggml_gallocr_new(
+                        : ds4_prefill_new_allocator(
                               ggml_backend_get_default_buffer_type(backend));
                     attn_alloc.owner_ctx = w.ctx;
                     attn_alloc.backend = backend;
@@ -15214,7 +15345,7 @@ static bool ds4_step_layer_range_impl(
                     }
                 }
                 bool attn_allocated = attn_alloc.alloc &&
-                    quality_alloc_graph(attn_alloc.alloc, gf);
+                    ds4_prefill_alloc_graph(attn_alloc.alloc, gf);
                 if (!attn_allocated && shared_layer_major_prefill && single_chunk_arena) {
                     ggml_backend_synchronize(backend);
                     if (moe_hybrid && moe_hybrid->cold_backend &&
@@ -15254,7 +15385,7 @@ static bool ds4_step_layer_range_impl(
                     attn_alloc.owner_ctx = w.ctx;
                     attn_alloc.backend = backend;
                     attn_allocated = attn_alloc.alloc &&
-                        quality_alloc_graph(attn_alloc.alloc, gf);
+                        ds4_prefill_alloc_graph(attn_alloc.alloc, gf);
                     std::fprintf(stderr, "[deepseek4] single-chunk prefill arena could not grow at layer %d; "
                                  "retried with %zu MiB chunks: %s\n", il, kDs4PrefillArenaChunk >> 20,
                                  attn_allocated ? "ok" : "failed");
@@ -15781,6 +15912,7 @@ static bool ds4_step_layer_range_impl(
                     if (telemetry) telemetry->ffn_build_us += ds4_elapsed_us(ffn_build_t0, Ds4TimingClock::now());
                 }
 
+                if(interval_guard.active() && !interval_guard.allocate(cached.sg.alloc,cached.sg.gf))return false;
                 ffn_out = cached.sg.hidden_states;
                 if (ffn_in_backend) {
                     ggml_backend_tensor_copy(ffn_in_backend, cached.sg.inp_embed);
@@ -16071,12 +16203,12 @@ static bool ds4_step_layer_range_impl(
                 cached_dynamic_output_alloc.owner_ctx != w.ctx ||
                 cached_dynamic_output_alloc.backend != backend) {
                 cached_dynamic_output_alloc.free();
-                cached_dynamic_output_alloc.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+                cached_dynamic_output_alloc.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
                 cached_dynamic_output_alloc.owner_ctx = w.ctx;
                 cached_dynamic_output_alloc.backend = backend;
             }
             if (!cached_dynamic_output_alloc.alloc ||
-                !quality_alloc_graph(cached_dynamic_output_alloc.alloc, gf)) {
+                !ds4_prefill_alloc_graph(cached_dynamic_output_alloc.alloc, gf)) {
                 quality_ggml_free(ctx);
                 return false;
             }
@@ -17461,7 +17593,7 @@ static bool dspark_project_context_columns(
     if (!G.ctx || G.n_cols != n_cols) {
         G.release();
         if (!dspark_build_context_projection_graph(G, d, n_cols)) return false;
-        G.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        G.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
         if (!G.alloc || !ggml_gallocr_alloc_graph(G.alloc, G.gf)) {
             G.release();
             return false;
@@ -17921,7 +18053,7 @@ DSparkContextProjectionArenaEstimate deepseek4_size_dspark_context_projection(
     std::vector<ggml_tensor *> external;
     for (auto *tensor = ggml_get_first_tensor(w.ctx); tensor;
          tensor = ggml_get_next_tensor(w.ctx, tensor)) external.push_back(tensor);
-    auto *allocator = ggml_gallocr_new(buffer_type);
+    auto *allocator = ds4_prefill_new_allocator(buffer_type);
     if (!allocator) throw std::runtime_error("cannot create context projection allocator");
     DSparkContextProjectionArenaEstimate result;
     ggml_gallocr_reserve_n_size_external(allocator, G.gf, nullptr, nullptr,
@@ -17961,7 +18093,7 @@ DSparkGraphArenaEstimate deepseek4_size_dspark_draft_graph(
     std::vector<ggml_tensor *> external;
     for (auto *tensor = ggml_get_first_tensor(w.ctx); tensor;
          tensor = ggml_get_next_tensor(w.ctx, tensor)) external.push_back(tensor);
-    auto *allocator = ggml_gallocr_new(buffer_type);
+    auto *allocator = ds4_prefill_new_allocator(buffer_type);
     if (!allocator) throw std::runtime_error("cannot create draft sizing allocator");
     DSparkGraphArenaEstimate result;
     ggml_gallocr_reserve_n_size_external(allocator, C.gf, nullptr, nullptr,
@@ -18087,7 +18219,7 @@ static bool deepseek4_dspark_draft_forward_impl(
         if (C.ctx) { ggml_free(C.ctx); C.ctx = nullptr; }
         if (!dspark_build_draft_graph(C, d, graph_ctx_len, context_kv_cache,
                                       split_rt, dspark_split, DS4_DBG, block)) return false;
-        if (!C.alloc) C.alloc = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        if (!C.alloc) C.alloc = ds4_prefill_new_allocator(ggml_backend_get_default_buffer_type(backend));
         if (!C.alloc || !ggml_gallocr_alloc_graph(C.alloc, C.gf)) {
             ggml_free(C.ctx); C.ctx = nullptr; C.gf = nullptr;
             return false;

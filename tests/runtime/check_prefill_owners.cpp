@@ -186,6 +186,30 @@ static void check_concrete_interval() {
         const auto &a=interval.intervals[i].phases.attention,&b=repeat.intervals[i].phases.attention;
         assert(a.topology_identity_complete && a.topology_identity==b.topology_identity);
     }
+    // Real CPU allocator / real defined HC graph: external weight payloads
+    // are symbolic (never read or executed). Uploaded coefficient values are
+    // math-only; topology identity must match the metadata proof nonetheless.
+    std::vector<ggml_tensor*> external;
+    alignas(64) unsigned char symbolic[64]{};
+    for(auto*t=ggml_get_first_tensor(w.ctx);t;t=ggml_get_next_tensor(w.ctx,t)){
+        external.push_back(t);t->data=symbolic;
+    }
+    DeepSeek4PrefillHcPreGraph actual;
+    actual.sg.ctx=quality_ggml_init({ds4_prefill_hc_pre_metadata,nullptr,true});assert(actual.sg.ctx);
+    ds4_define_prefill_hc_pre_input(actual,w,64);
+    const float coefficients[3]={.2f,.7f,1.3f};
+    ds4_define_prefill_hc_pre(actual,w,w.layers[0].hc_attn_fn,w.layers[0].hc_attn_base,coefficients,64,true);
+    const auto actual_id=deepseek4_prefill_topology_identity(actual.sg.gf,ggml_backend_cpu_buffer_type(),request.allocator_max_chunk_bytes,external);
+    assert(actual_id==interval.intervals[0].phases.hc_pre.topology_identity);
+    actual.sg.alloc=ggml_gallocr_new_with_max_chunk_size(ggml_backend_cpu_buffer_type(),request.allocator_max_chunk_bytes);
+    const size_t cap=interval.chunks[0].hc_pre_bytes;
+    assert(allocate_prefill_arena_checked(actual.sg.alloc,ggml_backend_cpu_buffer_type(),actual.sg.gf,request.allocator_max_chunk_bytes,cap));
+    assert(ggml_gallocr_get_buffer_size(actual.sg.alloc,0)<=cap);
+    for(int i=0;i<ggml_graph_n_nodes(actual.sg.gf);++i){auto*t=ggml_graph_node(actual.sg.gf,i);
+        if(t->op==GGML_OP_DS4_HC){reinterpret_cast<int32_t*>(t->op_params)[3]+=1;break;}}
+    assert(deepseek4_prefill_topology_identity(actual.sg.gf,ggml_backend_cpu_buffer_type(),request.allocator_max_chunk_bytes,external)!=actual_id);
+    actual.free();
+    for(auto*t:external)t->data=nullptr;
     request.end_token=127;bool rejected=false;
     try{(void)deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);}
     catch(const std::invalid_argument&){rejected=true;}assert(rejected);

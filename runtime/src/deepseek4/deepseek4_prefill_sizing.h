@@ -23,11 +23,16 @@ struct DeepSeek4PrefillSizingInputs {
     size_t allocator_max_chunk_bytes = 0; // Zero preserves legacy metadata policy.
     bool record_topology_identity = false;
 };
+struct DeepSeek4PrefillTopologyVariant {
+    int first = 0, count = 0;
+    std::array<uint8_t,32> identity{};
+};
 struct DeepSeek4PrefillPhaseEstimate {
     GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
     size_t arena_bytes = 0;
     std::array<uint8_t,32> topology_identity{};
     bool topology_identity_complete = false;
+    std::vector<DeepSeek4PrefillTopologyVariant> topology_variants;
     size_t metadata_bytes = 0;
     size_t metadata_used_bytes = 0;
     size_t graph_nodes = 0;
