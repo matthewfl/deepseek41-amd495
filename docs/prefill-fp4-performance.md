@@ -8,6 +8,30 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
+The demand-funded paged-KV change and intermediate batch ladder are deployed as
+commit`48799d19`; server PID1783352 is initializing. A single fresh16K seed is
+queued after readiness to inspect actual batch geometry and paired precision.
+There is no new throughput result yet. The old process was stopped only after
+the canonical build passed; restarting loses its prepared in-memory tiers.
+
+The GDB GPU lifecycle fixture passed(exit0), covering funded growth/shrink,
+retained prefixes, four-slot geometry, pre-admission and central control retries,
+and cancelled unfunded admission preserving the previous owners. CPU geometry/
+migration checks pass normally and withASAN/UBSAN. The first GPU attempts had an
+incomplete fixture activity handle; that initialization was fixed, and the
+speculative production reorder was reverted before the passing run. Those
+attempts are not evidence of a production admission defect. Artifacts:
+`demand-paged-gpu-{gdb.log,receipt.json}`, `demand-paged-cpu-evidence/`,
+`demand-paged-deployment.json` and `demand-paged-build.log`.
+
+The implementation funds full old-plus-new KV migration before allocation,
+retains the owner freeze through copying/fencing, then updates the steady KV
+allowance after old storage retires. Cancellation, bounded unfunded retries,
+regular idle shrinking and cached/asynchronous proof rebasing are included.
+Physical context/concurrency limits and activation precision are unchanged.
+
+### Pre-deployment diagnosis
+
 The corrected server is live as PID1777387 with scheduler forecast,
 text/image phase separation and deferred dormant-encoder accounting. Startup
 successfully admitted4096 rows, but the fresh16K request fell back to512 rows
@@ -38,7 +62,7 @@ physical adaptive KV already starts smaller and grows. Demand-driven funding of
 that allowance is therefore a material architecture direction. It must fund the
 old-plus-new migration peak, preserve prefix/page ownership, and rebase cached
 proofs; dropping the bound without these changes would be incorrect. This change
-is being developed separately and is not deployed or counted as a speedup.
+is now deployed as described above; no serving speedup is established yet.
 
 Current cumulative route observations need the840 most-used experts to cover
 more than50% of selections (1043 for55%). This ideal placement estimate includes
@@ -49,8 +73,8 @@ An additional policy regression reproduces a separate throughput trap: funding
 retry used to jump8192→512, and proof discovery omitted intermediate classes.
 Commit`a5e06a9c` adds the shared8192→4096→3072→2048→512→256→128 ladder (the
 previous<=2048 behavior remains). The old policy fails the4096 fallback assertion;
-the corrected CPU fixture passes. Backend proof-discovery integration is being
-combined with the demand-funded KV change before deployment. This is a sizing
+the corrected CPU fixture passes. Backend proof-discovery integration was
+combined with the demand-funded KV change for this deployment. This is a sizing
 preference only: each candidate still needs a complete proof and real funding.
 Artifacts:`row-ladder-{red,green}*`. No live speedup is claimed from this test.
 
