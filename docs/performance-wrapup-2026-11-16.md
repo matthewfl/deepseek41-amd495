@@ -78,6 +78,8 @@ Explicit fast-profile aliases also lack the full profile's exact 8K admission re
 
 ## Validation and corrected results
 
+Raw qualification artifacts retain the earlier `>500 TPS` and `>50% native` gates; their `passed: false` does not mean the HTTP request or correctness checks failed. The current goal is this comparison and wrap-up.
+
 The production build and four focused CPU tests passed, including the checkpoint-position sweep. A fresh 16K HTTP request completed at 378.70 TPS. Its follow-up reused 16,385 cached tokens and processed nine new tokens; a repeat reused 16,393 and processed one. The first continuation harness invocation incorrectly retained its default 64K size target; the stream itself succeeded, and rerunning with the correct 16K target passed.
 
 | Corrected scheduler scenario | Context | Prefill seconds | TPS | Native FP4 selections | Logical routed FFN TFLOP/s |
