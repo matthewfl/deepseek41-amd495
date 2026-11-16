@@ -1075,3 +1075,35 @@ Do not compare every layer against prompt_tokens×six routes or charge all40
 layers full-prefix work. Per-layer capture tokens must be used for roofline
 and padding calculations. Zero-weight routes are also excluded from the
 committed precision journal.
+
+
+### Concrete interval admission: metadata and executor validation
+
+The first clean 128K run remains **307.9207 TPS** with a conservative
+**50.8273% native FP4 routed share**. It passes precision and fails throughput;
+no faster real-model result is established by the following tests.
+
+Six real-model metadata probes covered early, middle and late 8192-row
+intervals, with verifier history ceilings of 131072 and 262144. Complete
+execution floors were respectively 7,782,928,384, 8,231,010,304 and
+11,124,248,576 bytes, unchanged by those verifier ceilings because fenced
+phases reuse storage. Including the 556,638,208-byte fixed owner component,
+they fit the existing 14,458,359,808-byte bank. These are allocation proofs,
+not physical bandwidth or throughput measurements. Evidence:
+`exact-interval-metadata-six-cases{,-receipt}.json` and matching log under
+`state/qualification/prefill-fp4-20261115/`.
+
+The small GPU executor regression initially exposed a genuine descriptor
+mismatch: the sizing graph created a standalone expert journal while the
+producer uses a per-layer view into a shared transport root. Commit e00293f2
+uses the producer's layout helper, preserving root geometry and layer offsets;
+it does not relax topology matching. The corrected regression passes under
+GDB in 2.49 seconds, including rejection of malformed endpoints and corrupted
+proofs, scoped 64-row execution above a 32-row global ceiling, and exact
+KV/compressor checkpoint and continuation comparisons. The three focused
+CPU tests and concrete owner-sizing fixture also pass. Evidence:
+`exact-interval-journal-view-fix{,-receipt}` and `journal-view-owner-cpu.log`.
+
+The candidate has been selected for a real-model deployment with a preserved
+previous binary. Startup, fresh-prefill throughput and routed precision still
+need verification. No completion claim follows from synthetic tests.
