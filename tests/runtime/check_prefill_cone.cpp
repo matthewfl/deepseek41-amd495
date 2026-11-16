@@ -21,6 +21,16 @@ int main() {
    assert(work(8192)==work(prompt));
    assert(work(8192)==uint64_t(prompt==65535?(rows==4096?1341528:1345624):(rows==4096?2652248:2656344)));
  }
+ // A promised8200 checkpoint straddles the8192 scheduler boundary: the
+ // preceding owner captures8072..8192, then the next adds its final8 rows.
+ assert(ds4_prefill_next_required_endpoint(8192,65535,8200,0).tokens==8200);
+ assert(ds4_prefill_next_required_endpoint(16384,65535,8200,8192).tokens==65535);
+ assert(ds4_prefill_dependency_endpoint(16384,65535,8200,8192)==8200);
+ assert(ds4_prefill_next_required_endpoint(16384,65535,8200,8200).tokens==65535);
+ assert(ds4_prefill_next_required_endpoint(8192,65535,8192,0).tokens==8192);
+ assert(ds4_prefill_next_required_endpoint(8192,65535,4096,0).tokens==65535);
+ assert(ds4_prefill_next_required_endpoint(8192,65535,16384,0).tokens==16384);
+ assert(ds4_prefill_next_required_endpoint(8192,65535,65536,0).tokens==65535);
  assert(ds4_prefill_dependency_endpoint(8192,65535,4096,0)==4096);
  assert(ds4_prefill_dependency_endpoint(8192,65535,4096,4096)==65535);
  assert(ds4_prefill_completion_scope(8192,65535)==AdaptivePrefillCompletionScope::InternalContinuation);

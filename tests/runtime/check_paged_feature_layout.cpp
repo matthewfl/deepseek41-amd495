@@ -117,6 +117,13 @@ int main() {
     for(int row=64;row<128;++row){resumed[row*2]=float(8128+row);resumed[row*2+1]=-resumed[row*2];}
     assert(ds4_prefill_continuation_feature_rows({128,128},128)==128);
     for(int row=0;row<128;++row)assert(resumed[row*2]==float(8128+row));
+    // Explicit checkpoint8200: window8072..8200 crosses an owner yield8192.
+    assert(ds4_prefill_continuation_feature_rows({120,120},128)==120);
+    std::vector<float> checkpoint_window(128);
+    for(int row=0;row<120;++row)checkpoint_window[row]=float(8072+row);
+    assert(retain_paged_feature_overlap(checkpoint_window.data(),1,8072,120,8072)==120);
+    for(int row=120;row<128;++row)checkpoint_window[row]=float(8072+row);
+    for(int row=0;row<128;++row)assert(checkpoint_window[row]==float(8072+row));
     // Cancellation/slot reuse discards internal evidence; mismatched partial
     // capture must never become a public complete window.
     partial.clear();counts.clear();assert(ds4_prefill_continuation_feature_rows(counts,128)==0);

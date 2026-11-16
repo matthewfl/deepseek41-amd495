@@ -10,6 +10,17 @@ namespace luce::common {
 // the full request cone and may carry an incomplete final feature window.
 struct AdaptivePrefillRequestEndpoint { int tokens = 0; };
 enum class AdaptivePrefillCompletionScope { ReusablePrefix, InternalContinuation };
+// The next promised public checkpoint can lie beyond this scheduling stop.
+// Preserve its feature-window prefix now, before yielding, so a later short
+// segment can complete it without recomputing historical late-layer state.
+inline AdaptivePrefillRequestEndpoint ds4_prefill_next_required_endpoint(
+        int interval_end,int request_end,int checkpoint,int restored_tokens) {
+    if(interval_end<=restored_tokens || request_end<interval_end)
+        throw std::invalid_argument("invalid prefill scheduling interval");
+    if(checkpoint>restored_tokens && checkpoint>=interval_end && checkpoint<=request_end)
+        return {checkpoint};
+    return {request_end};
+}
 inline int ds4_prefill_dependency_endpoint(int interval_end, int request_end,
                                          int checkpoint, int position) {
     if (interval_end <= 0 || request_end < interval_end)

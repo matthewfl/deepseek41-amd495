@@ -1258,8 +1258,9 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             requested_checkpoint.checkpoint.tokens<=endpoint-6 ? requested_checkpoint.checkpoint.tokens : 0;
         // Ordinary fairness yields do not promise a reusable model state.
         // Preserve explicit endpoint checkpoint requests and final completion.
-        const int dependency_end=requested_checkpoint.valid() &&
-            requested_checkpoint.checkpoint.tokens==endpoint ? endpoint : pending->staged.prefix;
+        const auto required_endpoint=ds4_prefill_next_required_endpoint(endpoint,pending->staged.prefix,
+            requested_checkpoint.valid()?requested_checkpoint.checkpoint.tokens:0,pending->resume_tokens);
+        const int dependency_end=required_endpoint.tokens;
         std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt;
         if(!pending->staged.images && !decoding &&
                 slots_.slot(pending->slot).serving_profile==ServingProfile::full &&
@@ -1300,7 +1301,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
                 {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
                  host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
                  pending->resume_features},slots_.slot(pending->slot).serving_profile,std::move(interval_receipt),
-                AdaptivePrefillRequestEndpoint{dependency_end})) {
+                required_endpoint)) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d quantum_end=%d prompt_prefix=%d slot=%d\n",
