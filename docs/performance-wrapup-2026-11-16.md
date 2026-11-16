@@ -23,7 +23,7 @@ All fresh measurements use an uncached prompt and two output tokens without spec
 | Current compact-dominant | 128K | 325.05 | ≥11.49% | 3.349 |
 | Earlier native-enriched request | 128K | 307.92 | ≥50.83% | 3.111 |
 
-The TFLOP/s column counts only useful routed expert matrix operations: each nonzero expert selection contributes `2 × 3 × 5120 × 2304 = 70,778,880` FLOPs. Up to 480 selections belong to the two output tokens; that contributes less than 0.0002 TFLOP/s uncertainty here. These are not whole-device utilization numbers: attention, dense/shared projections, routing, padding and format conversion are excluded. They must not be compared directly with advertised INT8 TOPS.
+The TFLOP/s column counts only useful routed expert matrix operations: the journal explicitly excludes zero routing weights (`ds41-prefill-journal.cuh`), and each nonzero expert selection contributes `2 × 3 × 5120 × 2304 = 70,778,880` FLOPs. Up to 480 selections belong to the two output tokens; that contributes less than 0.0002 TFLOP/s uncertainty here. These are not whole-device utilization numbers: attention, dense/shared projections, routing, padding and format conversion are excluded. They must not be compared directly with advertised INT8 TOPS.
 
 The historical suite used different prompts, actual 4K internal bands, two slots and a smaller context ceiling. Current runs allow four slots and a 450K ceiling. Resident-version counts do not recover the historical routed precision distribution. The 64K and 128K new runs are useful observations, but adaptive residency changed between them, so their difference does not isolate context cost.
 
@@ -64,7 +64,7 @@ These counters describe GL2C/EA requests, not validated physical DDR bandwidth. 
 
 ## Remaining limitations and deferred work
 
-A diagnostic late-context trace spent about 46% of GPU kernel time in FFN, 23% in other matrix operations, 18% in attention, 4% in indexer work and 9% elsewhere. It is a short diagnostic window, not an end-to-end attribution of the tables above. Instruction traces found substantial inactive matrix waves in the compact SMALL kernel and load/LDS dependencies. A four-wave prototype remains unqualified and is not included in the deployed results.
+A diagnostic late-context trace attributed kernel time to GGML dispatch operations: 45.72% to `DS41_BULK_FFN` (including its helper kernels), 22.52% to `MUL_MAT`, 17.96% to `FLASH_ATTN_EXT`, 4.42% to `DS4_INDEXER_SCORE` and 9.38% elsewhere. Name-based projection-only classification gives a different FFN fraction, 43.60%, because it excludes helpers. It is a short diagnostic window, not an end-to-end attribution of the tables above. Instruction traces found substantial inactive matrix waves in the compact SMALL kernel and load/LDS dependencies. A four-wave prototype remains unqualified and is not included in the deployed results.
 
 The expert dispatch audit found no duplicated projection math: kernels reject descriptors for other representations before computing. Some conversion scans and inactive dispatches remain when a format is absent. Safely skipping them requires a device-resident census updated on every replay; a host readback would introduce synchronization, and a capture-time assumption would be invalid after residency changes. This is deferred rather than replaced with an unsafe shortcut.
 
