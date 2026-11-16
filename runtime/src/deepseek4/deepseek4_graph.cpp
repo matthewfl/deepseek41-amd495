@@ -12746,6 +12746,27 @@ std::array<uint8_t,32> deepseek4_prefill_topology_identity(
     for(int i=0;i<ggml_graph_n_nodes(graph);++i)scalar(ids.at(ggml_graph_node(graph,i)));
     std::array<uint8_t,32> result{};unsigned n=0;
     if(EVP_DigestFinal_ex(digest.get(),result.data(),&n)!=1 || n!=result.size())throw std::runtime_error("prefill topology digest failed");
+    if(const char *directory=std::getenv("DS41_PREFILL_TOPOLOGY_DUMP")) {
+        static const char hex[]="0123456789abcdef";
+        std::string key;for(auto b:result){key+=hex[b>>4];key+=hex[b&15];}
+        std::ofstream out(std::string(directory)+"/"+key+".txt");
+        out << "backend " << backend_name << " chunk " << chunk << " alignment " << ggml_backend_buft_get_alignment(buft) << '\n';
+        for(const auto &entry:policy)out << "policy " << entry << '\n';
+        for(auto*t:tensors){
+            const bool ext=std::find(external.begin(),external.end(),t)!=external.end();
+            out << ids.at(t) << " type " << t->type << " op " << t->op << " flags " << (ext?0:t->flags) << " external " << ext;
+            out << " ne";for(auto v:t->ne)out << ' ' << v;
+            out << " nb";for(auto v:t->nb)out << ' ' << v;
+            out << " params";for(size_t i=0;i<sizeof(t->op_params)/sizeof(int32_t);++i){
+                int32_t v;std::memcpy(&v,reinterpret_cast<const uint8_t*>(t->op_params)+i*sizeof(v),sizeof(v));
+                if(t->op==GGML_OP_DS4_HC && t->op_params[0]==0 && i>=4 && i<=6)v=0;
+                out << ' ' << v;
+            }
+            out << " view " << t->view_offs << ' ' << (t->view_src?ids.at(t->view_src):UINT64_MAX) << " src";
+            for(auto*src:t->src)out << ' ' << (src?ids.at(src):UINT64_MAX);
+            out << " name " << t->name << '\n';
+        }
+    }
     return result;
 }
 
@@ -12843,7 +12864,7 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         return std::unique_ptr<ggml_context, decltype(&quality_ggml_free)>(
             ctx, &quality_ggml_free);
     };
-    auto descriptors = make_context(ggml_tensor_overhead() * 8);
+    auto descriptors = make_context(ggml_tensor_overhead() * (inputs.record_topology_identity ? size_t(w.n_layer)+24 : 8));
     Ds4IndexSelectionStore store;
     if (w.shared_index_topk) {
         const int columns = std::max(inputs.selection_columns, inputs.selection_first + tokens);
@@ -12852,7 +12873,15 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
             Ds4IndexSelectionStore::required_columns(columns));
         external.push_back(store.rows);
     }
-    auto *journal = ggml_new_tensor_1d(descriptors.get(), GGML_TYPE_I64,
+    ggml_tensor *journal=nullptr;
+    if(inputs.record_topology_identity){
+        // The producer passes a layer view of one shared transport journal.
+        // Preserve its exact root geometry and byte offset in the receipt.
+        const auto layout=adaptive_prefill_chunk_layout(w,tokens);
+        const auto transport=define_adaptive_prefill_chunk_tensors(descriptors.get(),w,tokens,layout);
+        journal=transport.layer_journals[size_t(layer)];
+        external.push_back(transport.journal);
+    } else journal=ggml_new_tensor_1d(descriptors.get(), GGML_TYPE_I64,
         2 * w.n_expert + sizeof(ds41_sample_tail) / sizeof(int64_t));
     external.push_back(journal);
 
@@ -13733,7 +13762,10 @@ public:
         if(!interval)throw std::logic_error("concrete prefill interval changed");
         const auto add_context=[&](ggml_context*ctx){if(ctx)for(auto*t=ggml_get_first_tensor(ctx);t;t=ggml_get_next_tensor(ctx,t))owners.push_back(t);};
         for(auto*ctx:{w.ctx,w.routing_ctx,w.adaptive_ctx,cache.ctx})add_context(ctx);
-        if(band->tentative_layer_journal)owners.push_back(band->tentative_layer_journal);
+        if(band->tentative_layer_journal){
+            owners.push_back(band->tentative_layer_journal);
+            if(band->tentative_layer_journal->view_src)owners.push_back(band->tentative_layer_journal->view_src);
+        }
         if(cache.layer_range_cache && cache.layer_range_cache->index_selection.rows)
             owners.push_back(cache.layer_range_cache->index_selection.rows);
         for(const auto&l:w.layers)for(auto*t:{l.adaptive_expert_pointers,l.adaptive_expert_formats,l.adaptive_expert_usage})if(t)owners.push_back(t);
@@ -13755,7 +13787,13 @@ public:
         if(matches(graph,p.attention,false)||matches(graph,p.ffn,false))cap=main_cap;
         else if(matches(graph,p.hc_pre,p.hc_pre_borrowed))cap=pre_cap;
         else if(matches(graph,p.hc_post,p.hc_post_borrowed))cap=post_cap;
-        else throw std::logic_error("concrete prefill graph topology changed before allocation");
+        else {
+            const auto key=[](const std::array<uint8_t,32>&value){static const char hex[]="0123456789abcdef";std::string text;for(auto b:value){text+=hex[b>>4];text+=hex[b&15];}return text;};
+            throw std::logic_error("concrete prefill graph topology changed before allocation: actual="+
+                key(deepseek4_prefill_topology_identity(graph,buft,plan->interval_identity.allocator_max_chunk_bytes,bindings(graph,false)))+
+                " ffn="+key(p.ffn.topology_identity)+" attention="+key(p.attention.topology_identity)+
+                " layer="+std::to_string(interval->layer)+" first="+std::to_string(interval->first)+" rows="+std::to_string(interval->rows));
+        }
         return allocate_prefill_arena_checked(arena,buft,graph,plan->interval_identity.allocator_max_chunk_bytes,cap);
     }
     DeepSeek4EngramAllocationGuard engram()const{
