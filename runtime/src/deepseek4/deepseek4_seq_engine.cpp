@@ -1268,7 +1268,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             key.prompt_tokens=uint32_t(pending->staged.prefix);key.rows=8192;
             key.physical_blocks=b_.paged_cache_.plan.physical_blocks;key.slots=uint32_t(b_.cfg_.max_concurrency);
             key.allocator_policy=deepseek4_serial_prefill_arena_chunk_bytes();
-            key.execution_history=b_.workspace_transition_demand(uint32_t(endpoint+1),false).history;
+            // A new peer within the committed broad ceiling may arrive while
+            // resumable interval cache/transport owners survive a decode yield.
+            key.execution_history=std::max(b_.w_.admitted_history_ceiling,
+                b_.workspace_transition_demand(uint32_t(endpoint+1),false).history);
             key.checkpoint=uint32_t(checkpoint);key.decoders_present=decoding;
             const auto readiness=b_.prepare_prefill_interval(owner,key);
             if(b_.interval_workspace_active_) {
