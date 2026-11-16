@@ -4,39 +4,47 @@ Goal: exceed 500 uncached prefill tokens/s while more than 50% of routed expert 
 
 ## Current status
 
-The joint goal is **not met**. The latest clean warm measurement satisfying
-precision is **334.79 TPS at >=50.32% FP4 on16K** (`demand-kernel-warm925-16k`).
-The separate instrumented request measured329.20 TPS / >=50.38% FP4; its trace
-attributes45.73% of GPU time to routed FFN,25.76% to other matrix products and
-17.71% to attention. The first clean128K paired measurement now reports **307.92 TPS at
->=50.827% FP4**: precision passes, throughput fails. Power mode and
-activation precision are unchanged.
+The joint goal is **not met**. The clean, exclusive, uncached128K benchmark
+measured **307.9207 TPS with at least50.8273% native FP4 routing**
+(`live-demand-warm128k/result.json`). It requires more than1.624x throughput,
+or38.42% less prefill time. The conservative precision calculation excludes
+up to480 native selections from its two output tokens. Activation precision
+and balanced power mode are unchanged.
 
-The validated live-demand row-recovery executable is now serving as
-**PID1794316**. `live-demand-recovery-deployment.json` records its hash and backup;
-Its cold16K seed completed430.35 TPS / >=2.05% FP4. A second fresh16K
-completed398.73 TPS / >=12.12% FP4 and proved actual8192-row recovery after
-the intervening decode had selected4096 rows. Neither passes the joint target.
-The subsequent clean warmed16K measurement completed at **368.27 TPS with
->=45.91% FP4** (`live-demand-warm925-16k/result.json`). It misses both gates;
-925 resident native experts did not guarantee50% routed selections on this request.
-The fresh131072-token paired measurement completed under the same live process
-(`live-demand-warm128k/result.json`): **307.9207 TPS / >=50.8273% FP4**,
-18,713,161 observed selections,9,511,881 native selections and a conservative
-480-selection decode exclusion. It was exclusive, uncached and unprofiled.
-The throughput target requires more than1.624x this rate (38.42% less prefill
-time), while preserving the measured precision share. Whole tool wall time
-434.92s includes the measurement tail and is not the prefill denominator.
-Residency itself is not the precision gate. Later sections preserve the evidence
-chronologically. The following PID1783816 results are historical.
+| Evidence | Prefill TPS | Conservative FP4 share | Status |
+|---|---:|---:|---|
+| Warm128K, validated previous runtime |307.92|50.827%|Precision passes; throughput fails|
+| Warm16K, prior qualified-precision run |334.79|50.32%|Precision passes; throughput fails|
+| First interval candidate, cold16K |314.08|2.108%|Proof rejected; existing broad path ran|
+| Partial-pool fix, cold16K |—|—|Topology guard rejected before allocation|
+| Norm-parity candidate |—|—|Initializing; fresh16K then128K diagnostic queued|
 
-The exact serial FFN histogram analyzer is integrated with six passing CPU tests.
-It reports per-format expert batches, issued16-column fragments and logical
-weight-stream lower bounds. The40-layer synthetic capture confirms48 routed
-columns use100% of issued WMMA columns despite75% BN staging utilization.
-This is diagnostic validation, not a production speedup or measured DDR traffic.
-Actual production capture remains pending a coordinated deployment; the running
-server does not include the histogram hook.
+The currently starting service is **PID1815070**; deployment hash and rollback
+binary are recorded in `static-norm-deployment.json`. The candidate includes
+request-scoped exact interval admission, dynamic physical-page sizing and
+F32 norm mirror descriptor parity. Its small executor regression, descriptor
+regression and six live-launch-policy metadata cases pass. All550 captured
+attention tensor facts agree after the three norm roots receive the external
+owner marking added by the fix. No new real-model TPS gain is established.
+The control files are `static-norm-smoke-status.json` and
+`static-norm-followup-status.json`; the followup launches only after successful
+smoke execution and complete interval proofs.
+
+The standalone metadata policy still omits eight backend defaults installed
+in-process, which `/proc/PID/environ` does not expose. The graph parity review
+separates those policy-header entries from tensor facts. Production sizing
+and execution share the same process policy; the candidate HTTP test remains
+the required check. Chronological sections below retain earlier deployments
+and negative results; their PIDs are historical.
+
+The next kernel investigation is a measured SMALL-expert wave imbalance:
+complete traced waves can perform weight/LDS work while issuing no WMMA.
+A four-wave specialization for experts with at most32 routed columns is
+being prepared in an isolated worktree. No candidate kernel is selected yet.
+The full-grid instruction capture was truncated; only verified complete waves
+may inform the hypothesis. The unchanged current kernel's independent-payload
+projection harness passes output and CPU-reference checks. Source6d667658;
+artifacts under `small-iq2-att-projection/`.
 
 ## Next material change: fund the actual quantum
 
