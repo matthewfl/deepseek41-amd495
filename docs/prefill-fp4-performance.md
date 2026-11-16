@@ -16,9 +16,21 @@ The validated live-demand row-recovery executable is now serving as
 Its cold16K seed completed430.35 TPS / >=2.05% FP4. A second fresh16K
 completed398.73 TPS / >=12.12% FP4 and proved actual8192-row recovery after
 the intervening decode had selected4096 rows. Neither passes the joint target.
-`run-live-demand-warm-gate.py` now waits for native residency before a new paired
-16K test; residency itself is not the precision gate. Later sections preserve the evidence
+The subsequent clean warmed16K measurement completed at **368.27 TPS with
+>=45.91% FP4** (`live-demand-warm925-16k/result.json`). It misses both gates;
+925 resident native experts did not guarantee50% routed selections on this request.
+A fresh131072-token paired measurement is running under the same live process
+(`live-demand-warm128k`); no other GPU test or profiler is overlapping it.
+Residency itself is not the precision gate. Later sections preserve the evidence
 chronologically. The following PID1783816 results are historical.
+
+The exact serial FFN histogram analyzer is integrated with six passing CPU tests.
+It reports per-format expert batches, issued16-column fragments and logical
+weight-stream lower bounds. The40-layer synthetic capture confirms48 routed
+columns use100% of issued WMMA columns despite75% BN staging utilization.
+This is diagnostic validation, not a production speedup or measured DDR traffic.
+Actual production capture remains pending a coordinated deployment; the running
+server does not include the histogram hook.
 
 ## Earlier demand-paged baseline
 
