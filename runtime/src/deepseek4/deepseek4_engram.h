@@ -28,6 +28,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -316,6 +317,17 @@ DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
     ggml_context *, const DeepSeek4Layer &, int n_embd, int n_hc, float rms_eps,
     ggml_tensor *device_hc, int first, int count, bool masked = false);
 
+// Optional exact-interval authority for a borrowed arena. The caller owns the
+// receipt and validates the actual subgraph (including first/count) before the
+// runner sizes/allocates it. Empty validators and mismatches fail closed.
+// Validator must not mutate the graph; guard/receipt live for this call only.
+// Only borrowed arenas accept this guard: their creator owns the chunk policy.
+struct DeepSeek4EngramAllocationGuard {
+    size_t cap = 0;
+    size_t max_chunk_bytes = 0;
+    std::function<bool(ggml_cgraph *, int first, int count)> validate;
+};
+
 class DeepSeek4EngramApplyRunner {
 public:
     static constexpr int kDefaultChunkTokens = 256;
@@ -334,12 +346,14 @@ public:
     // must already have independent physical storage. The caller invalidates
     // prior graph borrowers before lending; this runner never retains/frees it.
     bool run_device(ggml_backend * backend, const DeepSeek4Layer & L, int n_embd, int n_hc, float rms_eps,
-                    ggml_tensor * hc_dev, const float * keys, int n_tokens, ggml_gallocr * borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0);
+                    ggml_tensor * hc_dev, const float * keys, int n_tokens, ggml_gallocr * borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0,
+                    const DeepSeek4EngramAllocationGuard * guard = nullptr);
 
 private:
     bool run_chunks(ggml_backend * backend, const DeepSeek4Layer & L, int n_embd, int n_hc, float rms_eps,
                     float * hc_host, ggml_tensor * hc_dev, const float * keys, int n_tokens,
-                    ggml_gallocr * borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0);
+                    ggml_gallocr * borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0,
+                    const DeepSeek4EngramAllocationGuard * guard = nullptr);
 
     ggml_gallocr * alloc_ = nullptr;
     ggml_backend * alloc_backend_ = nullptr;

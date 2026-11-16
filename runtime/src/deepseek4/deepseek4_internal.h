@@ -868,7 +868,8 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
                              DeepSeek4StepTelemetry * telemetry,
-                             ggml_gallocr_t borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0);
+                             ggml_gallocr_t borrowed_arena = nullptr, vision::ImageSpanView images = {}, int position = 0,
+                             const DeepSeek4EngramAllocationGuard * guard = nullptr);
 
 // The Engram constants and table locations of a GGUF, without loading any
 // tensor (tools and tests).

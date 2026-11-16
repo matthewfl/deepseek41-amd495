@@ -1,6 +1,7 @@
 // DeepSeek V4.1 Engram: init from loaded weights and the ggml apply subgraph.
 #include "deepseek4_engram.h"
 #include "deepseek4_internal.h"
+#include "prefill_arena_guard.h"
 #include "common/pinned_ggml_context.h"
 #include "common/pinned_graph_metadata.h"
 
@@ -190,12 +191,13 @@ bool DeepSeek4EngramApplyRunner::run(ggml_backend_t backend, const DeepSeek4Laye
 
 bool DeepSeek4EngramApplyRunner::run_device(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position,
+                                            const DeepSeek4EngramAllocationGuard * guard) {
     if (!hc_dev || hc_dev->type != GGML_TYPE_F32 || !ggml_is_contiguous(hc_dev) ||
         ggml_nelements(hc_dev) != (int64_t) n_embd * n_hc * n_tokens) {
         return false;
     }
-    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens, borrowed_arena, images, position);
+    return run_chunks(backend, L, n_embd, n_hc, rms_eps, nullptr, hc_dev, keys, n_tokens, borrowed_arena, images, position, guard);
 }
 
 // The residual comes from and returns to host memory (hc_host) or is
@@ -244,8 +246,11 @@ DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
 
 bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSeek4Layer & L, int n_embd,
                                             int n_hc, float rms_eps, float * hc_host, ggml_tensor * hc_dev,
-                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
+                                            const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position,
+                                            const DeepSeek4EngramAllocationGuard * guard) {
     if (!backend || !L.engram_wkv || n_tokens <= 0 || position < 0 || (images.size && !images.data)) return false;
+    if (guard && (!borrowed_arena || !guard->cap || !guard->max_chunk_bytes || !guard->validate))
+        return false;
     // A borrowed allocator is a call-scoped observer, never a member owner.
     // The canonical residual must survive arbitrary replanning of that arena.
     if (borrowed_arena && (!hc_dev || !hc_dev->data || !hc_dev->buffer ||
@@ -326,7 +331,14 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
         ggml_tensor *h = definition.hc, *k = definition.keys, *out = definition.output;
         ggml_cgraph *gf = definition.graph;
         if (!gf) return false;
-        bool ok = ggml_gallocr_alloc_graph(allocator, gf);
+        // Exact receipt validation precedes even sizing/allocation. Rejection
+        // cannot silently fall through to the broad, unguarded allocator path.
+        if (guard && !guard->validate(gf, first, count)) return false;
+        bool ok = guard
+            ? allocate_prefill_arena_checked(allocator,
+                ggml_backend_get_default_buffer_type(backend), gf,
+                guard->max_chunk_bytes, guard->cap)
+            : ggml_gallocr_alloc_graph(allocator, gf);
         if (ok) {
             if (definition.text_mask) ggml_backend_tensor_set(definition.text_mask, text_mask.data(), 0, size_t(count)*sizeof(float));
             if (!hc_dev) {
@@ -410,7 +422,8 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
                              DeepSeek4EngramKeyView keys, ggml_tensor * hc_dev, int n_tokens,
                              DeepSeek4EngramApplyRunner & runner,
                              DeepSeek4StepTelemetry * telemetry,
-                             ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position) {
+                             ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position,
+                             const DeepSeek4EngramAllocationGuard * guard) {
     const DeepSeek4EngramRuntime * engram = w.engram_runtime.get();
     const int e = engram ? engram->layer_index(il) : -1;
     if (e < 0) return true;
@@ -419,7 +432,7 @@ bool ds4_engram_apply_device(ggml_backend_t backend, const DeepSeek4Weights & w,
         ? keys.select(e,engram->n_layers(),(size_t)n_tokens*engram->key_floats()) : nullptr;
     if(!layer_keys) {std::fprintf(stderr,"[deepseek4] invalid Engram key view at layer %d\n",il);return false;}
     if (!runner.run_device(backend, w.layers[(size_t) il], w.n_embd, w.n_hc, w.rms_eps,
-                           hc_dev, layer_keys, n_tokens, borrowed_arena, images, position)) {
+                           hc_dev, layer_keys, n_tokens, borrowed_arena, images, position, guard)) {
         std::fprintf(stderr, "[deepseek4] engram device apply failed at layer %d\n", il);
         return false;
     }

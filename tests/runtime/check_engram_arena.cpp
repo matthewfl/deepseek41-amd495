@@ -1,4 +1,5 @@
 #include "deepseek4/deepseek4_engram.h"
+#include "deepseek4/prefill_arena_guard.h"
 #include "deepseek4/deepseek4_internal.h"
 #include "common/mandatory_workspace_cuda_provider.h"
 #include "common/pinned_ggml_context.h"
@@ -114,6 +115,46 @@ static void check(ggml_backend_t backend, ggml_gallocr_t shared, int rows, ggml_
                 assert(std::abs(got[i] - expected[i]) < 1e-6f);
             }
         }
+        // Exercise the production chunk runner's exact-receipt hook. A denied
+        // receipt and an insufficient cap must not allocate or update residuals.
+        auto guarded_arena = ggml_gallocr_new_with_max_chunk_size(
+            ggml_backend_get_default_buffer_type(backend), prefill_single_chunk_bytes);
+        assert(guarded_arena);
+        DeepSeek4EngramAllocationGuard guard{size_t(64)<<20, prefill_single_chunk_bytes, {}};
+        ggml_backend_tensor_set(actual, initial.data(), 0, ggml_nbytes(actual));
+        assert(!borrowed.run_device(backend,layer,width,copies,1e-6f,
+            actual,keys.data(),rows,guarded_arena,{},0,&guard));
+        int checked_rows = 0;
+        guard.validate = [&](ggml_cgraph *gf,int first,int count) {
+            assert(gf && ggml_graph_n_nodes(gf)>0);
+            assert(first==checked_rows && count>0);
+            checked_rows += count;
+            return false;
+        };
+        assert(!borrowed.run_device(backend,layer,width,copies,1e-6f,
+            actual,keys.data(),rows,guarded_arena,{},0,&guard));
+        assert(checked_rows==std::min(rows,deepseek4_engram_apply_chunk_tokens()));
+        guard.validate = [](ggml_cgraph*,int,int){return true;};
+        guard.cap = 1;
+        assert(!borrowed.run_device(backend,layer,width,copies,1e-6f,
+            actual,keys.data(),rows,guarded_arena,{},0,&guard));
+        assert(ggml_gallocr_get_buffer_size(guarded_arena,0)==0);
+        ggml_backend_tensor_get(actual,got.data(),0,ggml_nbytes(actual));
+        assert(got==initial);
+        guard.cap = size_t(64)<<20;
+        checked_rows = 0;
+        guard.validate = [&](ggml_cgraph*,int first,int count) {
+            assert(first==checked_rows && count>0);
+            checked_rows += count;
+            return true;
+        };
+        assert(borrowed.run_device(backend,layer,width,copies,1e-6f,
+            actual,keys.data(),rows,guarded_arena,{},0,&guard));
+        assert(checked_rows==rows);
+        ggml_backend_tensor_get(actual,got.data(),0,ggml_nbytes(actual));
+        for(size_t i=0;i<got.size();++i) assert(std::abs(got[i]-expected[i])<1e-6f);
+        ggml_backend_synchronize(backend);
+        ggml_gallocr_free(guarded_arena);
         size_t metadata_bytes = 0;
         if (tracking) {
             const size_t page = size_t(::sysconf(_SC_PAGESIZE));
