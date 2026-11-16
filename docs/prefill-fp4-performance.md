@@ -953,3 +953,44 @@ It preserves captured format/marginal counts and six distinct experts per
 token using deterministic Havel–Hakimi allocation, with validation before
 backend creation. It intentionally does not reproduce original co-occurrence,
 activation distribution or model quality.
+
+
+### Direct-BF16 candidate also rejected; histogram GPU qualification passes
+
+The second native decoder composes BF16 directly for normal scale exponents
+2..252 and retains the original multiply/rounding at boundary exponents.
+Exhaustive4096 CPU/GPU cases and complete kernel outputs are bitwise equal.
+The same-process warmed production-codeobject probe nevertheless measures:
+
+|Fixture|Stage|Baseline ms|Direct BF16 ms|Speedup|
+|---|---|---:|---:|---:|
+|48 columns/expert|Gate/up|1.770632|1.918017|0.923x|
+|48 columns/expert|Down|0.902108|0.959117|0.941x|
+|96 columns/expert|Gate/up|2.486957|2.777852|0.895x|
+|96 columns/expert|Down|1.321651|1.408606|0.938x|
+
+Reject this candidate too and stop decoder variants. Source/ISA simplification
+is not evidence of faster execution. Negative source references remain on the
+separate experiment branch: e8a70112 and0263901e; neither was integrated into
+production. Timings are in `native-direct-bf16-analysis.json`; raw logs and
+receipts are `native-direct-bf16-inprocess-small` and
+`native-direct-bf16-inprocess-large-retry`. The first large attempt failed the
+hardware-drain prerequisite, launched no GPU probe, and resumed the original
+server. The unique retry completed successfully.
+
+The actual serial histogram GPU hook now passes the mixed1/4/16 fixture through
+all40 layer files, with a real HIP payload lease, exact captured counts/formats,
+and unchanged graph marks/pointers. Root GDB receipt:
+`serial-bulk-histogram-gpu-receipt.json` (exit0,11.20s); log records
+`serial_histogram_hook=PASS layers=40`. The fixture also exercises the exact
+replay parser. Code4e81d818 registers this regression; no model/kernel behavior
+changed. The hook is still default-off and absent from the live executable,
+so real-model capture requires the next coordinated deployment.
+
+The differing late-layer graph sizes/counts are expected from the existing
+exact causal dependency cone (`deepseek4_prefill_plan.h:14` and stager
+initialization): later non-source decoder layers need only a shrinking suffix.
+Do not compare every layer against prompt_tokens×six routes or charge all40
+layers full-prefix work. Per-layer capture tokens must be used for roofline
+and padding calculations. Zero-weight routes are also excluded from the
+committed precision journal.
