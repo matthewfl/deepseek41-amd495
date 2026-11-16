@@ -45,6 +45,15 @@ allowance after old storage retires. Cancellation, bounded unfunded retries,
 regular idle shrinking and cached/asynchronous proof rebasing are included.
 Physical context/concurrency limits and activation precision are unchanged.
 
+A subsequent clean warmed16K check measured **316.06TPS at>=42.45% FP4**,
+with4096-row batches in both bulk quanta. Both gates still fail. The counter
+interval contains exactly one fresh request and subtracts the maximum possible
+decode contribution. Native residency declined666→647 during adaptation; no
+inference demand loading or missing groups was reported. This is not a controlled
+comparison isolating precision: background preparation and residency changed.
+Artifact:`demand-paged-warm-check-16k/result.json`. More native residency alone
+must not be assumed to improve TPS.
+
 ### Profile findings and demand-funded scratch follow-up
 
 The completed diagnostic contains a10.228-second trace window with9.729 seconds
