@@ -66,12 +66,14 @@ class BenchmarkTests(unittest.TestCase):
                              "prefill_ms": 100000, "decode_ms": 4000}}
         class Handler(BaseHTTPRequestHandler):
             metadata = {}
+            expected_model = "ds41"
             def log_message(self, *_args):
                 pass
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 assert self.path == '/v1/chat/completions'
                 assert body['temperature'] == 0 and body['stream'] is True
+                assert body['model'] == self.expected_model
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/event-stream')
                 self.end_headers()
@@ -96,14 +98,16 @@ class BenchmarkTests(unittest.TestCase):
                 for valid, metadata in cases:
                     with self.subTest(metadata=metadata):
                         Handler.metadata = metadata
+                        Handler.expected_model = "ds41-fast-2bit" if valid else "ds41"
                         argv = ['benchmark', '--url', f'http://127.0.0.1:{server.server_port}',
-                                '--require-speculation', '--output', str(output)]
+                                '--require-speculation', '--model', Handler.expected_model, '--output', str(output)]
                         with patch.object(sys, 'argv', argv), patch.object(
                                 benchmark, 'fit_prompt', return_value=('prompt', 65536)), redirect_stdout(io.StringIO()):
                             code = benchmark.main()
                         result = json.loads(output.read_text())
                         self.assertEqual(code, 0 if valid else 1)
                         self.assertEqual(result['performance_sample_complete'], valid)
+                        self.assertEqual(result['model'], Handler.expected_model)
                         self.assertEqual(result['committed_output_tokens'], 64)
                         self.assertEqual(result['speculation_accepted_tokens'], None)
                         if not valid:

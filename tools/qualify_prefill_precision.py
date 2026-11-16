@@ -43,6 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8142')
     parser.add_argument('--context-tokens', type=int, required=True)
+    parser.add_argument('--model', default='ds41', choices=('ds41','ds41-fast-2bit','ds41-fast-1bit'))
     parser.add_argument('--prompt-file', type=Path)
     parser.add_argument('--deadline', type=float, default=600)
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
@@ -69,7 +70,7 @@ def main():
     # Keep the nonce at the start even when the benchmark repeats the corpus.
     prompt = args.output/'prompt.txt';prompt.write_text(nonce+corpus)
     command = [sys.executable, str(Path(__file__).with_name('benchmark.py')),
-               '--url', args.url, '--context-tokens', str(args.context_tokens),
+               '--url', args.url, '--model', args.model, '--context-tokens', str(args.context_tokens),
                '--output-tokens', '2', '--deadline', str(args.deadline),
                '--prompt-file', str(prompt), '--output', str(args.output/'benchmark.json')]
     started=time.time();save('command.json', dict(command=command,start=started))

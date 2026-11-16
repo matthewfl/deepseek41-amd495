@@ -36,11 +36,11 @@ def post(url: str, body: dict, timeout: float):
     return urlopen(request, timeout=timeout)
 
 
-def fit_prompt(base_url: str, target: int, text: str, timeout: float) -> tuple[str, int]:
+def fit_prompt(base_url: str, target: int, text: str, timeout: float, model: str = "ds41") -> tuple[str, int]:
     """Count using the server tokenizer/template; do not assume chars/token."""
     def count(content):
         with post(base_url + "/v1/messages/count_tokens",
-                  {"model": "ds41", "messages": [{"role": "user", "content": content}],
+                  {"model": model, "messages": [{"role": "user", "content": content}],
                    "max_tokens": 1, "temperature": 0, "reasoning_effort": "none"}, timeout) as response:
             return int(json.load(response)["input_tokens"])
 
@@ -154,6 +154,7 @@ def summarize(measured: dict, target: int, requested_output: int) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8142")
+    parser.add_argument("--model", default="ds41", choices=("ds41", "ds41-fast-2bit", "ds41-fast-1bit"))
     parser.add_argument("--context-tokens", type=int, default=65536)
     parser.add_argument("--output-tokens", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=600, help="whole-run deadline in seconds")
@@ -174,7 +175,7 @@ def main():
     if not corpus:
         parser.error("prompt corpus must not be empty")
     result = {"started_utc": datetime.now(timezone.utc).isoformat(), "url": args.url,
-              "concurrency": 1, "deadline_s": args.deadline,
+              "concurrency": 1, "model": args.model, "deadline_s": args.deadline,
               "speculation_required": args.require_speculation}
     try:
         with deadline(args.deadline):
@@ -186,16 +187,16 @@ def main():
                     {"role": "assistant", "content": previous["generated_text"]},
                     {"role": "user", "content": "Continue your explanation."}]
                 with post(args.url.rstrip("/") + "/v1/messages/count_tokens",
-                          {"model": "ds41", "messages": messages, "max_tokens": 1,
+                          {"model": args.model, "messages": messages, "max_tokens": 1,
                            "temperature": 0, "reasoning_effort": "none"}, args.deadline) as response:
                     counted = int(json.load(response)["input_tokens"])
             else:
                 content, counted = fit_prompt(args.url.rstrip("/"), args.context_tokens,
-                                              corpus, args.deadline)
+                                              corpus, args.deadline, args.model)
                 messages = [{"role": "user", "content": content}]
             result["request_messages"] = messages
             result["continuation_requested"] = bool(args.continue_from)
-            body = {"model": "ds41", "messages": messages,
+            body = {"model": args.model, "messages": messages,
                     "max_tokens": args.output_tokens, "temperature": 0, "stream": True,
                     "stream_options": {"include_usage": True}, "reasoning_effort": "none"}
             started = time.monotonic()
