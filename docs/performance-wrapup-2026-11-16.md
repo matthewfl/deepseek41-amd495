@@ -76,4 +76,26 @@ Explicit fast-profile aliases also lack the full profile's exact 8K admission re
 
 ## Validation and corrected results
 
-Pending: short real-request and cached-continuation checks, followed by fresh 64K and 128K measurements using the corrected common dependency schedule. No completion notification has been sent.
+The production build and four focused CPU tests passed, including the checkpoint-position sweep. A fresh 16K HTTP request completed at 378.70 TPS. Its follow-up reused 16,385 cached tokens and processed nine new tokens; a repeat reused 16,393 and processed one. The first continuation harness invocation incorrectly retained its default 64K size target; the stream itself succeeded, and rerunning with the correct 16K target passed.
+
+| Corrected scheduler scenario | Context | Prefill seconds | TPS | Native FP4 selections | Logical routed FFN TFLOP/s |
+|---|---:|---:|---:|---:|---:|
+| Fresh short smoke | 16K | 43.264 | 378.70 | ≥1.58% | 3.559 |
+| Fresh request with cold memory funding | 64K | 234.378 | 279.62 | ≥12.75% | 2.439 |
+| Following fresh request | 128K | 309.616 | 423.34 | ≥15.14% | 3.644 |
+
+The 128K result is 30.2% faster than the pre-correction 325.05 TPS observation, while its native FP4 share rose. Routed nonzero selections fell from 19,081,826 to 15,938,358, a 16.5% reduction. This supports removing redundant work; it is not a controlled allocation of the entire gain to one cause, because residency and workspace state also changed.
+
+At 64K, selections fell from 9,540,657 to 8,076,738, a 15.3% reduction, but end-to-end TPS worsened. Journal inspection found roughly a minute of admission funding before compute, including 50 distinct cold IQ1 preparations with 64.34 seconds summed preparation time. This is real memory preparation, not slower expert matmul. Worker-time sums are not automatically additive elapsed delays, so the table retains the measured 234.378 seconds rather than publishing a hypothetical corrected TPS.
+
+Admission also requested one fewer spare page than the immediately following execution step. At this boundary that caused growth from 257 to 514 blocks and then to 1,028. Patch `9f296109` unifies the conservative two-spares-per-writer policy and avoids the redundant intermediate migration. It preserves the existing reservation and COW safety allowance; it does not eliminate the legitimate IQ1 funding cost. The actual concurrent-pool fixture covers four restored partial-prefix writers and page-boundary append. This allocation patch is separate from the binary used for the measurements above; no measured speedup is assigned to it.
+
+| Corrected request | Minimum host available GB | Peak system GPU GTT allocation GB | Maximum process swap GB | Process storage reads GB |
+|---|---:|---:|---:|---:|
+| 16K smoke | 16.59 | 167.30 | 0 | 3.43 |
+| 64K with funding | 15.94 | 166.82 | 0 | 4.53 |
+| 128K following request | 13.03 | 168.66 | 0 | 7.05 |
+
+Memory and storage observations cover the entire benchmark-tool interval, including fitting, prefill, decode and concurrent background work. GTT is a system allocation observation, not per-process unique physical memory; storage reads are process I/O, not GPU DDR traffic. No swap was observed. Power mode remained unchanged. Mean observed GPU power was 50.5 W and 52.5 W for the 64K and 128K intervals respectively; interval-average clocks include admission idle time.
+
+Native enrichment and its final 64K/128K measurements are still pending. No completion notification has been sent.
