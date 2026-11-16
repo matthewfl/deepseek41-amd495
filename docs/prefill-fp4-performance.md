@@ -1226,3 +1226,26 @@ oracle do not establish complete profiling coverage. Analyze only verified
 complete waves with their expert/column selection bias stated; do not report
 an unconditional whole-kernel wait census or choose a kernel change from the
 truncated tail. No retry has been run at this point.
+
+
+Norm parity fix93ef6021 uses the physical loader's existing norm predicate and
+binding helper to create payload-free F32 mirror descriptors, and includes
+the physical mirror context among external owners. The descriptor regression
+fails against the old loader and passes against the candidate. Candidate
+server/probe/descriptor targets build successfully.
+
+Validation policy correction: standalone probes previously inherited only
+`EXECUTOR_DEFAULTS`; the serving launcher also sets norm-mirror, paged-map,
+MTP and other policy flags. Those older probe figures are diagnostic geometry
+evidence, not exact live-policy parity. Fresh HTTP performance results remain
+unchanged. `run-live-policy-metadata.py` now copies the live process's LUCE/GGML
+settings into the isolated metadata probe. Six live-policy interval cases pass
+in51.08s, GDB exit0, with execution floors7,789,203,456 /8,237,285,376 /
+11,130,523,648B for early/middle/late intervals at both verifier ceilings.
+Including the556,638,208B fixed owner component still fits the bank. The prior
+40s attempt was explicitly terminated by cleanup during the larger verifier
+proof and the server resumed; the bounded longer retry is separate evidence.
+Artifacts: `static-norm-live-policy-exact-six-retry{,-receipt}` log/JSON and
+`static-norm-live-policy-graphs/`. Graph parity review is pending before any
+new deployment. The150 captured live graphs have also been persisted in
+`live-topology-diagnostic/graphs/`.
