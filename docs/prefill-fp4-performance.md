@@ -148,6 +148,24 @@ state before launching one fresh16K qualification; startup observation timeout
 must not trigger a blind restart. Artifact:`demand-kernel-deployment.json`. Previous measurements
 belong to PID1783816 and must not be relabeled as results of this change.
 
+### First demand-kernel serving result
+
+PID1788348 completed fresh16K at **423.26TPS with>=2.09% FP4**. Both scheduling
+quanta executed8192-row batches. Physical startup admission retained8192 rows
+at32.510GB available, rather than the prior process's4096-row fallback. The
+request grew its bank13.566→14.142GB; decode then selected4096 rows at32K history
+without increasing the retained bank. Artifact:`demand-kernel-cold-16k/result.json`.
+This cold adaptation sample fails both gates and is not a controlled comparison
+isolating the pool change or FP4 precision. There is still no qualified128K run.
+
+At the first idle follow-up,77 native experts were resident and no missing groups
+or inference demand waits were recorded. The bank had1.203GB physical storage
+and12.939GB unused allowance; optional headroom was only0.131GB. Idle capacity
+retention still constrains promotions. Next evidence must establish actual
+baseline retirement/native route growth, not merely wait for a count to rise.
+The unused allowance cannot be discarded while the next execution still relies
+on it; smaller fallback admission or a funded re-expansion is required.
+
 ### Pre-deployment diagnosis
 
 The corrected server is live as PID1777387 with scheduler forecast,
