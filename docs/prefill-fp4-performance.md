@@ -11,10 +11,13 @@ attributes45.73% of GPU time to routed FFN,25.76% to other matrix products and
 17.71% to attention. There is no qualifying128K measurement. Power mode and
 activation precision are unchanged.
 
-The validated live-demand row-recovery executable is now loading as
+The validated live-demand row-recovery executable is now serving as
 **PID1794316**. `live-demand-recovery-deployment.json` records its hash and backup;
-`run-live-demand-recovery-seed.py` waits for that process to report ready before
-running the next fresh16K measurement. Later sections preserve the evidence
+Its cold16K seed completed430.35 TPS / >=2.05% FP4. A second fresh16K
+completed398.73 TPS / >=12.12% FP4 and proved actual8192-row recovery after
+the intervening decode had selected4096 rows. Neither passes the joint target.
+`run-live-demand-warm-gate.py` now waits for native residency before a new paired
+16K test; residency itself is not the precision gate. Later sections preserve the evidence
 chronologically. The following PID1783816 results are historical.
 
 ## Earlier demand-paged baseline
@@ -816,3 +819,29 @@ these are screening estimates, not measured end-to-end predictions. Therefore
 larger effective batch size and savings in linear/attention work remain relevant.
 The recorded compact-FFN8192-row replay improvement cannot be applied as a
 blanket full-model speedup, especially to the now warmer FP4 mix.
+
+
+### Production row recovery verified on successive fresh requests
+
+PID1794316 cold16K completed **430.3538 TPS / >=2.0503% FP4**. Its subsequent
+decode selected32K-history/4096-row geometry. The second fresh16K then published
+16K-history/**8192-row** geometry in the same14,142,148,608-byte bank, with both
+bulk quanta using8192 rows. This is direct production evidence that historical
+decode workspace does not permanently restrict the next shorter prefill.
+The repeat measured **398.7296 TPS / >=12.1210% FP4**. These cold adaptation
+requests do not establish a throughput improvement at matching expert residency.
+Evidence directories: `live-demand-recovery-cold-16k` and
+`live-demand-recovery-repeat-16k`; journal records21:01:35 growth and the two
+21:01:35/21:01:54 bulk quanta. The final decode can again choose4096 rows; that
+is appropriate for its actual history, and later bulk work must readmit.
+
+The new warm-gate controller observes the original PID and memory every15s,
+then runs one fresh paired16K request after925 native versions are resident.
+The count is only a trigger; success still requires measured expert selection
+precision and throughput, and eventual128K verification.
+
+The remaining unused-slot reservation audit is in
+[deferred-slot-workspace-audit.md](deferred-slot-workspace-audit.md). Directly
+identified three-slot logical savings total215,150,592 bytes, while large
+prefill arenas are serialized/shared. Physically lazy buffers and admission
+budgets are distinguished. No unsupported verifier/platform credit was taken.
