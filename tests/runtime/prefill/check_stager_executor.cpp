@@ -206,7 +206,45 @@ static void check(int ratio,int hot){
  need(executor->step(true,error)==AdaptivePrefillStager::Progress::Yielded,"actualfirstlayeryield");
  executor->reset();need(bank->snapshot().stager_generation==0,"cancelretiresprivategeneration");
  ggml_backend_tensor_get(global,journal_after.data(),0,journal_after.size());need(journal_before==journal_after,"cancelledtentativejournalnotcommitted");
- if(!(executor->begin(772,tokens.data(),N,true,error)))throw std::runtime_error(error);
+ const bool exact_fixture = std::getenv("DS41_INTERVAL_RECEIPT_FIXTURE") != nullptr;
+ std::shared_ptr<const DeepSeek4PrefillOwnerPlan> exact_receipt;
+ const int broad_rows_before = w.admitted_prefill_max_rows;
+ if(exact_fixture) {
+  DeepSeek4PrefillOwnerRequest request;
+  request.max_context=128;request.prefix_tokens=N;request.first_token=0;request.end_token=N;
+  request.true_prompt_tokens=128;request.maximum_chunk_rows=N;
+  request.history_ceiling=128;request.bounded_cache=true;request.decoders_present=true;
+  request.images=false;request.include_image_topologies=false;
+  request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
+  request.allocator_max_chunk_bytes=deepseek4_serial_prefill_arena_chunk_bytes();
+  exact_receipt=std::make_shared<const DeepSeek4PrefillOwnerPlan>(
+      deepseek4_size_prefill_interval(w,ggml_backend_get_default_buffer_type(backend),request));
+  need(exact_receipt->concrete_interval,"exactfixturequalifiedinterval");
+  if(!exact_receipt->kernel_scratch.complete)
+      throw std::runtime_error("exactfixture incomplete kernel proof: "+exact_receipt->kernel_scratch.reason);
+  // A malformed receipt must fail before acquiring the stager generation.
+  auto wrong=std::make_shared<DeepSeek4PrefillOwnerPlan>(*exact_receipt);
+  --wrong->interval_identity.end_token;
+  need(!executor->begin(772,tokens.data(),N,true,error,0,nullptr,{}, {},ServingProfile::full,wrong),
+      "exactfixturewrongendpointrejected");
+  need(bank->snapshot().stager_generation==0,"exactfixturerejecthasnogeneration");
+  error.clear();
+  auto wrong_topology=std::make_shared<DeepSeek4PrefillOwnerPlan>(*exact_receipt);
+  need(!wrong_topology->intervals.empty(),"exactfixturehasphaseidentities");
+  wrong_topology->intervals.front().phases.hc_pre.topology_identity[0]^=1;
+  if(!executor->begin(773,tokens.data(),N,true,error,0,nullptr,{}, {},ServingProfile::full,wrong_topology))
+      throw std::runtime_error("exactfixture geometry-valid begin: "+error+"; kernel: "+exact_receipt->kernel_scratch.reason);
+  need(executor->step(true,error)==AdaptivePrefillStager::Progress::Failed,
+      "exactfixtureactualruntimechecksphaseidentity");
+  executor->reset();
+  need(bank->snapshot().stager_generation==0,"exactfixturefailedphaseretiresgeneration");
+  ggml_backend_tensor_get(global,journal_after.data(),0,journal_after.size());
+  need(journal_before==journal_after,"exactfixtureinvalidphasecannotcommitjournal");
+  error.clear();
+  w.admitted_prefill_max_rows=N/2; // Only this scoped receipt may exceed it.
+ }
+ if(!(executor->begin(772,tokens.data(),N,true,error,0,nullptr,{}, {},ServingProfile::full,exact_receipt)))
+     throw std::runtime_error(error);
  int yields=0;for(;;){auto result=executor->step(true,error);if(result==AdaptivePrefillStager::Progress::Failed)throw std::runtime_error(error);if(result==AdaptivePrefillStager::Progress::Complete)break;++yields;need(yields<8,"boundedsteps");}
  ggml_backend_tensor_get(global,journal_after.data(),0,journal_after.size());
  for(int il=0;il<2;il++){
@@ -214,6 +252,11 @@ static void check(int ratio,int hot){
   uint64_t routes=0;for(int e=0;e<6;e++)routes+=layer[e];need(routes==N*6,"committedroutecountsexact");
   const auto*tail=reinterpret_cast<const ds41_sample_tail*>(layer+12);need(tail->counter==N,"committedrowcountsexact");
   for(const auto&record:tail->records)need(record.request_hash==772&&record.position<N&&record.precision_epoch==0,"sampleactualrequestpositionepoch");
+ }
+ if(exact_fixture) {
+  need(w.admitted_prefill_max_rows==N/2,"exactfixtureglobalrowauthorityunchanged");
+  w.admitted_prefill_max_rows=broad_rows_before;
+  printf("PASS exact interval: malformed endpoint rejected before generation; scoped64-row execution over32-row global ceiling\n");
  }
  need(yields==1,"exactone-layer-yield");auto*completed=executor->completed_cache();need(completed,"completedcache");
  for(int il=0;il<2;il++)for(auto pair:{std::pair<ggml_tensor*,ggml_tensor*>{a.layers[il].raw_kv,completed->layers[il].raw_kv},{a.layers[il].comp_kv,completed->layers[il].comp_kv},{a.layers[il].attn_compressor.state_kv,completed->layers[il].attn_compressor.state_kv},{a.layers[il].attn_compressor.state_score,completed->layers[il].attn_compressor.state_score},{a.layers[il].index_comp_kv,completed->layers[il].index_comp_kv},{a.layers[il].indexer_compressor.state_kv,completed->layers[il].indexer_compressor.state_kv},{a.layers[il].indexer_compressor.state_score,completed->layers[il].indexer_compressor.state_score}}){if(!pair.first)continue;std::vector<uint8_t>x(ggml_nbytes(pair.first)),y(x.size());ggml_backend_tensor_get(pair.first,x.data(),0,x.size());ggml_backend_tensor_get(pair.second,y.data(),0,y.size());need(x==y,"actualexecutorstateexact");}

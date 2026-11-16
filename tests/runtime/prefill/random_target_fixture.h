@@ -54,7 +54,10 @@ inline void initialize_random_target_metadata(luce::common::DeepSeek4Weights &w,
     auto tensor = [&](ggml_type t, int a, int b = 1, int c = 1) {
         return ggml_new_tensor_3d(w.ctx, t, a, b, c);
     };
-    auto mat = [&](int a, int b) { return tensor(GGML_TYPE_Q8_0, a, b); };
+    // Qualified interval sizing covers the production BF16 dense branches.
+    // Preserve the legacy Q8 fixture for all other test modes.
+    const bool interval_fixture = std::getenv("DS41_INTERVAL_RECEIPT_FIXTURE") != nullptr;
+    auto mat = [&](int a, int b) { return tensor(interval_fixture ? GGML_TYPE_BF16 : GGML_TYPE_Q8_0, a, b); };
     auto norm = [&](int a) { return tensor(GGML_TYPE_F32, a); };
     L.attn_norm = norm(5120);
     L.attn_q_a = mat(5120, 1280);
@@ -81,13 +84,13 @@ inline void initialize_random_target_metadata(luce::common::DeepSeek4Weights &w,
     L.ffn_gate_shexp = mat(5120, 2304);
     L.ffn_up_shexp = mat(5120, 2304);
     L.ffn_down_shexp = mat(2304, 5120);
-    L.hc_attn_fn = tensor(GGML_TYPE_F16, 20480, 24);
+    L.hc_attn_fn = tensor(interval_fixture ? GGML_TYPE_F32 : GGML_TYPE_F16, 20480, 24);
     L.hc_attn_scale = norm(3);
     L.hc_attn_base = norm(24);
-    L.hc_ffn_fn = tensor(GGML_TYPE_F16, 20480, 24);
+    L.hc_ffn_fn = tensor(interval_fixture ? GGML_TYPE_F32 : GGML_TYPE_F16, 20480, 24);
     L.hc_ffn_scale = norm(3);
     L.hc_ffn_base = norm(24);
-    w.output_hc_fn = tensor(GGML_TYPE_F16, 20480, 24);
+    w.output_hc_fn = tensor(interval_fixture ? GGML_TYPE_F32 : GGML_TYPE_F16, 20480, 24);
     w.output_hc_scale = norm(3);
     w.output_hc_base = norm(24);
     w.out_norm = norm(5120);
@@ -134,10 +137,16 @@ inline void initialize_random_target(luce::common::DeepSeek4Weights &w, ggml_bac
             auto *d = reinterpret_cast<ggml_fp16_t *>(data.data());
             for (size_t i = 0; i < data.size() / 2; i++)
                 d[i] = ggml_fp32_to_fp16(float(int(rng() % 101) - 50) * .00001f);
+        } else if (t->type == GGML_TYPE_BF16) {
+            auto *d = reinterpret_cast<ggml_bf16_t *>(data.data());
+            for (size_t i = 0; i < data.size() / 2; i++)
+                d[i] = ggml_fp32_to_bf16(float(int(rng() % 101) - 50) * .00001f);
         } else if (t->type == GGML_TYPE_F32) {
             auto *d = reinterpret_cast<float *>(data.data());
             for (size_t i = 0; i < data.size() / 4; i++)
-                d[i] = t->ne[0] == 24 ? 0.f : 1.f;
+                d[i] = t->ne[0] == 20480 && t->ne[1] == 24
+                    ? float(int(rng() % 101) - 50) * .00001f
+                    : t->ne[0] == 24 ? 0.f : 1.f;
         }
         ggml_backend_tensor_set(t, data.data(), 0, data.size());
     }

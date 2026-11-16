@@ -141,6 +141,12 @@ endforeach()
 # Candidate restart reuses the production C++20 quantizer interfaces.
 set_target_properties(ds41-gpu-compact_registry PROPERTIES CXX_STANDARD 20 HIP_STANDARD 20)
 
+# Exact request receipt must authorize only its own graph allocation geometry.
+add_test(NAME ds41-gpu-stager-interval-receipt COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
+set_tests_properties(ds41-gpu-stager-interval-receipt PROPERTIES LABELS gpu TIMEOUT 600
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_INTERVAL_RECEIPT_FIXTURE=1")
+
 # Reuse the same random-weight executable with a four-layer pruning geometry.
 add_test(NAME ds41-gpu-stager-cone COMMAND ${Python3_EXECUTABLE}
     "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-stager_executor>")
