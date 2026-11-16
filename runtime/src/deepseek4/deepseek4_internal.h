@@ -51,6 +51,7 @@ namespace luce::deepseek4 { class AdaptiveMixedRegistry; }
 
 namespace luce::common {
 class MandatoryWorkspaceBank;
+struct DeepSeek4PrefillOwnerPlan;
 
 // Layer-major prefill may schedule five 2K numerical bands while preserving
 // the raw-cache rounding boundary between them.
@@ -628,6 +629,8 @@ struct Ds4PrefillPipeline;  // deepseek4_graph.cpp
 // selection lives at its own columns of the selection store.
 class AdaptivePrefillPhaseWorkspace;
 struct DeepSeek4LayerMajorBand {
+    // Request-scoped allocation proof; never expands global row authority.
+    std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt;
     // Diagnostic identity only; does not grant execution or retain owners.
     uint64_t route_histogram_request_hash=0, route_histogram_quantum_position=0;
     std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace;

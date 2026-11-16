@@ -53,7 +53,8 @@ class AdaptivePrefillStager {
                std::string &error, int checkpoint = 0,
                const DeepSeek4PagedTargetCapturePlan *capture = nullptr,
                AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
-               ServingProfile profile=ServingProfile::full);
+               ServingProfile profile=ServingProfile::full,
+               std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {});
     Progress step(bool decoders, std::string &error);
     // Owner-thread yield after a completed layer. Retire reproducible graph
     // scratch while preserving private HC, KV, selection and journal state.
@@ -76,7 +77,8 @@ class AdaptivePrefillStager {
         const DeepSeek4PagedTargetCapturePlan *, std::shared_ptr<AdaptivePrefillGeneration>,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0,
         AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
-        ServingProfile profile=ServingProfile::full);
+        ServingProfile profile=ServingProfile::full,
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {});
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0,
         DeepSeek4StepTelemetry * = nullptr, bool *kv_only_observed = nullptr);
@@ -109,6 +111,7 @@ class AdaptivePrefillStager {
     MandatoryWorkspaceBank::Ticket permit_;
     std::shared_ptr<AdaptivePrefillGeneration> generation_;
     std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace_;
+    std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt_;
     ggml_backend_t backend_;
     int device_;
     const DeepSeek4Weights &w_;

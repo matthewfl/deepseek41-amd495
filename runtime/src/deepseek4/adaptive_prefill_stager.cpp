@@ -121,6 +121,7 @@ void AdaptivePrefillStager::reset() noexcept {
     feature_rows_ = feature_columns_ = 0;
     feature_first_ = 0;
     phase_workspace_.reset();
+    interval_receipt_.reset();
     generation_.reset();
     permit_.reset();
     complete_ = false;
@@ -132,20 +133,22 @@ void AdaptivePrefillStager::reset() noexcept {
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
                                   const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images, AdaptivePrefillResume resume,
-                                  ServingProfile profile) {
+                                  ServingProfile profile,
+                                  std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt) {
     if (bool(images.owner) != bool(images.spans.size) ||
         (images.owner && (!images.ready || !images.embed || checkpoint || prefix < 0 ||
          !vision::valid_image_spans(images.spans, uint64_t(prefix))))) {
         error="invalid image handoff or image prefix checkpoint"; return false;
     }
-    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume),profile);
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume),profile,std::move(interval_receipt));
 }
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
         const DeepSeek4PagedTargetCapturePlan *capture,
         std::shared_ptr<AdaptivePrefillGeneration> generation,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows,
-        AdaptivePrefillImages images, AdaptivePrefillResume resume, ServingProfile profile) {
+        AdaptivePrefillImages images, AdaptivePrefillResume resume, ServingProfile profile,
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt) {
     reset();
     (void)serving_profile_desired_expert_bits(profile);
     serving_profile_=profile;
@@ -185,8 +188,29 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
         if(generation && !adaptive_prefill_cohort_rows_supported(w_.admitted_prefill_cohort_member_rows))
             throw std::invalid_argument("unsupported admitted cohort member row profile");
-        maximum_chunk_rows_ = generation ? (qualified_rows?qualified_rows:int(w_.admitted_prefill_cohort_member_rows))
-                                         : w_.admitted_prefill_max_rows;
+        if (interval_receipt) {
+            const auto &proof = *interval_receipt;
+            const auto &identity = proof.interval_identity;
+            if (generation || images_.owner || serving_profile_ != ServingProfile::full ||
+                !proof.concrete_interval ||
+                identity.images || identity.max_context != max_context_ ||
+                identity.first_token != resume.tokens || identity.end_token != prefix ||
+                identity.prefix_tokens != prefix || identity.true_prompt_tokens < prefix ||
+                identity.true_prompt_tokens > max_context_ ||
+                identity.checkpoint != checkpoint || identity.decoders_present != decoders ||
+                proof.chunks.empty() || !proof.kernel_scratch.complete)
+                throw std::invalid_argument("prefill interval receipt geometry mismatch");
+            const bool proof_capture = identity.capture && !identity.capture->layer_ids.empty();
+            const bool actual_capture = capture && !capture->layer_ids.empty();
+            if (proof_capture != actual_capture || (actual_capture &&
+                (identity.capture->layer_ids != capture->layer_ids ||
+                 identity.capture->window_rows != capture->window_rows)))
+                throw std::invalid_argument("prefill interval capture identity mismatch");
+            interval_receipt_ = std::move(interval_receipt);
+        }
+        maximum_chunk_rows_ = interval_receipt_ ? interval_receipt_->interval_identity.maximum_chunk_rows
+            : generation ? (qualified_rows?qualified_rows:int(w_.admitted_prefill_cohort_member_rows))
+                         : w_.admitted_prefill_max_rows;
         if(generation && (!adaptive_prefill_cohort_rows_supported(maximum_chunk_rows_) ||
             maximum_chunk_rows_>int(w_.admitted_prefill_cohort_member_rows)))
             throw std::invalid_argument("cohort preflight exceeds admitted row ceiling");
@@ -215,8 +239,10 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             AdaptivePrefillPinnedStorage::create(metadata_, bank_, permit(), size_t(prefix) * 4);
         std::memcpy(tokens_->data(), tokens, size_t(prefix) * 4);
         cache_live_ = true;
-        const int cache_context = w_.admitted_history_ceiling
-            ? std::min(max_context_,int(w_.admitted_history_ceiling)) : max_context_;
+        const auto scoped_history = interval_receipt_
+            ? interval_receipt_->interval_identity.history_ceiling : w_.admitted_history_ceiling;
+        const int cache_context = scoped_history
+            ? std::min(max_context_,int(scoped_history)) : max_context_;
         if (prefix>cache_context) throw std::runtime_error("bulk prefix exceeds admitted temporary cache history");
         if (!create_deepseek4_cache(backend_, w_, cache_context, cache_, maximum_chunk_rows_))
             throw std::runtime_error("adaptive staging cache allocation denied");
@@ -283,8 +309,20 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
 }
 bool AdaptivePrefillStager::start_chunk(bool decoders, std::string &error) {
     try {
-        rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, decoders,
+        // A decoder arriving at a yield may change fairness, but cannot alter
+        // the already proved chunk schedule of this interval.
+        const bool schedule_decoders = interval_receipt_
+            ? interval_receipt_->interval_identity.decoders_present : decoders;
+        rows_ = ds41_stager_chunk_rows(position_, prefix_, checkpoint_, schedule_decoders,
                                       maximum_chunk_rows_);
+        if (interval_receipt_) {
+            const auto &chunks = interval_receipt_->chunks;
+            const auto match = std::find_if(chunks.begin(),chunks.end(),[&](const auto &chunk) {
+                return chunk.first == position_ && chunk.rows == rows_;
+            });
+            if (match == chunks.end())
+                throw std::runtime_error("prefill interval chunk schedule mismatch");
+        }
         if (images_.owner) {
             rows_ = vision::staged_prefill_chunk(images_.spans, position_, prefix_-position_, rows_, 6,
                                                 maximum_chunk_rows_);
@@ -619,6 +657,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
         band_.tentative_layer_journal = layer_journals_[layer_];
         band_.serving_profile=serving_profile_;
         band_.preferred_version_lease = snapshot.lease;
+        band_.interval_receipt=interval_receipt_;
         band_.route_histogram_request_hash=request_hash_;
         band_.route_histogram_quantum_position=uint64_t(position_);
         band_.tentative_epoch = snapshot.epoch;
