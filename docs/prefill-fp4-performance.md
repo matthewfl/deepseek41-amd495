@@ -8,7 +8,8 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **334.79 TPS at >=50.32% FP4 on16K** (`demand-kernel-warm925-16k`).
 The separate instrumented request measured329.20 TPS / >=50.38% FP4; its trace
 attributes45.73% of GPU time to routed FFN,25.76% to other matrix products and
-17.71% to attention. There is no qualifying128K measurement. Power mode and
+17.71% to attention. The first clean128K paired measurement now reports **307.92 TPS at
+>=50.827% FP4**: precision passes, throughput fails. Power mode and
 activation precision are unchanged.
 
 The validated live-demand row-recovery executable is now serving as
@@ -19,8 +20,13 @@ the intervening decode had selected4096 rows. Neither passes the joint target.
 The subsequent clean warmed16K measurement completed at **368.27 TPS with
 >=45.91% FP4** (`live-demand-warm925-16k/result.json`). It misses both gates;
 925 resident native experts did not guarantee50% routed selections on this request.
-A fresh131072-token paired measurement is running under the same live process
-(`live-demand-warm128k`); no other GPU test or profiler is overlapping it.
+The fresh131072-token paired measurement completed under the same live process
+(`live-demand-warm128k/result.json`): **307.9207 TPS / >=50.8273% FP4**,
+18,713,161 observed selections,9,511,881 native selections and a conservative
+480-selection decode exclusion. It was exclusive, uncached and unprofiled.
+The throughput target requires more than1.624x this rate (38.42% less prefill
+time), while preserving the measured precision share. Whole tool wall time
+434.92s includes the measurement tail and is not the prefill denominator.
 Residency itself is not the precision gate. Later sections preserve the evidence
 chronologically. The following PID1783816 results are historical.
 
