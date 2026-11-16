@@ -78,11 +78,15 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
                     exact_interval->include_image_topologies ||
                     exact_interval->max_context!=request.max_context ||
                     exact_interval->maximum_chunk_rows!=maximum_prefill_rows ||
-                    exact_interval->history_ceiling!=int(history_ceiling))
+                    exact_interval->history_ceiling<=exact_interval->end_token ||
+                    exact_interval->history_ceiling>int(history_ceiling))
                 throw std::invalid_argument("invalid exact interval execution geometry");
             // Bind provenance/capture/backend facts from immutable descriptors;
             // only request-owned interval geometry comes from the caller.
             request.images=false;request.include_image_topologies=false;
+            // The private chronological cache covers this quantum only. The
+            // verifier below independently covers all committed peer history.
+            request.history_ceiling=exact_interval->history_ceiling;
             request.prefix_tokens=exact_interval->prefix_tokens;
             request.true_prompt_tokens=exact_interval->true_prompt_tokens;
             request.first_token=exact_interval->first_token;
