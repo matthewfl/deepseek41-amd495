@@ -1,5 +1,6 @@
 #include "deepseek4/startup_execution_profile.h"
 #include "deepseek4/startup_workspace_plan.h"
+#include "deepseek4/paged_workspace_admission.h"
 #include "deepseek4/mtp_memory_admission.h"
 #include <cassert>
 #include <cstdio>
@@ -23,6 +24,24 @@ int main() {
                                                                       : 1,
                                                              512, 128, 128, source, source));
     }
+    // Real serving geometry: keep all four logical streams and max context,
+    // but admit the physical pool for warm history. No slot capability is lost.
+    uint32_t full_blocks=0,warm_blocks=0;
+    assert(plan_deepseek4_paged_pool_blocks(460800,4,0,full_blocks));
+    assert(plan_deepseek4_paged_pool_blocks(8192,4,0,warm_blocks));
+    DeepSeek4PagedCachePlan full_kv,warm_kv;
+    assert(plan_deepseek4_paged_cache(512,128,4,460800,full_blocks,layers,full_kv));
+    assert(plan_deepseek4_paged_cache(512,128,4,460800,warm_blocks,layers,warm_kv));
+    assert(full_kv.total_persistent_bytes-warm_kv.total_persistent_bytes>5ull*1024*1024*1024);
+    assert(warm_kv.slots==4 && warm_kv.max_ctx==460800);
+    const auto migration=plan_paged_workspace_migration(1000,300,200,400);
+    assert(migration.peak_capacity==1400 && migration.steady_capacity==1200 && migration.fixed_after==500);
+    const auto shrink=plan_paged_workspace_migration(1000,500,400,100);
+    assert(shrink.peak_capacity==1100 && shrink.steady_capacity==700 && shrink.fixed_after==200);
+    bool invalid_migration=false,overflow_migration=false;
+    try{(void)plan_paged_workspace_migration(100,50,51,1);}catch(const std::invalid_argument&){invalid_migration=true;}
+    try{(void)plan_paged_workspace_migration(UINT64_MAX,50,50,1);}catch(const std::overflow_error&){overflow_migration=true;}
+    assert(invalid_migration && overflow_migration);
     const auto serial = startup_workspace_plan(0, nullptr, layers, 129280, 5120, 512);
     assert(serial.capacity == (16ull << 30)+(8ull<<20));
     assert(startup_workspace_plan(512, nullptr, layers, 129280, 5120, 512).capacity ==

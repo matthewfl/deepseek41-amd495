@@ -317,6 +317,7 @@ struct DeepSeek4Weights {
     size_t admitted_quality_teacher_bytes = 0, admitted_quality_workspace_bytes = 0;
     bool admitted_quality_inside_mandatory_bank = false;
     int admitted_diagnostic_max_context = 0;
+    uint64_t admitted_paged_pool_bytes = 0; // Current funded canonical KV backing; configured maximum is not reserved.
     uint64_t admitted_paged_mtp_workspace = 0; // Set only by complete draft/target startup planning.
     uint64_t admitted_workspace_capacity = 0; // One startup reservation, including paged coexistence.
     // Nonzero only after a complete derived plan includes this physical ceiling.
@@ -920,6 +921,8 @@ void free_deepseek4_cache(DeepSeek4Cache & c);
 bool describe_deepseek4_paged_cache(const DeepSeek4Weights &w, uint32_t slots,
                                     uint32_t max_ctx, uint32_t physical_blocks,
                                     DeepSeek4PagedCache &out);
+uint64_t size_deepseek4_paged_cache_allocation(const DeepSeek4Weights &w,
+        ggml_backend_buffer_type_t buft,uint32_t slots,uint32_t max_ctx,uint32_t blocks);
 bool create_deepseek4_paged_cache(ggml_backend_t backend,
                                   const DeepSeek4Weights & w,
                                   uint32_t slots, uint32_t max_ctx,

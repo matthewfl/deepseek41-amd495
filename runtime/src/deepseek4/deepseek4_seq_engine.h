@@ -126,7 +126,7 @@ public:
     // --ds4-prefill sparse); false leaves it on the gathered prefill.
     bool stage_text_prompt(uint64_t request_id, int slot, const std::vector<int32_t> &prompt);
     void reclaim_feature_headroom(size_t allocation_bytes = 0);
-    bool ensure_paged_capacity(uint64_t required_blocks);
+    bool ensure_paged_capacity(uint64_t required_blocks,int producer_slot=-1,uint64_t producer_request=0);
     void trim_idle_paged_capacity();
     uint32_t paged_block_limit_ = 0;
     struct MtpSlot;

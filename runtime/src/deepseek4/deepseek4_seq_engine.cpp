@@ -419,19 +419,30 @@ DeepSeek4SeqEngine::DeepSeek4SeqEngine(
 #endif
     }
 }
-bool DeepSeek4SeqEngine::ensure_paged_capacity(uint64_t required_blocks) {
+bool DeepSeek4SeqEngine::ensure_paged_capacity(uint64_t required_blocks,int producer_slot,uint64_t producer_request) {
     if (!adaptive_paged_ || required_blocks<=pool_.physical_block_count()) return true;
     if (required_blocks>paged_block_limit_) return false;
     // Geometric growth amortizes migration. Context capacity and all existing
     // page IDs stay fixed; only graph borrowers and backing buffers change.
     const uint32_t target=uint32_t(std::min<uint64_t>(paged_block_limit_,
         std::max<uint64_t>(required_blocks,uint64_t(pool_.physical_block_count())*2)));
-    ggml_backend_synchronize(b_.backend_);
-    deepseek4_release_runtime_graphs(b_.w_);
-    try {
-        if (!resize_deepseek4_paged_cache(b_.backend_,b_.w_,target,b_.paged_cache_)) return false;
-    } catch (const std::bad_alloc &) {
-        return false; // Preserve the current buffer and retry after reclamation.
+    if(b_.w_.admitted_paged_pool_bytes) {
+        if(!workspace_control_boundary() || service_workspace_abort()!=WorkspaceReadiness::ready)return false;
+        if(!b_.workspace_growth_pending()) {
+            workspace_growth_owner_slot_=producer_slot;
+            workspace_growth_owner_generation_=producer_slot>=0?adaptive_slot_generation_[size_t(producer_slot)]:0;
+            workspace_growth_owner_request_=producer_request;
+        }
+        workspace_wait_=b_.resize_paged_workspace(target);
+        if(!b_.workspace_growth_pending()) {
+            workspace_growth_owner_slot_=-1;workspace_growth_owner_generation_=0;workspace_growth_owner_request_=0;
+        }
+        if(workspace_wait_!=WorkspaceReadiness::ready)return false;
+    } else {
+        ggml_backend_synchronize(b_.backend_);
+        deepseek4_release_runtime_graphs(b_.w_);
+        try {if(!resize_deepseek4_paged_cache(b_.backend_,b_.w_,target,b_.paged_cache_))return false;}
+        catch(const std::bad_alloc &){return false;}
     }
     std::fprintf(stderr,"[ds41-kv-growth] physical_blocks=%u limit_blocks=%u bytes=%llu\n",
         target,paged_block_limit_,(unsigned long long)b_.paged_cache_.plan.total_persistent_bytes);
@@ -440,6 +451,7 @@ bool DeepSeek4SeqEngine::ensure_paged_capacity(uint64_t required_blocks) {
 
 void DeepSeek4SeqEngine::trim_idle_paged_capacity() {
     if (!adaptive_paged_ || has_active_requests()) return;
+    if(b_.workspace_growth_pending())return;
     // Never move live page IDs. Retained prefix leases determine the physical
     // high-water mark; dropping a cold lease makes its tail reclaimable.
     constexpr uint64_t quantum=64; // 8192-token allocation chunks
@@ -450,6 +462,9 @@ void DeepSeek4SeqEngine::trim_idle_paged_capacity() {
     try {
         ggml_backend_synchronize(b_.backend_);
         deepseek4_release_runtime_graphs(b_.w_);
+        // Demand-funded KV never starts a new asynchronous transaction from
+        // cleanup. Idle compaction may be retried at a normal control boundary.
+        if(b_.w_.admitted_paged_pool_bytes)return;
         if(resize_deepseek4_paged_cache(b_.backend_,b_.w_,target,b_.paged_cache_))
             std::fprintf(stderr,"[ds41-kv-shrink] physical_blocks=%u retained_page_floor=%llu bytes=%llu\n",
                 target,(unsigned long long)minimum,(unsigned long long)b_.paged_cache_.plan.total_persistent_bytes);
@@ -657,6 +672,14 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         ~AdmissionScope(){engine.release_adaptive_activity_if_idle();}
     } admission_scope{*this};
 #if defined(GGML_USE_HIP)
+    if(adaptive_paged_ && service_workspace_abort()!=WorkspaceReadiness::ready) {
+        AdmitResult refused;refused.status=AdmitStatus::busy;return refused;
+    }
+    if(adaptive_paged_ && b_.paged_workspace_growth_blocks_ && workspace_control_boundary()) {
+        if(b_.resize_paged_workspace(b_.paged_workspace_growth_blocks_)==WorkspaceReadiness::ready) {
+            workspace_growth_owner_slot_=-1;workspace_growth_owner_generation_=0;workspace_growth_owner_request_=0;
+        }
+    }
     if(adaptive_paged_ && !b_.w_.adaptive_runtime->execution_ready()) {
         // Scheduler admission must remain nonblocking so it can process
         // disconnect/shutdown and retire the cohort that permits reclamation.
@@ -675,7 +698,7 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         // Existing decoders get first claim on next-page reserves. A retained
         // prefix's private tail and checkpoint publication need spare pages too.
         const uint64_t required=used+additional+2*pool_.active_sequence_count()+1;
-        if (!ensure_paged_capacity(std::min<uint64_t>(required,paged_block_limit_))) {
+        if (!ensure_paged_capacity(std::min<uint64_t>(required,paged_block_limit_),-1,request_id)) {
             AdmitResult refused;refused.status=AdmitStatus::busy;
             refused.error="KV growth awaits physical workspace headroom";
             return refused;
@@ -1012,6 +1035,18 @@ void DeepSeek4SeqEngine::refresh_workspace_forecast() {
 // discovery must not depend on which executor happens to observe retirement.
 void DeepSeek4SeqEngine::service_workspace_control(const StepPlan *plan, bool peers_ready) {
     if(!workspace_control_boundary())return;
+    if(b_.paged_workspace_growth_blocks_) {
+        if(workspace_growth_owner_slot_>=0 &&
+                (!slots_.is_active(workspace_growth_owner_slot_) ||
+                 adaptive_slot_generation_[size_t(workspace_growth_owner_slot_)]!=workspace_growth_owner_generation_))
+            workspace_abort_pending_=true;
+        if(service_workspace_abort()!=WorkspaceReadiness::ready)return;
+        if(b_.paged_workspace_growth_blocks_) {
+            workspace_wait_=b_.resize_paged_workspace(b_.paged_workspace_growth_blocks_);
+            if(b_.paged_workspace_growth_blocks_)return;
+            workspace_growth_owner_slot_=-1;workspace_growth_owner_generation_=0;workspace_growth_owner_request_=0;
+        }
+    }
     refresh_workspace_forecast();
     Ds41BulkWorkspaceSelection candidates;
     auto consider=[&](int slot,const Ds41WorkspaceDemand &demand,bool bulk) {
@@ -1503,7 +1538,9 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
     if(adaptive_paged_) {
         const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
         const uint64_t required=std::min<uint64_t>(paged_block_limit_,used+2*(plan.decode.size()+plan.prefills.size()));
-        if(!ensure_paged_capacity(required)) {
+        const int kv_owner=!plan.decode.empty()?plan.decode.front().slot:
+            (!plan.prefills.empty()?plan.prefills.front().slot:-1);
+        if(!ensure_paged_capacity(required,kv_owner)) {
             result.awaiting_owned_work=true;
             for(const auto &input:plan.decode){DecodeOutput out;out.slot=input.slot;out.deferred=true;result.decode.push_back(std::move(out));}
             for(const auto &slice:plan.prefills){PrefillOutput out;out.slot=slice.slot;result.prefills.push_back(std::move(out));}

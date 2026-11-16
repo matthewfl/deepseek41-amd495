@@ -3054,6 +3054,17 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     (unsigned long long)execution.opaque_platform,(unsigned long long)execution.opaque_replay,
                     paged_workspace.max_ctx,paged_workspace.slots);
             }
+            if(plan.ds41_paged_workspace && out.admitted_history_ceiling) {
+                uint32_t initial=0;
+                if(!plan_deepseek4_paged_pool_blocks(std::min(paged_workspace.max_ctx,out.admitted_history_ceiling),
+                        paged_workspace.slots,0,initial))throw std::logic_error("initial KV geometry invalid");
+                const auto bytes=size_deepseek4_paged_cache_allocation(out,buft,paged_workspace.slots,
+                    paged_workspace.max_ctx,std::min(initial,paged_workspace.physical_blocks));
+                workspace.capacity=luce::deepseek4::workspace_add(
+                    workspace.capacity-workspace.paged_persistent,bytes);
+                workspace.paged_persistent=bytes;
+                out.admitted_paged_pool_bytes=bytes;
+            }
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
             std::fprintf(stderr,

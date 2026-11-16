@@ -659,6 +659,31 @@ bool AdaptiveMixedRegistry::commit_workspace_forecast(uint64_t target_capacity) 
     return true;
 }
 
+// Fund a physical-owner migration without reopening inference between promise
+// transfer and its final stream fence. The caller still owns finish/abort.
+bool AdaptiveMixedRegistry::transfer_optional_workspace_to_bank(uint64_t capacity) {
+    if(!execution_owner_thread() || !optional_owner_transition_ ||
+        !mtp_transition_quiescent() || severe_request_cancel())return false;
+    std::unique_lock<std::mutex> transition(mtp_transition_mutex_,std::try_to_lock);
+    if(!transition.owns_lock())return false;
+    std::unique_lock<std::mutex> funding(transition_funding_mutex_,std::try_to_lock);
+    if(!funding.owns_lock())return false;
+    std::shared_ptr<common::MandatoryWorkspaceBank> bank;
+    {std::lock_guard<std::mutex> lock(baseline_growth_->bank_mutex);bank=baseline_growth_->bank;}
+    if(!bank)return false;
+    const auto current=bank->snapshot().capacity;
+    const auto promised=baseline_growth_->future_optional.load();
+    if(capacity<current || capacity-current!=promised)return false;
+    const auto sample=common::LinuxPressureProbe{}.sample();
+    if(mtp_materialization_deficit(std::min(sample.available,sample.cgroup_headroom),
+        future_resource_reserve(),unallocated_execution_reserve(),host_reserve))return false;
+    if(!bank->resize_after_admission(capacity,promised))return false;
+    baseline_growth_->future_optional.store(0);
+    ++mtp_epoch_;
+    publish_future_resource_reserve();
+    return true;
+}
+
 void AdaptiveMixedRegistry::begin_optional_owner_control_transition(uint64_t bytes) {
     // Reject before publishing optional state: an unrelated draft transition
     // must remain untouched, including its future reservation and owner token.

@@ -16,6 +16,90 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
+    static void check_paged_workspace_lifecycle(bool funded) {
+        using namespace luce::common;
+        DeepSeek4BackendConfig config;config.max_ctx=1024;config.max_concurrency=4;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,PinnedExpertBudget &)->std::shared_ptr<PinnedExpertStorage>{
+                throw std::runtime_error("KV fixture must not load experts");},0,false,false);
+        b.w_.adaptive_runtime=registry;
+        b.w_.n_layer=1;b.w_.head_dim=512;b.w_.n_indexer_head_dim=128;b.w_.n_swa=128;
+        b.w_.compress_ratios={1};b.w_.layers.resize(1);
+        auto metadata=registry->owner_metadata_pool();
+        const auto sample=LinuxPressureProbe{}.sample();
+        const uint64_t capacity=funded?(16u<<20):std::min(sample.available,sample.cgroup_headroom);
+        auto bank=MandatoryWorkspaceBank::create_pinned(metadata,capacity);
+        b.mandatory_workspace_provider_=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,4096,metadata);
+        assert(ggml_backend_cuda_set_workspace_provider(b.backend_,b.mandatory_workspace_provider_));
+        b.mandatory_workspace_bound_=true;
+        registry->bind_mandatory_workspace(bank);
+        assert(create_deepseek4_paged_cache(b.backend_,b.w_,4,1024,2,b.paged_cache_));
+        const auto old=size_deepseek4_paged_cache_allocation(b.w_,ggml_backend_get_default_buffer_type(b.backend_),4,1024,2);
+        b.w_.admitted_paged_pool_bytes=old;b.workspace_fixed_bytes_=old;
+        b.w_.admitted_workspace_capacity=capacity;b.w_.admitted_execution_floor=capacity-old;
+        b.w_.admitted_history_ceiling=8192;b.w_.admitted_prefill_max_rows=1280;
+        auto original=proof(8192,1280,capacity);original.execution.execution_floor=capacity-old;
+        b.operating_profiles_={original};
+        auto *pool=b.paged_cache_.pool.get();
+        // Real scheduler state, without numerical model/transport setup. Its
+        // production admission/control/cancellation methods are exercised below.
+        b.w_.adaptive_runtime.reset();
+        DeepSeek4SeqEngine engine(b,*pool,1024,8);
+        b.w_.adaptive_runtime=registry;engine.adaptive_paged_=true;engine.paged_block_limit_=32;
+        PagedKvSequenceHandle handle;
+        assert(pool->acquire_reserved(900,256,handle)==PagedKvStatus::Ok);
+        assert(pool->append(handle,256));
+        PagedKvPrefix prefix;PagedKvPrefixCopy copy;
+        assert(pool->retain_prefix(handle,256,prefix,copy)==PagedKvStatus::Ok);
+        assert(pool->release(handle)==PagedKvStatus::Ok);
+        const auto next=size_deepseek4_paged_cache_allocation(b.w_,ggml_backend_get_default_buffer_type(b.backend_),4,1024,8);
+        // Keep a real unrelated owner live: shrinking must never erase its charge.
+        auto unrelated=bank->try_acquire(4096,MandatoryWorkspaceBank::Domain::Foreground);
+        assert(unrelated);
+        registry->begin_optional_owner_control_transition(next);
+        b.paged_workspace_growth_blocks_=8;b.paged_workspace_growth_capacity_=capacity+next;
+        b.paged_workspace_growth_started_=std::chrono::steady_clock::now();
+        engine.workspace_growth_owner_slot_=-1;engine.workspace_growth_owner_request_=917;
+        assert(!b.workspace_execution_ready(1));
+        if(funded) {
+            // Generic registry.execution_ready is false during this transition.
+            // Admission MUST service its pending owner before that guard.
+            assert(!registry->execution_ready());
+            (void)engine.admit_slot(917,{},SamplerCfg{});
+            assert(!b.workspace_growth_pending());
+            assert(b.paged_cache_.plan.physical_blocks==8 && b.paged_cache_.plan.slots==4);
+            assert(b.paged_cache_.pool.get()==pool && prefix.valid());
+            assert(b.w_.admitted_paged_pool_bytes==next && b.workspace_fixed_bytes_==next);
+            assert(bank->snapshot().capacity==capacity-old+next);
+            assert(b.operating_profiles_[0].capacity==capacity-old+next);
+            assert(!b.workspace_growth_pending());
+            const auto larger=size_deepseek4_paged_cache_allocation(b.w_,ggml_backend_get_default_buffer_type(b.backend_),4,1024,16);
+            registry->begin_optional_owner_control_transition(larger);
+            b.paged_workspace_growth_blocks_=16;b.paged_workspace_growth_capacity_=bank->snapshot().capacity+larger;
+            b.paged_workspace_growth_started_=std::chrono::steady_clock::now();
+            engine.workspace_growth_owner_request_=918;
+            engine.service_workspace_control(nullptr,false);
+            assert(!b.workspace_growth_pending() && b.paged_cache_.plan.physical_blocks==16);
+            // Retained prefix IDs prevent shrinking under their actual high-water mark.
+            assert(b.resize_paged_workspace(1)==WorkspaceReadiness::profile_exhausted);
+            assert(b.paged_cache_.plan.physical_blocks==16);
+            prefix.reset();
+            assert(b.resize_paged_workspace(1)==WorkspaceReadiness::ready);
+            assert(b.paged_cache_.plan.physical_blocks==1 && pool->max_sequences()==4);
+        } else {
+            (void)engine.admit_slot(917,{},SamplerCfg{});
+            assert(b.workspace_growth_pending());
+            assert(b.paged_cache_.plan.physical_blocks==2 && b.w_.admitted_paged_pool_bytes==old);
+            assert(bank->snapshot().capacity==capacity && b.workspace_fixed_bytes_==old);
+            engine.cancel_pending_admission(917); // No admitted slot exists yet.
+            assert(!b.workspace_growth_pending() && !registry->mtp_transition_quiescent());
+            assert(b.workspace_execution_ready(1));
+            assert(engine.workspace_growth_owner_request_==0);
+            assert(b.paged_cache_.pool.get()==pool && prefix.valid());
+        }
+        unrelated.reset();prefix.reset();
+    }
     static void check_forecast_after_mandatory_control() {
         using namespace luce::common;
         DeepSeek4BackendConfig config;config.max_ctx=131072;config.chunk=2048;
@@ -188,6 +272,8 @@ struct PagedEngineFixtureAccess {
  };
 }
 int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(true);
+    ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(false);
     ds41_fixture::PagedEngineFixtureAccess::check_forecast_after_mandatory_control();
     ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(true);
     ds41_fixture::PagedEngineFixtureAccess::check_workspace_forecast(false);

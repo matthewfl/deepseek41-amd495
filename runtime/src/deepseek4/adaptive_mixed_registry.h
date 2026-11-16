@@ -914,6 +914,7 @@ class AdaptiveMixedRegistry : public std::enable_shared_from_this<AdaptiveMixedR
     bool reserve_workspace_forecast(uint64_t bytes);
     bool commit_workspace_forecast(uint64_t target_capacity);
     void begin_optional_owner_control_transition(uint64_t bytes);
+    bool transfer_optional_workspace_to_bank(uint64_t capacity);
     void prepare_optional_materialization();
     enum class WorkspaceMaterialization { ready, owner_draining, memory_pressure };
     WorkspaceMaterialization prepare_workspace_materialization();

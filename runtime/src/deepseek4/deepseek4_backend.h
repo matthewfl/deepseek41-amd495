@@ -227,6 +227,11 @@ private:
     uint64_t workspace_fixed_bytes_ = 0;
     uint32_t warm_workspace_history_ = 0;
     int warm_workspace_rows_ = 0;
+    uint32_t paged_workspace_growth_blocks_ = 0;
+    uint64_t paged_workspace_growth_capacity_ = 0;
+    std::chrono::steady_clock::time_point paged_workspace_growth_started_{};
+    void rebase_workspace_fixed(uint64_t bytes);
+    WorkspaceReadiness resize_paged_workspace(uint32_t blocks);
     bool workspace_growth_active_ = false;
     bool workspace_growth_existing_bank_only_ = false;
     uint32_t workspace_growth_required_ = 0;
@@ -245,7 +250,7 @@ private:
     std::optional<OperatingWorkspaceProfile> cached_prefill_workspace_row_upgrade(
         uint32_t required, uint64_t capacity) const;
     WorkspaceReadiness abort_workspace_growth();
-    bool workspace_growth_pending() const noexcept { return workspace_growth_active_ || workspace_growth_required_!=0; }
+    bool workspace_growth_pending() const noexcept { return paged_workspace_growth_blocks_ || workspace_growth_active_ || workspace_growth_required_!=0; }
     bool shrink_idle_workspace();
 
     void configure_sequence_quality();

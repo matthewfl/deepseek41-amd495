@@ -4,6 +4,7 @@
 
 #ifndef LUCE_DS4_PLAN_ONLY
 #include "deepseek4_internal.h"
+#include "ggml-alloc.h"
 #if defined(LUCE_BACKEND_HIP)
 #include "ggml-cuda.h"
 #include <hip/hip_runtime.h>
@@ -319,6 +320,19 @@ bool describe_deepseek4_paged_cache(const DeepSeek4Weights &w, uint32_t slots, u
     if (!out.ctx)
         return false;
     return define_deepseek4_paged_tensors(w, geometry, plan, out);
+}
+
+uint64_t size_deepseek4_paged_cache_allocation(const DeepSeek4Weights &w,
+        ggml_backend_buffer_type_t buft, uint32_t slots, uint32_t max_ctx, uint32_t blocks) {
+    DeepSeek4PagedCache description;
+    struct Cleanup {DeepSeek4PagedCache &c;~Cleanup(){free_deepseek4_paged_cache(c);}} cleanup{description};
+    if(!buft || !describe_deepseek4_paged_cache(w,slots,max_ctx,blocks,description))
+        throw std::invalid_argument("canonical KV allocation proof failed");
+    const uint64_t native=ggml_backend_alloc_ctx_tensors_from_buft_size(description.ctx,buft);
+    const uint64_t metadata=ggml_tensor_overhead()*size_t(w.n_layer*9+5)+4096;
+    if(native>UINT64_MAX-8190-metadata)throw std::overflow_error("canonical KV allocation proof overflow");
+    // Physical buffer and pinned graph-context owner are separately charged.
+    return (native+4095)/4096*4096+(metadata+4095)/4096*4096;
 }
 
 bool create_deepseek4_paged_cache(ggml_backend_t backend,
