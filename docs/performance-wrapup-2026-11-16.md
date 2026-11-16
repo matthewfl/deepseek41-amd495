@@ -33,7 +33,7 @@ Cold planning workers consumed 33.63 seconds summed across the 64K run. That is 
 
 ## Historical concurrent serving scenario
 
-The last validated untraced four-stream run processed four independent, fresh 128K prompts at **569.63 aggregate TPS**: 524,288 tokens in 920.398 seconds, or 142.41 TPS per stream when dividing aggregate throughput by four. A previous run reached 573.33 aggregate TPS. These precede this scheduling correction and lack a matched routed-precision comparison. They are not single-stream results and do not establish current four-stream throughput. The profile and measured stage traffic are preserved in [the four-stream performance report](current-four-stream-profile.md).
+The last validated untraced four-stream run processed four independent, fresh 128K prompts at **569.63 aggregate TPS**: 524,288 tokens in 920.398 seconds, or 142.41 TPS per stream when dividing aggregate throughput by four. A previous run reached 573.33 aggregate TPS. These precede this scheduling correction and lack a matched routed-precision comparison. They are not single-stream results and do not establish current four-stream throughput. The packed cohort path already used full-request endpoints; the serial resumable correction therefore must not be extrapolated into a four-stream speedup. The profile and measured stage traffic are preserved in [the four-stream performance report](current-four-stream-profile.md).
 
 ## What the expert representations cost
 
@@ -87,6 +87,7 @@ The production build and four focused CPU tests passed, including the checkpoint
 | Fresh short smoke | 16K | 43.264 | 378.70 | ≥1.58% | 3.559 |
 | Fresh request with cold memory funding | 64K | 234.378 | 279.62 | ≥12.75% | 2.439 |
 | Following fresh request | 128K | 309.616 | 423.34 | ≥15.14% | 3.644 |
+| Native-enriched after bounded warm-up | 64K | 155.303 | 421.99 | ≥30.63% | 3.680 |
 
 The 128K result is 30.2% faster than the pre-correction 325.05 TPS observation, while its native FP4 share rose. Routed nonzero selections fell from 19,081,826 to 15,938,358, a 16.5% reduction. This supports removing redundant work; it is not a controlled allocation of the entire gain to one cause, because residency and workspace state also changed.
 
@@ -99,6 +100,7 @@ Admission also requested one fewer spare page than the immediately following exe
 | 16K smoke | 16.59 | 167.30 | 0 | 3.43 |
 | 64K with funding | 15.94 | 166.82 | 0 | 4.53 |
 | 128K following request | 13.03 | 168.66 | 0 | 7.05 |
+| 64K native-enriched | 16.02 | 157.74 | 0 | 3.48 |
 
 Memory and storage observations cover the entire benchmark-tool interval, including fitting, prefill, decode and concurrent background work. GTT is a system allocation observation, not per-process unique physical memory; storage reads are process I/O, not GPU DDR traffic. No swap was observed. Power mode remained unchanged. Mean observed GPU power was 50.5 W and 52.5 W for the 64K and 128K intervals respectively; interval-average clocks include admission idle time.
 
