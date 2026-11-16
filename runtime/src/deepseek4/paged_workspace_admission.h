@@ -15,6 +15,16 @@ uint32_t startup_paged_workspace_history(const Tiers &tiers,uint32_t max_context
             throw std::invalid_argument("startup KV tier history mismatch");
     return history;
 }
+// Admission and execution must protect the same per-writer spare allowance.
+// reserved_new includes a new prompt's private pages (including its tail); it
+// does not include checkpoint/copy spares. Keep two spares for EVERY writer,
+// including concurrent restores, rather than assuming one global spare.
+inline uint64_t paged_writer_capacity(uint64_t used,uint64_t reserved_new,uint64_t writers) {
+    constexpr auto limit=std::numeric_limits<uint64_t>::max();
+    if(reserved_new>limit-used || writers>(limit-used-reserved_new)/2)
+        throw std::overflow_error("canonical KV writer allowance");
+    return used+reserved_new+2*writers;
+}
 // A contiguous migration temporarily duplicates the ENTIRE replacement owner.
 // The old charge is removed only after the helper's fenced cleanup returns.
 struct PagedWorkspaceMigration {

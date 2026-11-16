@@ -5,12 +5,47 @@
 #include "server/admission_retry_queue.h"
 #include "deepseek4/adaptive_paged_activity.h"
 #include "deepseek4/adaptive_paged_policy.h"
+#include "deepseek4/paged_workspace_admission.h"
 #include <algorithm>
 #include <cassert>
 #include <map>
 #include <vector>
 using namespace luce::common;
 int main() {
+    { // Admission covers the first step without a second whole-pool growth.
+        using luce::deepseek4::paged_writer_capacity;
+        PagedKvPool pool(1028,4,128);
+        PagedKvSequenceHandle owner;
+        const auto admitted=paged_writer_capacity(0,513,1);
+        assert(admitted==515); // Old admission asked 514; first step asked 515.
+        assert(pool.acquire_reserved(1,65536+128,owner)==PagedKvStatus::Ok);
+        assert(pool.append(owner,65535).status==PagedKvStatus::Ok);
+        const auto used=pool.physical_block_count()-pool.free_block_count();
+        assert(paged_writer_capacity(used,0,1)==admitted);
+        assert(paged_writer_capacity(used,0,4)==used+8);
+    }
+
+    { // Shared immutable prefixes never make writers share a mutable tail.
+        PagedKvPool pool(32,5,128);
+        PagedKvSequenceHandle source;
+        assert(pool.acquire_reserved(1,256,source)==PagedKvStatus::Ok);
+        assert(pool.append(source,127));
+        PagedKvPrefix prefix;PagedKvPrefixCopy snapshot;
+        assert(pool.retain_prefix(source,127,prefix,snapshot)==PagedKvStatus::Ok);
+        std::vector<uint32_t> tails;
+        for(unsigned i=0;i<4;++i) {
+            PagedKvSequenceHandle writer;PagedKvPrefixCopy copy;
+            assert(pool.acquire_reserved(i+2,256,writer)==PagedKvStatus::Ok);
+            assert(pool.restore_prefix(writer,prefix,copy,true)==PagedKvStatus::Ok);
+            assert(copy.required() && copy.destination!=snapshot.destination);
+            assert(std::find(tails.begin(),tails.end(),copy.destination)==tails.end());
+            tails.push_back(copy.destination);
+            assert(pool.append(writer,2));
+        }
+        // Preserve two emergency pages per writer even with private tails.
+        const auto used=pool.physical_block_count()-pool.free_block_count();
+        assert(luce::deepseek4::paged_writer_capacity(used,0,4)==used+8);
+    }
     { // A slow resource admission cannot monopolize other ready requests.
         AdmissionRetryQueue<int> queue;int long_request=1,short_request=2,later=3;
         const auto now=AdmissionRetryQueue<int>::Clock::now();

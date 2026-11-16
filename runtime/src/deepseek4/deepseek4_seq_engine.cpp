@@ -1,6 +1,7 @@
 #include "adaptive_prefill_policy.h"
 #include "request_workspace_readiness.h"
 #include "paged_target_feature_storage.h"
+#include "paged_workspace_admission.h"
 #include "deepseek4_seq_engine.h"
 
 #include "deepseek4_backend.h"
@@ -697,7 +698,11 @@ SeqEngine::AdmitResult DeepSeek4SeqEngine::admit_slot(
         const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
         // Existing decoders get first claim on next-page reserves. A retained
         // prefix's private tail and checkpoint publication need spare pages too.
-        const uint64_t required=used+additional+2*pool_.active_sequence_count()+1;
+        // Include the arriving writer exactly as the following step does.
+        // Otherwise a prompt can fit admission but immediately force a second
+        // whole-pool migration before its first scheduler step.
+        const uint64_t required=luce::deepseek4::paged_writer_capacity(
+            used,additional,pool_.active_sequence_count()+1);
         if (!ensure_paged_capacity(std::min<uint64_t>(required,paged_block_limit_),-1,request_id)) {
             AdmitResult refused;refused.status=AdmitStatus::busy;
             refused.error="KV growth awaits physical workspace headroom";
@@ -1615,7 +1620,7 @@ SeqEngine::StepResult DeepSeek4SeqEngine::step(const StepPlan & planned) {
 
     if(adaptive_paged_) {
         const uint64_t used=pool_.physical_block_count()-pool_.free_block_count();
-        const uint64_t required=std::min<uint64_t>(paged_block_limit_,used+2*(plan.decode.size()+plan.prefills.size()));
+        const uint64_t required=std::min<uint64_t>(paged_block_limit_,luce::deepseek4::paged_writer_capacity(used,0,plan.decode.size()+plan.prefills.size()));
         const int kv_owner=!plan.decode.empty()?plan.decode.front().slot:
             (!plan.prefills.empty()?plan.prefills.front().slot:-1);
         if(!ensure_paged_capacity(required,kv_owner)) {
