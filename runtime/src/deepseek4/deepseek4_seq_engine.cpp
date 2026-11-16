@@ -995,6 +995,23 @@ Ds41WorkspaceDemand DeepSeek4SeqEngine::prefill_workspace_demand(const PrefillSl
     return demand;
 }
 
+Ds41WorkspaceDemand DeepSeek4SeqEngine::live_workspace_demand() const {
+    Ds41WorkspaceDemand demand;
+    const auto limits=step_plan_limits(slots_.decoding_count());
+    for(int slot=0;slot<slots_.slot_count();++slot) {
+        if(slots_.slot(slot).decoding()) {
+            const auto next=decode_workspace_demand({slot});
+            demand.include(next.history,next.images);
+        } else if(slots_.is_prefilling(slot)) {
+            // Unfinished bulk staging owns a separate cache and readmits its
+            // next quantum. Canonical gathered rows/tails remain live demands.
+            const auto next=prefill_workspace_demand({slot,limits.max_prefill_tokens_per_sequence});
+            demand.include(next.history,next.images);
+        }
+    }
+    return demand;
+}
+
 bool DeepSeek4SeqEngine::workspace_execution_ready(const Ds41WorkspaceDemand &demand) const {
     return b_.workspace_execution_ready(demand.history, demand.images);
 }

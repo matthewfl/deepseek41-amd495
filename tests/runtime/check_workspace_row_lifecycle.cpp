@@ -18,6 +18,59 @@ struct PagedEngineFixtureAccess {
         p.execution.history_ceiling=history;p.execution.maximum_prefill_rows=rows;
         return p;
     }
+    static void check_bulk_recovery_after_decode_history() {
+        using namespace luce::common;
+        DeepSeek4BackendConfig config;config.max_ctx=32768;config.chunk=8192;
+        Backend b(config);b.backend_=ggml_backend_cuda_init(0);assert(b.backend_);
+        auto registry=std::make_shared<luce::deepseek4::AdaptiveMixedRegistry>(256,256,1,1u<<20,
+            [](int,int,PinnedExpertBudget &)->std::shared_ptr<PinnedExpertStorage>{
+                throw std::runtime_error("funded phase recovery must not load experts");},0,false,false);
+        b.w_.adaptive_runtime=registry;
+        auto bank=MandatoryWorkspaceBank::create_pinned(registry->owner_metadata_pool(),1u<<20);
+        b.mandatory_workspace_provider_=std::make_shared<MandatoryWorkspaceCudaProvider>(bank,4096,registry->owner_metadata_pool());
+        assert(ggml_backend_cuda_set_workspace_provider(b.backend_,b.mandatory_workspace_provider_));
+        b.mandatory_workspace_bound_=true;registry->bind_mandatory_workspace(bank);
+        b.w_.admitted_history_ceiling=32768;b.w_.admitted_prefill_max_rows=4096;
+        b.w_.admitted_workspace_capacity=1u<<20;b.w_.admitted_execution_floor=1u<<20;
+        b.warm_workspace_history_=8192;b.warm_workspace_rows_=8192;
+        b.operating_profiles_={proof(32768,4096,262144),proof(16384,8192,524288),proof(32768,8192,2u<<20)};
+        // A previous decode's speculative 32K history does not invalidate the
+        // already funded 8K-row/16K-history bulk proof.
+        auto recovery=b.cached_prefill_workspace_row_upgrade(16384,bank->snapshot().capacity);
+        assert(recovery && recovery->history==16384 && recovery->rows==8192);
+        assert(b.discover_prefill_workspace_rows(16384,false));
+        b.forecast_prefill_workspace(16384,false);
+        assert(registry->maintenance_snapshot().future_workspace_reserved==0);
+        assert(b.ensure_workspace_history(16384,false,true,true)==WorkspaceReadiness::ready);
+        assert(b.w_.admitted_history_ceiling==16384 && b.w_.admitted_prefill_max_rows==8192);
+        assert(bank->snapshot().capacity==(1u<<20)); // Retain actual funding.
+        // Real canonical peers prevent an unsafe history reduction. Construct
+        // their scheduler without numerical target setup, as in the KV fixture.
+        PagedKvPool kv(512,4,128);
+        b.w_.adaptive_runtime.reset();
+        b.seq_engine_=std::make_unique<DeepSeek4SeqEngine>(b,kv,32768,256);
+        b.w_.adaptive_runtime=registry;
+        auto &engine=*b.seq_engine_;engine.adaptive_paged_=true;
+        auto peer=engine.slots_.admit(781,{1},SamplerCfg{});assert(peer.status==SeqEngine::AdmitStatus::admitted);
+        engine.slots_.slot(peer.slot).phase=SeqSlotPhase::decode;
+        engine.slots_.slot(peer.slot).cur_pos=20000;
+        b.w_.admitted_history_ceiling=32768;b.w_.admitted_prefill_max_rows=4096;
+        assert(b.workspace_transition_demand(16384,false).history==20016);
+        assert(!b.cached_prefill_workspace_row_upgrade(16384,bank->snapshot().capacity));
+        assert(b.ensure_workspace_history(16384,false,true,true)==WorkspaceReadiness::ready);
+        assert(b.w_.admitted_history_ceiling==32768 && b.w_.admitted_prefill_max_rows==4096);
+        // Canonical gathered-prefill peers are covered too, rather than only
+        // counting decoders. Slot retirement removes the demand immediately.
+        engine.slots_.slot(peer.slot).phase=SeqSlotPhase::prefill;
+        engine.slots_.slot(peer.slot).prompt_len=24000;
+        assert(b.workspace_transition_demand(16384,false).history>20000);
+        assert(!b.cached_prefill_workspace_row_upgrade(16384,bank->snapshot().capacity));
+        engine.slots_.retire(peer.slot);
+        assert(b.workspace_transition_demand(16384,false).history==16384);
+        assert(b.ensure_workspace_history(16384,false,true,true)==WorkspaceReadiness::ready);
+        assert(b.w_.admitted_history_ceiling==16384 && b.w_.admitted_prefill_max_rows==8192);
+        b.seq_engine_.reset();
+    }
     static void check_kernel_pool_lifecycle() {
         using namespace luce::common;
         DeepSeek4BackendConfig config;config.max_ctx=32768;config.chunk=2048;
@@ -357,6 +410,7 @@ struct PagedEngineFixtureAccess {
  };
 }
 int main() {
+    ds41_fixture::PagedEngineFixtureAccess::check_bulk_recovery_after_decode_history();
     ds41_fixture::PagedEngineFixtureAccess::check_kernel_pool_lifecycle();
     ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(true);
     ds41_fixture::PagedEngineFixtureAccess::check_paged_workspace_lifecycle(false);

@@ -7,6 +7,47 @@
 #include <cassert>
 namespace ds41_fixture {
 struct PagedEngineFixtureAccess {
+    static void check_live_phase_history() {
+        using namespace luce::common;
+        DeepSeek4BackendConfig cfg;cfg.max_ctx=32768;cfg.chunk=8192;
+        DeepSeek4Backend backend(cfg);
+        PagedKvPool kv(512,4,128);
+        backend.seq_engine_=std::make_unique<DeepSeek4SeqEngine>(backend,kv,32768,256);
+        auto &engine=*backend.seq_engine_;engine.adaptive_paged_=true;
+        backend.w_.admitted_history_ceiling=32768;backend.w_.admitted_prefill_max_rows=4096;
+        backend.warm_workspace_history_=8192;backend.warm_workspace_rows_=8192;
+        auto proof=[](uint32_t history,int rows,uint64_t bytes) {
+            DeepSeek4Backend::OperatingWorkspaceProfile p;
+            p.history=history;p.rows=rows;p.capacity=bytes;
+            p.execution.complete=true;p.execution.history_ceiling=history;
+            p.execution.maximum_prefill_rows=rows;p.execution.execution_floor=bytes;
+            p.execution.image_prefill_topologies=false;
+            return p;
+        };
+        backend.operating_profiles_={proof(32768,4096,262144),proof(16384,8192,524288),proof(32768,8192,2u<<20)};
+        assert(backend.cached_prefill_workspace_row_upgrade(16384,1u<<20));
+        const auto peer=engine.slots_.admit(981,{1},SamplerCfg{});
+        assert(peer.status==SeqEngine::AdmitStatus::admitted);
+        auto &slot=engine.slots_.slot(peer.slot);
+        slot.phase=SeqSlotPhase::decode;slot.cur_pos=20000;
+        assert(backend.workspace_transition_demand(16384,false).history==20016);
+        assert(!backend.cached_prefill_workspace_row_upgrade(16384,1u<<20));
+        slot.phase=SeqSlotPhase::prefill;slot.prompt_len=24000;
+        assert(backend.workspace_transition_demand(16384,false).history>20000);
+        assert(!backend.cached_prefill_workspace_row_upgrade(16384,1u<<20));
+        DeepSeek4SeqEngine::PendingImage pending;
+        pending.slot=peer.slot;pending.adaptive_bulk=true;pending.staged.prefix=24000;
+        engine.pending_images_.push_back(std::move(pending));
+        // Unfinished bulk has no canonical gathered demand. Its future quantum
+        // readmits separately; completed held-back tails do remain live.
+        assert(backend.workspace_transition_demand(16384,false).history==16384);
+        engine.pending_images_.back().staged.done=24000;
+        assert(backend.workspace_transition_demand(16384,false).history==24001);
+        engine.pending_images_.clear();engine.slots_.retire(peer.slot);
+        assert(backend.workspace_transition_demand(16384,false).history==16384);
+        assert(backend.cached_prefill_workspace_row_upgrade(16384,1u<<20));
+        backend.seq_engine_.reset();
+    }
     static void check() {
         using namespace luce::common;
         DeepSeek4BackendConfig cfg;cfg.max_ctx=128;
@@ -43,4 +84,4 @@ struct PagedEngineFixtureAccess {
     }
 };
 }
-int main(){ds41_fixture::PagedEngineFixtureAccess::check();}
+int main(){ds41_fixture::PagedEngineFixtureAccess::check_live_phase_history();ds41_fixture::PagedEngineFixtureAccess::check();}

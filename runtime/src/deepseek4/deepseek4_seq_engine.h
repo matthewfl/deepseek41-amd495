@@ -55,6 +55,7 @@ public:
     ~DeepSeek4SeqEngine() override;
 
     bool has_active_requests() const;
+    Ds41WorkspaceDemand live_workspace_demand() const;
     void cancel_pending_admission(uint64_t request_id) override;
     int slot_count() const override { return slots_.slot_count(); }
     int max_context() const override { return slots_.max_context(); }

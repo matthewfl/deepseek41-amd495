@@ -1743,6 +1743,10 @@ Ds41WorkspaceDemand DeepSeek4Backend::workspace_transition_demand(uint32_t requi
     Ds41WorkspaceDemand demand;
     demand.include(required,images);
     demand.include(workspace_growth_required_,workspace_growth_images_);
+    if(seq_engine_) {
+        const auto peers=seq_engine_->live_workspace_demand();
+        demand.include(peers.history,peers.images);
+    }
     return demand;
 }
 
@@ -1766,7 +1770,7 @@ void DeepSeek4Backend::forecast_prefill_workspace(uint32_t full_history,bool ima
     int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ :
         w_.admitted_prefill_max_rows,w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
     if(workspace_forecast_row_ceiling_)preferred=std::min(preferred,workspace_forecast_row_ceiling_);
-    const uint32_t history=std::max(full_history,w_.admitted_history_ceiling);
+    const uint32_t history=workspace_transition_demand(full_history,false).history;
     (void)request_workspace_profiles({history},{preferred});
     std::optional<OperatingWorkspaceProfile> target;
     for (const auto &proof:operating_profiles_) {
@@ -1796,16 +1800,17 @@ bool DeepSeek4Backend::discover_prefill_workspace_rows(uint32_t required,bool im
     // execution readiness. Ready bulk must be able to discover larger rows
     // without first overflowing its already-admitted history.
     if (!w_.adaptive_runtime || !w_.admitted_history_ceiling || images ||
-            workspace_growth_pending() || idle_cache_under_memory_pressure()) return false;
+            workspace_growth_pending()) return false;
     const int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ : w_.admitted_prefill_max_rows,
         w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
     if (preferred<=w_.admitted_prefill_max_rows) return false;
-    const auto history=std::max(required,w_.admitted_history_ceiling);
-    const auto histories=ds41_workspace_history_candidates(history,
-        w_.admitted_history_ceiling,uint32_t(cfg_.max_ctx));
-    (void)request_workspace_profiles(histories,{preferred});
+    const auto history=workspace_transition_demand(required,false).history;
     const auto bank=mandatory_workspace_bank();
-    if (!bank) return false;
+    if(!bank)return false;
+    if(cached_prefill_workspace_row_upgrade(history,bank->snapshot().capacity))return true;
+    if(idle_cache_under_memory_pressure())return false;
+    const auto histories=ds41_workspace_history_candidates(history,128,uint32_t(cfg_.max_ctx));
+    (void)request_workspace_profiles(histories,{preferred});
     return bool(cached_prefill_workspace_row_upgrade(history,bank->snapshot().capacity));
 }
 
@@ -1813,9 +1818,10 @@ std::optional<DeepSeek4Backend::OperatingWorkspaceProfile>
 DeepSeek4Backend::cached_prefill_workspace_row_upgrade(uint32_t required,uint64_t capacity) const {
     const int preferred=ds41_workspace_preferred_rows(warm_workspace_rows_ ? warm_workspace_rows_ : w_.admitted_prefill_max_rows,
         w_.admitted_prefill_max_rows,cfg_.chunk,true,false);
-    // Optional publication uses only the already-admitted bank. It neither
-    // shrinks covering history nor reclaims experts to fund another shape.
-    auto proof=cached_workspace_profile(std::max(required,w_.admitted_history_ceiling),
+    // Historical geometry is not a live demand. A past decoder's spare
+    // history may yield to larger bulk rows, while every current canonical
+    // peer and the in-flight transaction remain covered. Bank/pool stay funded.
+    auto proof=cached_workspace_profile(workspace_transition_demand(required,false).history,
         preferred,false,capacity,0,0,0);
     if (!proof || proof->rows<=w_.admitted_prefill_max_rows) return std::nullopt;
     return proof;
