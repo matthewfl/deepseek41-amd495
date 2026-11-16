@@ -25,12 +25,12 @@ struct DeepSeek4PrefillOwnerRequest {
     // union stay bound even when an actual text phase needs smaller arenas.
     bool include_image_topologies = true;
     bool profiled_experts = false;
-    // Concrete interval: prefix_tokens remains the ACTUAL quantum cone/capture
-    // endpoint used by the resumable producer. True prompt length is identity
-    // only; substituting it into the cone would prune resume feature tails.
-    // End must be an actual producer chunk boundary.
+    // Scheduling stop and true request identity remain separate. A nonzero
+    // dependency_tokens retains the request cone across internal yields;
+    // zero preserves legacy reusable-prefix sizing.
     int first_token = 0, end_token = 0;
     int true_prompt_tokens = 0;
+    int dependency_tokens = 0;
     size_t allocator_max_chunk_bytes = 0;
 
 };

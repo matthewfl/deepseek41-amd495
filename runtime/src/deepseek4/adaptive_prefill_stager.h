@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include "deepseek4_internal.h"
+#include "deepseek4_prefill_plan.h"
 #include "adaptive_prefill_storage.h"
 #include "adaptive_prefill_layer_boundary.h"
 #include "deepseek4_paged_target_features.h"
@@ -54,7 +55,8 @@ class AdaptivePrefillStager {
                const DeepSeek4PagedTargetCapturePlan *capture = nullptr,
                AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
                ServingProfile profile=ServingProfile::full,
-               std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {});
+               std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {},
+               AdaptivePrefillRequestEndpoint request_endpoint = {});
     Progress step(bool decoders, std::string &error);
     // Owner-thread yield after a completed layer. Retire reproducible graph
     // scratch while preserving private HC, KV, selection and journal state.
@@ -64,6 +66,13 @@ class AdaptivePrefillStager {
     DeepSeek4Cache *checkpoint_cache() noexcept { return checkpoint_ready_?&cache_:nullptr; }
     int completed_tokens() const noexcept { return position_; }
     DeepSeek4PagedTargetFeatures target_features() const;
+    // Internal transport only: may contain a prefix of the final capture window.
+    // It is never a public reusable checkpoint or decode feature receipt.
+    DeepSeek4PagedTargetFeatures continuation_features() const;
+    AdaptivePrefillCompletionScope completion_scope() const {
+        return checkpoint_ready_?AdaptivePrefillCompletionScope::ReusablePrefix:
+            ds4_prefill_completion_scope(prefix_,request_end_);
+    }
     DeepSeek4PagedTargetFeatureWindow take_completed_feature_window();
     void reset() noexcept;
     bool waiting_for_retired_payloads() const {
@@ -78,7 +87,8 @@ class AdaptivePrefillStager {
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> = {}, int qualified_rows = 0,
         AdaptivePrefillImages images = {}, AdaptivePrefillResume resume = {},
         ServingProfile profile=ServingProfile::full,
-        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {});
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt = {},
+        AdaptivePrefillRequestEndpoint request_endpoint = {});
     Progress step_impl(bool, std::string &, AdaptivePrefillLayerBoundary *,
         std::shared_ptr<const void> = {}, uint64_t = 0,
         DeepSeek4StepTelemetry * = nullptr, bool *kv_only_observed = nullptr);
@@ -130,7 +140,7 @@ class AdaptivePrefillStager {
     AdaptivePrefillImages images_;
     uint64_t request_hash_ = 0;
     ServingProfile serving_profile_=ServingProfile::full;
-    int prefix_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
+    int prefix_ = 0, request_end_ = 0, position_ = 0, rows_ = 0, layer_ = 0;
     int maximum_chunk_rows_ = 0;
     std::shared_ptr<AdaptivePrefillPinnedStorage> tokens_, cpu_, tensor_meta_;
     ggml_context *ctx_ = nullptr;

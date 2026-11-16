@@ -2,18 +2,20 @@
 #include <cstdint>
 namespace luce::deepseek4 {
 // Exact serial-text quantum geometry. prompt_tokens is full request identity;
-// end is the unchanged runtime quantum cone. A receipt authorizes no other interval.
+// end is a scheduling stop; dependency_tokens is its required cone endpoint.
 struct PrefillIntervalKey {
     uint32_t start=0,end=0,prompt_tokens=0,rows=0,physical_blocks=0,slots=0;
     uint64_t allocator_policy=0;
     uint32_t execution_history=0,checkpoint=0;bool decoders_present=false;
+    uint32_t dependency_tokens=0;
     bool valid()const noexcept {
-        return start<end&&end<=prompt_tokens&&rows&&physical_blocks&&slots&&allocator_policy;
+        return start<end&&end<=prompt_tokens&&rows&&physical_blocks&&slots&&allocator_policy&&
+            (!dependency_tokens || (end<=dependency_tokens&&dependency_tokens<=prompt_tokens));
     }
     bool operator==(const PrefillIntervalKey &o)const noexcept {
         return start==o.start&&end==o.end&&prompt_tokens==o.prompt_tokens&&rows==o.rows&&
             physical_blocks==o.physical_blocks&&slots==o.slots&&allocator_policy==o.allocator_policy&&
-            execution_history==o.execution_history&&checkpoint==o.checkpoint&&decoders_present==o.decoders_present;
+            execution_history==o.execution_history&&checkpoint==o.checkpoint&&decoders_present==o.decoders_present&&dependency_tokens==o.dependency_tokens;
     }
     bool operator!=(const PrefillIntervalKey&o)const noexcept{return !(*this==o);}
 };

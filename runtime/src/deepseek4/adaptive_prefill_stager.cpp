@@ -128,19 +128,20 @@ void AdaptivePrefillStager::reset() noexcept {
     checkpoint_ready_=false;checkpoint_=0;
     request_hash_ = 0;
     serving_profile_=ServingProfile::full;
-    prefix_ = position_ = rows_ = layer_ = 0;
+    prefix_ = request_end_ = position_ = rows_ = layer_ = 0;
 }
 bool AdaptivePrefillStager::begin(uint64_t hash, const int32_t *tokens, int prefix, bool decoders,
                                   std::string &error, int checkpoint,
                                   const DeepSeek4PagedTargetCapturePlan *capture, AdaptivePrefillImages images, AdaptivePrefillResume resume,
                                   ServingProfile profile,
-                                  std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt) {
+                                  std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt,
+                                  AdaptivePrefillRequestEndpoint request_endpoint) {
     if (bool(images.owner) != bool(images.spans.size) ||
         (images.owner && (!images.ready || !images.embed || checkpoint || prefix < 0 ||
          !vision::valid_image_spans(images.spans, uint64_t(prefix))))) {
         error="invalid image handoff or image prefix checkpoint"; return false;
     }
-    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume),profile,std::move(interval_receipt));
+    return begin_in_generation(hash, tokens, prefix, decoders, error, checkpoint, capture, {}, {}, 0, std::move(images), std::move(resume),profile,std::move(interval_receipt),request_endpoint);
 }
 bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *tokens,
         int prefix, bool decoders, std::string &error, int checkpoint,
@@ -148,7 +149,8 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         std::shared_ptr<AdaptivePrefillGeneration> generation,
         std::shared_ptr<AdaptivePrefillPhaseWorkspace> phase_workspace, int qualified_rows,
         AdaptivePrefillImages images, AdaptivePrefillResume resume, ServingProfile profile,
-        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt) {
+        std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt,
+        AdaptivePrefillRequestEndpoint request_endpoint) {
     reset();
     (void)serving_profile_desired_expert_bits(profile);
     serving_profile_=profile;
@@ -186,6 +188,9 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
         if (!hash || !tokens || prefix < 6 || prefix > max_context_ || w_.n_layer < 1 ||
             w_.n_layer > 128 || w_.n_embd != 5120 || w_.n_hc != 4 || w_.n_expert_used != 6)
             throw std::invalid_argument("unsupported adaptive prefill chunk geometry");
+        request_end_=request_endpoint.tokens?request_endpoint.tokens:prefix;
+        if(request_end_<prefix || request_end_>max_context_)
+            throw std::invalid_argument("invalid full request dependency endpoint");
         if(generation && !adaptive_prefill_cohort_rows_supported(w_.admitted_prefill_cohort_member_rows))
             throw std::invalid_argument("unsupported admitted cohort member row profile");
         if (interval_receipt) {
@@ -196,6 +201,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
                 identity.images || identity.max_context != max_context_ ||
                 identity.first_token != resume.tokens || identity.end_token != prefix ||
                 identity.prefix_tokens != prefix || identity.true_prompt_tokens < prefix ||
+                (identity.dependency_tokens?identity.dependency_tokens:prefix)!=request_end_ ||
                 identity.true_prompt_tokens > max_context_ ||
                 identity.checkpoint != checkpoint || identity.decoders_present != decoders ||
                 proof.chunks.empty() || !proof.kernel_scratch.complete)
@@ -268,7 +274,7 @@ bool AdaptivePrefillStager::begin_in_generation(uint64_t hash, const int32_t *to
             feature_owner_ = allocate_paged_feature_owner(backend_, metadata_, layout.window_bytes);
             feature_hc_ =
                 allocate_paged_feature_owner(backend_, metadata_, layout.hc_scratch_bytes);
-            begin_feature_endpoint(checkpoint ? checkpoint : prefix);
+            begin_feature_endpoint(ds4_prefill_dependency_endpoint(prefix,request_end_,checkpoint,resume.tokens));
             // Short suffixes retain the overlapping committed feature tail.
             const int retained_end = std::min(resume.tokens,feature_first_+int(feature_rows_));
             const int retained = std::max(0,retained_end-feature_first_);
@@ -440,8 +446,15 @@ DeepSeek4PagedTargetFeatures AdaptivePrefillStager::target_features() const {
     return {feature_first_, feature_rows_, feature_columns_,
             static_cast<const float *>(feature_owner_->data()), feature_owner_};
 }
+DeepSeek4PagedTargetFeatures AdaptivePrefillStager::continuation_features() const {
+    if(!complete_ || !feature_owner_)return {};
+    const size_t rows=ds4_prefill_continuation_feature_rows(feature_counts_,feature_rows_);
+    if(!rows)return {};
+    return {feature_first_,rows,feature_columns_,
+            static_cast<const float *>(feature_owner_->data()),feature_owner_};
+}
 DeepSeek4PagedTargetFeatureWindow AdaptivePrefillStager::take_completed_feature_window() {
-    if (!complete_ || !target_features().owner)
+    if (!complete_ || completion_scope()!=AdaptivePrefillCompletionScope::ReusablePrefix || !target_features().owner)
         return {};
     DeepSeek4PagedTargetFeatureWindow result{capture_plan_.window_rows, feature_columns_,
                                              static_cast<float *>(feature_owner_->data()),
@@ -588,7 +601,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
     try {
         if(checkpoint_ready_){
             checkpoint_ready_=false;
-            begin_feature_endpoint(prefix_);
+            begin_feature_endpoint(request_end_);
             // A checkpoint yielded to decoders before allocating this chunk.
             // Reclaim their optional graphs before taking new transport owners.
             if (decoders && retire_peer_graphs_) retire_peer_graphs_();
@@ -613,7 +626,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::step_impl(bool decoders, 
             band_.pinned_engram_owner = engram_keys_;
         }
 
-        const int endpoint = checkpoint_ > position_ ? checkpoint_ : prefix_;
+        const int endpoint = ds4_prefill_dependency_endpoint(prefix_,request_end_,checkpoint_,position_);
         const auto cone = ds4_prefill_layer_rows(endpoint, w_.n_layer, layer_,
                                                 decoder_cut_, w_.n_swa, causal_tail_);
         const auto slice = ds4_prefill_bulk_suffix_slice(position_, rows_, cone.first);
@@ -765,9 +778,14 @@ AdaptivePrefillStager::Progress AdaptivePrefillStager::advance_layer(bool decode
             cache_.engram_tokens.put(position_ + t,
                                      static_cast<const int32_t *>(tokens_->data())[position_ + t]);
         position_ += rows_;
-        if (feature_owner_ && (position_ == prefix_ || position_ == checkpoint_) &&
+        if (feature_owner_ && (position_ == request_end_ || position_ == checkpoint_) &&
             !target_features().owner)
             throw std::runtime_error("prefill target feature tail is incomplete");
+        if(feature_owner_ && position_==prefix_ && request_end_>prefix_){
+            const size_t expected=size_t(std::max(0,std::min(position_,feature_first_+int(feature_rows_))-feature_first_));
+            if(ds4_prefill_continuation_feature_rows(feature_counts_,feature_rows_)!=expected)
+                throw std::runtime_error("prefill continuation feature prefix is incomplete");
+        }
         release_chunk();
         if (position_ == prefix_) {
             complete_ = true;
@@ -1004,7 +1022,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
             if(layer<0){layer=m.layer_;position=m.position_;rows=m.rows_;}
             if(m.layer_!=layer || m.position_!=position || m.rows_!=rows || rows<6 || rows>p.member_rows || m.maximum_chunk_rows_!=p.member_rows)
                 throw std::logic_error("prefill cohort members left the admitted uniform band family");
-            const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
+            const int endpoint=ds4_prefill_dependency_endpoint(m.prefix_,m.request_end_,m.checkpoint_,m.position_);
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
             const auto slice=ds4_prefill_bulk_suffix_slice(m.position_,m.rows_,cone.first);
             if(effective_rows<0)effective_rows=slice.count;
@@ -1060,7 +1078,7 @@ AdaptivePrefillStager::Progress AdaptivePrefillCohortCoordinator::step(std::stri
         bool all_done=true;
         for(size_t i=0;i<4;++i)if(p.members[i]&&!p.cancelled[i]&&!p.members[i]->complete_) {
             auto &m=*p.members[i];
-            const int endpoint=m.checkpoint_>m.position_?m.checkpoint_:m.prefix_;
+            const int endpoint=ds4_prefill_dependency_endpoint(m.prefix_,m.request_end_,m.checkpoint_,m.position_);
             const auto cone=ds4_prefill_layer_rows(endpoint,p.weights.n_layer,layer,m.decoder_cut_,p.weights.n_swa,m.causal_tail_);
             const auto slice=ds4_prefill_bulk_suffix_slice(m.position_,m.rows_,cone.first);
             // The admitted packed family is 6..member_rows. Production cone

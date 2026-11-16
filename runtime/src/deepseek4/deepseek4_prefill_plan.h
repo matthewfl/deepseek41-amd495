@@ -2,7 +2,30 @@
 #include <algorithm>
 #include <vector>
 #include <cstdint>
+#include <cstddef>
+#include <stdexcept>
 namespace luce::common {
+// Scheduling stops do not imply reusable model checkpoints. A reusable
+// boundary must execute its own dependency cone; an internal yield retains
+// the full request cone and may carry an incomplete final feature window.
+struct AdaptivePrefillRequestEndpoint { int tokens = 0; };
+enum class AdaptivePrefillCompletionScope { ReusablePrefix, InternalContinuation };
+inline int ds4_prefill_dependency_endpoint(int interval_end, int request_end,
+                                         int checkpoint, int position) {
+    if (interval_end <= 0 || request_end < interval_end)
+        throw std::invalid_argument("invalid prefill request endpoint");
+    return checkpoint > position ? checkpoint : request_end;
+}
+inline AdaptivePrefillCompletionScope ds4_prefill_completion_scope(int interval_end,int request_end) {
+    return interval_end < request_end ? AdaptivePrefillCompletionScope::InternalContinuation
+                                     : AdaptivePrefillCompletionScope::ReusablePrefix;
+}
+inline size_t ds4_prefill_continuation_feature_rows(const std::vector<size_t>&counts,size_t capacity) {
+    if(counts.empty())return 0;
+    const size_t rows=counts.front();
+    if(rows>capacity || !std::all_of(counts.begin(),counts.end(),[&](size_t n){return n==rows;}))return 0;
+    return rows;
+}
 struct Ds4PrefillSlice { int first; int count; };
 // Exact serial dependency cone. Coordinates remain on the original 64-row
 // numerical tile grid; callers must not renumber surviving rows.

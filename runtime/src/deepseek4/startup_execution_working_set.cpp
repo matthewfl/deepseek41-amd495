@@ -89,6 +89,7 @@ StartupExecutionWorkingSet size_startup_execution_working_set(
             request.history_ceiling=exact_interval->history_ceiling;
             request.prefix_tokens=exact_interval->prefix_tokens;
             request.true_prompt_tokens=exact_interval->true_prompt_tokens;
+            request.dependency_tokens=exact_interval->dependency_tokens;
             request.first_token=exact_interval->first_token;
             request.end_token=exact_interval->end_token;
             request.checkpoint=exact_interval->checkpoint;

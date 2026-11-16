@@ -1701,6 +1701,7 @@ void DeepSeek4Backend::request_interval_workspace(const luce::deepseek4::Prefill
             DeepSeek4PrefillOwnerRequest interval;
             interval.max_context=int(sizing->descriptor.max_context);interval.prefix_tokens=int(key.end);
             interval.true_prompt_tokens=int(key.prompt_tokens);
+            interval.dependency_tokens=int(key.dependency_tokens);
             interval.first_token=int(key.start);interval.end_token=int(key.end);
             interval.maximum_chunk_rows=int(key.rows);interval.history_ceiling=int(key.end+1);
             interval.bounded_cache=true;interval.images=false;interval.include_image_topologies=false;

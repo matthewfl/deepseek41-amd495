@@ -13138,7 +13138,8 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
         size_t pre_bound = 0, post_bound = 0, engram_bound = 0;
         size_t phase_metadata = 0, retained_metadata = 0;
         size_t pre_metadata = 0, post_metadata = 0, engram_metadata = 0;
-        const int endpoint = request.checkpoint > position ? request.checkpoint : request.prefix_tokens;
+        const int endpoint = ds4_prefill_dependency_endpoint(request.prefix_tokens,
+            request.dependency_tokens?request.dependency_tokens:request.prefix_tokens,request.checkpoint,position);
         for (int layer = 0; layer < w.n_layer; ++layer) {
             const auto cone = ds4_prefill_layer_rows(endpoint, w.n_layer, layer,
                                                      decoder_cutoff, w.n_swa, causal);
@@ -13227,7 +13228,7 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
 DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillOwnerRequest &request) {
-    if(request.first_token || request.end_token || request.allocator_max_chunk_bytes)
+    if(request.first_token || request.end_token || request.dependency_tokens || request.allocator_max_chunk_bytes)
         throw std::invalid_argument("interval fields require concrete prefill interval API");
     return deepseek4_size_prefill_owners_impl(w, buft, request, false);
 }
@@ -13237,6 +13238,7 @@ DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_interval(
         const DeepSeek4PrefillOwnerRequest &request) {
     if(request.first_token<0 || request.end_token<=request.first_token ||
        request.end_token>request.prefix_tokens || request.true_prompt_tokens<request.prefix_tokens ||
+       (request.dependency_tokens && (request.dependency_tokens<request.prefix_tokens || request.dependency_tokens>request.true_prompt_tokens)) ||
        !request.allocator_max_chunk_bytes ||
        !request.retain_diagnostics)
         throw std::invalid_argument("exact prefill interval and allocator policy required");

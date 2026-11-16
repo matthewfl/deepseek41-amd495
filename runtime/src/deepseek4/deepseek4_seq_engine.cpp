@@ -1256,6 +1256,10 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
         const int checkpoint=requested_checkpoint.valid() &&
             requested_checkpoint.checkpoint.tokens>pending->resume_tokens &&
             requested_checkpoint.checkpoint.tokens<=endpoint-6 ? requested_checkpoint.checkpoint.tokens : 0;
+        // Ordinary fairness yields do not promise a reusable model state.
+        // Preserve explicit endpoint checkpoint requests and final completion.
+        const int dependency_end=requested_checkpoint.valid() &&
+            requested_checkpoint.checkpoint.tokens==endpoint ? endpoint : pending->staged.prefix;
         std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt;
         if(!pending->staged.images && !decoding &&
                 slots_.slot(pending->slot).serving_profile==ServingProfile::full &&
@@ -1273,6 +1277,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             key.execution_history=std::max(b_.w_.admitted_history_ceiling,
                 b_.workspace_transition_demand(uint32_t(endpoint+1),false).history);
             key.checkpoint=uint32_t(checkpoint);key.decoders_present=decoding;
+            key.dependency_tokens=uint32_t(dependency_end);
             const auto readiness=b_.prepare_prefill_interval(owner,key);
             if(b_.interval_workspace_active_) {
                 workspace_growth_owner_slot_=owner.slot;workspace_growth_owner_generation_=owner.generation;
@@ -1294,7 +1299,8 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
                 capture.layer_ids.empty() ? nullptr : &capture, std::move(image_input),
                 {pending->resume_tokens ? &b_.paged_cache_ : nullptr,uint32_t(pending->slot),
                  host_tables_.data()+size_t(pending->slot)*stride_,stride_,pending->resume_tokens,
-                 pending->resume_features},slots_.slot(pending->slot).serving_profile,std::move(interval_receipt))) {
+                 pending->resume_features},slots_.slot(pending->slot).serving_profile,std::move(interval_receipt),
+                AdaptivePrefillRequestEndpoint{dependency_end})) {
             pending->staged.error=error.empty()?"adaptive bulk prefill admission failed":error;return;
         }
         std::fprintf(stderr,"[ds41-bulk-prefill] restored_tokens=%d new_tokens=%d rows=%d quantum_end=%d prompt_prefix=%d slot=%d\n",
@@ -1311,7 +1317,7 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
     if(progress==AdaptivePrefillStager::Progress::Yielded)return;
     if(progress==AdaptivePrefillStager::Progress::Checkpoint||progress==AdaptivePrefillStager::Progress::Complete){
         const bool checkpoint=progress==AdaptivePrefillStager::Progress::Checkpoint;
-        const auto resume_features=adaptive_stager_->target_features();
+        const auto resume_features=adaptive_stager_->continuation_features();
         if(!publish_adaptive_prefix(*pending,*adaptive_stager_,checkpoint,error))
             pending->staged.error=error;
         else if(checkpoint)return;
@@ -1336,6 +1342,10 @@ bool DeepSeek4SeqEngine::publish_adaptive_prefix(PendingImage &pending,
         return false;
     }
     pending.imported_tokens=completed;pending.staged.done=completed;
+    // Source KV is valid for this still-prefilling slot, but a scheduling
+    // continuation is not a reusable prefix and must never enter public cache.
+    if(!checkpoint && stager.completion_scope()==AdaptivePrefillCompletionScope::InternalContinuation)
+        return true;
     const auto features=stager.target_features();
     if(!checkpoint) {
         store_target_feature_tail(pending.slot,features);
