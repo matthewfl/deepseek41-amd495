@@ -8,12 +8,19 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
-The joint serving target remains unmet. The corrected loader is deployed as
-commit`e82209d9`, serverPID1783816. Its actual startup receipt now reserves
-126,066,688 bytes for paged KV instead of5,919,309,824 (5.793GB deferred), and
-admits8192-row execution with a15.183GB bank. This verifies that the deferral
-path is active; physical re-admission, weight loading and the queued16K seed
-remain pending. No new serving TPS is claimed.
+The joint serving target remains unmet. Corrected loader commit`e82209d9` runs
+as PID1783816. The first clean fresh16K test completed at **377.87TPS with a
+conservative>=3.25% FP4 share**, using4096-row batches. This is a cold adaptation
+sample: both gates fail. It is not a controlled speedup comparison to the earlier
+201.99TPS/7.37% sample, although actual batch size increased512→4096. Artifact:
+`demand-paged-cold-16k/result.json`.
+
+The actual startup receipt reduced canonical paged allowance5.919GB→0.126GB
+and initially admitted8192 rows. Fresh physical re-admission after weight load
+selected4096 rows and a9.010GB bank at30.735GB available. Thus the metadata-only
+8192 selection did not survive the loaded footprint. No context or activation
+precision was changed. A separate instrumented diagnostic16K profile is queued
+only after transient memory PSI settles; it cannot certify clean throughput.
 
 The first deployment had a real loader-order defect: it tested the selected
 history before selection populated that field and silently retained the full
