@@ -49,6 +49,8 @@
 #include "common/graph_workspace_store.h"
 #include "common/pinned_ggml_context.h"
 #include <map>
+#include <openssl/evp.h>
+#include <unordered_map>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -12367,6 +12369,8 @@ static size_t ds41_serial_prefill_chunk_size() {
     return bytes;
 }
 
+size_t deepseek4_serial_prefill_arena_chunk_bytes() { return ds41_serial_prefill_chunk_size(); }
+
 // One generation owns these three physical allocators. The main allocator is
 // time-shared by attention/Engram and packed FFN; HC inputs can overlap those
 // phases and retain their separately admitted auxiliary allocators.
@@ -12689,6 +12693,42 @@ static void ds4_finish_prefill_attention(ggml_context *ctx, ggml_cgraph *graph,
 }
 
 
+std::array<uint8_t,32> deepseek4_prefill_topology_identity(
+        ggml_cgraph *graph, ggml_backend_buffer_type_t buft,
+        size_t chunk, const std::vector<ggml_tensor *> &external) {
+    std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> digest(EVP_MD_CTX_new(),EVP_MD_CTX_free);
+    if(!digest || EVP_DigestInit_ex(digest.get(),EVP_sha256(),nullptr)!=1)throw std::bad_alloc();
+    const auto append=[&](const void *p,size_t n){if(EVP_DigestUpdate(digest.get(),p,n)!=1)throw std::runtime_error("prefill topology digest failed");};
+    const auto scalar=[&](auto value){append(&value,sizeof(value));};
+    scalar(uint32_t(1));scalar(chunk);scalar(ggml_backend_buft_get_alignment(buft));
+    const std::string backend_name=ggml_backend_buft_name(buft);scalar(backend_name.size());append(backend_name.data(),backend_name.size());
+    std::vector<std::string> policy;
+    for(char **e=::environ;e&&*e;++e)if(!std::strncmp(*e,"LUCE_",5)||!std::strncmp(*e,"GGML_",5))policy.emplace_back(*e);
+    std::sort(policy.begin(),policy.end());scalar(policy.size());
+    for(const auto &entry:policy){scalar(entry.size());append(entry.data(),entry.size());}
+    std::unordered_map<const ggml_tensor *,uint64_t> ids;
+    std::vector<ggml_tensor *> tensors;
+    for(int i=0;i<ggml_graph_n_nodes(graph);++i){auto*t=ggml_graph_node(graph,i);if(ids.emplace(t,ids.size()).second)tensors.push_back(t);}
+    // Resolve every dependency deterministically, including external/view
+    // descriptors; addresses and payload contents are deliberately excluded.
+    for(size_t i=0;i<tensors.size();++i){auto*t=tensors[i];
+        for(auto*src:t->src)if(src && ids.emplace(src,ids.size()).second)tensors.push_back(src);
+        if(t->view_src && ids.emplace(t->view_src,ids.size()).second)tensors.push_back(t->view_src);
+    }
+    scalar(tensors.size());
+    for(auto*t:tensors){scalar(t->type);scalar(t->op);scalar(t->flags);
+        append(t->ne,sizeof(t->ne));append(t->nb,sizeof(t->nb));append(t->op_params,sizeof(t->op_params));
+        scalar(t->view_offs);scalar(t->view_src?ids.at(t->view_src):UINT64_MAX);
+        scalar(std::find(external.begin(),external.end(),t)!=external.end());
+        for(auto*src:t->src)scalar(src?ids.at(src):UINT64_MAX);
+    }
+    scalar(ggml_graph_n_nodes(graph));
+    for(int i=0;i<ggml_graph_n_nodes(graph);++i)scalar(ids.at(ggml_graph_node(graph,i)));
+    std::array<uint8_t,32> result{};unsigned n=0;
+    if(EVP_DigestFinal_ex(digest.get(),result.data(),&n)!=1 || n!=result.size())throw std::runtime_error("prefill topology digest failed");
+    return result;
+}
+
 DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
         const DeepSeek4Weights &w, DeepSeek4Cache &cache, int layer,
         int position, int tokens, ggml_backend_buffer_type_t buft,
@@ -12746,12 +12786,18 @@ DeepSeek4PrefillArenaEstimate deepseek4_size_prefill_layer(
                              const std::vector<ggml_tensor *> &borrowed = {}) {
         auto owners = external;
         owners.insert(owners.end(), borrowed.begin(), borrowed.end());
-        auto *alloc = ggml_gallocr_new(buft);
+        auto *alloc = inputs.allocator_max_chunk_bytes
+            ? ggml_gallocr_new_with_max_chunk_size(buft,inputs.allocator_max_chunk_bytes)
+            : ggml_gallocr_new(buft);
         if (!alloc) throw std::bad_alloc();
         DeepSeek4PrefillPhaseEstimate phase;
         ggml_gallocr_reserve_n_size_external(alloc, graph, nullptr, nullptr,
             owners.data(), owners.size(), &phase.arena_bytes);
         ggml_gallocr_free(alloc);
+        if(inputs.record_topology_identity){
+            phase.topology_identity=deepseek4_prefill_topology_identity(graph,buft,inputs.allocator_max_chunk_bytes,owners);
+            phase.topology_identity_complete=true;
+        }
         phase.metadata_bytes = metadata;
         phase.metadata_used_bytes = ggml_used_mem(ctx);
         phase.graph_nodes = ggml_graph_n_nodes(graph);
@@ -12997,12 +13043,19 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
             if (deepseek4_is_kv_source(w, layer) || w.layers[size_t(layer)].engram_q)
                 throw std::invalid_argument("late prefill KV/Engram source");
     }
-    for (int position = 0; position < request.prefix_tokens;) {
+    // A resumed interval has the same chronological frontier as the full
+    // schedule at this position, without rebuilding all preceding graphs.
+    if(request.first_token)for(int layer=0;layer<w.n_layer;++layer)
+        ds4_advance_comp_counters(w,cache,layer,request.first_token);
+    const int interval_end=request.end_token?request.end_token:request.prefix_tokens;
+    for (int position = request.first_token; position < interval_end;) {
         DeepSeek4PrefillChunkOwners chunk;
         chunk.first = position;
         chunk.rows = ds41_stager_chunk_rows(position, request.prefix_tokens,
                                             request.checkpoint, request.decoders_present,
                                             request.maximum_chunk_rows);
+        if(chunk.rows>interval_end-position)
+            throw std::invalid_argument("prefill interval ends inside a producer chunk");
         const auto layout = adaptive_prefill_chunk_layout(w, chunk.rows);
         chunk.pinned_transport_bytes = pinned(layout.cpu_payload_bytes);
         chunk.pinned_tensor_metadata_bytes = pinned(layout.tensor_metadata_bytes);
@@ -13032,6 +13085,8 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
             DeepSeek4PrefillSizingInputs inputs;
             inputs.backend_capabilities = request.backend_capabilities;
             inputs.adaptive = true;
+            inputs.allocator_max_chunk_bytes=request.allocator_max_chunk_bytes;
+            inputs.record_topology_identity=request.end_token!=0;
             inputs.profiled_experts=request.profiled_experts;
             inputs.hash_routing_loaded = layer < w.n_hash_layer && L.ffn_gate_tid2eid;
             inputs.kv_only = kv_only;
@@ -13043,6 +13098,8 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
             const auto phases = deepseek4_size_prefill_layer(w, cache, layer,
                 slice.first, slice.count, buft, inputs);
             cache.layers[size_t(layer)].swa_floor = old_floor;
+            for(const auto *phase:{&phases.attention,&phases.ffn,&phases.hc_pre,&phases.hc_post,&phases.engram})
+                merge_mtp_evaluation_scratch(plan.kernel_scratch,phase->kernel_scratch,"prefill interval");
             if(request.retain_diagnostics)plan.intervals.push_back({position, chunk.rows, layer, slice.first,
                                       slice.count, kv_only, phases});
             chunk.shared_attention_ffn_bytes = std::max(chunk.shared_attention_ffn_bytes,
@@ -13104,7 +13161,23 @@ static DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners_impl(
 DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
         const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
         const DeepSeek4PrefillOwnerRequest &request) {
+    if(request.first_token || request.end_token || request.allocator_max_chunk_bytes)
+        throw std::invalid_argument("interval fields require concrete prefill interval API");
     return deepseek4_size_prefill_owners_impl(w, buft, request, false);
+}
+
+DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_interval(
+        const DeepSeek4Weights &w, ggml_backend_buffer_type_t buft,
+        const DeepSeek4PrefillOwnerRequest &request) {
+    if(request.first_token<0 || request.end_token<=request.first_token ||
+       request.end_token>request.prefix_tokens || request.true_prompt_tokens<request.prefix_tokens ||
+       !request.allocator_max_chunk_bytes ||
+       !request.retain_diagnostics)
+        throw std::invalid_argument("exact prefill interval and allocator policy required");
+    auto result=deepseek4_size_prefill_owners_impl(w,buft,request,false);
+    result.concrete_interval=true;result.interval_identity=request;
+    result.allocator_alignment=ggml_backend_buft_get_alignment(buft);
+    return result;
 }
 
 DeepSeek4PrefillOwnerEnvelope deepseek4_size_prefill_owner_envelope(

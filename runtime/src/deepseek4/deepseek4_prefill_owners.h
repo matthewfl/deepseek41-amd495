@@ -25,6 +25,14 @@ struct DeepSeek4PrefillOwnerRequest {
     // union stay bound even when an actual text phase needs smaller arenas.
     bool include_image_topologies = true;
     bool profiled_experts = false;
+    // Concrete interval: prefix_tokens remains the ACTUAL quantum cone/capture
+    // endpoint used by the resumable producer. True prompt length is identity
+    // only; substituting it into the cone would prune resume feature tails.
+    // End must be an actual producer chunk boundary.
+    int first_token = 0, end_token = 0;
+    int true_prompt_tokens = 0;
+    size_t allocator_max_chunk_bytes = 0;
+
 };
 struct DeepSeek4PrefillOwnerInterval {
     int chunk_first = 0, chunk_rows = 0, layer = 0;
@@ -61,6 +69,11 @@ struct DeepSeek4PrefillOwnerPlan {
     size_t peak_stager_metadata_bytes = 0;
     size_t peak_native_all_temporaries_bound = 0;
     size_t peak_shared_phase_arena_bytes = 0;
+    GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
+    bool concrete_interval = false;
+    DeepSeek4PrefillOwnerRequest interval_identity;
+    size_t allocator_alignment = 0;
+
     // Production begins with a fence/peer-arena retirement. Active request,
     // draft, feature/KV and target/MTP caches rebuilt between yields still
     // coexist; caller must combine their separately derived owner plans.
@@ -73,6 +86,15 @@ struct DeepSeek4PrefillOwnerPlan {
 DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_owners(
     const DeepSeek4Weights &, ggml_backend_buffer_type_t,
     const DeepSeek4PrefillOwnerRequest &);
+
+// Exact schedule receipt, never a universal history/row envelope. Unsupported
+// endpoints/policies throw; callers retain broad-envelope admission as fallback.
+// Phase topology identities must be checked against actual graph definitions
+// BEFORE allocation; this receipt alone grants no execution/bank authority.
+DeepSeek4PrefillOwnerPlan deepseek4_size_prefill_interval(
+    const DeepSeek4Weights &, ggml_backend_buffer_type_t,
+    const DeepSeek4PrefillOwnerRequest &);
+size_t deepseek4_serial_prefill_arena_chunk_bytes();
 
 // Finite chronological cold-prefill families for chunk ceilings 2048/3072/4096/8192
 // and the two-slot image 1280 fallback;
@@ -116,8 +138,6 @@ struct DeepSeek4PrefillCohortOwnerRequest {
     // Metadata diagnostic only; always returns incomplete and cannot admit execution.
     bool diagnostic_endpoints_only = false;
     bool profiled_experts = false;
-    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
-
 };
 struct DeepSeek4PrefillCohortOwnerEnvelope {
     bool complete = false;

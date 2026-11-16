@@ -155,7 +155,51 @@ static void check_fast_prefill_graph_metadata() {
     assert(rejected);missing.free();L.adaptive_profile_pointers=banks;
     ggml_free(w.ctx);w.ctx=nullptr;
 }
+// The concrete receipt preserves the ACTUAL quantum cone/capture endpoint;
+// true prompt length remains separate identity for this restored interval.
+static void check_concrete_interval() {
+    setenv("LUCE_DS41_MONOLITHIC_PREFILL_FLASH","1",1);
+    setenv("LUCE_DS41_PREFILL_SHARED_ARENA","1",1);
+    setenv("LUCE_DS41_HC_PRE_BORROW_INPUT","1",1);
+    setenv("LUCE_DS41_HC_POST_BORROW_BOUNDARY","1",1);
+    setenv("LUCE_DS41_HC_POST_INPLACE","1",1);
+    setenv("LUCE_DS41_CAUSAL_DECODER_TAIL","0",1);
+    DeepSeek4Weights w;ds41_fixture::initialize_random_target_metadata(w,2);
+    w.layers[1]=w.layers[0];
+    DeepSeek4PrefillOwnerRequest request;
+    request.max_context=256;request.prefix_tokens=128;request.maximum_chunk_rows=64;
+    request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("CPU");
+    request.capture=DeepSeek4PagedTargetCapturePlan{{0,1},128};
+    auto full=deepseek4_size_prefill_owners(w,ggml_backend_cpu_buffer_type(),request);
+    request.first_token=64;request.end_token=128;request.true_prompt_tokens=256;
+    request.allocator_max_chunk_bytes=deepseek4_serial_prefill_arena_chunk_bytes();
+    auto interval=deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);
+    assert(interval.concrete_interval && interval.chunks.size()==1 && interval.chunks[0].first==64);
+    assert(interval.interval_identity.prefix_tokens==128 && interval.interval_identity.true_prompt_tokens==256 && interval.interval_identity.first_token==64);
+    assert(interval.peak_stager_native_bytes<=full.peak_native_all_temporaries_bound);
+    assert(interval.cache_native_bytes==full.cache_native_bytes);
+    assert(interval.feature_window_bytes==full.feature_window_bytes);
+    assert(interval.allocator_alignment==ggml_backend_buft_get_alignment(ggml_backend_cpu_buffer_type()));
+    auto repeat=deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);
+    assert(interval.intervals.size()==repeat.intervals.size());
+    for(size_t i=0;i<interval.intervals.size();++i){
+        const auto &a=interval.intervals[i].phases.attention,&b=repeat.intervals[i].phases.attention;
+        assert(a.topology_identity_complete && a.topology_identity==b.topology_identity);
+    }
+    request.end_token=127;bool rejected=false;
+    try{(void)deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);}
+    catch(const std::invalid_argument&){rejected=true;}assert(rejected);
+    request.end_token=128;request.decoders_present=true;
+    auto decoded=deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);
+    assert(decoded.interval_identity.decoders_present);
+    request.allocator_max_chunk_bytes=0;rejected=false;
+    try{(void)deepseek4_size_prefill_interval(w,ggml_backend_cpu_buffer_type(),request);}
+    catch(const std::invalid_argument&){rejected=true;}assert(rejected);
+    ggml_free(w.ctx);w.ctx=nullptr;
+}
+
 int main(int argc, char **argv) {
+    if(argc==2 && std::string(argv[1])=="--concrete-interval"){check_concrete_interval();return 0;}
     check_cohort_boundary_layout();
     if(argc==5&&(std::string(argv[3])=="--four-ar-envelope"||std::string(argv[3])=="--four-ar-admission"||std::string(argv[3])=="--four-cohort-envelope"||std::string(argv[3])=="--four-cohort-endpoint")) {
         setvbuf(stdout,nullptr,_IONBF,0);
@@ -294,6 +338,7 @@ int main(int argc, char **argv) {
     setenv("LUCE_DS41_HC_POST_INPLACE", "1", 1);
     setenv("LUCE_DS4_PREFILL_F16_KV_ALL", "1", 1);
     check_fast_prefill_graph_metadata();
+    check_concrete_interval();
     if (argc == 3) {
         PreparedModelDescriptorRequest descriptors;
         descriptors.slots = 2;

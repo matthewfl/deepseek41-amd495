@@ -4,6 +4,9 @@
 #include "ggml-backend.h"
 #include <cstddef>
 #include <optional>
+#include <array>
+#include <cstdint>
+#include <vector>
 
 namespace luce::common {
 struct DeepSeek4Weights;
@@ -17,10 +20,14 @@ struct DeepSeek4PrefillSizingInputs {
     int selection_first = 0;
     int selection_columns = 0;
     bool images = false;
+    size_t allocator_max_chunk_bytes = 0; // Zero preserves legacy metadata policy.
+    bool record_topology_identity = false;
 };
 struct DeepSeek4PrefillPhaseEstimate {
     GraphKernelScratchEstimate kernel_scratch = absent_graph_kernel_scratch();
     size_t arena_bytes = 0;
+    std::array<uint8_t,32> topology_identity{};
+    bool topology_identity_complete = false;
     size_t metadata_bytes = 0;
     size_t metadata_used_bytes = 0;
     size_t graph_nodes = 0;
@@ -41,6 +48,12 @@ struct DeepSeek4PrefillArenaEstimate {
     bool ffn_retained_per_layer = false;
     size_t reusable_attention_ffn_bytes = 0;
 };
+// Exact defined DAG identity. External ownership is explicit for metadata
+// descriptors; runtime callers supply the corresponding admitted bindings.
+std::array<uint8_t,32> deepseek4_prefill_topology_identity(
+    ggml_cgraph *, ggml_backend_buffer_type_t, size_t allocator_max_chunk_bytes,
+    const std::vector<ggml_tensor *> &external);
+
 // Normal adaptive, dense-flash, single-layer cold-prefill band (6..8192 rows).
 // Cache descriptors include the actual pre-band compressed counts/swa_floor.
 // No checkpoint payload, backend allocation, upload or execution occurs.
