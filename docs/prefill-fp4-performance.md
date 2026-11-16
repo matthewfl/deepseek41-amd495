@@ -1119,3 +1119,24 @@ repeated expensive misses, use one request-owned verifier history covering
 the known prompt and current admitted peer ceiling; keep the scoped cache
 bound at `end+1`, with no change to broad execution authority or kernel-pool
 checks. This is a proposed remedy, not an implemented optimization.
+
+
+### First deployed interval smoke: dynamic page-map proof rejected
+
+The fresh 16K candidate smoke completed at **314.0809 TPS**, with only
+**2.1081%** conservative native FP4 routing while cold. Neither gate passes.
+More importantly, both exact interval proofs failed with `verifier sizing
+rows rejected` (5.35 and 5.24 seconds), so this is not a measurement of the
+new scoped admission path. Existing broad admission safely handled the
+request. The allocator/executor test remains valid but did not cover this
+real-model descriptor geometry.
+
+The verifier sizing loop constructs synthetic tables with a configured
+per-slot physical offset. With lazy physical pool allocation, later slots'
+IDs exceed the actual physical block count, even for geometry-only planning.
+The earlier metadata probe allocated descriptors for the full configured
+pool and therefore missed this condition. A regression and corrected
+synthetic map are in progress. The diagnostic now accepts
+`--physical-blocks=N` to exercise the actual partial-pool geometry explicitly.
+Artifacts: `exact-interval-cold16k/`, `exact-interval-smoke-status.json`;
+live candidate PID1810307, deployment hash in `exact-interval-deployment.json`.
