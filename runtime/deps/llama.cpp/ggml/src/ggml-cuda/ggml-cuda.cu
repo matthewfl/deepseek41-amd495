@@ -8127,6 +8127,30 @@ bool ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
     return false;
 #endif
 }
+bool ggml_backend_cuda_resize_eager_pool_budget(ggml_backend_t backend,
+        size_t expected_limit,size_t requested_limit) {
+#if defined(GGML_USE_HIP) && !defined(USE_CUDA_GRAPH)
+    if(!backend || !ggml_backend_is_cuda(backend))return false;
+    auto *ctx=static_cast<ggml_backend_cuda_context *>(backend->context);
+    // Do not create a pool or install initial policy via a resize request.
+    if(ctx->curr_stream_no!=0)return false;
+    auto *base=ctx->pools[ctx->device][0].get();
+    if(!base || !base->is_legacy())return false;
+    auto &pool=*static_cast<ggml_cuda_pool_leg *>(base);
+    if(!pool.eager_budget || !ggml_cuda_eager_pool_resize_allowed(
+            pool.eager_budget->bytes(),expected_limit,requested_limit,pool.eager_active,
+            pool.arena_mode || pool.replay_capture_authorized ||
+                (pool.arena_plan && !pool.arena_plan->empty())))return false;
+    // Build all fallible policy state before the existing setter retires any
+    // cached physical owner. Its provider/capture/device checks stay authoritative.
+    auto next=std::make_shared<ggml_cuda_eager_pool_budget>(pool.eager_budget->provider(),requested_limit);
+    return ggml_backend_cuda_set_eager_pool_budget(backend,std::move(next));
+#else
+    GGML_UNUSED(backend);GGML_UNUSED(expected_limit);GGML_UNUSED(requested_limit);
+    return false;
+#endif
+}
+
 bool ggml_backend_cuda_get_eager_pool_stats(ggml_backend_t backend,
                                             ggml_cuda_eager_pool_stats *stats) {
     if (!backend || !stats || !ggml_backend_is_cuda(backend))

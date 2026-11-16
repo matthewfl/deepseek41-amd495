@@ -52,6 +52,28 @@ int main() {
     ggml_backend_cuda_trim_pool(backend);
     assert(!bank->snapshot().physical);
     ggml_backend_cuda_set_graphs_disabled_override(previous_override);
+    // Explicit stale-checked owner-idle growth/shrink changes only the policy,
+    // retires cached backing first and never changes the funded bank capacity.
+    const auto funded_capacity=bank->snapshot().capacity;
+    assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,4*MiB,16*MiB));
+    assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,8*MiB,0));
+    assert(ggml_backend_cuda_resize_eager_pool_budget(backend,8*MiB,16*MiB));
+    size_t resize_bytes=0;auto *resize_owner=pool.alloc(2*MiB,&resize_bytes);
+    ggml_cuda_eager_pool_stats retained{};
+    assert(ggml_backend_cuda_get_eager_pool_stats(backend,&retained));
+    assert(retained.limit==16*MiB && retained.active_charge && retained.physical_charge);
+    assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,16*MiB,4*MiB));
+    ggml_cuda_eager_pool_stats unchanged{};
+    assert(ggml_backend_cuda_get_eager_pool_stats(backend,&unchanged));
+    assert(unchanged.limit==retained.limit && unchanged.active_charge==retained.active_charge &&
+        unchanged.physical_charge==retained.physical_charge);
+    pool.free(resize_owner,resize_bytes);
+    assert(ggml_backend_cuda_resize_eager_pool_budget(backend,16*MiB,4*MiB));
+    assert(ggml_backend_cuda_get_eager_pool_stats(backend,&unchanged));
+    assert(unchanged.limit==4*MiB && !unchanged.active_charge && !unchanged.physical_charge);
+    assert(bank->snapshot().capacity==funded_capacity && !bank->snapshot().physical);
+    assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,16*MiB,8*MiB));
+    assert(ggml_backend_cuda_resize_eager_pool_budget(backend,4*MiB,8*MiB));
     {
         // Keep the normal explicit eager scope covered as well.
         ScopedCudaGraphOverrides eager(true, 0, false, 16, true);
@@ -66,6 +88,7 @@ int main() {
         assert(wrong_stream_rejected);
         assert(hipStreamBeginCapture(context.stream(), hipStreamCaptureModeThreadLocal) == hipSuccess);
         assert(!ggml_backend_cuda_set_eager_pool_budget(backend, budget));
+        assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,8*MiB,16*MiB));
         bool capture_rejected = false;
         try {
             size_t unused = 0;

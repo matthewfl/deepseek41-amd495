@@ -73,6 +73,25 @@ int main(){
  {ggml_cuda_pool_alloc<char>legacy(pool,MiB);assert(legacy.get());}
  ggml_cuda_pool_begin_eager_graph(pool,32*MiB,16*MiB,true);
  {ggml_cuda_pool_alloc<char>a(pool,MiB);assert(a.get());}
+ // Zero live allocations is insufficient while the graph scope still owns
+ // the arena's contract. After ending it, resize retires real backing first.
+ ggml_cuda_eager_pool_stats before_resize{};
+ assert(ggml_backend_cuda_get_eager_pool_stats(backend,&before_resize));
+ assert(!before_resize.active_charge && before_resize.physical_charge==B);
+ assert(!ggml_backend_cuda_resize_eager_pool_budget(backend,B,B/2));
+ assert(bank->snapshot().physical==B);
+ ggml_cuda_pool_end_eager_graph(pool);
+ assert(ggml_backend_cuda_resize_eager_pool_budget(backend,B,B/2));
+ ggml_cuda_eager_pool_stats resized{};
+ assert(ggml_backend_cuda_get_eager_pool_stats(backend,&resized));
+ assert(resized.limit==B/2 && !resized.active_charge && !resized.physical_charge);
+ assert(bank->snapshot().capacity==B+2*MiB && !bank->snapshot().physical);
+ ggml_cuda_pool_begin_eager_graph(pool,16*MiB,8*MiB,true);
+ {ggml_cuda_pool_alloc<char>a(pool,MiB);assert(a.get());}
+ assert(bank->snapshot().physical==B/2);
+ ggml_cuda_pool_end_eager_graph(pool);
+ assert(ggml_backend_cuda_resize_eager_pool_budget(backend,B/2,B));
+ assert(!bank->snapshot().physical);
  assert(ggml_backend_cuda_set_eager_pool_budget(backend,nullptr));assert(!bank->snapshot().physical);
  assert(ggml_backend_cuda_set_workspace_provider(backend,nullptr));ggml_backend_free(backend);
  puts("PASS two-region actual pool, stable backing, retained separation, graph retirement, unsupported fallback and unchanged cap");

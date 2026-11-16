@@ -116,6 +116,23 @@ struct ggml_cuda_eager_pool_stats {
 GGML_BACKEND_API bool
 ggml_backend_cuda_set_eager_pool_budget(ggml_backend_t backend,
                                         std::shared_ptr<ggml_cuda_eager_pool_budget> budget);
+// Request guard shared by the host implementation and model-free CPU tests.
+// An arena graph scope remains an owner even between its allocations.
+inline bool ggml_cuda_eager_pool_resize_allowed(size_t installed,size_t expected,
+        size_t requested,size_t active,bool graph_scope) noexcept {
+    return installed && installed==expected && requested && requested%4096==0 &&
+        !active && !graph_scope;
+}
+// Funded owner-idle handoff, not an admission decision. The caller must hold
+// exclusive backend ownership, retire graph/memo borrowers, and admit the new
+// complete cap in the existing provider's bank BEFORE invoking this function.
+// Keeps provider identity, fences and frees old physical backing/replay before
+// installing the new cap. Never allocates replacement backing eagerly. Stale
+// expected limits, live allocations/scopes/capture and unsupported profiles
+// reject without changing policy or physical accounting. Allocation failure
+// while preparing the replacement policy also leaves the old policy installed.
+GGML_BACKEND_API bool ggml_backend_cuda_resize_eager_pool_budget(
+    ggml_backend_t backend,size_t expected_limit,size_t requested_limit);
 // Snapshot on the same execution owner thread, not a concurrent metrics API.
 GGML_BACKEND_API bool ggml_backend_cuda_get_eager_pool_stats(ggml_backend_t backend,
                                                              ggml_cuda_eager_pool_stats *stats);
