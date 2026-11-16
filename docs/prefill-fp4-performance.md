@@ -82,8 +82,14 @@ preserved an important resume invariant: the actual quantum endpoint remains
 the causal-cone and feature-capture endpoint. Full prompt length is a separate
 identity field; using it as the cone endpoint could prune features required by
 intermediate resume checkpoints. Scoped receipts never change global admitted
-row/history authority. Runtime topology matching and owner-side admission are
-still being integrated before small GPU and serving qualification.
+row/history authority. Request-scoped asynchronous owner admission is now integrated; its first version
+requires the exact complete floor to fit the already funded bank and retains
+the broad fallback otherwise. The full server/permit-target integration build
+passes, and the three registered permit, Engram and arena CPU tests pass in0.10s.
+Runtime topology matching remains under development before small GPU and serving
+qualification. Independent review caught the need to represent every Engram
+chunk and remainder topology, rather than only the first full-size chunk.
+No throughput improvement has been measured from these changes.
 
 This difference is not yet reclaimable funding. The broad proof covers interior
 shapes using monotonic individual tensor dimensions; best-fit allocator holes
