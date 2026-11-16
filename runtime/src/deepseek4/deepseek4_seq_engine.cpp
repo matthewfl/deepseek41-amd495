@@ -1257,7 +1257,9 @@ void DeepSeek4SeqEngine::advance_adaptive_bulk(bool decoding){
             requested_checkpoint.checkpoint.tokens>pending->resume_tokens &&
             requested_checkpoint.checkpoint.tokens<=endpoint-6 ? requested_checkpoint.checkpoint.tokens : 0;
         std::shared_ptr<const DeepSeek4PrefillOwnerPlan> interval_receipt;
-        if(!pending->staged.images && !decoding && endpoint-pending->resume_tokens>=6) {
+        if(!pending->staged.images && !decoding &&
+                slots_.slot(pending->slot).serving_profile==ServingProfile::full &&
+                endpoint-pending->resume_tokens>=6) {
             luce::deepseek4::PrefillIntervalOwner owner{pending->slot,
                 adaptive_slot_generation_.at(size_t(pending->slot)),
                 adaptive_request_hash_.at(size_t(pending->slot))};
