@@ -785,3 +785,23 @@ the already-tested live-demand row recovery in a coordinated restart rather
 than repeatedly losing the warmed tier state. Repeat paired fresh measurements
 through128K after any change. The joint goal remains unmet; no completion
 notification has been sent.
+
+
+### Live-demand recovery deployed; next warmed verification pending
+
+After both16K requests reached terminal state, the validated live-demand row
+recovery binary was deployed and started as **PID1794316**. Deployment receipt
+is `live-demand-recovery-deployment.json`; source SHA256
+`4965a4a6c8814828ba7e3e3100afe7a14afd04f464ef863ec966b66790ce9789`.
+The previous executable is retained as
+`build/server/ds41-server.before-live-demand-recovery`. No kernel or numerical
+precision change accompanies this restart. A PID-identity-checked controller
+`run-live-demand-recovery-seed.py` waits for readiness and then runs one fresh16K
+seed. Startup and warming are not qualifying throughput results.
+
+Amdahl screening with the warmed sampled GPU shares puts a2x FFN-only change at
+roughly434 TPS from334.79. FFN alone would need approximately3.61x to reach500;
+these are screening estimates, not measured end-to-end predictions. Therefore
+larger effective batch size and savings in linear/attention work remain relevant.
+The recorded compact-FFN8192-row replay improvement cannot be applied as a
+blanket full-model speedup, especially to the now warmer FP4 mix.
