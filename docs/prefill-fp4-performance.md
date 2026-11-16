@@ -1140,3 +1140,22 @@ synthetic map are in progress. The diagnostic now accepts
 `--physical-blocks=N` to exercise the actual partial-pool geometry explicitly.
 Artifacts: `exact-interval-cold16k/`, `exact-interval-smoke-status.json`;
 live candidate PID1810307, deployment hash in `exact-interval-deployment.json`.
+
+
+Partial-pool proof fix 70620a72 now passes the failing real-model probe with
+256 physical blocks (13.14 seconds, GDB exit0), and all six exact 8192-row
+interval cases with 1026 physical blocks (33.06 seconds, exit0). Maximum
+execution floor remains 11,124,248,576 bytes; the 556,638,208-byte fixed owner
+component fits alongside it in the existing bank. The sizing-only page map
+may alias physical IDs to represent independent maximal shapes; it never
+becomes an executable map or permits concurrent sequences to exceed actual
+capacity. Counts, raw addressing, indexer tile shape and bucket padding are
+checked against the full-pool reference; the old mapping fails the regression.
+Four focused CPU tests pass in 0.16 seconds.
+
+Evidence: `partial-pool-verifier-{before,after}` logs/receipts and
+`partial-pool-exact-six-after` log/receipt. Corrected candidate deployment is
+recorded in `partial-pool-deployment.json`; readiness and the next fresh16K
+smoke are tracked by `run-partial-pool-smoke.py` and its status file. The first
+candidate's cold314TPS result is retained, not overwritten. Throughput and
+precision at128K remain unqualified for this corrected candidate.
