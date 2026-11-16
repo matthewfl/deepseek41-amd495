@@ -73,6 +73,18 @@ an allocation primitive, not interval execution authority; request identity and
 complete owner funding still require integration. The first CMake build caught
 a missing test include prefix, corrected before the passing run.
 
+The concrete-interval API and stager receipt propagation are now integrated.
+The full server integration build passed before the final runtime graph guards;
+this executable is not deployed or performance-qualified. Engram's borrowed
+arena runner now validates its receipt and capacity before allocation, uploads
+or compute; the registered Engram/arena CPU tests pass in0.08s. Source review
+preserved an important resume invariant: the actual quantum endpoint remains
+the causal-cone and feature-capture endpoint. Full prompt length is a separate
+identity field; using it as the cone endpoint could prune features required by
+intermediate resume checkpoints. Scoped receipts never change global admitted
+row/history authority. Runtime topology matching and owner-side admission are
+still being integrated before small GPU and serving qualification.
+
 This difference is not yet reclaimable funding. The broad proof covers interior
 shapes using monotonic individual tensor dimensions; best-fit allocator holes
 make a sampled peak insufficient to prove every interior shape. The planned
