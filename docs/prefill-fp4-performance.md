@@ -132,12 +132,20 @@ fixture passes under GDB (exit0,1.17 seconds), covering grow, immutable late
 receipts, same-geometry larger policy, explicit shrink, cancellation and missing
 fallback freeze retention. Artifact:`demand-kernel-integration-gpu-receipt.json`.
 The low-level pool and two-region arena tests also pass as recorded above.
-A dedicated regression constructing a retained Q8 memo is still being added;
+A dedicated retained-Q8-memo regression is committed as`e37c8f75`; its actual
+GPU execution is pending (test-only build can run while the server loads);
 the production handoff explicitly retires completed memos already.
 
-The binary is deployed and PID1788348 is loading the model. Startup physical
-allowances, actual request batches and paired TPS/FP4 results remain unverified
-for this process. Artifact:`demand-kernel-deployment.json`. Previous measurements
+The binary is deployed and PID1788348 is loading the model. Its warm8192-row,
+8192-history metadata receipt now funds674160640 bytes of kernel scratch,
+versus the old2290434048-byte configured-history union:1616273408 bytes of
+upfront allowance are deferred. This is not a measured physical peak or TPS
+improvement. Artifact:`demand-kernel-startup-receipt.json`. Root independently
+compiled and passed the startup CPU regression. Physical readmission, actual
+request batches and paired TPS/FP4 results remain unverified for this process.
+The identity-checked`run-demand-kernel-seed.py` waits for this process's ready
+state before launching one fresh16K qualification; startup observation timeout
+must not trigger a blind restart. Artifact:`demand-kernel-deployment.json`. Previous measurements
 belong to PID1783816 and must not be relabeled as results of this change.
 
 ### Pre-deployment diagnosis
