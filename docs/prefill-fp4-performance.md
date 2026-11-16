@@ -1184,3 +1184,37 @@ or WMMA dependencies dominate this SMALL population. An independent-payload
 replay is needed; alias-heavy microbench counters cannot answer it. The
 previous SMALL-selector, native register-LUT and direct-BF16 candidates remain
 rejected. No new kernel candidate has been selected from this analysis.
+
+
+### Production topology parity and independent SMALL instruction trace
+
+The corrected partial-pool candidate's fresh16K request now obtains a complete
+interval proof (7.04s, floor7,789,203,456B), but is rejected before allocation
+by the topology guard. Thus it supplies no throughput result. Its128K followup
+controller was stopped. A second short diagnostic reproduced the same failure
+and captured150 topology descriptions without another model reload. The
+bounded temporary debug environment edit was restored afterwards.
+
+The dump identifies a real producer/descriptor mismatch: the physical loader
+uses qualified F32 static norm mirrors, while metadata descriptors retain BF16
+norms plus cast operations. Runtime external-owner enumeration also omits the
+mirror context. A shared-predicate descriptor/binding correction and focused
+regression are in progress; do not bypass the topology guard. Evidence:
+`partial-pool-cold16k/`, `live-topology-diagnostic/`,
+`enable-live-topology-dump.log`, `restore-live-topology-dump.log`; captured
+facts currently reside at `/tmp/ds41-topology-1812017/`.
+
+A projection-only SMALL IQ2 gate/up harness uses the unchanged current device
+ELF and full36x769 launch grid with223 independently generated expert payloads
+and5271 valid routed columns. It allocates1,738,304,392 explicit device bytes,
+without loading unused native/down weights. GPU correctness passes in2.34s:
+12,144,384 active BF16 words checked against the F32-store path plus64 CPU FP64
+spots (NMSE1.18e-6, max absolute0.000512). These are synthetic finite legal IQ2
+weights, not model-quality or complete-FFN throughput evidence.
+
+A full-grid CU1/SIMD0 instruction trace then completed under GDB in30.73s,
+including27.25s CPU output generation; server1812017 was resumed afterwards.
+The capture is being checked for overflow/completeness and dependency stalls.
+No optimization claim is made from profiler exit status alone. Artifacts:
+`small-projection-{correctness,att}` logs/receipts and
+`small-iq2-att-projection/{plan.json,capture/}`; source6d667658.
