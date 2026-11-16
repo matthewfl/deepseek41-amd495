@@ -1107,3 +1107,15 @@ CPU tests and concrete owner-sizing fixture also pass. Evidence:
 The candidate has been selected for a real-model deployment with a preserved
 previous binary. Startup, fresh-prefill throughput and routed precision still
 need verification. No completion claim follows from synthetic tests.
+
+
+Read-only follow-up review identifies a planning risk to check in the real
+candidate run: verifier cache keys follow `execution_history`, which can grow
+between scheduler quanta. A new key costs seconds, whereas the 40-layer
+interval descriptor pass itself is cheap once cached. Slot admission already
+funds the full known prompt's physical paged capacity, so per-quantum physical
+block churn is not established for one 128K request. If real logs confirm
+repeated expensive misses, use one request-owned verifier history covering
+the known prompt and current admitted peer ceiling; keep the scoped cache
+bound at `end+1`, with no change to broad execution authority or kernel-pool
+checks. This is a proposed remedy, not an implemented optimization.
