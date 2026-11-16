@@ -8,14 +8,19 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
-The joint serving target remains unmet. Runtime verification of the first
-demand-funded KV deployment exposed a loader-order bug: the deferral guard read
-`admitted_history_ceiling` before tier selection initialized it. Consequently
-startup still reserved the full5.919GB paged allowance despite the passing
-runtime migration fixture. PID1783352 and its queued seed were stopped before
-any HTTP request; no new throughput result exists. A loader fix deriving the
-initial pool history from completed sizing receipts, plus an explicit startup
-admission receipt/regression, is in progress. No user/root action is needed.
+The joint serving target remains unmet. The corrected loader is deployed as
+commit`e82209d9`, serverPID1783816. Its actual startup receipt now reserves
+126,066,688 bytes for paged KV instead of5,919,309,824 (5.793GB deferred), and
+admits8192-row execution with a15.183GB bank. This verifies that the deferral
+path is active; physical re-admission, weight loading and the queued16K seed
+remain pending. No new serving TPS is claimed.
+
+The first deployment had a real loader-order defect: it tested the selected
+history before selection populated that field and silently retained the full
+KV reserve. That startup was stopped before any request. The corrected loader
+derives initial history from complete candidate receipts before selection;
+the shared-history regression passes and an explicit startup log now exposes
+the exact allowance. Artifact:`demand-paged-loader-order-startup-receipt.json`.
 
 The GDB GPU lifecycle fixture passed(exit0), covering funded growth/shrink,
 retained prefixes, four-slot geometry, pre-admission and central control retries,
