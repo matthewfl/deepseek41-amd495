@@ -5,8 +5,19 @@ Goal: exceed 500 uncached prefill tokens/s while more than 50% of routed expert 
 ## Current status
 
 The joint goal is **not met**. The latest clean warm measurement satisfying
-precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
-measurement. Power mode and activation precision are unchanged.
+precision is **334.79 TPS at >=50.32% FP4 on16K** (`demand-kernel-warm925-16k`).
+The separate instrumented request measured329.20 TPS / >=50.38% FP4; its trace
+attributes45.73% of GPU time to routed FFN,25.76% to other matrix products and
+17.71% to attention. There is no qualifying128K measurement. Power mode and
+activation precision are unchanged.
+
+The validated live-demand row-recovery executable is now loading as
+**PID1794316**. `live-demand-recovery-deployment.json` records its hash and backup;
+`run-live-demand-recovery-seed.py` waits for that process to report ready before
+running the next fresh16K measurement. Later sections preserve the evidence
+chronologically. The following PID1783816 results are historical.
+
+## Earlier demand-paged baseline
 
 The joint serving target remains unmet. Corrected loader commit`e82209d9` runs
 as PID1783816. The first clean fresh16K test completed at **377.87TPS with a
