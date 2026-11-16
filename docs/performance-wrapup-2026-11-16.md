@@ -25,6 +25,8 @@ All fresh measurements use an uncached prompt and two output tokens without spec
 
 The TFLOP/s column counts only useful routed expert matrix operations: the journal explicitly excludes zero routing weights (`ds41-prefill-journal.cuh`), and each nonzero expert selection contributes `2 × 3 × 5120 × 2304 = 70,778,880` FLOPs. Up to 480 selections belong to the two output tokens; that contributes less than 0.0002 TFLOP/s uncertainty here. These are not whole-device utilization numbers: attention, dense/shared projections, routing, padding and format conversion are excluded. They must not be compared directly with advertised INT8 TOPS.
 
+At the same nominal 128K context, the earlier native-enriched observation was 307.92 TPS versus 325.05 TPS for the later lower-native run: a difference of about 17 TPS, not 200. These remain unmatched runtime/residency observations, so even that smaller difference is not a precision-only estimate.
+
 The historical suite used different prompts, actual 4K internal bands, two slots and a smaller context ceiling. Current runs allow four slots and a 450K ceiling. Resident-version counts do not recover the historical routed precision distribution. The 64K and 128K new runs are useful observations, but adaptive residency changed between them, so their difference does not isolate context cost.
 
 Cold planning workers consumed 33.63 seconds summed across the 64K run. That is worker time, potentially overlapping execution, and cannot simply be subtracted from elapsed prefill time. The change in dependency work and planning costs explains concrete sources of regression but does not allocate the entire throughput gap.
