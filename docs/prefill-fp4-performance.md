@@ -62,8 +62,12 @@ not a precision-controlled comparison to16K. Artifact:
 `demand-paged-warm-check-32k/result.json`.
 
 The narrow resize API is committed as`341d360b`; CPU guards pass and backend/
-fixture host-only HIP syntax checks passed. Actual GPU resize execution and
-production admission integration are still pending. Independent review found
+fixture host-only HIP syntax checks passed. Actual GPU resize execution now passes both the bounded eager-pool and
+two-region arena fixtures under GDB (exit0, about1.42 seconds each). They test
+real backing retirement/refill, grow/shrink, stale limits, live allocation and
+empty-but-active graph scopes. Artifacts:`demand-kernel-api-gpu-receipt.json`
+and`demand-kernel-two-region-receipt.json`. Production admission integration
+and end-to-end performance verification are still pending. Independent review found
 that completed Q8 memo allocations need explicit retirement at the fenced
 resize boundary, otherwise repeated owner-draining responses can stall growth.
 This is a required regression case, not a deployed runtime fix yet.
