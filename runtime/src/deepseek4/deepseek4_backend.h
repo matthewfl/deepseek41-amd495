@@ -223,6 +223,8 @@ private:
     };
     std::vector<std::shared_ptr<const IntervalWorkspaceProfile>> interval_workspace_profiles_;
     std::future<std::shared_ptr<const IntervalWorkspaceProfile>> interval_workspace_job_;
+    struct IntervalWorkspaceSizingContext;
+    std::shared_ptr<IntervalWorkspaceSizingContext> interval_workspace_sizing_;
     luce::deepseek4::PrefillIntervalPermit interval_workspace_permit_;
     luce::deepseek4::PrefillIntervalOwner interval_workspace_owner_;
     std::shared_ptr<const IntervalWorkspaceProfile> interval_workspace_selected_;

@@ -1640,6 +1640,30 @@ DeepSeek4Backend::OperatingWorkspaceProfile DeepSeek4Backend::workspace_profile_
     return profile;
 }
 
+// Mutable only on the single serialized metadata worker. Descriptors are
+// payload-free and never borrow live weights, graph caches, streams or tickets.
+struct DeepSeek4Backend::IntervalWorkspaceSizingContext {
+    const uint32_t physical_blocks;
+    const std::string model,draft_path,catalog;
+    PreparedModelDescriptorRequest descriptor;
+    ggml_backend_buffer_type_t buft;
+    std::unique_ptr<PreparedDSparkDescriptors> draft;
+    std::unique_ptr<PreparedModelDescriptors> target;
+    std::unique_ptr<StartupExecutionSizingCache> cache;
+    IntervalWorkspaceSizingContext(std::string m,std::string d,std::string c,
+            PreparedModelDescriptorRequest request,ggml_backend_buffer_type_t b)
+        :physical_blocks(request.physical_blocks),model(std::move(m)),draft_path(std::move(d)),catalog(std::move(c)),
+         descriptor(std::move(request)),buft(b){}
+    void prepare() {
+        if(!draft)draft=PreparedDSparkDescriptors::load(draft_path,catalog,PlacementBackend::Hip);
+        if(!target) {
+            descriptor.capture_layers=draft->drafter().capture_layer_ids;
+            target=PreparedModelDescriptors::load(model,catalog,descriptor);
+        }
+        if(!cache)cache=std::make_unique<StartupExecutionSizingCache>(StartupExecutionSizingCache{*target,*draft,buft,{}, {}});
+    }
+};
+
 bool DeepSeek4Backend::poll_interval_workspace() {
     if(!interval_workspace_job_.valid())return true;
     if(interval_workspace_job_.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return false;
@@ -1665,14 +1689,17 @@ void DeepSeek4Backend::request_interval_workspace(const luce::deepseek4::Prefill
     descriptor.max_context=uint32_t(cfg_.max_ctx);descriptor.physical_blocks=key.physical_blocks;
     descriptor.backend_capabilities=luce::deepseek4::graph_backend_capabilities(ggml_backend_name(backend_));
     const auto buft=ggml_backend_get_default_buffer_type(backend_);
-    interval_workspace_job_=std::async(std::launch::async,[key,model,draft_path,catalog,descriptor,buft]() mutable {
+    if(!interval_workspace_sizing_ || interval_workspace_sizing_->physical_blocks!=key.physical_blocks ||
+            interval_workspace_sizing_->catalog!=catalog)
+        interval_workspace_sizing_=std::make_shared<IntervalWorkspaceSizingContext>(model,draft_path,catalog,descriptor,buft);
+    auto sizing=interval_workspace_sizing_;
+    interval_workspace_job_=std::async(std::launch::async,[key,sizing]() {
+        const auto started=std::chrono::steady_clock::now();
         auto profile=std::make_shared<IntervalWorkspaceProfile>();profile->key=key;
         try {
-            auto draft=PreparedDSparkDescriptors::load(draft_path,catalog,PlacementBackend::Hip);
-            descriptor.capture_layers=draft->drafter().capture_layer_ids;
-            auto target=PreparedModelDescriptors::load(model,catalog,descriptor);
+            sizing->prepare();
             DeepSeek4PrefillOwnerRequest interval;
-            interval.max_context=int(descriptor.max_context);interval.prefix_tokens=int(key.end);
+            interval.max_context=int(sizing->descriptor.max_context);interval.prefix_tokens=int(key.end);
             interval.true_prompt_tokens=int(key.prompt_tokens);
             interval.first_token=int(key.start);interval.end_token=int(key.end);
             interval.maximum_chunk_rows=int(key.rows);interval.history_ceiling=int(key.end+1);
@@ -1680,13 +1707,17 @@ void DeepSeek4Backend::request_interval_workspace(const luce::deepseek4::Prefill
             interval.checkpoint=int(key.checkpoint);interval.decoders_present=key.decoders_present;
             interval.allocator_max_chunk_bytes=size_t(key.allocator_policy);interval.retain_diagnostics=true;
             auto receipt=std::make_shared<DeepSeek4PrefillOwnerPlan>();
-            profile->execution=size_startup_execution_working_set(*target,*draft,buft,int(key.rows),false,
-                key.execution_history,nullptr,false,&interval,receipt.get());
+            const auto verifier_key=std::make_pair(key.execution_history,false);
+            if(sizing->cache->verifiers.size()>=16 && !sizing->cache->verifiers.count(verifier_key))
+                sizing->cache->verifiers.erase(sizing->cache->verifiers.begin());
+            profile->execution=size_startup_execution_working_set(*sizing->target,*sizing->draft,sizing->buft,int(key.rows),false,
+                key.execution_history,sizing->cache.get(),false,&interval,receipt.get());
             if(profile->execution.complete)profile->receipt=std::move(receipt);
         }catch(const std::exception &error){profile->execution.complete=false;profile->execution.reason=error.what();}
-        std::fprintf(stderr,"[ds41-interval-proof] first=%u end=%u prompt=%u history=%u rows=%u complete=%d floor=%llu reason=%s\n",
+        const double planning_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+        std::fprintf(stderr,"[ds41-interval-proof] first=%u end=%u prompt=%u history=%u rows=%u complete=%d floor=%llu planning_ms=%.3f reason=%s\n",
             key.start,key.end,key.prompt_tokens,key.execution_history,key.rows,int(profile->execution.complete),
-            (unsigned long long)profile->execution.execution_floor,profile->execution.reason.c_str());
+            (unsigned long long)profile->execution.execution_floor,planning_ms,profile->execution.reason.c_str());
         return std::shared_ptr<const IntervalWorkspaceProfile>(std::move(profile));
     });
 }
@@ -8229,7 +8260,8 @@ void DeepSeek4Backend::shutdown() {
     // Metadata descriptors must retire before their buffer-type backend.
     if(workspace_proof_job_.valid()) (void)workspace_proof_job_.get();
     if(interval_workspace_job_.valid()) (void)interval_workspace_job_.get();
-    interval_workspace_permit_.reset();interval_workspace_selected_.reset();
+    interval_workspace_sizing_.reset(); // Cached descriptors retire before their buffer type.
+    interval_workspace_permit_.reset();
     interval_workspace_profiles_.clear();
     cancel_sequence_quality();
     sequence_quality_.reset();
