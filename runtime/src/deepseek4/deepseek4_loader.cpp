@@ -9,6 +9,7 @@
 #include "paged_mtp_target_memory.h"
 #include "paged_mtp_cohort_memory_plan.h"
 #include "startup_workspace_plan.h"
+#include "paged_workspace_admission.h"
 #include "startup_execution_working_set.h"
 #include "startup_execution_profile.h"
 #include "startup_physical_readmission.h"
@@ -3054,17 +3055,26 @@ bool load_deepseek4_gguf_partial(const std::string &path, ggml_backend_t backend
                     (unsigned long long)execution.opaque_platform,(unsigned long long)execution.opaque_replay,
                     paged_workspace.max_ctx,paged_workspace.slots);
             }
-            if(plan.ds41_paged_workspace && out.admitted_history_ceiling) {
+            // Tier selection/publication occurs later. Derive this fixed
+            // charge from complete candidate proofs, never the still-unset out.
+            const uint32_t initial_history=plan.ds41_paged_workspace && workspace.derived_execution_complete
+                ? luce::deepseek4::startup_paged_workspace_history(execution_tiers,paged_workspace.max_ctx):0;
+            if(initial_history) {
                 uint32_t initial=0;
-                if(!plan_deepseek4_paged_pool_blocks(std::min(paged_workspace.max_ctx,out.admitted_history_ceiling),
+                if(!plan_deepseek4_paged_pool_blocks(initial_history,
                         paged_workspace.slots,0,initial))throw std::logic_error("initial KV geometry invalid");
                 const auto bytes=size_deepseek4_paged_cache_allocation(out,buft,paged_workspace.slots,
                     paged_workspace.max_ctx,std::min(initial,paged_workspace.physical_blocks));
+                const auto full_bytes=workspace.paged_persistent;
                 workspace.capacity=luce::deepseek4::workspace_add(
                     workspace.capacity-workspace.paged_persistent,bytes);
                 workspace.paged_persistent=bytes;
                 out.admitted_paged_pool_bytes=bytes;
+                std::fprintf(stderr,"[ds41-demand-paged-plan] history=%u full_bytes=%llu admitted_bytes=%llu\n",
+                    initial_history,(unsigned long long)full_bytes,(unsigned long long)bytes);
             }
+            if(initial_history && !out.admitted_paged_pool_bytes)
+                throw std::logic_error("proved startup KV history lost its demand-funded allowance");
             out.admitted_workspace_capacity = workspace.capacity;
             out.admitted_paged_mtp_workspace = workspace.mtp_workspace;
             std::fprintf(stderr,

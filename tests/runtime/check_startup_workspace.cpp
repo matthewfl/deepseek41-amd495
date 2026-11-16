@@ -24,11 +24,28 @@ int main() {
                                                                       : 1,
                                                              512, 128, 128, source, source));
     }
+    // Loader order: candidate proofs precede selection/publication. Reading
+    // the output field here used to silently retain the entire configured pool.
+    struct Candidate {bool complete;uint32_t history_ceiling;};
+    std::array<Candidate,3> candidates{{{true,8192},{true,8192},{true,8192}}};
+    uint32_t unselected_output_history=0;
+    assert(unselected_output_history==0);
+    const auto initial_history=startup_paged_workspace_history(candidates,460800);
+    assert(initial_history==8192);
+    auto rejected_history=[&] {
+        bool rejected=false;
+        try{(void)startup_paged_workspace_history(candidates,460800);}
+        catch(const std::invalid_argument&){rejected=true;}
+        assert(rejected);
+    };
+    candidates[1].history_ceiling=16384;rejected_history();
+    candidates[1].history_ceiling=8192;candidates[2].complete=false;rejected_history();
+    candidates[2].complete=true;
     // Real serving geometry: keep all four logical streams and max context,
     // but admit the physical pool for warm history. No slot capability is lost.
     uint32_t full_blocks=0,warm_blocks=0;
     assert(plan_deepseek4_paged_pool_blocks(460800,4,0,full_blocks));
-    assert(plan_deepseek4_paged_pool_blocks(8192,4,0,warm_blocks));
+    assert(plan_deepseek4_paged_pool_blocks(initial_history,4,0,warm_blocks));
     DeepSeek4PagedCachePlan full_kv,warm_kv;
     assert(plan_deepseek4_paged_cache(512,128,4,460800,full_blocks,layers,full_kv));
     assert(plan_deepseek4_paged_cache(512,128,4,460800,warm_blocks,layers,warm_kv));

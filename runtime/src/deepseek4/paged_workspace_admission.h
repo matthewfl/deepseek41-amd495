@@ -3,6 +3,18 @@
 #include <limits>
 #include <stdexcept>
 namespace luce::deepseek4 {
+// Candidate proofs exist before a tier is selected or published. All row
+// alternatives must imply the same initial canonical pool, or one fixed bank
+// charge cannot qualify the later choice. Zero retains legacy full-cache paths.
+template<class Tiers>
+uint32_t startup_paged_workspace_history(const Tiers &tiers,uint32_t max_context) {
+    if(tiers.empty() || !max_context)throw std::invalid_argument("missing startup KV history proof");
+    const uint32_t history=tiers.front().history_ceiling;
+    for(const auto &tier:tiers)
+        if(!tier.complete || tier.history_ceiling!=history || history>max_context)
+            throw std::invalid_argument("startup KV tier history mismatch");
+    return history;
+}
 // A contiguous migration temporarily duplicates the ENTIRE replacement owner.
 // The old charge is removed only after the helper's fenced cleanup returns.
 struct PagedWorkspaceMigration {
