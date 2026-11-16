@@ -68,6 +68,17 @@ A retained 64-row counter pass measured GPU downstream read requests over the pr
 
 These counters describe GL2C/EA requests, not validated physical DDR bandwidth. They exclude gather, conversion and combine. There is no validated physical-DDR measurement for each complete 64K/128K scenario, so assigning a precise DDR utilization percentage to those requests would be misleading. See [the retained FFN evidence catalog](evidence/precision-ffn-catalog/README.md) for sources and counter definitions.
 
+A separate production-module fixture with a retained four-member route histogram measured the following BIG kernels. Each row uses the duration and request counters from its own dispatch. These are different workloads across representations, not a matched precision pair or a summed critical path.
+
+| Expert projection | Duration ms | Logical useful TFLOPs | Read requests GB | Write requests GB | Read-request GB/s | Useful TFLOP/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Compact gate/up | 93.827 | 1.6830 | 6.1327 | 0.1872 | 65.36 | 17.94 |
+| Compact down | 57.899 | 0.8415 | 5.6040 | 0.7299 | 96.79 | 14.53 |
+| Native gate/up | 33.186 | 0.4601 | 4.4522 | 0.0470 | 134.16 | 13.86 |
+| Native down | 16.758 | 0.2301 | 0.6399 | 0.1992 | 38.19 | 13.73 |
+
+The request bytes remain distinct from physical DDR traffic. These kernel rates also differ from the request-average FFN rates because the latter divide FFN work by the entire prefill duration, including other model work and admission. Sources and fixture limits are in [the four-stream profile](current-four-stream-profile.md).
+
 ## Remaining limitations and deferred work
 
 A diagnostic late-context trace attributed kernel time to GGML dispatch operations: 45.72% to `DS41_BULK_FFN` (including its helper kernels), 22.52% to `MUL_MAT`, 17.96% to `FLASH_ATTN_EXT`, 4.42% to `DS4_INDEXER_SCORE` and 9.38% elsewhere. Name-based projection-only classification gives a different FFN fraction, 43.60%, because it excludes helpers. It is a short diagnostic window, not an end-to-end attribution of the tables above. Instruction traces found substantial inactive matrix waves in the compact SMALL kernel and load/LDS dependencies. A four-wave prototype remains unqualified and is not included in the deployed results.
