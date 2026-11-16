@@ -47,6 +47,7 @@ struct PagedEngineFixtureAccess {
         b.w_.adaptive_runtime.reset();
         DeepSeek4SeqEngine engine(b,*pool,1024,8);
         b.w_.adaptive_runtime=registry;engine.adaptive_paged_=true;engine.paged_block_limit_=32;
+        b.publish_foreground_handle(); // Real admission requires the published backend activity handle.
         PagedKvSequenceHandle handle;
         assert(pool->acquire_reserved(900,256,handle)==PagedKvStatus::Ok);
         assert(pool->append(handle,256));
