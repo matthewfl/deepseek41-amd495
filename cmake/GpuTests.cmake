@@ -271,3 +271,9 @@ set_source_files_properties(tests/runtime/workspace_q8_memo_fixture.cu PROPERTIE
 target_sources(ds41-gpu-workspace-row-lifecycle PRIVATE tests/runtime/workspace_q8_memo_fixture.cu)
 target_compile_definitions(ds41-gpu-workspace-row-lifecycle PRIVATE
     $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)
+
+# Explicit opt-in fixture: real serial BULK_FFN readback, small synthetic weights.
+add_test(NAME ds41-gpu-serial-bulk-histogram COMMAND ${Python3_EXECUTABLE}
+    "${PROJECT_SOURCE_DIR}/tools/run_gpu_test.py" "$<TARGET_FILE:ds41-gpu-bulk-ffn>" 256 256 64)
+set_tests_properties(ds41-gpu-serial-bulk-histogram PROPERTIES LABELS gpu TIMEOUT 60
+    SKIP_RETURN_CODE 77 ENVIRONMENT "DS41_BULK_HISTOGRAM_TEST=1")

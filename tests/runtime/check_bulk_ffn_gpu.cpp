@@ -1,6 +1,9 @@
 // Random-data differential test of grouped mixed-codec FFN against independent
 // one-token dispatch. The production operator never falls back to token GEMVs.
 #include "ffn_exact_route_replay.h"
+#include "deepseek4/serial_bulk_histogram.h"
+#include <memory>
+#include <filesystem>
 #include "ggml.h"
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
@@ -21,11 +24,67 @@
 #include <random>
 #include <vector>
 
+struct FixturePayloadLease {
+    std::vector<void*> allocations;
+    ~FixturePayloadLease(){for(auto p:allocations)assert(hipFree(p)==hipSuccess);}
+};
+static void check_serial_histogram_hook(ggml_backend_t backend,ggml_context*ctx,
+        ggml_cgraph*graph,ggml_tensor*bulk,const std::vector<int32_t>&ids,
+        const std::vector<uint8_t>&formats,std::shared_ptr<FixturePayloadLease>&owner) {
+    using namespace luce::common;
+    const int tokens=int(bulk->ne[1]),experts=int(formats.size());
+    assert(tokens>=6&&tokens<=8192&&bulk->op==GGML_OP_DS41_BULK_FFN);
+    std::vector<int32_t>expected(experts,0);for(auto id:ids){assert(id>=0&&id<experts);++expected[id];}
+    std::vector<int>flags;for(int i=0;i<ggml_graph_n_nodes(graph);++i)flags.push_back(ggml_graph_node(graph,i)->flags);
+    const int nodes=ggml_graph_n_nodes(graph);
+    auto*scratch=bulk->src[5];auto*scratch_data=scratch->data;auto*output_data=bulk->data;
+    int inter=0;std::memcpy(&inter,bulk->op_params,sizeof(inter));
+    auto layout=ggml_ds41_bulk_layout(bulk->ne[0],inter,6,tokens,experts);
+    const auto address=reinterpret_cast<uintptr_t>(scratch->data)+layout.bounds;
+    // Real allocated producer addresses, synthetic CPU-only invalid tail.
+    auto*guardctx=ggml_init({1u<<20,nullptr,true});assert(guardctx);
+    auto*tail=ggml_new_tensor_1d(guardctx,GGML_TYPE_F32,1);
+    tail->op=GGML_OP_VIEW;tail->src[0]=bulk;tail->data=reinterpret_cast<void*>(address);
+    auto*guardgraph=ggml_new_graph_custom(guardctx,128,false);ggml_build_forward_expand(guardgraph,tail);
+    bool rejected=false;try{validate_serial_bulk_histogram_tail(guardgraph,bulk,address,size_t(experts+1)*4);}catch(const std::runtime_error&){rejected=true;}assert(rejected);
+    tail->op=GGML_OP_ADD;rejected=false;try{serial_bulk_histogram_producer(guardgraph);}catch(const std::runtime_error&){rejected=true;}assert(rejected);
+    ggml_free(guardctx);
+    (void)ctx;
+    char path[]="/tmp/ds41-serial-histogram-XXXXXX";assert(mkdtemp(path));
+    const char*previous=std::getenv("LUCE_DS41_SERIAL_BULK_HIST_DIR");const std::string old=previous?previous:"";
+    assert(!std::getenv("LUCE_DS41_SERIAL_BULK_HIST_MIN_POSITION"));
+    setenv("LUCE_DS41_SERIAL_BULK_HIST_DIR",path,1);
+    // The actual HIP weight allocations are now owned solely by this lease.
+    auto proof=owner;std::weak_ptr<FixturePayloadLease>weak=owner;owner.reset();assert(!weak.expired());
+    const int layers=std::getenv("DS41_BULK_HISTOGRAM_ALL_LAYERS")?40:1;
+    for(int layer=0;layer<layers;++layer) {
+        dump_serial_bulk_histogram(backend,graph,layer,65536,tokens,991,65536,7,proof);
+        const auto file=std::filesystem::path(path)/("serial-layer"+std::to_string(layer)+".json");
+        std::ifstream input(file);assert(input);nlohmann::json metadata;input>>metadata;
+        assert(metadata.at("expert_counts").get<std::vector<int32_t>>()==expected);
+        assert(metadata.at("formats").get<std::vector<uint8_t>>()==formats);
+        assert(metadata.at("epoch")==7&&metadata.at("request_hash")==991&&metadata.at("tokens")==tokens);
+        assert(metadata.at("lease_held_through_readback")==true);
+        assert(metadata.at("readback_bytes")==size_t(experts+1)*4+formats.size());
+        // The production exact-replay parser independently checks route totals.
+        const auto parsed=ds41_ffn_replay::parse(metadata);assert(parsed.counts==expected&&parsed.formats==formats);
+    }
+    // Duplicate claim is a no-op; a new quantum cannot acquire another layer.
+    dump_serial_bulk_histogram(backend,graph,0,65536,tokens,991,65536,7,proof);
+    dump_serial_bulk_histogram(backend,graph,layers==40?0:1,73728,tokens,991,73728,8,proof);
+    size_t files=0;for(const auto&entry:std::filesystem::directory_iterator(path)){assert(entry.is_regular_file());++files;}assert(files==size_t(layers));
+    assert(!weak.expired());owner=proof;proof.reset();
+    if(previous)setenv("LUCE_DS41_SERIAL_BULK_HIST_DIR",old.c_str(),1);else unsetenv("LUCE_DS41_SERIAL_BULK_HIST_DIR");
+    assert(ggml_graph_n_nodes(graph)==nodes&&scratch->data==scratch_data&&bulk->data==output_data);
+    for(int i=0;i<nodes;++i)assert(ggml_graph_node(graph,i)->flags==flags[size_t(i)]);
+    std::cout<<"serial_histogram_hook=PASS layers="<<layers<<" metadata_dir="<<path<<" marks_unchanged=1 payload_lease=real"<<std::endl;
+}
 int main(int argc,char **argv) {
+    const bool histogram_test=std::getenv("DS41_BULK_HISTOGRAM_TEST")!=nullptr;
     const bool independent_payloads=std::getenv("DS41_BULK_INDEPENDENT_PAYLOADS")!=nullptr;
     const bool segment_test=std::getenv("DS41_BULK_SEGMENT_TEST")!=nullptr;
     const bool bank_test=segment_test||std::getenv("DS41_BULK_PROFILE_TEST")!=nullptr;
-    const bool iq1_test=bank_test||std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
+    const bool iq1_test=histogram_test||bank_test||std::getenv("DS41_BULK_IQ1_TEST")!=nullptr;
     if(iq1_test)ggml_quantize_init(GGML_TYPE_IQ1_S);
     const int d=argc>1?std::atoi(argv[1]):256;
     const int h=argc>2?std::atoi(argv[2]):256;
@@ -121,7 +180,8 @@ int main(int argc,char **argv) {
     // use their own common prefix, so batch scaling does not change weights.
     if(replay)replay_weight_random.discard(size_t(d)*2048);
     auto &payload_random=replay?replay_weight_random:random;
-    std::vector<void*> allocations;
+    auto payload_owner=std::make_shared<FixturePayloadLease>();
+    auto&allocations=payload_owner->allocations;
     std::vector<uint64_t> table(e*6);
     std::vector<float> inputs(d*t),shared_values(d*t),weights(r*t);
     std::vector<int32_t> selected(r*t);
@@ -237,7 +297,8 @@ int main(int argc,char **argv) {
     const auto payload_for=[&](int format)->const std::vector<uint64_t>& {
         return format==1?iq1:format==4?native:compact;
     };
-    for(int scenario=0;scenario<(replay?1:!bank_test&&iq1_test?4:3);++scenario) {
+    if(histogram_test)assert(!bank_test&&!replay&&!segment_test);
+    for(int scenario=histogram_test?3:0;scenario<(histogram_test?4:(replay?1:!bank_test&&iq1_test?4:3));++scenario) {
       std::vector<float> first_compact_result;
       const auto expert_policies=bank_test?std::vector<int>{GGML_DS41_BULK_ALLOW_IQ1}:!iq1_test?std::vector<int>{0}:scenario==3?std::vector<int>{1}:scenario==1?std::vector<int>{0,1,2,3}:std::vector<int>{1,3};
       for(int expert_policy : expert_policies) {
@@ -291,6 +352,7 @@ int main(int argc,char **argv) {
         }
         assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
         ggml_backend_synchronize(backend);
+        if(histogram_test)check_serial_histogram_hook(backend,ctx,graph,bulk,selected,formats,payload_owner);
         auto start=std::chrono::steady_clock::now();
         for(int repeat=0;repeat<5;++repeat)assert(ggml_backend_graph_compute(backend,graph)==GGML_STATUS_SUCCESS);
         ggml_backend_synchronize(backend);
@@ -401,6 +463,6 @@ int main(int argc,char **argv) {
         assert(!ggml_backend_supports_op(backend,bulk));
     }
     ggml_backend_synchronize(backend);
-    for(auto p:allocations)assert(hipFree(p)==hipSuccess);
+    payload_owner.reset();
     ggml_backend_buffer_free(buffer); ggml_free(ctx); ggml_backend_free(backend);
 }

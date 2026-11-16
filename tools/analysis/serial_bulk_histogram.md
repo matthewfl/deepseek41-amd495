@@ -36,3 +36,18 @@ VALU decode, LDS, WMMA issue and off-chip traffic.
 
 CPU test: ds41-serial-bulk-histogram, including actual graph-tail metadata and
 error isolation. No actual backend/GPU execution is implied by the CPU tests.
+
+Real-hook synthetic GPU qualification (explicitly coordinated only):
+
+    DS41_BULK_HISTOGRAM_TEST=1 build/fast-server/ds41-gpu-bulk-ffn 256 256 64
+
+Or select CTest ds41-gpu-serial-bulk-histogram under the shared GPU lease.
+This gated mode uses the real mixed1/4/16 BULK_FFN producer, then the production
+histogram dump function. A shared owner of the actual HIP weight allocations
+is the sole payload owner during readback. The test parses JSON and compares
+counts/formats with input IDs, checks actual scratch-address alias rejection,
+unsupported graph-tail rejection, unchanged graph marks/pointers, duplicate
+claim/no later quantum capture, and keeps the dump directory printed in output.
+Set DS41_BULK_HISTOGRAM_ALL_LAYERS=1 to exercise40 layer files with the same small
+synthetic producer. These tests qualify the hook, not full-model throughput or
+production request ownership, and must not run beside serving GPU work.
