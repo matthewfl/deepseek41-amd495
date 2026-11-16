@@ -54,6 +54,20 @@ comparison isolating precision: background preparation and residency changed.
 Artifact:`demand-paged-warm-check-16k/result.json`. More native residency alone
 must not be assumed to improve TPS.
 
+The next clean32K check completed at **267.01TPS with>=45.83% FP4**. All
+four8192-token scheduling quanta used3072-row execution after8192/4096 funding
+fallbacks. Its128.62-second client wall interval includes admission and counter
+settling; TPS is the benchmark's prefill interval. Both gates fail, and this is
+not a precision-controlled comparison to16K. Artifact:
+`demand-paged-warm-check-32k/result.json`.
+
+The narrow resize API is committed as`341d360b`; CPU guards pass and backend/
+fixture host-only HIP syntax checks passed. Actual GPU resize execution and
+production admission integration are still pending. Independent review found
+that completed Q8 memo allocations need explicit retirement at the fenced
+resize boundary, otherwise repeated owner-draining responses can stall growth.
+This is a required regression case, not a deployed runtime fix yet.
+
 ### Profile findings and demand-funded scratch follow-up
 
 The completed diagnostic contains a10.228-second trace window with9.729 seconds
