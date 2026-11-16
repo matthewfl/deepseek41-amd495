@@ -914,3 +914,42 @@ lookup. A separate candidate will replace the table with exact bit/register
 construction and retain scale multiplication, sign handling and BF16 rounding.
 Exhaustive decoder validation and matched counter/timing tests are required
 before deployment; no speedup is yet claimed for that candidate.
+
+
+### First register-decoder candidate rejected by same-process tests
+
+The first native FP4 candidate removes every eight-entry magnitude-LUT global
+reference but constructs binary32 magnitudes arithmetically and retains scale
+multiply plus BF16 rounding. CPU and GPU exhaustive16codes×256exponents
+passed bitwise at the BF16 boundary, including signed zero and exponent255.
+ISA has no new scratch or occupancy loss; projector registers rise by two.
+However native small GU VALU instructions increase73.44M→101.45M and measured
+FETCH_SIZE decreases only modestly in the aliased-payload fixture.
+
+Separate-process whole-FFN ABBA appeared5–6% faster, but its untouched compact
+control also improved. That is not credible candidate speedup evidence. A
+stronger probe loads both exact production codeobjects into one HIP process,
+warms each arm500ms, alternates eight32-repeat event batches on identical
+buffers, and checks the complete GU/down output bytes. Results:
+
+| Fixture | Stage | Baseline ms | Candidate ms | Speedup |
+|---|---|---:|---:|---:|
+|48 columns/expert|Gate/up|1.713684|1.693588|1.012x|
+|48 columns/expert|Down|0.826002|0.847948|0.974x|
+|96 columns/expert|Gate/up|2.357295|2.424401|0.972x|
+|96 columns/expert|Down|1.275495|1.301254|0.980x|
+
+Reject this candidate for production; removing loads alone did not improve the
+measured bottleneck. Artifacts `native-register-inprocess-{small,large}` logs
+and receipts, `native-register-inprocess-analysis.json`, and
+`native-register-counter-small-trace`. Source/compiled artifacts remain in the
+separate experiment worktree/candidate directory, not the running binary.
+One follow-up will compose BF16 directly for the exact normal dyadic cases,
+retaining arithmetic fallback on subnormal/overflow/NaN boundaries. It must
+pass the same exhaustive and same-process gates; no gain is assumed.
+
+The exact-count occupancy replay harness b320b049 is built and CPU-tested.
+It preserves captured format/marginal counts and six distinct experts per
+token using deterministic Havel–Hakimi allocation, with validation before
+backend creation. It intentionally does not reproduce original co-occurrence,
+activation distribution or model quality.
