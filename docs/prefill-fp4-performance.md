@@ -57,6 +57,22 @@ simultaneous allocations is not the missing optimization. Source: sizing in
 `prefill-owners-128k-8192-images0.json` (its context field describes the configured
 460800-token capacity, not a completed input benchmark).
 
+Journal reconstruction of the clean128K run found three explicit prefill retry
+intervals totaling6.542s out of425.6681s of measured prefill (about1.54%). Two
+additional retries belong to the two-token decode tail. Eliminating these waits
+alone cannot provide the required1.624x throughput; the intended gain must come
+from larger actual matrix batches. The1st8K-row quantum includes a subsequent
+retry, so its journal duration is not a controlled8K-versus4K kernel comparison.
+Artifact: `live-demand-warm128k-journal-analysis.json`.
+
+The reusable preallocation guard is integrated and passes the registered CMake
+build and a GDB CPU run. Tests cover chunked and canonical allocation, real
+multi-chunk backing, rejection before first allocation, rejected growth preserving
+old backing, and rejection when retained storage exceeds new authority. This is
+an allocation primitive, not interval execution authority; request identity and
+complete owner funding still require integration. The first CMake build caught
+a missing test include prefix, corrected before the passing run.
+
 This difference is not yet reclaimable funding. The broad proof covers interior
 shapes using monotonic individual tensor dimensions; best-fit allocator holes
 make a sampled peak insufficient to prove every interior shape. The planned
