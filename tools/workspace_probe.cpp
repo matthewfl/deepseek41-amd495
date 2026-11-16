@@ -17,9 +17,12 @@ using namespace luce::common;
 int main(int argc, char **argv) {
     bool tiers=false, text_phase=false, interval_samples=false;
     int positional_argc=argc;
+    std::string physical_blocks_override;
+    bool physical_blocks_given=false;
     while(positional_argc>1) {
         const std::string flag=argv[positional_argc-1];
-        if(flag=="--startup-tiers")tiers=true;
+        if(flag.rfind("--physical-blocks=",0)==0){physical_blocks_override=flag.substr(18);physical_blocks_given=true;}
+        else if(flag=="--startup-tiers")tiers=true;
         else if(flag=="--interval-samples")interval_samples=true;
         else if(flag=="--text-phase")text_phase=true;
         else break;
@@ -27,7 +30,7 @@ int main(int argc, char **argv) {
     }
     if ((positional_argc!=7 && positional_argc!=8 && positional_argc!=9) ||
         ((tiers||interval_samples) && positional_argc!=9)) {
-        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]] [--startup-tiers] [--text-phase] [--interval-samples]\n",argv[0]);
+        std::fprintf(stderr,"usage: %s TARGET_GGUF CATALOG CONTEXT ROWS SLOTS IMAGES [HISTORY [DRAFT_GGUF]] [--startup-tiers] [--text-phase] [--interval-samples] [--physical-blocks=N]\n",argv[0]);
         return 2;
     }
     try {
@@ -42,6 +45,8 @@ int main(int argc, char **argv) {
         request.images=integer(argv[6],0,1)!=0;
         if (!plan_deepseek4_paged_pool_blocks(request.max_context,request.slots,0,request.physical_blocks))
             throw std::invalid_argument("invalid paged pool geometry");
+        if(physical_blocks_given)
+            request.physical_blocks=uint32_t(integer(physical_blocks_override.c_str(),1,int(request.physical_blocks)));
         request.backend_capabilities=luce::deepseek4::graph_backend_capabilities("HIP");
         std::unique_ptr<PreparedDSparkDescriptors> draft;
         if(positional_argc>=9){
