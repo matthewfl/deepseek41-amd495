@@ -8,11 +8,14 @@ The joint goal is **not met**. The latest clean warm measurement satisfying
 precision is **313.70 TPS at >=53.45% FP4 on16K**. There is no qualifying128K
 measurement. Power mode and activation precision are unchanged.
 
-The demand-funded paged-KV change and intermediate batch ladder are deployed as
-commit`48799d19`; server PID1783352 is initializing. A single fresh16K seed is
-queued after readiness to inspect actual batch geometry and paired precision.
-There is no new throughput result yet. The old process was stopped only after
-the canonical build passed; restarting loses its prepared in-memory tiers.
+The joint serving target remains unmet. Runtime verification of the first
+demand-funded KV deployment exposed a loader-order bug: the deferral guard read
+`admitted_history_ceiling` before tier selection initialized it. Consequently
+startup still reserved the full5.919GB paged allowance despite the passing
+runtime migration fixture. PID1783352 and its queued seed were stopped before
+any HTTP request; no new throughput result exists. A loader fix deriving the
+initial pool history from completed sizing receipts, plus an explicit startup
+admission receipt/regression, is in progress. No user/root action is needed.
 
 The GDB GPU lifecycle fixture passed(exit0), covering funded growth/shrink,
 retained prefixes, four-slot geometry, pre-admission and central control retries,
