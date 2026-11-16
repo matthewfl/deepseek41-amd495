@@ -265,3 +265,9 @@ set_property(TARGET ds41-gpu-fast-expert-worker PROPERTY CXX_STANDARD 20)
 ds41_gpu_fixture(ds41-gpu-pinned-transition-storage tests/runtime/check_pinned_transition_storage.cpp)
 
 ds41_gpu_fixture(ds41-gpu-workspace-row-lifecycle tests/runtime/check_workspace_row_lifecycle.cpp)
+
+# Match backend-private context layout in the test-only completed-memo helper.
+set_source_files_properties(tests/runtime/workspace_q8_memo_fixture.cu PROPERTIES LANGUAGE HIP)
+target_sources(ds41-gpu-workspace-row-lifecycle PRIVATE tests/runtime/workspace_q8_memo_fixture.cu)
+target_compile_definitions(ds41-gpu-workspace-row-lifecycle PRIVATE
+    $<TARGET_PROPERTY:ggml-hip,COMPILE_DEFINITIONS>)

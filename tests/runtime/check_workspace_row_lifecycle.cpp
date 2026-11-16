@@ -5,6 +5,8 @@
 #include "ggml-cuda.h"
 #include <cassert>
 #include <iostream>
+extern "C" void ds41_fixture_completed_q8_memo(ggml_backend_t);
+extern "C" size_t ds41_fixture_q8_memos(ggml_backend_t);
 namespace ds41_fixture {
 struct PagedEngineFixtureAccess {
     using Backend=luce::common::DeepSeek4Backend;
@@ -37,11 +39,21 @@ struct PagedEngineFixtureAccess {
         auto small=proof(8192,512,65536);small.execution.kernel_pool_bytes=4096;
         auto large=proof(32768,2048,69632);large.execution.kernel_pool_bytes=8192;
         b.operating_profiles_={small,large};
+        // A completed graph can leave this exact MMVQ memo owner in the
+        // backend after all model graph borrowers retire. Policy resize must
+        // reject it until the production owner-control path explicitly retires
+        // completed memos; freezing alone cannot make this owner disappear.
+        ds41_fixture_completed_q8_memo(b.backend_);
+        ggml_cuda_eager_pool_stats held{};
+        assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&held) && held.active_charge>0);
+        assert(!ggml_backend_cuda_resize_eager_pool_budget(b.backend_,4096,8192));
+        assert(ds41_fixture_q8_memos(b.backend_)==1);
         // The actual geometry transaction must fund/install the larger policy;
         // the cached proof remains raw rather than adopting installed state.
         assert(b.ensure_workspace_history(8193,false,true)==WorkspaceReadiness::ready);
         ggml_cuda_eager_pool_stats stats{};
         assert(ggml_backend_cuda_get_eager_pool_stats(b.backend_,&stats) && stats.limit==8192);
+        assert(!stats.active_charge && ds41_fixture_q8_memos(b.backend_)==0);
         assert(b.w_.admitted_history_ceiling==32768 && b.w_.admitted_kernel_pool_bytes==8192);
         assert(b.operating_profiles_[0].execution.kernel_pool_bytes==4096);
         auto same_geometry=large;same_geometry.execution.kernel_pool_bytes=12288;
