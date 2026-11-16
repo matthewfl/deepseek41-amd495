@@ -29,6 +29,10 @@ The historical suite used different prompts, actual 4K internal bands, two slots
 
 Cold planning workers consumed 33.63 seconds summed across the 64K run. That is worker time, potentially overlapping execution, and cannot simply be subtracted from elapsed prefill time. The change in dependency work and planning costs explains concrete sources of regression but does not allocate the entire throughput gap.
 
+## Historical concurrent serving scenario
+
+The last validated untraced four-stream run processed four independent, fresh 128K prompts at **569.63 aggregate TPS**: 524,288 tokens in 920.398 seconds, or 142.41 TPS per stream when dividing aggregate throughput by four. A previous run reached 573.33 aggregate TPS. These precede this scheduling correction and lack a matched routed-precision comparison. They are not single-stream results and do not establish current four-stream throughput. The profile and measured stage traffic are preserved in [the four-stream performance report](current-four-stream-profile.md).
+
 ## What the expert representations cost
 
 | Representation | Encoded bytes per expert | Relative to compact |
