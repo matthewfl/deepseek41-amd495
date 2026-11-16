@@ -1218,3 +1218,11 @@ The capture is being checked for overflow/completeness and dependency stalls.
 No optimization claim is made from profiler exit status alone. Artifacts:
 `small-projection-{correctness,att}` logs/receipts and
 `small-iq2-att-projection/{plan.json,capture/}`; source6d667658.
+
+
+Capture integrity follow-up: the ATT decoder explicitly warns that the trace
+was cut off before all waves ended. The normal process exit and numerical
+oracle do not establish complete profiling coverage. Analyze only verified
+complete waves with their expert/column selection bias stated; do not report
+an unconditional whole-kernel wait census or choose a kernel change from the
+truncated tail. No retry has been run at this point.
