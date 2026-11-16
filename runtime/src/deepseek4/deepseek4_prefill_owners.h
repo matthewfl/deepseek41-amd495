@@ -138,6 +138,7 @@ struct DeepSeek4PrefillCohortOwnerRequest {
     // Metadata diagnostic only; always returns incomplete and cannot admit execution.
     bool diagnostic_endpoints_only = false;
     bool profiled_experts = false;
+    std::optional<luce::deepseek4::GraphBackendCapabilities> backend_capabilities;
 };
 struct DeepSeek4PrefillCohortOwnerEnvelope {
     bool complete = false;
