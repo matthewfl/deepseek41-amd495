@@ -880,3 +880,37 @@ version lease retained, validating scratch lifetimes, without graph output
 marks or activation/weight dumps. Real GPU readback qualification remains
 required. It enables choosing padding/layout/decoding work using actual
 per-format expert occupancy rather than whole-request averages.
+
+
+### Fresh64K adaptation diagnostic and late-context profile
+
+The live-demand recovery process completed a fresh65,536-token request at
+**261.0057 TPS / >=29.5039% FP4**. This is an instrumented adaptation diagnostic,
+not clean qualification: a10-second profiler attach overlapped late prefill.
+The request incurred owner-release/funding waits before its first bulk quantum
+and at subsequent history growth. Most later quanta used4096-row admitted
+geometry, preserving the resident baseline; no swap/missing-expert/demand-disk
+wait was observed in the checked metrics. Initial8192 rows do not imply8192
+rows could be funded at every later context. The final decode grew the admitted
+history to131072, but that is not a128K input benchmark.
+
+Artifacts: `live-demand-recovery-cold-64k/{result.json,benchmark.json}`,
+`live-demand-recovery-cold-64k-status.json` (explicitly non-clean), and
+`live-demand-late64k-{snapshot,analysis.json,status.json}`. Raw harness result
+flags remain preserved; the companion status records profiling contamination.
+The warmed native observer was paused while the request owned the measurement
+interval, then resumed in the controller's cleanup path.
+
+The late10.2612s trace contains9.4505s GPU union (92.10% busy):
+FFN4.321s/45.7%, MUL_MAT2.128s/22.5%, attention1.698s/18.0%,
+indexer scoring0.418s/4.4%, HC0.259s/2.7%. These are partial-window categories,
+with mixed graph shapes, not a calibrated per-token or pure4096-row census.
+They reinforce FFN priority without claiming every non-GPU interval is removable.
+
+ISA review found a concrete native FP4 issue consistent with the matched
+fixture's excess fetches: dynamic indexing of its eight-entry `constexpr`
+magnitude table emits global constant-memory loads rather than a register
+lookup. A separate candidate will replace the table with exact bit/register
+construction and retain scale multiplication, sign handling and BF16 rounding.
+Exhaustive decoder validation and matched counter/timing tests are required
+before deployment; no speedup is yet claimed for that candidate.
