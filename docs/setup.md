@@ -1,10 +1,17 @@
 # Setup
 
-Run commands from the repository root. The qualified platform is Linux x86-64 and AMD gfx1151, using a 192 GB unified-memory machine. The internal backend name is AMD495.
+Clone the standalone repository first. The destination name also matches the supplied optional systemd unit:
+
+```sh
+git clone https://github.com/matthewfl/deepseek41-amd495.git ds41-adaptive-runtime
+cd ds41-adaptive-runtime
+```
+
+Run subsequent commands from that repository root. The qualified platform is Linux x86-64 and AMD gfx1151, using a 192 GB unified-memory machine. The internal backend name is AMD495.
 
 ## Hardware and storage
 
-Qualification used 32 CPU threads, 73,728-token context capacity, 8,192-token prefill chunks and two configured slots. Use fast local storage for preparation and Engram reads.
+The earlier text qualification used 32 CPU threads, 73,728-token context capacity, 8,192-token prefill chunks and two configured slots. The public image-enabled example requests 2,048-token chunks; it is not the same benchmark configuration. Use fast local storage for preparation and Engram reads.
 
 The tested source has about 510 GB of safetensors; prepared target and draft add roughly 375 GB. Allow around 0.9 TB retained storage before download caches, interrupted files and working headroom. At least 1.2 TB free is a planning recommendation, not an enforced minimum. Keep the official source: native expert overlays and provenance checks use it after preparation.
 
@@ -12,12 +19,12 @@ RAM admission depends on context, workspace and Linux pressure. Virtual address 
 
 ## Dependencies
 
-Tested software includes Arch Linux, ROCm 7.2.4, CMake, Ninja, a C++20 compiler and Python 3.12+ for the pinned preparation dependencies. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto, liburing and libjpeg-turbo development headers. PNG decoding is vendored at a pinned revision.
+Serving qualification used Arch Linux and ROCm 7.2.4. The publication check also passed a clean native build on ROCm 10.1.0 with Python 3.14.10; it did not rerun inference on that stack. Build requirements include CMake, Ninja, a C++20 compiler and Python 3.12+ for the pinned preparation dependencies. Native dependencies include HIP, rocBLAS, hipBLAS, hipBLASLt, SQLite3, OpenSSL Crypto, liburing and libjpeg-turbo development headers. PNG decoding is vendored at a pinned revision.
 
 On Arch Linux:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja python python-pip \
+sudo pacman -S --needed git curl base-devel cmake ninja python python-pip \
   rocm-hip-sdk hipblas hipblaslt rocblas sqlite openssl liburing libjpeg-turbo
 export PATH="/opt/rocm/bin:$PATH"
 export CMAKE_PREFIX_PATH="/opt/rocm"
@@ -63,7 +70,7 @@ The official [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guid
 
 This is a large transfer. Use `--revision` with a repository commit for an immutable download. Retain `config.json`, `tokenizer.json`, `model.safetensors.index.json` and every indexed shard, including draft tensors. Keep files from the same revision.
 
-Public files do not require embedding a token in this project's configuration. If authentication is needed, use `hf auth login` or the CLI's `HF_TOKEN` mechanism; private/gated access requires authorization. Follow the model license. No download token is sent to the inference server.
+The repository was public and ungated when checked on 2 December 2026. Public files do not require embedding a token in this project's configuration. If authentication is needed, use `hf auth login` or the CLI's `HF_TOKEN` mechanism; private/gated access requires authorization. Follow the model license. No download token is sent to the inference server.
 
 ## Build and configure
 
@@ -73,13 +80,14 @@ scripts/build.sh
 cp config/example.toml config/local.toml
 ```
 
-CPU checks build in `build/cpu`. The native build produces `build/server/ds41-server` and `ds41-checkpoint-converter` with at most 32 jobs. Building downloads no model and runs no GPU fixtures.
+CPU checks build in `build/cpu`. The native build produces `build/server/ds41-server` and `ds41-checkpoint-converter` with 32 jobs by default (`DS41_BUILD_JOBS` overrides it). Building downloads no model and runs no GPU fixtures.
 
-Qualified manual configuration:
+Text-only configuration matching the earlier qualification settings (the complete TOML below can replace `config/local.toml`):
 
 ```toml
 [model]
 checkpoint = "../models/DeepSeek-V4.1-Flash-1017"
+vision = false
 prepared_model = ""
 hot_index = ""
 mtp = true
@@ -109,7 +117,27 @@ scripts/serve.sh
 
 Preparation validates source identity, builds compact target/native draft artifacts and an expert source catalog, and atomically publishes manifests. Compatible completed preparation is reused. Conversion and loading take substantial time. Do not edit source shards during preparation or serving. `--check` loads no model and does not prove sufficient memory.
 
-The HTTP endpoint defaults to loopback port 8142. Stop with Ctrl-C; no autostart is installed.
+The HTTP endpoint defaults to loopback port 8142. In another terminal, check inference readiness:
+
+```sh
+curl --fail http://127.0.0.1:8142/ready
+```
+
+`/ready` returns 503 before the inference backend is ready; the socket may not be listening earlier during initialization. `/health` checks the HTTP process, not model readiness. Stop with Ctrl-C; no autostart is installed. Use a trusted network or an authenticated reverse proxy for remote access.
+
+## Common first-run failures
+
+| Symptom | What to check |
+| --- | --- |
+| `hip`/rocBLAS headers or libraries not found | Install the ROCm development packages and set `/opt/rocm/bin` and `CMAKE_PREFIX_PATH` as above. Other ROCm locations need corresponding paths. |
+| No compatible GPU or device permission denied | Confirm `rocminfo` reports gfx1151, check `/dev/kfd` and render-device access, then start a new login after group changes. |
+| Memory-lock failure | Verify both soft and hard memlock limits in the actual shell or user service; a setting in a different login does not change this process. |
+| Checkpoint directory or shard missing | Paths are relative to the TOML file. Download the complete repository from one revision; retain the source after conversion. |
+| Configuration checks pass but HTTP is unavailable | `--check` validates only the schema. First preparation and later model loading can be slow; inspect startup output and wait for `/ready`. |
+| GPU lock busy | Stop the other server or GPU test. Manual launch and the user service share the same exclusive lock. |
+| Insufficient memory or disk | Check host pressure, stored artifacts and cache usage; reduce context/concurrency or disable unused images before retrying. Smaller allocations can also reduce throughput. Do not delete active prepared state. |
+
+The launcher is the supported entry point. Internal `LUCE_*`/GGML flags in old research logs are not a portable setup recipe; inherited private tuning variables are sanitized.
 
 ## Optional GPU validation
 

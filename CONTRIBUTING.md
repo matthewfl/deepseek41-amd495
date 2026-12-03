@@ -1,6 +1,6 @@
 # Contributing
 
-Create feature branches from `master` and open pull requests against `master`. It contains the curated public runtime. The `develop` branch preserves the full pre-cleanup development state at `2e2fff1`; it is useful for historical experiments, not the base for new public changes. Existing history does not need to be rewritten.
+Create feature branches from `master` and open pull requests against `master`. It contains the supported standalone runtime. Historical experiments are indexed in [the research archive](docs/archive.md); local experiment branches are not required to build or run the server.
 
 ## CPU checks
 

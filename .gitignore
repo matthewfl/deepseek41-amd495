@@ -1,6 +1,7 @@
 /build*/
 /cache/
 /state/
+/models/
 /config/local.toml
 *.sqlite
 __pycache__/

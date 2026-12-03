@@ -24,11 +24,10 @@ run `systemctl --user daemon-reload` before restarting.
 The API listens at `http://127.0.0.1:8142` with the current local configuration.
 `active (running)` means the process has started, **not that model loading is
 finished**. Startup reads roughly 166 GB of resident data and can take several
-minutes. Wait for the listening message in the journal or a successful HTTP
-metrics request:
+minutes. Wait for inference readiness rather than only a listening socket:
 
 ```sh
-curl --fail http://127.0.0.1:8142/metrics
+curl --fail http://127.0.0.1:8142/ready
 ```
 
 The unit grants unlimited memlock and 524288 file descriptors, matching the
@@ -51,8 +50,9 @@ login linger changes, or boot enablement were needed on this machine.
 
 ## Installing from another checkout
 
-The supplied unit assumes the checkout is `~/ds41-adaptive-runtime`, with its
-Python environment and native binaries already built. To install it manually:
+The supplied unit assumes the checkout is `~/ds41-adaptive-runtime`, the explicit
+destination in the README clone command, with its Python environment and native
+binaries already built. To install it manually:
 
 ```sh
 mkdir -p ~/.config/systemd/user

@@ -3,6 +3,7 @@
 ## Running the server
 
 - [Setup and model preparation](setup.md)
+- [Publication build and documentation checks](publication-readiness.md)
 - [Configuration and continuation caching](configuration.md)
 - [Manual systemd user service](systemd.md)
 - [Images](vision.md)
