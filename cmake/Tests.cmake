@@ -24,7 +24,8 @@ foreach(test IN ITEMS catalog reader)
 endforeach()
 
 # Public launch policy, preparation transactions and benchmark accounting use
-# only the standard library here; first-time model preparation is not executed.
+# the standard library here; confidence-analysis checks also need NumPy.
+# First-time model preparation is not executed.
 foreach(test IN ITEMS record_expert_precision expert_tier_gate server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache analyze_cohort_prepare_timing confidence_stream_cpu)
     add_test(NAME python-${test} COMMAND ${Python3_EXECUTABLE}
         -m unittest discover -s tests -p test_${test}.py -v)
@@ -192,6 +193,9 @@ target_link_libraries(ds41-engram-image-mask PRIVATE ds41_engram_test_support gg
 foreach(test IN ITEMS engram_immutable engram_subbatch engram_read_scratch)
     target_link_libraries(ds41-${test} PRIVATE ds41_engram_test_support)
 endforeach()
+# This fixture returns 77 when io_uring is unavailable in the kernel/sandbox.
+# Honor that capability result without treating assertions/read errors as skips.
+set_tests_properties(ds41-engram_read_scratch PROPERTIES SKIP_RETURN_CODE 77)
 
 find_path(DS41_URING_INCLUDE_DIR liburing.h REQUIRED)
 find_library(DS41_URING_LIBRARY uring REQUIRED)

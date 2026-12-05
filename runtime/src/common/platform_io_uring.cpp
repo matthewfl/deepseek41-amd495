@@ -39,7 +39,11 @@ BatchReadScratch::BatchReadScratch(std::shared_ptr<void>owner,void*span,size_t b
     rc=io_uring_register_sync_cancel(&i.ring,&cancel);
     if(rc<0&&rc!=-ENOENT){io_uring_queue_exit(&i.ring);i.~Impl();impl_=nullptr;throw std::runtime_error("batch scratch sync cancellation unavailable");}
     // Includes conservative duplicated SQ/CQ mappings even on SINGLE_MMAP.
-    i.mapping_bytes=i.ring.sq.ring_sz+i.ring.cq.ring_sz+i.ring.sq.sqes_sz;
+    // queue_init uses flags=0, hence ordinary 64-byte SQEs. Derive the
+    // mapping size from the actual rounded entry count: Ubuntu 24.04's
+    // liburing 2.5 does not expose the newer io_uring_sq::sqes_sz member.
+    const size_t sqe_bytes=size_t(i.ring.sq.ring_entries)*sizeof(*i.ring.sq.sqes);
+    i.mapping_bytes=i.ring.sq.ring_sz+i.ring.cq.ring_sz+sqe_bytes;
     if(i.mapping_bytes>256*1024){io_uring_queue_exit(&i.ring);i.~Impl();impl_=nullptr;throw std::runtime_error("batch scratch ring exceeds opaque platform bound");}
     auto*payload=static_cast<char*>(span)+((sizeof(Impl)+4095)/4096)*4096;
     for(unsigned n=0;n<depth;++n)i.buffers[n]={payload+size_t(n)*8192,8192};

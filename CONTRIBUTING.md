@@ -4,14 +4,14 @@ Create feature branches from `master` and open pull requests against `master`. I
 
 ## CPU checks
 
-On Ubuntu, install `build-essential`, CMake 3.24 or newer, Ninja, Python 3, SQLite development headers, and OpenSSL development headers:
+On Ubuntu, install `build-essential`, CMake 3.24 or newer, Ninja, Python 3 with NumPy, SQLite development headers, OpenSSL development headers, and liburing development headers:
 
 ```sh
-sudo apt-get install build-essential cmake ninja-build python3 libsqlite3-dev libssl-dev
+sudo apt-get install build-essential cmake ninja-build python3 python3-numpy libsqlite3-dev libssl-dev liburing-dev
 DS41_BUILD_JOBS=2 ./scripts/check.sh
 ```
 
-This configures `build/cpu` with the server, GPU fixtures, and benchmarks disabled, builds the CPU targets, and runs the tests labeled `cpu`. It does not download model weights, initialize a GPU, or require ROCm. The CPU workflow runs this same script on pull requests.
+This configures `build/cpu` with the server, GPU fixtures, and benchmarks disabled, builds the CPU targets, and runs the tests labeled `cpu`. The Engram I/O CPU fixtures link liburing, so `liburing-dev` is required even with the server disabled. It does not download model weights, initialize a GPU, or require ROCm. The confidence-analysis Python checks also import NumPy. The CPU workflow runs this same script on pull requests. The reusable Engram scratch fixture reports a skip when the kernel or sandbox does not permit io_uring; other failures remain test failures.
 
 Both `scripts/check.sh` and `scripts/build.sh` accept `DS41_BUILD_JOBS`, a positive integer. The default is 32 for the development machine; CI uses 2 to fit its runner. Set a lower value on smaller machines. `scripts/build.sh` builds the native server and checkpoint converter in `build/server` and requires the supported ROCm toolchain and hardware described in the README.
 
