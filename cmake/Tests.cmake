@@ -26,7 +26,7 @@ endforeach()
 # Public launch policy, preparation transactions and benchmark accounting use
 # the standard library here; confidence-analysis checks also need NumPy.
 # First-time model preparation is not executed.
-foreach(test IN ITEMS record_expert_precision expert_tier_gate server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache analyze_cohort_prepare_timing confidence_stream_cpu)
+foreach(test IN ITEMS check_cpu_environment record_expert_precision expert_tier_gate server_config qualification_suite kernel_profile preparation vision_preparation qualify_fair_serving qualify_native_cache analyze_cohort_prepare_timing confidence_stream_cpu)
     add_test(NAME python-${test} COMMAND ${Python3_EXECUTABLE}
         -m unittest discover -s tests -p test_${test}.py -v)
     set_tests_properties(python-${test} PROPERTIES

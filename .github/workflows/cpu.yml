@@ -24,4 +24,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build python3 python3-numpy libsqlite3-dev libssl-dev liburing-dev
       - name: Build and run CPU checks
-        run: ./scripts/check.sh
+        run: |
+          # Fixtures exercise real mlock; only change this shell's limit.
+          # The build and tests continue to run as the ordinary runner user.
+          sudo prlimit --pid "$$" --memlock=unlimited:unlimited
+          ./scripts/check.sh
