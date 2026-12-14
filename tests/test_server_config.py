@@ -1,6 +1,7 @@
 import os
 import random
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -311,6 +312,23 @@ class ServerConfigTests(unittest.TestCase):
                 self.assertEqual(env['GGML_CUDA_EAGER_REPLAY'], '1')
                 self.assertEqual(env['GGML_CUDA_EAGER_POOL_ARENA'], '1')
                 self.assertEqual(env['LUCE_DS41_STATIC_NORM_MIRRORS'], '1')
+
+    def test_import_rejects_a_catalog_from_another_checkpoint_before_preparing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_file = root / 'server.toml'
+            config_file.write_text(
+                '[model]\ncheckpoint="1214"\nprepared_model="1017.gguf"\nhot_index="experts.json"\n'
+            )
+            (root / 'experts.json').write_text(json.dumps({'source_root': str(root / '1017')}))
+            config = server.ServerConfig.read(config_file)
+            with patch('prepare_checkpoint.prepare_vision') as vision, patch(
+                'prepare_checkpoint.prepare_draft'
+            ) as draft:
+                with self.assertRaisesRegex(ValueError, "does not match model.checkpoint"):
+                    config.prepared(root / 'converter')
+            vision.assert_not_called()
+            draft.assert_not_called()
 
     def test_mtp_prepares_official_draft_even_with_main_import(self):
         config=self.load('[model]\ncheckpoint="weights"\nprepared_model="import.gguf"\nmtp=true\n')

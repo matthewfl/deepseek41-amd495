@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, replace
+import hashlib
 import json
 import math
 import os
@@ -142,6 +143,18 @@ class ServerConfig:
         if config.prepared_model is None:
             model, index = prepare(self.checkpoint, self.state, converter, self.threads)
             config = replace(config, prepared_model=model, hot_index=index)
+        elif config.hot_index is not None:
+            # The native loader checks the target against the expert catalog.
+            # Also bind that catalog to the source used to prepare draft and vision.
+            index = json.loads(config.hot_index.read_text())
+            source_root = index.get("source_root") if isinstance(index, dict) else None
+            official_index = self.checkpoint / "model.safetensors.index.json"
+            if (
+                not isinstance(source_root, str)
+                or Path(source_root).resolve() != self.checkpoint
+                or index.get("index_sha256") != hashlib.sha256(official_index.read_bytes()).hexdigest()
+            ):
+                raise ValueError("imported expert index does not match model.checkpoint")
         if config.vision:
             projector = prepare_vision(self.checkpoint, self.state)
             config = replace(config, vision_model=projector)
