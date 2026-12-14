@@ -1,6 +1,6 @@
 # DeepSeek 4.1 adaptive runtime for AMD495
 
-Run **DeepSeek-V4.1-Flash-1017 on a 192 GB AMD gfx1151 unified-memory machine**, without keeping the entire checkpoint in RAM. This standalone Linux server prepares the official checkpoint, runs inference through HIP, serves an HTTP API, and manages its own expert representations and memory budget.
+Run **DeepSeek-V4.1-Flash-1017 or 1214 on a 192 GB AMD gfx1151 unified-memory machine**, without keeping the entire checkpoint in RAM. This standalone Linux server prepares the official checkpoint, runs inference through HIP, serves an HTTP API, and manages its own expert representations and memory budget.
 
 The distinguishing feature is **adaptive expert precision**: spend memory on the experts your requests actually use, rather than choosing one fixed low-bit quantization for every expert. This is a research runtime with measured serving results. Inference is specialized for gfx1151; the NPU is not used.
 
@@ -107,6 +107,8 @@ curl --fail http://127.0.0.1:8142/v1/chat/completions \
 ```
 
 The readiness endpoint returns HTTP 503 until inference is ready; it may be unreachable earlier during loading. Stop with **Ctrl-C**. Binding defaults to loopback; use authentication and access controls in a reverse proxy if exposing the API. An optional [systemd user service](docs/systemd.md) runs the same launcher; manual setup does not enable boot startup.
+
+For 1214, download `deepseek-ai/DeepSeek-V4.1-Flash-1214` into `models/DeepSeek-V4.1-Flash-1214` and run `scripts/serve.sh --config config/example-1214.toml` after building. This configuration uses `state/1214` for its prepared model and cache. Stop one server before starting the other on the same host and port. See the [pinned download and matched 8K/64K results](docs/checkpoint-1214-plan.md#initial-benchmark-results).
 
 Text prefixes are reused in RAM, and cold compatible checkpoints can spill under `state/kv-cache` for restart reuse. The default idle retention is 24 hours with a 128 GiB disk budget, also bounded by free disk space. Physical KV backing grows with actual history rather than preallocating maximum context for every slot. [Caching behavior](docs/configuration.md#context-storage-and-continuation-caching).
 

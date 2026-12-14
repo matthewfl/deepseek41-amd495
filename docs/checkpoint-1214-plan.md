@@ -4,7 +4,24 @@ Keep 1017 working with its existing configuration and add 1214 as a second check
 
 The December 14, 2026 review began with repository metadata. The full 1214 checkpoint is now downloaded at the pinned revision below. A local comparison of both releases confirmed matching shapes and dtypes for all 96,085 indexed tensors.
 
-The runtime has a dedicated [1214 configuration](../config/example-1214.toml), accepts the 1214 vision projector, and validates imported expert catalogs against the selected checkpoint. Target, draft, and vision preparation and the initial matched TPS comparison are still pending. Initial serving qualification covers text, a streamed tool round trip, and an ordinary user image. Literal control-token boundaries and image-bearing tool results still need reference parity checks.
+The runtime has a dedicated [1214 configuration](../config/example-1214.toml), accepts the 1214 vision projector, and validates imported expert catalogs against the selected checkpoint. The official target, draft and vision files have been prepared and 1214 serves text. Literal control-token boundaries and image-bearing tool results still need reference parity checks.
+
+## Initial benchmark results
+
+The AMD495 ran both releases using the same `c83d98eb` server build and Balanced power mode. Each started with an empty expert sidecar directory and used MTP, 2,048-token prefill chunks, a 73,728-token context limit, and two configured slots with one active request. Disk prefix caching was disabled. Each pair used matching prompts and each sample had zero cached prefix tokens and produced 64 output tokens. The 64K request followed the 8K request, so runtime expert adaptation could carry forward within each release's process.
+
+| Prompt | Checkpoint | Prefill TPS | Decode TPS | Time to first token | Draft acceptance | Native FP4 routes |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 8,192 | 1017 | 343.4 | 14.1 | 23.86 s | 55.6% | 9.7% |
+| 8,192 | 1214 | 345.0 | 16.0 | 23.75 s | 78.0% | 9.2% |
+| 65,536 | 1017 | 446.6 | 7.8 | 146.76 s | 65.2% | 54.2% |
+| 65,536 | 1214 | 435.8 | 11.0 | 150.41 s | 66.7% | 55.8% |
+
+Prefill was within 2.5% at both lengths. The 64K speculative loops each took about 5.8 seconds, with 33 verification rounds and 30 accepted drafts. The 1017 request spent about 2.55 seconds waiting for workspace owners to release before decode could proceed, versus 0.15 seconds on 1214. The API's reported decode interval includes that delay. One prompt at each length gives an initial comparison, with further repetitions needed to estimate sustained decode throughput or a checkpoint-specific speed difference.
+
+Native FP4 percentages use changes in the committed routing counters over each request. Baseline expert demand-wait counters recorded zero waits in all four samples. The raw summaries, request records, logs and metrics snapshots live under `state/1214` on the benchmark machine.
+
+The first 1214 run identified a solid red PNG. The later 1214 run with roughly 56% native FP4 routing hit a five-minute timeout on the image request following the 64K text run while the server was preparing vision workspace and demoting experts. The original 1017 run also hit that pattern. Standalone tool and image qualification on the fixed binary is being run separately from the long text benchmarks.
 
 ## What changed upstream
 
