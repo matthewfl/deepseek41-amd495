@@ -161,6 +161,7 @@ void DeepSeek4EngramApplyRunner::release_arena() {
     }
     alloc_ = nullptr;
     alloc_backend_ = nullptr;
+    alloc_max_chunk_bytes_ = 0;
     // Metadata belongs to this runner, not to an arena borrow. Retain it across
     // private/borrowed transitions. Public release/cache teardown, backend/pool
     // replacement and destruction retire it after all references have drained.
@@ -249,12 +250,14 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
                                             const float * keys, int n_tokens, ggml_gallocr * borrowed_arena, vision::ImageSpanView images, int position,
                                             const DeepSeek4EngramAllocationGuard * guard) {
     if (!backend || !L.engram_wkv || n_tokens <= 0 || position < 0 || (images.size && !images.data)) return false;
-    if (guard && (!borrowed_arena || !guard->cap || !guard->max_chunk_bytes || !guard->validate))
+    if (guard && (!guard->cap || !guard->max_chunk_bytes || !guard->validate))
         return false;
-    // A borrowed allocator is a call-scoped observer, never a member owner.
-    // The canonical residual must survive arbitrary replanning of that arena.
-    if (borrowed_arena && (!hc_dev || !hc_dev->data || !hc_dev->buffer ||
-                           ggml_gallocr_owns_tensor(borrowed_arena, hc_dev)))
+    // A receipt can replan either arena. The canonical residual must have
+    // independent storage through that replan.
+    if ((borrowed_arena || guard) && (!hc_dev || !hc_dev->data || !hc_dev->buffer))
+        return false;
+    auto *current_arena = borrowed_arena ? borrowed_arena : alloc_;
+    if ((borrowed_arena || guard) && current_arena && ggml_gallocr_owns_tensor(current_arena, hc_dev))
         return false;
     auto *environment = pinned_ggml_environment;
     if (environment && environment->backend != backend)
@@ -279,14 +282,19 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
     } else if (!admitted_metadata && meta_.empty())
         meta_.resize(deepseek4_engram_apply_metadata_bytes());
     meta_backend_ = backend;
+    const size_t max_chunk_bytes = guard ? guard->max_chunk_bytes : 0;
     if (borrowed_arena) {
         ggml_backend_synchronize(backend);
         release_arena(); // Retire the private arena while retaining metadata.
-    } else if (alloc_backend_ != backend) {
+    } else if (alloc_backend_ != backend || alloc_max_chunk_bytes_ != max_chunk_bytes ||
+               (guard && ggml_gallocr_get_buffer_size(alloc_, 0) > guard->cap)) {
         release_arena();
-        alloc_ = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
+        auto *buffer_type = ggml_backend_get_default_buffer_type(backend);
+        alloc_ = guard ? ggml_gallocr_new_with_max_chunk_size(buffer_type, max_chunk_bytes)
+                       : ggml_gallocr_new(buffer_type);
         if (!alloc_) return false;
         alloc_backend_ = backend;
+        alloc_max_chunk_bytes_ = max_chunk_bytes;
     }
     auto *allocator = borrowed_arena ? borrowed_arena : alloc_;
     if (!allocator) return false;
@@ -313,9 +321,9 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
         struct GraphRetirement {
             ggml_backend_t backend;
             ggml_context *context;
-            bool borrowed;
+            bool fence;
             ~GraphRetirement() {
-                if (borrowed) {
+                if (fence) {
                     ggml_backend_synchronize(backend);
 #if defined(LUCE_BACKEND_HIP) || defined(GGML_USE_HIP)
                     if (ggml_backend_is_cuda(backend))
@@ -325,7 +333,7 @@ bool DeepSeek4EngramApplyRunner::run_chunks(ggml_backend_t backend, const DeepSe
                 }
                 ggml_free(context);
             }
-        } retirement{backend, ctx, borrowed_arena != nullptr};
+        } retirement{backend, ctx, borrowed_arena != nullptr || guard != nullptr};
         const auto definition = deepseek4_define_engram_apply_graph(
             ctx, L, n_embd, n_hc, rms_eps, hc_dev, first, count, masked);
         ggml_tensor *h = definition.hc, *k = definition.keys, *out = definition.output;

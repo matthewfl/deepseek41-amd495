@@ -317,11 +317,12 @@ DeepSeek4EngramApplyGraph deepseek4_define_engram_apply_graph(
     ggml_context *, const DeepSeek4Layer &, int n_embd, int n_hc, float rms_eps,
     ggml_tensor *device_hc, int first, int count, bool masked = false);
 
-// Optional exact-interval authority for a borrowed arena. The caller owns the
+// Optional exact-interval authority for the apply arena. The caller owns the
 // receipt and validates the actual subgraph (including first/count) before the
 // runner sizes/allocates it. Empty validators and mismatches fail closed.
 // Validator must not mutate the graph; guard/receipt live for this call only.
-// Only borrowed arenas accept this guard: their creator owns the chunk policy.
+// An owned arena uses the guard's chunk policy. A borrowed arena's creator
+// must already have selected that policy.
 struct DeepSeek4EngramAllocationGuard {
     size_t cap = 0;
     size_t max_chunk_bytes = 0;
@@ -357,6 +358,7 @@ private:
 
     ggml_gallocr * alloc_ = nullptr;
     ggml_backend * alloc_backend_ = nullptr;
+    size_t alloc_max_chunk_bytes_ = 0;
     void release_arena();
     void release_metadata();
     std::vector<uint8_t> meta_; // CPU/non-admitted fallback only.

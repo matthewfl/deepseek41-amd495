@@ -153,6 +153,23 @@ static void check(ggml_backend_t backend, ggml_gallocr_t shared, int rows, ggml_
         assert(checked_rows==rows);
         ggml_backend_tensor_get(actual,got.data(),0,ggml_nbytes(actual));
         for(size_t i=0;i<got.size();++i) assert(std::abs(got[i]-expected[i])<1e-6f);
+        // Short checkpoint tails keep an owned apply arena. They still need
+        // the same exact graph validation and byte-cap enforcement.
+        ggml_backend_tensor_set(actual, initial.data(), 0, ggml_nbytes(actual));
+        guard.validate = [](ggml_cgraph *, int, int) { return false; };
+        assert(!borrowed.run_device(backend, layer, width, copies, 1e-6f,
+            actual, keys.data(), rows, nullptr, {}, 0, &guard));
+        guard.validate = [](ggml_cgraph *, int, int) { return true; };
+        guard.cap = 1;
+        assert(!borrowed.run_device(backend, layer, width, copies, 1e-6f,
+            actual, keys.data(), rows, nullptr, {}, 0, &guard));
+        ggml_backend_tensor_get(actual, got.data(), 0, ggml_nbytes(actual));
+        assert(got == initial);
+        guard.cap = size_t(64) << 20;
+        assert(borrowed.run_device(backend, layer, width, copies, 1e-6f,
+            actual, keys.data(), rows, nullptr, {}, 0, &guard));
+        ggml_backend_tensor_get(actual, got.data(), 0, ggml_nbytes(actual));
+        for (size_t i = 0; i < got.size(); ++i) assert(std::abs(got[i] - expected[i]) < 1e-6f);
         ggml_backend_synchronize(backend);
         ggml_gallocr_free(guarded_arena);
         size_t metadata_bytes = 0;
@@ -226,7 +243,7 @@ int main(int argc, char **argv) {
 #endif
     auto shared = ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend));
     assert(shared);
-    for (int rows : {6, 63, 64, 96, 257, 8, 129})
+    for (int rows : {6, 8, 9, 63, 64, 96, 129, 257})
         for (auto type : {GGML_TYPE_F32, GGML_TYPE_BF16}) check(backend, shared, rows, type, tracking.get());
     ggml_gallocr_free(shared);
     environment.reset();
