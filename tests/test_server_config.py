@@ -320,13 +320,22 @@ class ServerConfigTests(unittest.TestCase):
             config_file.write_text(
                 '[model]\ncheckpoint="1214"\nprepared_model="1017.gguf"\nhot_index="experts.json"\n'
             )
-            (root / 'experts.json').write_text(json.dumps({'source_root': str(root / '1017')}))
+            checkpoint = root / '1214'
+            checkpoint.mkdir()
+            (checkpoint / 'model.safetensors.index.json').write_text('{"weight_map":{}}')
+            index_file = root / 'experts.json'
             config = server.ServerConfig.read(config_file)
             with patch('prepare_checkpoint.prepare_vision') as vision, patch(
                 'prepare_checkpoint.prepare_draft'
             ) as draft:
-                with self.assertRaisesRegex(ValueError, "does not match model.checkpoint"):
-                    config.prepared(root / 'converter')
+                for source_root in (root / '1017', checkpoint):
+                    with self.subTest(source_root=source_root):
+                        index_file.write_text(json.dumps({
+                            'source_root': str(source_root),
+                            'index_sha256': '0' * 64,
+                        }))
+                        with self.assertRaisesRegex(ValueError, "does not match model.checkpoint"):
+                            config.prepared(root / 'converter')
             vision.assert_not_called()
             draft.assert_not_called()
 
