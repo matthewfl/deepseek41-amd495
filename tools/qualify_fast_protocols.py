@@ -12,6 +12,8 @@ from qualify_fast_profiles import MODELS
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8143')
+    parser.add_argument('--model', choices=MODELS, action='append',
+                        help='test only selected aliases (default: all aliases)')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     result = {'started': time.time(), 'url': args.url, 'requests': []}
@@ -65,7 +67,7 @@ def main():
         return record
 
     try:
-        for model in MODELS:
+        for model in args.model or MODELS:
             text = run(model, 'stream_text', [{'role': 'user', 'content': 'What is 6 times 7? Answer briefly.'}])
             assert '42' in text['content'], text
             reasoning = run(model, 'stream_reasoning', [{'role': 'user', 'content':
