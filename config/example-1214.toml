@@ -1,0 +1,45 @@
+# Copy to local.toml. Paths resolve relative to this file.
+[model]
+checkpoint = "../models/DeepSeek-V4.1-Flash-1214"
+# Leave empty for server-owned preparation from the official checkpoint.
+# Explicit imports remain available for previously prepared artifacts.
+prepared_model = ""
+hot_index = ""
+# Qualified fast profile: DSpark speculation with two serving slots.
+# The server prepares the draft from the same official checkpoint.
+mtp = true
+# Prepare the official vision artifact; encoder weights load only on image requests.
+vision = true
+# Experimental approximate greedy acceptance; 1.0 preserves exact greedy.
+# E.g. 0.95 accepts a draft with >=95% of the top token's probability.
+# Requires mtp=true; only applies to greedy requests, never sampled requests.
+# Uses full vocabulary logits; may cost more time than extra acceptance saves.
+speculation_min_probability_ratio = 1.0
+# Optional q12 dense candidate; requires mtp=true and concurrency=4.
+# experimental_q12_hilo has projection evidence, not full-model quality validation.
+cohort_mxfp8_hilo = "native_only"
+# Approximate binary shortlist + original BF16 rerank for eligible greedy verification.
+# Full-logit consumers remain exact. Set exact to disable the approximation.
+vocab_lookup = "binary"
+# Experimental indexer shortlist; exact preserves the original history selection.
+indexer_lookup = "exact"
+indexer_candidates = 16384
+
+[server]
+host = "127.0.0.1"
+port = 8142
+context = 73728
+chunk = 2048
+threads = 32
+concurrency = 2 # Throughput measurements use one active request in two slots.
+
+[adaptive]
+state = "../state/1214"
+# Expert residency is managed automatically from Linux memory pressure.
+
+# Best-effort continuation cache; by default this lives at adaptive.state/kv-cache.
+# Set directory="" to disable disk spill while retaining RAM prefix reuse.
+[cache]
+# directory = "../state/1214/kv-cache"
+ttl_hours = 24 # Idle retention for RAM and disk; 8 is supported, 0 disables expiry.
+disk_budget_mb = 131072 # MiB; also bounded by actual free disk space.

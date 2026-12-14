@@ -70,7 +70,10 @@ void validate_metadata(gguf_context * g, int dimension, int vocabulary) {
     require(dimension==5120 && vocabulary==129280,"language model dimension/vocabulary mismatch");
     real(p+"rope.freq_base",10000.f); real(p+"attention.layer_norm_rms_epsilon",1e-6f);
     real(p+"image.max_aspect_ratio",0.f);
-    str(p+"checkpoint","DeepSeek-V4.1-Flash-1017");
+    const std::string checkpoint = gguf_get_val_str(g, key(p+"checkpoint", GGUF_TYPE_STRING));
+    require(checkpoint == "DeepSeek-V4.1-Flash-1017" ||
+            checkpoint == "DeepSeek-V4.1-Flash-1214",
+            "unsupported vision checkpoint: " + checkpoint);
     for (auto entry : std::map<std::string,const char *>{{"attention.rope_layout","2d-half-split-height-width"},
             {"image.patch_layout","channel-major"},{"image.layout","n"},
             {"image.layout_recipe","row-major"},{"image.sentinel_types","start,image,newline,end"},
