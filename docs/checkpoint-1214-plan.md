@@ -2,7 +2,9 @@
 
 Keep 1017 working with its existing configuration and add 1214 as a second checkpoint for the same runtime. Select one checkpoint per server process using the existing `model.checkpoint` path. Give each checkpoint its own prepared state and KV cache so switching back to 1017 preserves its current artifacts and conversations.
 
-This is a metadata and source review from December 14, 2026. The full checkpoint has not been downloaded, and no conversion, model load, or benchmark was run.
+The December 14, 2026 review began with repository metadata. The full 1214 checkpoint is now downloaded at the pinned revision below. A local comparison of both releases confirmed matching shapes and dtypes for all 96,085 indexed tensors.
+
+The runtime has a dedicated [1214 configuration](../config/example-1214.toml), accepts the 1214 vision projector, and validates imported expert catalogs against the selected checkpoint. Target, draft, and vision preparation and the initial matched TPS comparison are still pending. Initial serving qualification covers text, a streamed tool round trip, and an ordinary user image. Literal control-token boundaries and image-bearing tool results still need reference parity checks.
 
 ## What changed upstream
 
