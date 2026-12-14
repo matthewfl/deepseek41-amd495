@@ -21,7 +21,7 @@ Prefill was within 2.5% at both lengths. The 64K speculative loops each took abo
 
 Native FP4 percentages use changes in the committed routing counters over each request. Baseline expert demand-wait counters recorded zero waits in all four samples. The raw summaries, request records, logs and metrics snapshots live under `state/1214` on the benchmark machine.
 
-The fixed 1214 build passed streamed text and reasoning, a tool call and its continuation, and a solid red PNG on a fresh server. The tool request reproduced the original 349-token prefix checkpoint and successfully finished the short tail after it. The fix lets Engram apply validate and use the private workspace budget for that tail.
+Both checkpoints passed streamed text and reasoning, a tool call and its continuation, and a solid red PNG on the fixed build with fresh servers. The 1214 tool request reproduced the original 349-token prefix checkpoint and successfully finished the short tail after it. The fix lets Engram apply validate and use the private workspace budget for that tail.
 
 Both fixed-build server processes hit the five-minute timeout on an image request immediately after the 64K text benchmark. The runtime logged vision workspace planning and expert demotions during the wait. Image admission after long text remains a performance limitation. The passing image check used a short request on a separate process without a preceding long prefill.
 
